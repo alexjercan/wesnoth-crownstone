@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crownstone Pass | Hero Resistances</title>
+<style>
+:root { color-scheme: dark; font: 16px/1.55 system-ui, sans-serif; background: #10191c; color: #e8efeb; }
+body { max-width: 68rem; margin: auto; padding: 2rem 1rem 3rem; }
+a { color: #a4e7cd; } h1, h2 { line-height: 1.15; } h1 { font-size: clamp(2rem, 5vw, 3.4rem); margin: .2em 0; }
+.eyebrow { color: #a4e7cd; font-weight: bold; letter-spacing: .12em; text-transform: uppercase; }
+fieldset { display: flex; flex-wrap: wrap; gap: .3rem 1.4rem; margin: 1.5rem 0 1rem; border: 1px solid #536964; border-radius: .5rem; }
+fieldset[hidden] { display: none; }
+fieldset label { padding: .2rem; } input { accent-color: #a4e7cd; }
+.scroll { overflow-x: auto; border: 1px solid #536964; border-radius: .5rem; }
+table { width: 100%; border-collapse: collapse; white-space: nowrap; }
+caption { text-align: left; font-weight: bold; background: #273d3b; }
+th, td, caption { padding: .55rem .8rem; }
+thead th { background: #1d2c2d; text-align: left; }
+tbody tr:nth-child(even) { background: #142124; }
+tbody th { text-align: left; }
+td.res { text-align: right; font-variant-numeric: tabular-nums; color: #aab9b5; }
+td.strong { color: #b6f0ca; background: #1a332b; }
+td.weak { color: #ffc0a8; background: #3a2828; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .75rem; }
+article { border: 1px solid #536964; border-radius: .5rem; padding: .8rem 1rem; }
+article h3 { margin: 0 0 .4rem; } article p { margin: 0; }
+</style>
+</head>
+<body>
+<header>
+<p class="eyebrow">Crownstone Pass / Balance proposal</p>
+<h1>Hero Resistances</h1>
+<p>Keep the current base values for the first playtest. Compare all six damage types before and after defensive upgrades. This proposal does not change gameplay.</p>
+<p><a href="hero-trees.html">View the hero upgrade trees</a> | <a href="#experience">XP and rank scaling</a> | <a href="#bounties">Kill rewards</a></p>
+</header>
+<main>
+<fieldset id="view" hidden>
+<legend>Resistance view</legend>
+<label><input type="radio" name="view" value="base" checked> Base</label>
+<label><input type="radio" name="view" value="defending"> Defending at rank 0</label>
+<label><input type="radio" name="view" value="conditioned"> Max Conditioning, attacking</label>
+<label><input type="radio" name="view" value="max"> Max personal defense upgrades, defending</label>
+</fieldset>
+<p id="view-note" aria-live="polite">Base values before perks and upgrades. +20% means 20% less damage; -20% means 20% more.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Hero resistance comparison">
+<table id="resistance-table" aria-describedby="view-note">
+<caption>Resistance by incoming damage type</caption>
+<thead><tr><th scope="col">Hero</th><th scope="col">Role</th><th scope="col">Weapon type</th><th scope="col">Blade</th><th scope="col">Pierce</th><th scope="col">Impact</th><th scope="col">Fire</th><th scope="col">Cold</th><th scope="col">Arcane</th></tr></thead>
+<tbody>
+<tr><th scope="row">Vanguard</th><td>Tank</td><td>Pierce</td><td>+15%</td><td>0%</td><td>-15%</td><td>0%</td><td>0%</td><td>0%</td></tr>
+<tr><th scope="row">Archer</th><td>ADC</td><td>Pierce</td><td>-15%</td><td>0%</td><td>+15%</td><td>0%</td><td>0%</td><td>0%</td></tr>
+<tr><th scope="row">Pyromancer</th><td>ADC</td><td>Fire</td><td>-5%</td><td>0%</td><td>0%</td><td>+25%</td><td>-25%</td><td>0%</td></tr>
+<tr><th scope="row">Shieldbearer</th><td>Tank</td><td>Impact</td><td>+20%</td><td>+20%</td><td>0%</td><td>-25%</td><td>-10%</td><td>0%</td></tr>
+<tr><th scope="row">Duelist</th><td>ADC</td><td>Blade</td><td>+20%</td><td>-20%</td><td>0%</td><td>0%</td><td>0%</td><td>0%</td></tr>
+<tr><th scope="row">Rider</th><td>ADC</td><td>Blade</td><td>+20%</td><td>-25%</td><td>+10%</td><td>0%</td><td>0%</td><td>0%</td></tr>
+<tr><th scope="row">Javelineer</th><td>ADC</td><td>Pierce</td><td>0%</td><td>+15%</td><td>-20%</td><td>0%</td><td>0%</td><td>0%</td></tr>
+<tr><th scope="row">General</th><td>Support</td><td>Blade</td><td>+10%</td><td>+15%</td><td>-20%</td><td>-5%</td><td>0%</td><td>0%</td></tr>
+<tr><th scope="row">Frostcaller</th><td>Support</td><td>Cold</td><td>0%</td><td>-5%</td><td>0%</td><td>-25%</td><td>+25%</td><td>0%</td></tr>
+<tr><th scope="row">Lightkeeper</th><td>Support</td><td>Arcane</td><td>0%</td><td>-20%</td><td>0%</td><td>0%</td><td>0%</td><td>+25%</td></tr>
+</tbody>
+</table>
+</div>
+<p>These values change damage per hit, not the chance to hit. The table excludes allied auras, terrain, and time of day.</p>
+<h2>Matchups to test</h2>
+<div class="cards">
+<article><h3>Shieldbearer vs. magic</h3><p>Max Conditioning and Steadfast give 70% blade and pierce resistance on defense, but fire still deals 10% extra damage. Test whether Pyromancer remains a reliable counter, and whether Frostcaller's cold still works once Conditioning turns it into 10% resistance.</p></article>
+<article><h3>Vanguard vs. impact</h3><p>Shieldbearer's mace deals 15% extra damage at base. Max Conditioning and Brace turn that weakness into 25% impact resistance on defense, but not when Vanguard attacks.</p></article>
+<article><h3>Pierce vs. fast heroes</h3><p>Archer, Javelineer, and Vanguard can punish Rider and Duelist. Their strong blade resistance still helps against each other and General.</p></article>
+<article><h3>Fire vs. cold</h3><p>Pyromancer and Frostcaller take 25% extra damage from each other's weapons before upgrades. Check both attack orders: they can retaliate at the same range.</p></article>
+<article><h3>Support near a tank</h3><p>An engine test confirmed that max Formation takes a defending, fully Conditioned Shieldbearer to the 80% blade cap and turns -10% fire resistance into +10%. In playtests, compare that pair with a tank backed by Restoration healing instead.</p></article>
+<article><h3>Arcane as a fallback</h3><p>No hero starts weak to arcane. Lightkeeper is the only one who resists it at base, so arcane gives a neutral option against targets built to stop blade and pierce.</p></article>
+</div>
+<section id="experience">
+<h2>XP and rank scaling</h2>
+<p>All heroes start at <strong>rank 0</strong> and <strong>Wesnoth level 1</strong>. Each upgrade adds one rank. The cost is <strong>10 + 2 &times; current hero rank</strong> XP: 10 XP for rank 1, 12 for rank 2, and 14 for rank 3. Leftover XP carries over. For example, buying rank 1 with 15 XP leaves 5 XP toward rank 2. Rank 20 is the cap.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Hero XP milestones">
+<table>
+<caption>Selected milestones from the current XP curve</caption>
+<thead><tr><th scope="col">Hero rank after purchase</th><th scope="col">Wesnoth level</th><th scope="col">XP for this rank</th><th scope="col">Total XP spent</th></tr></thead>
+<tbody>
+<tr><th scope="row">0 (start)</th><td>1</td><td>0</td><td>0</td></tr>
+<tr><th scope="row">1</th><td>1</td><td>10</td><td>10</td></tr>
+<tr><th scope="row">5</th><td>1</td><td>18</td><td>70</td></tr>
+<tr><th scope="row">9</th><td>1</td><td>26</td><td>162</td></tr>
+<tr><th scope="row">10</th><td>2</td><td>28</td><td>190</td></tr>
+<tr><th scope="row">15</th><td>2</td><td>38</td><td>360</td></tr>
+<tr><th scope="row">19</th><td>2</td><td>46</td><td>532</td></tr>
+<tr><th scope="row">20</th><td>3</td><td>48</td><td>580</td></tr>
+</tbody>
+</table>
+</div>
+<p>Normal combat that does not kill grants XP equal to the opponent's Wesnoth level. A kill grants the kill XP below instead. Gold and XP are separate: higher-level creeps give more XP but less gold.</p>
+</section>
+<section id="bounties">
+<h2>Kill rewards</h2>
+<p><strong>Hero bounty: 20 + 2 &times; the defeated hero's rank.</strong> That is 20 gold at rank 0, 22 at rank 1, and 24 at rank 2. The bounty goes up after <em>every</em> upgrade, not just at Wesnoth levels 2 and 3. Only a hero who lands the kill earns the gold. Army kills do not pay players.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="XP and gold for kills">
+<table>
+<caption>Reward for the killing blow (hero bounty: 20 gold + 2 gold per rank)</caption>
+<thead><tr><th scope="col">Target</th><th scope="col">Wesnoth level</th><th scope="col">Kill XP</th><th scope="col">Previous gold</th><th scope="col">In-game gold</th></tr></thead>
+<tbody>
+<tr><th scope="row">Level 0 creep</th><td>0</td><td>4</td><td>5 gold</td><td>5 gold</td></tr>
+<tr><th scope="row">Level 1 creep</th><td>1</td><td>8</td><td>4 gold</td><td>3 gold</td></tr>
+<tr><th scope="row">Level 2 creep</th><td>2</td><td>16</td><td>3 gold</td><td>1 gold</td></tr>
+<tr><th scope="row">Outer / inner / base tower</th><td>1 / 2 / 2</td><td>8 / 16 / 16</td><td>25 gold each</td><td>25 gold each</td></tr>
+<tr><th scope="row">Barracks</th><td>1</td><td>8</td><td>35 gold</td><td>35 gold</td></tr>
+<tr><th scope="row">Crownstone</th><td>2</td><td>16 (match ends)</td><td>0 gold</td><td>0 gold (wins the match)</td></tr>
+<tr><th scope="row">Hero, rank 0</th><td>1</td><td>8</td><td>20 gold</td><td>20 gold</td></tr>
+<tr><th scope="row">Hero, rank 1</th><td>1</td><td>8</td><td>20 gold</td><td>22 gold</td></tr>
+<tr><th scope="row">Hero, rank 2</th><td>1</td><td>8</td><td>20 gold</td><td>24 gold</td></tr>
+<tr><th scope="row">Hero, rank 3</th><td>1</td><td>8</td><td>20 gold</td><td>26 gold</td></tr>
+<tr><th scope="row">Hero, rank 4</th><td>1</td><td>8</td><td>20 gold</td><td>28 gold</td></tr>
+<tr><th scope="row">Hero, rank 5</th><td>1</td><td>8</td><td>20 gold</td><td>30 gold</td></tr>
+<tr><th scope="row">Hero, rank 6</th><td>1</td><td>8</td><td>20 gold</td><td>32 gold</td></tr>
+<tr><th scope="row">Hero, rank 7</th><td>1</td><td>8</td><td>20 gold</td><td>34 gold</td></tr>
+<tr><th scope="row">Hero, rank 8</th><td>1</td><td>8</td><td>20 gold</td><td>36 gold</td></tr>
+<tr><th scope="row">Hero, rank 9</th><td>1</td><td>8</td><td>20 gold</td><td>38 gold</td></tr>
+<tr><th scope="row">Hero, rank 10</th><td>2</td><td>16</td><td>20 gold</td><td>40 gold</td></tr>
+<tr><th scope="row">Hero, rank 11</th><td>2</td><td>16</td><td>20 gold</td><td>42 gold</td></tr>
+<tr><th scope="row">Hero, rank 12</th><td>2</td><td>16</td><td>20 gold</td><td>44 gold</td></tr>
+<tr><th scope="row">Hero, rank 13</th><td>2</td><td>16</td><td>20 gold</td><td>46 gold</td></tr>
+<tr><th scope="row">Hero, rank 14</th><td>2</td><td>16</td><td>20 gold</td><td>48 gold</td></tr>
+<tr><th scope="row">Hero, rank 15</th><td>2</td><td>16</td><td>20 gold</td><td>50 gold</td></tr>
+<tr><th scope="row">Hero, rank 16</th><td>2</td><td>16</td><td>20 gold</td><td>52 gold</td></tr>
+<tr><th scope="row">Hero, rank 17</th><td>2</td><td>16</td><td>20 gold</td><td>54 gold</td></tr>
+<tr><th scope="row">Hero, rank 18</th><td>2</td><td>16</td><td>20 gold</td><td>56 gold</td></tr>
+<tr><th scope="row">Hero, rank 19</th><td>2</td><td>16</td><td>20 gold</td><td>58 gold</td></tr>
+<tr><th scope="row">Hero, rank 20</th><td>3</td><td>24</td><td>20 gold</td><td>60 gold</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Proposed death penalty:</strong> The defeated hero loses 30% of their unspent gold. If a rank 2 hero dies with 50 gold, they lose 15 gold. The killer earns the separate 24 gold bounty shown above, not a share of the victim's gold. The current game has no death penalty.</p>
+</section>
+</main>
+<script>
+const rows = [...document.querySelectorAll('#resistance-table tbody tr')].map(row => {
+  const cells = [...row.querySelectorAll('td')].slice(2);
+  return { name: row.querySelector('th').textContent, cells, base: cells.map(cell => parseInt(cell.textContent, 10)) };
+});
+const notes = {
+  base: 'Base values before perks and upgrades.',
+  defending: 'No upgrades. Shieldbearer doubles positive resistance with Steadfast, capped at 80%.',
+  conditioned: 'Conditioning adds 15 percentage points to all six types. Defensive perks do not apply when attacking.',
+  max: 'Max Conditioning for every hero, plus Brace (+25 points) for Vanguard and Steadfast for Shieldbearer.'
+};
+function resistance(base, name, view) {
+  let value = base + (view === 'conditioned' || view === 'max' ? 15 : 0);
+  if (view === 'max' && name === 'Vanguard') value += 25;
+  if ((view === 'defending' || view === 'max') && name === 'Shieldbearer' && value > 0) {
+    value = Math.min(80, 2 * value);
+  }
+  return value;
+}
+function render(view) {
+  document.getElementById('view-note').textContent = notes[view] + ' +20% means 20% less damage; -20% means 20% more.';
+  for (const { name, cells, base } of rows) cells.forEach((cell, index) => {
+    const value = resistance(base[index], name, view);
+    cell.textContent = `${value > 0 ? '+' : ''}${value}%`;
+    cell.className = 'res' + (value > 0 ? ' strong' : value < 0 ? ' weak' : '');
+  });
+}
+const view = document.getElementById('view');
+view.hidden = false;
+view.addEventListener('change', event => render(event.target.value));
+render(view.querySelector(':checked').value);
+</script>
+</body>
+</html>

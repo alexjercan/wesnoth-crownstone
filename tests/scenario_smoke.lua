@@ -50,8 +50,11 @@ local function hero(side)
     return unit
 end
 
-local function kill_as(id, killer)
+local function kill_as(id, killer, bounty)
+    local player = wesnoth.sides[killer.side]
+    local gold = player.gold
     actions.kill { id = id, fire_event = true, tag.secondary_unit { id = killer.id } }
+    if bounty then assert(player.gold == gold + bounty, "Wrong bounty for " .. id) end
 end
 
 local function is_protected(id)
@@ -91,9 +94,9 @@ end
 local function breach_lane(prefix, killer)
     local outer, inner, barracks = prefix .. "_outer_tower", prefix .. "_inner_tower", prefix .. "_barracks"
     assert(not is_protected(outer) and is_protected(inner) and is_protected(barracks))
-    kill_as(outer, killer)
+    kill_as(outer, killer, 25)
     assert(not is_protected(inner) and is_protected(barracks), "Outer tower unlocked the wrong objectives")
-    kill_as(inner, killer)
+    kill_as(inner, killer, 25)
     assert(not is_protected(barracks), "Inner tower did not unlock its barracks")
 end
 
@@ -101,9 +104,9 @@ local function kill_guards(killer)
     assert(not is_protected("ne_north_base_tower") and not is_protected("ne_south_base_tower"),
         "Breaching either lane must unlock both guards")
     assert(is_protected("ne_crownstone"), "Lane breach unlocked the Crownstone before both guards fell")
-    kill_as("ne_north_base_tower", killer)
+    kill_as("ne_north_base_tower", killer, 25)
     assert(is_protected("ne_crownstone"), "A single remaining guard must protect the Crownstone")
-    kill_as("ne_south_base_tower", killer)
+    kill_as("ne_south_base_tower", killer, 25)
     assert(not is_protected("ne_crownstone"), "Both fallen guards must expose the Crownstone")
     assert(units.get("ne_north_barracks") and units.get("ne_south_barracks"), "Barracks are optional")
 end
@@ -233,7 +236,7 @@ local function check_terrain_parity()
             if x - y >= 2 and (a == "Mm" or a == "Mm^Xm") then
                 local ne = wesnoth.schedule.get_time_of_day(loc)
                 local sw = wesnoth.schedule.get_time_of_day(opposite)
-                assert(a == b and ne.id == "cp_ashen_ridge" and sw.id == "midday" and ne.lawful_bonus == sw.lawful_bonus,
+                assert(a == b and ne.id == sw.id and ne.lawful_bonus == sw.lawful_bonus,
                     "Dark ridges must keep mirrored terrain and combat modifiers")
                 ridges = ridges + 1
             end
@@ -247,10 +250,185 @@ local function check_terrain_parity()
         end
     end
     assert(different > 200 and ridges > 50, "Expected a sizeable undead terrain variant with dark ridges")
-    local sw = wesnoth.schedule.get_time_of_day(map.special_locations.sw_fountain)
-    local ne = wesnoth.schedule.get_time_of_day(map.special_locations.ne_fountain)
-    assert(sw.id == "midday" and ne.id == "cp_ashen_midday" and sw.lawful_bonus == ne.lawful_bonus,
-        "The undead bank should have distinct lighting but the same combat modifier")
+end
+
+local upgraded_upkeep
+local phases = { "dawn", "morning", "afternoon", "dusk", "first_watch", "second_watch" }
+local bonuses = { 0, 25, 25, 0, -25, -25 }
+local function check_day_night(turn)
+    local phase = (turn - 1) % #phases + 1
+    local day = wesnoth.schedule.get_time_of_day(nil)
+    assert(day.id == phases[phase] and day.lawful_bonus == bonuses[phase], "Wrong global phase on turn " .. turn)
+    for _, spec in ipairs { { "cp_undead_bank", -37, -37, -22 }, { "cp_undead_ridges", -83, -77, -57 } } do
+        local tod = wesnoth.schedule.get_time_of_day(spec[1])
+        assert(tod.id == day.id and tod.lawful_bonus == day.lawful_bonus, "Themed bank is out of sync")
+        assert(tod.red == day.red + spec[2] and tod.green == day.green + spec[3] and tod.blue == day.blue + spec[4],
+            "Wrong lighting offset for " .. spec[1])
+    end
+    local map = wesnoth.current.map
+    for player, team in ipairs { "sw", "ne" } do
+        local tower = units.get(team .. "_south_outer_tower")
+        if tower then assert(tower.vision == (phase >= 5 and 6 or 8), "Wrong tower vision on turn " .. turn) end
+        local enemy = player == 1 and "ne" or "sw"
+        if phase >= 5 then
+            assert(wesnoth.sides.is_fogged(player, map.special_locations[enemy .. "_fountain"]),
+                "Enemy fountain exposed at night")
+        end
+        for _, name in ipairs { "fountain", "fountain_spire_a", "fountain_spire_b", "crownstone" } do
+            assert(not wesnoth.sides.is_fogged(player, map.special_locations[team .. "_" .. name]), "Home base has fog")
+        end
+    end
+end
+
+local function check_progression()
+    local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
+    local unit = units.create { type = "CP_Hero_Vanguard", random_traits = false }
+    progression.initialize(unit)
+    assert(unit.max_experience == 10 and unit.level == 1)
+    assert(not progression.purchase(unit, "vitality"), "Bought an upgrade without XP")
+    unit.experience = 700
+    unit.hitpoints = 10
+    for _ = 1, 4 do assert(progression.purchase(unit, "sweeping_spear")) end
+    for _ = 1, 5 do assert(progression.purchase(unit, "conditioning")) end
+    assert(unit.level == 1 and not progression.purchase(unit, "sweeping_spear"), "Early capstone unlocked")
+    assert(progression.purchase(unit, "vitality") and unit.level == 2 and unit.max_experience == 30)
+    assert(progression.purchase(unit, "sweeping_spear"), "Capstone locked after rank 10")
+    for _ = 1, 4 do assert(progression.purchase(unit, "vitality")) end
+    for _ = 1, 5 do assert(progression.purchase(unit, "mobility")) end
+    assert(unit.level == 3 and unit.experience == 120 and unit.hitpoints == 10)
+    assert(unit.max_hitpoints == 77 and unit.max_moves == 10 and unit.vision == 10,
+        "Vitality, Strong and Mobility do not contribute their full rank bonuses")
+    assert(unit:resistance_against("impact") == 0, "Conditioning was not applied to impact resistance")
+    assert(not progression.purchase(unit, "brace"), "Bought an upgrade past rank 20")
+    local restored = units.create(unit.__cfg)
+    assert(restored.level == 3 and restored.experience == 120 and progression.hero_rank(restored) == 20)
+    assert(progression.rank(restored, "sweeping_spear") == 5)
+    local count = 0
+    for trait in wml.child_range(wml.get_child(restored.__cfg, "modifications"), "trait") do
+        if trait.id == "cp_upgrade_sweeping_spear" then
+            assert(trait.name == "Sweeping Spear 5", "Wrong visible trait rank")
+            count = count + 1
+        end
+    end
+    assert(count == 1, "Old trait ranks were not replaced")
+end
+
+local function check_hero_combat()
+    local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
+    local traits = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_traits.lua")
+    local combat = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_combat.lua")
+    local function spawn(name, side, x, y)
+        assert(not units.get(x, y), "Occupied combat fixture")
+        local unit = units.create { type = "CP_Hero_" .. name, side = side, random_traits = false }
+        unit.variables.cp_hero = true
+        progression.initialize(unit)
+        units.to_map(unit, x, y)
+        return unit
+    end
+    local function buy(unit, id, ranks)
+        unit.experience = 700
+        for _ = 1, ranks do assert(progression.purchase(unit, id), "Cannot purchase " .. id) end
+    end
+    local x, y = 16, 24
+    local next_hex = wesnoth.map.get_direction(x, y, "ne")
+    local other = wesnoth.map.get_direction(x, y, "se")
+    local general = spawn("General", 1, x, y)
+    local shield = spawn("Shieldbearer", 1, next_hex.x, next_hex.y)
+    local enemy = spawn("Pyromancer", 2, other.x, other.y)
+    assert(shield:resistance_against("blade", false) == 40 and shield:resistance_against("blade", true) == 20)
+    buy(shield, "conditioning", 5)
+    assert(shield:resistance_against("blade", false) == 70, "Steadfast must double Conditioning when defending")
+    assert(shield:resistance_against("pierce", false) == 70 and shield:resistance_against("fire", false) == -10
+        and shield:resistance_against("cold", false) == 10, "Max Conditioning changed Shieldbearer's elemental counters")
+    buy(general, "formation", 4)
+    wesnoth.game_events.fire("pre attack", enemy.x, enemy.y, shield.x, shield.y)
+    assert(shield:resistance_against("blade", false) == 80, "Formation must respect Steadfast's cap")
+    assert(shield:resistance_against("fire", false) == 10, "Formation must cover Shieldbearer's fire weakness")
+    wesnoth.game_events.fire("attack end", enemy.x, enemy.y, shield.x, shield.y)
+    assert(shield:resistance_against("fire", false) == -10, "Formation did not clear after combat")
+    assert(traits.auras(shield).leadership == 5)
+    buy(general, "leadership", 4)
+    local _, _, base = wesnoth.simulate_combat(shield, 1, enemy, 1)
+    wesnoth.game_events.fire("pre attack", shield.x, shield.y, enemy.x, enemy.y)
+    local _, _, buffed = wesnoth.simulate_combat(shield, 1, enemy, 1)
+    assert(buffed.damage > base.damage, "Leadership did not modify the real weapon damage")
+    wesnoth.game_events.fire("attack end", shield.x, shield.y, enemy.x, enemy.y)
+    local _, _, cleared = wesnoth.simulate_combat(shield, 1, enemy, 1)
+    assert(cleared.damage == base.damage, "Temporary combat buffs were not cleared")
+    buy(shield, "shock", 1)
+    local hp = shield.hitpoints
+    wml.variables.damage_inflicted = 10
+    wesnoth.game_events.fire("attacker hits", shield.x, shield.y, enemy.x, enemy.y)
+    local _, _, shock = wesnoth.simulate_combat(shield, 1, enemy, 1)
+    assert(shock.damage == base.damage + 1 and shield.hitpoints == hp, "Shock did not add damage after the first mace hit")
+    wesnoth.game_events.fire("attacker misses", shield.x, shield.y, enemy.x, enemy.y)
+    local _, _, reset = wesnoth.simulate_combat(shield, 1, enemy, 1)
+    assert(reset.damage == base.damage, "Shock did not reset after a miss")
+    buy(enemy, "ember_trail", 1)
+    wesnoth.game_events.fire("attacker hits", enemy.x, enemy.y, shield.x, shield.y)
+    wml.variables.damage_inflicted = nil
+    assert(shield.variables.cp_burn_turns == 2, "Ember Trail did not add a turn of burning")
+    combat.burn_turn(1)
+    assert(shield.hitpoints == hp - 2 and shield.variables.cp_burn_turns == 1, "Burn must deal exactly 2 HP per turn")
+    combat.burn_turn(1)
+    assert(shield.hitpoints == hp - 4 and not shield.variables.cp_burn_turns, "Burn did not expire after two turns")
+    general:erase()
+    local support = spawn("Lightkeeper", 1, x, y)
+    local heal, cleanse = traits.restoration(shield)
+    assert(heal == 2 and not cleanse)
+    buy(support, "restoration", 1)
+    heal, cleanse = traits.restoration(shield)
+    assert(heal == 2 and cleanse)
+    shield.variables.cp_burn_turns = 2
+    combat.burn_turn(1)
+    assert(shield.hitpoints == hp - 4 and not shield.variables.cp_burn_turns, "Restoration cleanse did not prevent burn damage")
+    shield:erase()
+    enemy:erase()
+    support:erase()
+
+    local archer = spawn("Archer", 1, x, y)
+    local first = spawn("Archer", 2, next_hex.x, next_hex.y)
+    local second = spawn("Archer", 2, other.x, other.y)
+    buy(archer, "chain_arrow", 4)
+    buy(archer, "vitality", 5)
+    buy(archer, "mobility", 1)
+    buy(archer, "chain_arrow", 1)
+    for _, foe in ipairs { first, second } do foe.max_hitpoints, foe.hitpoints = 150, 150 end
+    wml.variables.damage_inflicted = 7
+    wesnoth.game_events.fire("attacker hits", x, y, first.x, first.y)
+    wml.variables.damage_inflicted = nil
+    assert(first.hitpoints == 115 and second.hitpoints == 115, "Chain Arrow did not bounce ten times between two targets")
+    first:erase()
+    second:erase()
+    archer:erase()
+
+    local jav = spawn("Javelineer", 1, x, y)
+    local target = spawn("Archer", 2, next_hex.x, next_hex.y)
+    local _, _, _, retaliation = wesnoth.simulate_combat(target, 1, jav, 1)
+    assert(retaliation.firststrike, "Set Javelin did not grant defensive First Strike")
+    buy(jav, "kite", 4)
+    jav.moves, jav.attacks_left = 5, 1
+    wesnoth.game_events.fire("pre attack", x, y, target.x, target.y)
+    jav.moves, jav.attacks_left = 0, 0
+    wesnoth.game_events.fire("attack end", x, y, target.x, target.y)
+    assert(jav.moves == 9 and jav.attacks_left == 0, "Kite must add the saved moves without granting another attack")
+    jav:erase()
+    local rider = spawn("Rider", 1, x, y)
+    buy(rider, "cross_country", 4)
+    assert(rider:movement_on("Ww") == 1 and rider:movement_on("Mm") > rider.max_moves,
+        "Cross-Country must not open impassable terrain")
+    buy(rider, "momentum", 3)
+    combat.momentum(rider, target)
+    assert(rider.moves == 4 and rider.attacks_left == 1)
+    combat.momentum(rider, target)
+    assert(rider.moves == 2)
+    combat.momentum(rider, target)
+    assert(rider.moves == 1)
+    rider.moves = 0
+    combat.momentum(rider, target)
+    assert(rider.moves == 0, "Momentum exceeded its follow-up limit")
+    rider:erase()
+    target:erase()
 end
 
 local function check_hero_roles()
@@ -273,7 +451,7 @@ local function check_hero_roles()
         assert(not resistances[key], "Duplicate resistance profile: " .. id)
         resistances[key] = true
         if name == "Rider" then
-            assert(unit.max_moves == 7 and res.pierce > 100, "Rider should be fast and weak to pierce")
+            assert(unit.max_moves == 8 and res.pierce > 100, "Rider should be fast and weak to pierce")
         end
     end
 end
@@ -282,6 +460,26 @@ function actions.cp_test_refresh()
     local side, turn = wesnoth.current.side, wesnoth.current.turn
     if side <= 2 then
         local unit = hero(side)
+        if side == 1 then check_day_night(turn) end
+        local night = (turn - 1) % #phases >= 4
+        local mobility = unit.variables.cp_upgrade_mobility or 0
+        assert(unit.vision == 5 + mobility - (night and 2 or 0), "Wrong hero vision on turn " .. turn)
+        if side == 1 and turn == 5 then
+            local scout = assert(units.get("pursuit_test"))
+            assert(scout.vision == 1, "Night vision fell below its minimum")
+            scout:erase()
+        elseif side == 2 and turn == 5 then
+            local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
+            unit.experience = 28
+            assert(progression.purchase(unit, "mobility") and unit.vision == 4, "First night Mobility upgrade lost sight")
+            assert(progression.purchase(unit, "mobility") and unit.vision == 5, "Second night Mobility upgrade lost sight")
+        elseif side == 2 and turn == 6 then
+            assert(unit.id == defeated_hero and mobility == 2 and unit.experience == 6 and unit.max_experience == 14,
+                "Night respawn did not preserve the upgraded hero")
+            upgraded_upkeep = unit.upkeep
+        elseif side == 2 and turn == 7 then
+            assert(unit.max_experience == 14 and unit.upkeep == upgraded_upkeep, "Dawn changed non-vision hero stats")
+        end
         if turn == 1 then
             local expected = side == 1 and "CP_Hero_Vanguard" or "CP_Hero_Archer"
             assert(unit.type == expected and not unit.status.invulnerable, "Selected hero not placed: " .. unit.type)
@@ -289,7 +487,13 @@ function actions.cp_test_refresh()
             if side == 2 then assert(hero(1).type ~= unit.type, "Opposing teams drafted the same hero") end
             if side == 1 then
                 check_hero_roles()
+                check_progression()
+                check_hero_combat()
                 check_terrain_parity()
+                for name, alignment in pairs { Frostcaller = "chaotic", Lightkeeper = "lawful", Archer = "neutral" } do
+                    local probe = units.create { type = "CP_Hero_" .. name, random_traits = false }
+                    assert(probe.alignment == alignment, "Wrong alignment for " .. name)
+                end
             end
         end
         if side == 1 and turn == 2 then
@@ -425,7 +629,10 @@ function actions.cp_test_refresh()
     elseif turn == 5 then
         for _, lane in ipairs { "north", "south" } do
             check_wave(side, lane, 1, { 5, 0, 0 })
-            for _, unit in ipairs(creeps(side, lane, 1)) do starting_positions[unit.id] = { unit.x, unit.y } end
+            for _, unit in ipairs(creeps(side, lane, 1)) do
+                assert(unit.vision == 3, "Night wave did not spawn with reduced vision")
+                starting_positions[unit.id] = { unit.x, unit.y }
+            end
         end
         if side == 7 then kill_as("ne_north_barracks", hero(1)) end
     elseif turn == 7 and side == 8 then
@@ -435,13 +642,13 @@ function actions.cp_test_refresh()
         check_wave(7, "south", 2, { 5, 0, 0 })
         local killer = hero(1)
         breach_lane("ne_south", killer)
-        kill_as("ne_south_barracks", killer)
+        kill_as("ne_south_barracks", killer, 35)
     elseif turn == 25 then
         local expected = side == 7 and { 0, 0, 6 } or { 5, 1, 0 }
         check_wave(side, "north", 5, expected)
         check_wave(side, "south", 5, expected)
         if side == 8 then
-            kill_as("ne_crownstone", hero(1))
+            kill_as("ne_crownstone", hero(1), 0)
             assert(wesnoth.scenario.end_level_data, "Crownstone death did not end the game")
             wesnoth.log("warn", "Crownstone Pass smoke test passed")
         end
@@ -466,11 +673,19 @@ function actions.cp_test_end_turn()
             assert(advanced, "Creeps did not advance toward the " .. lane .. " bend, side " .. side)
         end
         if side == 8 then
-            local gold = wesnoth.sides[1].gold
-            kill_as(creeps(8, "north", 1)[1].id, hero(1))
-            assert(wesnoth.sides[1].gold == gold + 5, "Creep bounty not paid")
+            local first = creeps(8, "north", 1)[1]
+            local x, y = first.x, first.y
+            local killer = hero(1)
+            kill_as(first.id, killer, 5)
+            for level = 1, 2 do
+                local creep = units.create { type = "CP_NE_Creep_" .. level, side = 8 }
+                creep.variables.cp_lane = "north"
+                units.to_map(creep, x, y)
+                kill_as(creep.id, killer, 5 - 2 * level)
+            end
         end
     end
+    if turn == 5 and side == 8 then kill_as(hero(2).id, hero(1), 24) end
     if turn == 1 and side == 8 then
             local killer, opponent = hero(1), hero(2)
             local gold = wesnoth.sides[1].gold
@@ -500,10 +715,11 @@ function actions.cp_test_end_turn()
         assert(wesnoth.map.distance_between(creep.x, creep.y, bend.x, bend.y)
             < wesnoth.map.distance_between(pursuit_position[1], pursuit_position[2], bend.x, bend.y),
             "Creep did not resume its lane after losing the hero")
+        creep:add_modification("trait", { wml.tag.effect { apply_to = "vision", set = 2 } })
     end
     -- Keep subsequent checks deterministic after verifying real lane AI movement.
     for _, unit in ipairs(units.find_on_map { side = side }) do
-        local keep = (turn == 2 and unit.id == "enemy_overlap") or (turn == 3 and unit.id == "pursuit_test")
+        local keep = (turn == 2 and unit.id == "enemy_overlap") or (turn <= 4 and unit.id == "pursuit_test")
         if unit.variables.cp_lane and not keep then unit:erase() end
     end
 end

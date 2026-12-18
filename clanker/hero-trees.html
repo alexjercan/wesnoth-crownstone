@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crownstone Pass - Hero Upgrade Trees</title>
+<style>
+:root { color-scheme: dark; font: 16px system-ui, sans-serif; background: #10191c; color: #e8eee8; }
+body { max-width: 1050px; margin: auto; padding: 1.5rem; }
+h1, h2, h3 { line-height: 1.15; } h1 { font-size: clamp(2rem, 6vw, 3.75rem); margin: .25em 0; }
+p, li { line-height: 1.55; } a { color: #99e4ce; } nav { display:flex; flex-wrap:wrap; gap:.5rem; }
+nav a, .tag { padding:.3em .65em; background:#24373c; border-radius:.4em; display:inline-block; }
+header, section { border-bottom: 1px solid #406068; padding-bottom: 1.5rem; margin-bottom: 1.5rem; }
+.hero { --role:#e8bc78; } .support { --role:#9ce7c9; } .tank { --role:#9bc6fa; }
+.hero h2, .eyebrow { color:var(--role,#99e4ce); }
+.branches { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%, 220px),1fr)); gap:1rem; }
+.branch { border-top:3px solid var(--role,#99e4ce); background:#18262b; padding:.7rem 1rem; border-radius:.4rem; }
+.branch h3 { margin:.4em 0; } ol { padding-left:1.55rem; margin-bottom:.2em; }
+.branch li { border-left:1px solid #557179; padding:.4rem .65rem; } .branch li::marker { color:#bee7dc; }
+.milestones { display:flex; flex-wrap:wrap; gap:.6rem; padding:0; list-style:none; }
+.milestones li { background:#18262b; padding:.5em 1em; border-left:3px solid #99e4ce; }
+</style>
+<header>
+  <span class="eyebrow">CROWNSTONE PASS / BALANCE PROPOSAL</span>
+  <h1>Hero Upgrade Trees</h1>
+  <p>Ten heroes, one signature weapon each. Each hero starts with one inherited ability or stat bonus at rank 0. It is separate from the 33 upgrade choices. This is a design preview, not live game behavior. No hero applies Slow.</p>
+  <ul class="milestones">
+    <li><b>Rank 0-9:</b> Wesnoth level 1</li><li><b>Rank 10-19:</b> Wesnoth level 2</li><li><b>Rank 20:</b> Wesnoth level 3 and final upgrade</li>
+  </ul>
+  <p>Start at rank 0. The first upgrade costs 10 XP, then each upgrade costs 2 XP more (12, 14, ... 48). You can buy only 20 upgrades out of 33 choices. Buy each branch from top to bottom and switch branches whenever you like. Regular upgrades are available from the start. A capstone requires hero rank 10+ and any earlier ranks in its branch. Grand Rally is a standalone capstone with no earlier ranks. Keep leftover XP. Upgrading does not heal or clear statuses. A level 1 hero is worth 8 kill XP; later native levels use Wesnoth's normal kill XP.</p>
+  <p>Use the standard day/night schedule. Lightkeeper is neutral; Frostcaller is chaotic. Night reduces hero, creep, and tower sight by 2 (minimum 1). Rider can remove the penalty by buying Recon. Home bases remain visible to their own teams.</p>
+  <nav aria-label="Jump to a tree" id="nav"><a href="#shared">Shared branches</a></nav>
+</header>
+<main>
+  <section id="shared">
+    <h2>Shared branches</h2>
+    <p>Every hero gets these four branches (20 upgrades), plus hero-specific branches and an ultimate tree below. Values in each branch are totals, not added together.</p>
+    <div class="branches" id="shared-branches"></div>
+  </section>
+  <section>
+    <h2>Aura rules</h2>
+    <p>Auras apply to adjacent allied mobile units, including heroes and creeps of any native level, but not the source or structures. For each aura type, only the strongest applies. Healing triggers at the start of the recipient's turn. Leadership affects attacks the recipient initiates. Guard auras change combat resistances, not tower pulse damage. Aura rank 0 gives no bonus.</p>
+  </section>
+  <section>
+    <h2>Combat rules for the proposed ultimates</h2>
+    <p>Area hits and chains use the primary strike's damage before the primary target's resistance. Each affected enemy applies its own resistance. Secondary hits cannot spawn more secondary hits. They affect enemy heroes and creeps, not structures, and do not hit the primary target twice, except when Chain Arrow bounces back to it. Round damage to the nearest whole HP.</p>
+    <p>Unless a branch says otherwise, attack perks apply only when the hero initiates combat. Random rolls and target ties must resolve the same way for all players and replays.</p>
+  </section>
+  <div id="heroes"></div>
+</main>
+<script>
+// BEGIN GENERATED HERO DATA
+const {shared, heroes} = {
+  "shared": [
+    {
+      "title": "Vitality",
+      "effect": "Increase maximum HP.",
+      "ranks": [
+        "+3 HP",
+        "+6 HP",
+        "+9 HP",
+        "+12 HP",
+        "+15 HP"
+      ]
+    },
+    {
+      "title": "Weapon Mastery",
+      "effect": "Increase damage per strike on your signature weapon.",
+      "ranks": [
+        "+1 damage",
+        "+2 damage",
+        "+3 damage",
+        "+4 damage",
+        "+5 damage"
+      ]
+    },
+    {
+      "title": "Conditioning",
+      "effect": "Increase personal resistance to all six combat damage types.",
+      "ranks": [
+        "+3 pp",
+        "+6 pp",
+        "+9 pp",
+        "+12 pp",
+        "+15 pp"
+      ]
+    },
+    {
+      "title": "Mobility",
+      "effect": "Improve sight and movement.",
+      "ranks": [
+        "+1 vision and +1 move",
+        "+2 vision and +2 moves",
+        "+3 vision and +3 moves",
+        "+4 vision and +4 moves",
+        "+5 vision and +5 moves"
+      ]
+    }
+  ],
+  "heroes": [
+    {
+      "name": "Vanguard",
+      "role": "Tank",
+      "inherited": "Strong. Gain +1 maximum HP for every hero rank earned, no matter which upgrade you buy. This reaches +20 HP at hero rank 20 and stacks with Vitality.",
+      "branches": [
+        {
+          "title": "Brace",
+          "effect": "Raise resistance to all six combat damage types when defending. This stacks additively with Conditioning: +25 pp from Brace and +15 pp from Conditioning give +40 pp above your base resistance when defending.",
+          "ranks": [
+            "+10 pp",
+            "+15 pp",
+            "+20 pp",
+            "+25 pp"
+          ]
+        },
+        {
+          "title": "Hold the Line",
+          "effect": "Increase damage per spear strike on retaliation.",
+          "ranks": [
+            "+1",
+            "+2",
+            "+3",
+            "+4"
+          ]
+        },
+        {
+          "title": "Sweeping Spear",
+          "effect": "On a hit, cleave other enemies adjacent to you.",
+          "ranks": [
+            "10%",
+            "25%",
+            "50%",
+            "100%"
+          ],
+          "capstone": "Wide Sweep: keep 100% damage to adjacent enemies and deal 50% damage to enemies two hexes from you."
+        }
+      ]
+    },
+    {
+      "name": "Archer",
+      "role": "ADC",
+      "inherited": "Steady Aim. When attacking, hit chance never falls below 50%. Calculate terrain and Aimed Shot first, then apply the floor.",
+      "branches": [
+        {
+          "title": "Aimed Shot",
+          "effect": "Add to the terrain-based offensive hit chance, capped at 90%.",
+          "ranks": [
+            "+10 pp",
+            "+20 pp",
+            "+30 pp",
+            "+40 pp"
+          ]
+        },
+        {
+          "title": "Woodcraft",
+          "effect": "Gain defense and sight while in forest.",
+          "ranks": [
+            "+5 pp defense and +1 vision",
+            "+10 pp defense and +2 vision",
+            "+15 pp defense and +3 vision",
+            "Keep those bonuses and gain Ambush in forests"
+          ]
+        },
+        {
+          "title": "Chain Arrow",
+          "effect": "Each successful arrow hits extra enemies for full pierce damage. Each hop hits a different enemy adjacent to the previous one. It can revisit any earlier target, including the first. Stop at the hop limit or when there is no adjacent enemy to hit.",
+          "ranks": [
+            "+1 hop",
+            "+2 hops",
+            "+3 hops",
+            "+4 hops"
+          ],
+          "capstone": "Tenfold Volley: chain up to 10 times."
+        }
+      ]
+    },
+    {
+      "name": "Pyromancer",
+      "role": "ADC",
+      "inherited": "Ember Trail. A direct fireball hit applies one turn of burning for 2 HP total.",
+      "branches": [
+        {
+          "title": "Kindle",
+          "effect": "Increase fireball damage per strike when attacking.",
+          "ranks": [
+            "+2",
+            "+3",
+            "+4",
+            "+5"
+          ]
+        },
+        {
+          "title": "Ember Trail",
+          "effect": "Extend the inherited burn. It always deals 2 HP at the start of each affected enemy turn. It can be lethal and does not stack; direct fireball hits refresh its duration. Fireburst splash does not apply it.",
+          "ranks": [
+            "2 turns / 4 HP total",
+            "3 turns / 6 HP total",
+            "4 turns / 8 HP total",
+            "5 turns / 10 HP total"
+          ]
+        },
+        {
+          "title": "Fireburst",
+          "effect": "Each fireball that hits also damages enemies adjacent to the target.",
+          "ranks": [
+            "10%",
+            "25%",
+            "50%",
+            "100%"
+          ],
+          "capstone": "Inferno: splash hits for 200% damage; primary damage is unchanged."
+        }
+      ]
+    },
+    {
+      "name": "Shieldbearer",
+      "role": "Tank",
+      "inherited": "Steadfast. When defending, apply Conditioning before doubling each positive combat resistance. Cap the result at 80%. Zero and negative resistances do not get doubled. For example, 20% base resistance plus 15 pp from Conditioning becomes 70% when defending.",
+      "branches": [
+        {
+          "title": "Guard Aura",
+          "effect": "Raise adjacent allies’ combat resistances.",
+          "ranks": [
+            "+5 pp",
+            "+10 pp",
+            "+15 pp",
+            "+20 pp"
+          ]
+        },
+        {
+          "title": "Shock",
+          "effect": "Each consecutive mace hit against the same enemy adds more damage. The first hit has no bonus. At rank 1, the second hit deals +1 damage and the third deals +2. Your own miss or the end of combat resets the streak. Aftershock hits do not build it.",
+          "ranks": [
+            "+1 damage per previous hit",
+            "+2 per previous hit",
+            "+3 per previous hit",
+            "+4 per previous hit"
+          ]
+        },
+        {
+          "title": "Aftershock",
+          "effect": "Mace hits send an impact wave from you and the target. Use each enemy’s shortest distance to either origin, counted once.",
+          "ranks": [
+            "Ring 1: 25%",
+            "Ring 1: 50%",
+            "Rings 1-2: 50% / 25%",
+            "Rings 1-3: 50% / 25% / 12.5%"
+          ],
+          "capstone": "Earthshatter: double shock damage in all three rings (100% / 50% / 25%)."
+        }
+      ]
+    },
+    {
+      "name": "Duelist",
+      "role": "ADC",
+      "inherited": "Skirmisher. Ignore enemy zones of control.",
+      "branches": [
+        {
+          "title": "Fleet Footwork",
+          "effect": "Gain retreat movement only when you kill the target of an attack you initiated. If it survives, you gain nothing. Your inherited Skirmisher still lets you ignore zones of control. This does not restore attacks. Killing Frenzy makes the retreat more reliable but is not a prerequisite.",
+          "ranks": [
+            "1 move",
+            "2 moves",
+            "3 moves",
+            "4 moves"
+          ]
+        },
+        {
+          "title": "Flurry",
+          "effect": "Add saber strikes when you initiate combat.",
+          "ranks": [
+            "+1 strike",
+            "+2 strikes",
+            "+3 strikes",
+            "+4 strikes"
+          ]
+        },
+        {
+          "title": "Critical Strike",
+          "effect": "Chance for each successful offensive hit to deal double damage. Has no effect on retaliation.",
+          "ranks": [
+            "10%",
+            "20%",
+            "30%",
+            "40%"
+          ],
+          "capstone": "Killing Frenzy: offensive hits always deal double damage. Offensive combat repeats for up to 3 rounds or until one unit falls. Retaliation is normal. The round limit is a proposed balance knob."
+        }
+      ]
+    },
+    {
+      "name": "Rider",
+      "role": "ADC",
+      "inherited": "Swift Mount. Start with 8 movement and no HP penalty.",
+      "branches": [
+        {
+          "title": "Recon",
+          "effect": "The first rank removes the night sight penalty. Later ranks add sight on top of full day vision.",
+          "ranks": [
+            "Full vision at night",
+            "Also +1 vision",
+            "Also +2 vision",
+            "Also +3 vision"
+          ]
+        },
+        {
+          "title": "Cross-Country",
+          "effect": "Learn one terrain type at a time before mastering all passable terrain. Each rank keeps earlier discounts. Impassable terrain stays impassable.",
+          "ranks": [
+            "Forest costs 2 moves instead of 3",
+            "Sand also costs 1 move instead of 2",
+            "Shallow water also costs 3 moves instead of 4",
+            "All passable terrain costs 1 move"
+          ]
+        },
+        {
+          "title": "Momentum",
+          "effect": "A personal kill against a mobile enemy on your turn restores one attack and movement. Movement halves on each follow-up, rounded down, minimum 1. At 8 moves: 4, 2, 1, 1.",
+          "ranks": [
+            "Up to 1 follow-up",
+            "Up to 2 follow-ups",
+            "Up to 3 follow-ups",
+            "Up to 4 follow-ups"
+          ],
+          "capstone": "Unbroken Charge: all four follow-ups restore full movement and one attack."
+        }
+      ]
+    },
+    {
+      "name": "Javelineer",
+      "role": "ADC",
+      "inherited": "Set Javelin. Gain First Strike when defending against ranged attacks. Does not grant melee retaliation.",
+      "branches": [
+        {
+          "title": "Javelin Quiver",
+          "effect": "Add strikes when you initiate combat.",
+          "ranks": [
+            "+1 javelin",
+            "+2 javelins",
+            "+3 javelins",
+            "+4 javelins"
+          ]
+        },
+        {
+          "title": "Kite",
+          "effect": "After an attack you initiate, keep the movement you had just before attacking and add the rank bonus. This works even if the target survives and does not restore attacks. For example, with 3 moves left before attacking and Kite rank 2, you have 5 moves after combat.",
+          "ranks": [
+            "+1 move",
+            "+2 moves",
+            "+3 moves",
+            "+4 moves"
+          ]
+        },
+        {
+          "title": "Javelin Fan",
+          "effect": "Successful throws also hit enemies next to the thrower. The forward arc is the target hex and the hex on either side of it.",
+          "ranks": [
+            "50% to other enemies in the forward arc",
+            "75% in the forward arc",
+            "100% in the forward arc",
+            "100% to every other adjacent enemy"
+          ],
+          "capstone": "Javelin Barrage: keep full damage to adjacent enemies. Extend the forward arc to two hexes for 100% damage."
+        }
+      ]
+    },
+    {
+      "name": "General",
+      "role": "Support",
+      "inherited": "Leadership. Adjacent allies of any native level deal +5% damage when initiating combat.",
+      "branches": [
+        {
+          "title": "Leadership",
+          "effect": "Raise the inherited 5% damage bonus when adjacent allies initiate combat, regardless of their native level.",
+          "ranks": [
+            "+10%",
+            "+15%",
+            "+20%",
+            "+25%"
+          ]
+        },
+        {
+          "title": "Formation",
+          "effect": "Raise adjacent allies’ combat resistances.",
+          "ranks": [
+            "+5 pp",
+            "+10 pp",
+            "+15 pp",
+            "+20 pp"
+          ]
+        },
+        {
+          "title": "Good Fortune",
+          "effect": "Raise adjacent allies’ offensive hit chance, capped at 90%.",
+          "ranks": [
+            "+5 pp",
+            "+10 pp",
+            "+15 pp",
+            "+20 pp"
+          ]
+        },
+        {
+          "title": "Grand Rally",
+          "effect": "No earlier ranks required. The ally’s native level does not matter.",
+          "ranks": [],
+          "capstone": "Extend all purchased Leadership, Formation, and Good Fortune auras to radius 3."
+        }
+      ]
+    },
+    {
+      "name": "Frostcaller",
+      "role": "Support",
+      "inherited": "Restoration. Heal adjacent allies for 2 HP at the start of their turn.",
+      "branches": [
+        {
+          "title": "Restoration",
+          "effect": "Upgrade the inherited 2 HP heal for adjacent allies. The cleanse removes negative statuses such as poison and burning even at full HP. It does not disable enemy auras or terrain effects.",
+          "ranks": [
+            "Keep 2 HP healing and add cleanse",
+            "Raise healing to 4 HP and keep cleanse",
+            "Raise healing to 6 HP and keep cleanse",
+            "Raise healing to 8 HP and keep cleanse"
+          ]
+        },
+        {
+          "title": "Sanctuary",
+          "effect": "Enemies have a lower chance to hit adjacent allies, to a minimum of 20%.",
+          "ranks": [
+            "-5 pp hit chance",
+            "-10 pp",
+            "-15 pp",
+            "-20 pp"
+          ]
+        },
+        {
+          "title": "Winter Dread",
+          "effect": "Enemies within the aura deal less damage when they initiate attacks. Does not apply Slow and does not affect structures.",
+          "ranks": [
+            "-5% damage within 1 hex",
+            "-10% within 1 hex",
+            "-15% within 2 hexes",
+            "-20% within 2 hexes"
+          ],
+          "capstone": "Whiteout: enemies within 3 hexes deal 30% less damage when they initiate attacks."
+        }
+      ]
+    },
+    {
+      "name": "Lightkeeper",
+      "role": "Support",
+      "inherited": "Restoration. Heal adjacent allies for 2 HP at the start of their turn.",
+      "branches": [
+        {
+          "title": "Restoration",
+          "effect": "Upgrade the inherited 2 HP heal for adjacent allies. The cleanse removes negative statuses such as poison and burning even at full HP. It does not disable enemy auras or terrain effects.",
+          "ranks": [
+            "Keep 2 HP healing and add cleanse",
+            "Raise healing to 4 HP and keep cleanse",
+            "Raise healing to 6 HP and keep cleanse",
+            "Raise healing to 8 HP and keep cleanse"
+          ]
+        },
+        {
+          "title": "Sanctuary",
+          "effect": "Enemies have a lower chance to hit adjacent allies, to a minimum of 20%.",
+          "ranks": [
+            "-5 pp hit chance",
+            "-10 pp",
+            "-15 pp",
+            "-20 pp"
+          ]
+        },
+        {
+          "title": "Blinding Light",
+          "effect": "Enemies within the aura lose hit chance when they initiate attacks. Use the stronger penalty if Sanctuary also applies. Does not apply Slow.",
+          "ranks": [
+            "-5 pp hit chance within 1 hex",
+            "-10 pp within 1 hex",
+            "-15 pp within 2 hexes",
+            "-20 pp within 2 hexes"
+          ],
+          "capstone": "Daybreak: enemies within 3 hexes lose 30 pp of hit chance when they initiate attacks, to a minimum of 20%."
+        }
+      ]
+    }
+  ]
+};
+// END GENERATED HERO DATA
+function node(parent, tag, text, className) {
+  const el = document.createElement(tag);
+  if (text) el.textContent = text;
+  if (className) el.className = className;
+  parent.append(el);
+  return el;
+}
+function showBranch(parent, {title, effect, ranks, capstone}) {
+  const card = node(parent, 'article', '', 'branch');
+  if (capstone) node(card, 'span', 'ULTIMATE BRANCH', 'tag');
+  node(card, 'h3', title);
+  node(card, 'p', effect);
+  const graph = node(card, 'ol');
+  for (const rank of ranks) node(graph, 'li', rank);
+  if (capstone) {
+    const last = node(graph, 'li');
+    node(last, 'b', 'Capstone (hero rank 10+): ');
+    last.append(document.createTextNode(capstone));
+  }
+}
+for (const b of shared) showBranch(document.getElementById('shared-branches'), b);
+for (const {name, role, inherited, branches} of heroes) {
+  const id = name.toLowerCase();
+  node(document.getElementById('nav'), 'a', name).href = '#' + id;
+  const hero = node(document.getElementById('heroes'), 'section', '', 'hero ' + role.toLowerCase());
+  hero.id = id;
+  node(hero, 'span', role, 'tag');
+  node(hero, 'h2', name);
+  const choices = [...shared, ...branches].reduce((total, b) => total + b.ranks.length + Number(!!b.capstone), 0);
+  node(hero, 'p', choices + ' upgrade choices, including the capstone.');
+  node(hero, 'p', 'Inherited ability: ' + inherited);
+  const tree = node(hero, 'div', '', 'branches');
+  for (const b of branches) showBranch(tree, b);
+  node(node(hero, 'p'), 'a', 'View the four shared branches').href = '#shared';
+}
+</script>
+<p><small>pp = percentage points. ADC = a hero focused on attack damage.</small></p>
+</html>

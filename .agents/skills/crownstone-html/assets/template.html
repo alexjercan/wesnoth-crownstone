@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crownstone Pass | Example comparison</title>
+<style>
+:root {
+  color-scheme: dark;
+  font: 100%/1.55 system-ui, sans-serif;
+  --bg: #10191c;
+  --surface: #18262b;
+  --ink: #e8efeb;
+  --muted: #aab9b5;
+  --mint: #a4e7cd;
+  --line: #536964;
+  --tag: #24373c;
+  --good: #b6f0ca;
+  --good-bg: #1a332b;
+  --bad: #ffc0a8;
+  --bad-bg: #3a2828;
+  --role-tank: #9bc6fa;
+  --role-support: #9ce7c9;
+  --role-attack: #e8bc78;
+  background: var(--bg);
+  color: var(--ink);
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { max-width: 68rem; margin: auto; padding: 2rem 1rem 3rem; }
+a { color: var(--mint); }
+:focus-visible { outline: 3px solid var(--mint); outline-offset: 3px; }
+h1, h2, h3 { line-height: 1.15; }
+h1 { font-size: clamp(2rem, 6vw, 3.75rem); margin: .2em 0; }
+.eyebrow { color: var(--mint); font-weight: bold; letter-spacing: .12em; text-transform: uppercase; }
+header, main > section { border-bottom: 1px solid var(--line); padding-bottom: 1.5rem; margin-bottom: 1.5rem; }
+nav { display: flex; flex-wrap: wrap; gap: .5rem; }
+nav a, .tag { display: inline-block; padding: .3em .65em; background: var(--tag); border-radius: .4em; }
+fieldset { display: flex; flex-wrap: wrap; gap: .25rem 1rem; min-inline-size: 0; border: 1px solid var(--line); border-radius: .5rem; }
+fieldset label { padding: .35rem; }
+input { accent-color: var(--mint); }
+.scroll { max-inline-size: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: .5rem; }
+table { width: 100%; border-collapse: collapse; }
+caption, th, td { padding: .55rem .8rem; text-align: left; }
+caption { font-weight: bold; background: #273d3b; }
+thead th { background: #1d2c2d; }
+tbody tr:nth-child(even) { background: #142124; }
+.number { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--muted); }
+.strong { color: var(--good); background: var(--good-bg); }
+.weak { color: var(--bad); background: var(--bad-bg); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .75rem; }
+.card { --role: var(--mint); border: 1px solid var(--line); border-top: 3px solid var(--role); border-radius: .5rem; background: var(--surface); padding: .8rem 1rem; overflow-wrap: anywhere; }
+.card.tank { --role: var(--role-tank); }
+.card.support { --role: var(--role-support); }
+.card.attack { --role: var(--role-attack); }
+.card h3 { margin: .4em 0; color: var(--role); }
+</style>
+</head>
+<body>
+<header>
+  <p class="eyebrow">Crownstone Pass / Example</p>
+  <h1>Example comparison</h1>
+  <p>These are sample values, not game rules.</p>
+  <nav aria-label="On this page">
+    <a href="#comparison">Comparison</a>
+    <a href="#rewards">Rewards</a>
+    <a href="#notes">Notes</a>
+  </nav>
+</header>
+<main>
+  <section id="comparison">
+    <h2>Resistance comparison</h2>
+    <fieldset data-view-controls hidden>
+      <legend>Resistance view</legend>
+      <label><input type="radio" name="resistance-view" value="base" checked> Base</label>
+      <label><input type="radio" name="resistance-view" value="upgraded"> With upgrade</label>
+    </fieldset>
+    <p id="resistance-note" data-view-note role="status">Base values. Positive means less damage; negative means more damage.</p>
+    <div class="scroll" tabindex="0" role="region" aria-labelledby="resistance-caption">
+      <table data-resistance-table aria-describedby="resistance-note">
+        <caption id="resistance-caption">Resistance by damage type</caption>
+        <thead>
+          <tr><th scope="col">Hero</th><th scope="col" class="number">Blade</th><th scope="col" class="number">Pierce</th><th scope="col" class="number">Impact</th><th scope="col" class="number">Fire</th><th scope="col" class="number">Cold</th><th scope="col" class="number">Arcane</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Example tank</th><td class="number strong" data-resistance="15">+15%</td><td class="number" data-resistance="0">0%</td><td class="number weak" data-resistance="-15">-15%</td><td class="number" data-resistance="0">0%</td><td class="number" data-resistance="0">0%</td><td class="number" data-resistance="0">0%</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <section id="rewards">
+    <h2>Rewards</h2>
+    <div class="scroll" tabindex="0" role="region" aria-labelledby="rewards-caption">
+      <table>
+        <caption id="rewards-caption">Example kill rewards</caption>
+        <thead><tr><th scope="col">Target</th><th scope="col" class="number">Kill XP</th><th scope="col" class="number">Gold</th></tr></thead>
+        <tbody><tr><th scope="row">Example creep</th><td class="number">8</td><td class="number">3 gold</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+  <section id="notes">
+    <h2>Notes</h2>
+    <div class="cards">
+      <article class="card tank">
+        <span class="tag">Tank</span>
+        <h3>Read the signs</h3>
+        <p>+15% means 15% less damage. -15% means 15% more damage.</p>
+      </article>
+      <article class="card support">
+        <span class="tag">Support</span>
+        <h3>Keep units separate</h3>
+        <p>Apply percentage formatting only to resistances. XP and gold remain counts.</p>
+      </article>
+    </div>
+  </section>
+</main>
+<script>
+(() => {
+  const comparison = document.getElementById('comparison');
+  if (!comparison) return;
+
+  const controls = comparison.querySelector('[data-view-controls]');
+  const table = comparison.querySelector('[data-resistance-table]');
+  const note = comparison.querySelector('[data-view-note]');
+  if (!controls || !table || !note) return;
+
+  // Select the owned table, then only its explicit percentage cells.
+  const cells = [...table.querySelectorAll(':scope > tbody > tr > td[data-resistance]')]
+    .map(cell => ({ cell, base: Number(cell.dataset.resistance) }));
+  const radioSelector = 'input[type="radio"][name="resistance-view"]';
+  const initial = controls.querySelector(`${radioSelector}:checked`);
+  if (!initial || !cells.length || cells.some(({ base }) => !Number.isFinite(base))) return;
+
+  function render(view) {
+    if (view !== 'base' && view !== 'upgraded') return;
+    const upgraded = view === 'upgraded';
+    for (const { cell, base } of cells) {
+      const value = base + (upgraded ? 15 : 0);
+      cell.textContent = `${value > 0 ? '+' : ''}${value}%`;
+      cell.classList.toggle('strong', value > 0);
+      cell.classList.toggle('weak', value < 0);
+    }
+    const description = upgraded ? 'Upgrade adds 15 percentage points.' : 'Base values.';
+    const message = `${description} Positive means less damage; negative means more damage.`;
+    if (note.textContent !== message) note.textContent = message;
+  }
+
+  render(initial.value);
+  controls.addEventListener('change', event => {
+    if (event.target.matches(radioSelector) && event.target.checked) render(event.target.value);
+  });
+  controls.hidden = false;
+})();
+</script>
+</body>
+</html>

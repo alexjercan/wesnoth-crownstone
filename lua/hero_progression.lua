@@ -1,0 +1,154 @@
+--! #textdomain wesnoth-crownstone-pass
+
+local _ = wesnoth.textdomain("wesnoth-crownstone-pass")
+local actions, tags = wesnoth.wml_actions, wml.tag
+local traits = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_traits.lua")
+local icons = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_upgrade_icons.lua")
+local RANK_LIMIT = 20
+local catalog = {}
+for hero in wml.child_range(wml.load("~add-ons/wesnoth_moba/lua/hero_upgrades.cfg"), "hero") do
+    local branches = {}
+    for branch in wml.child_range(hero, "branch") do
+        branches[#branches + 1] = { id = branch.id, title = branch.title, description = branch.description,
+            ranks = wml.child_array(branch, "rank") }
+    end
+    catalog[hero.id] = { role = hero.role, inherited = hero.inherited, branches = branches }
+end
+
+local progression = { catalog = catalog }
+
+function progression.hero_rank(unit)
+    return unit.variables.cp_hero_rank or 0
+end
+
+progression.rank = traits.rank
+
+function progression.cost(rank)
+    return 10 + 2 * rank
+end
+
+function progression.initialize(unit)
+    unit.variables.cp_hero_rank = 0
+    unit.max_experience = progression.cost(0)
+    local hero = assert(catalog[unit.type])
+    local trait = { id = "cp_inherited", name = hero.inherited:match("^[^.]+"), description = hero.inherited }
+    for _, effect in ipairs(traits.inherited_effects(unit.type)) do trait[#trait + 1] = effect end
+    unit:add_modification("trait", trait)
+end
+
+function progression.options(unit)
+    local hero = catalog[unit.type]
+    local rank, available = progression.hero_rank(unit), {}
+    if not hero or rank >= RANK_LIMIT or unit.experience < progression.cost(rank) then return available end
+    for _, branch in ipairs(hero.branches) do
+        local next_rank = progression.rank(unit, branch.id) + 1
+        local choice = branch.ranks[next_rank]
+        if choice and rank >= choice.min_rank then
+            available[#available + 1] = { id = branch.id, title = branch.title, rank = next_rank,
+                description = branch.description .. "\n" .. choice.description }
+        end
+    end
+    return available
+end
+
+function progression.purchase(unit, id)
+    for _, choice in ipairs(progression.options(unit)) do
+        if choice.id == id then
+            local rank = progression.hero_rank(unit)
+            local xp = unit.experience - progression.cost(rank)
+            local trait_id = "cp_upgrade_" .. id
+            local new_rank = rank + 1
+            local hp, moves, attacks = unit.hitpoints, unit.moves, unit.attacks_left
+            unit:remove_modifications({ id = trait_id }, "trait")
+            local trait = { id = trait_id, name = string.format("%s %d", choice.title, choice.rank),
+                description = choice.description }
+            for _, effect in ipairs(traits.effects(id, choice.rank)) do trait[#trait + 1] = effect end
+            unit:add_modification("trait", trait)
+            unit.variables[trait_id] = choice.rank
+            unit.variables.cp_hero_rank = new_rank
+            traits.update(unit)
+            unit.level = 1 + new_rank // 10
+            unit.experience = xp
+            unit.max_experience = new_rank < RANK_LIMIT and progression.cost(new_rank) or 99999
+            unit.hitpoints, unit.moves, unit.attacks_left = math.min(hp, unit.max_hitpoints), moves, attacks
+            return true
+        end
+    end
+    return false
+end
+
+local function choose_upgrade(unit, options)
+    local function default() return { index = 1 } end
+    if wesnoth.sides[unit.side].controller == "ai" then return 1 end
+    local result = wesnoth.sync.evaluate_single(_ "Hero Upgrades", function()
+        local cfg = wml.get_child(wml.load("~add-ons/wesnoth_moba/gui/hero_upgrades.cfg"), "resolution")
+        local selected
+        local function preshow(dialog)
+            dialog.heading.label = stringx.vformat(_ "Choose a Rank $rank Upgrade - $xp/$cost XP", {
+                rank = progression.hero_rank(unit) + 1, xp = unit.experience, cost = progression.cost(progression.hero_rank(unit)),
+            })
+            for _, choice in ipairs(options) do
+                local row = dialog.upgrades:add_item()
+                local hero_icons = icons[unit.type] or {}
+                row.upgrade_icon.label = (hero_icons[choice.id] or icons[choice.id] or "icons/amla-default.png") .. "~SCALE(40,40)"
+                row.upgrade_name.label = string.format("%s %d", choice.title, choice.rank)
+            end
+            local function preview()
+                dialog.details.label = options[dialog.upgrades.selected_index].description
+            end
+            dialog.upgrades.on_modified = preview
+            dialog.upgrades.selected_index = 1
+            preview()
+        end
+        repeat
+            local result = gui.show_dialog(cfg, preshow, function(dialog)
+                selected = dialog.upgrades.selected_index
+            end)
+            if result == -1 then return { index = selected } end
+        until false
+    end, default, unit.side)
+    return options[result.index] and result.index or 1
+end
+
+function progression.advance(unit)
+    if not unit or not unit.variables.cp_hero or unit.hitpoints <= 0 then return end
+    for _ = 1, RANK_LIMIT do
+        local options = progression.options(unit)
+        if not options[1] then return end
+        local choice = options[choose_upgrade(unit, options)]
+        if not progression.purchase(unit, choice.id) then return end
+    end
+end
+
+function progression.refresh(side)
+    for _, hero in ipairs(wesnoth.units.find_on_map { side = side, canrecruit = true }) do
+        progression.advance(hero)
+    end
+end
+
+function actions.cp_advance_hero()
+    local ctx = wesnoth.current.event_context
+    progression.advance(wesnoth.units.get(ctx.x1, ctx.y1))
+end
+
+function progression.kill_xp(level)
+    local base = wesnoth.game_config.kill_experience
+    return level == 0 and base // 2 or base * level
+end
+
+function progression.show_xp(unit, amount)
+    if not unit.variables.cp_hero or amount <= 0 or unit.hitpoints <= 0 then return end
+    local viewer = wesnoth.interface.get_viewing_side()
+    if viewer and viewer > 0 and not unit:matches { tags.filter_vision { side = viewer, visible = true } } then return end
+    actions.floating_text { x = unit.x, y = unit.y, text = string.format(tostring(_ "+%d XP"), amount), color = "130,195,255" }
+end
+
+function progression.progress_text(unit)
+    local rank = progression.hero_rank(unit)
+    if rank == RANK_LIMIT then return _ "Hero Rank 20 (maximum)" end
+    return stringx.vformat(_ "Hero Rank $rank: $xp/$cost XP toward the next rank.", {
+        rank = rank, xp = unit.experience, cost = progression.cost(rank),
+    })
+end
+
+return progression

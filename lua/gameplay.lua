@@ -5,6 +5,9 @@ local actions = wesnoth.wml_actions
 local tags = wml.tag
 local state = wml.variables
 local select_hero = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_selection.lua")
+local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
+local hero_traits = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_traits.lua")
+local hero_combat = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_combat.lua")
 
 local HERO_SLOTS = 6
 local WAVE_INTERVAL = 5
@@ -36,7 +39,7 @@ local HERO_ROSTER = {
 }
 local lanes = { "north", "south" }
 local armies = { [7] = "sw", [8] = "ne" }
-local creep_gold = { [0] = 5, [1] = 4, [2] = 3 }
+local creep_gold = { [0] = 5, [1] = 3, [2] = 1 }
 local structure_gold = { CP_Inner_Tower = 25, CP_Outer_Tower = 25, CP_Base_Tower = 25, CP_Barracks = 35 }
 
 local function opposing(team)
@@ -51,6 +54,42 @@ end
 local function location(id)
     local loc = assert(wesnoth.current.map.special_locations[id], "Missing Crownstone map location: " .. id)
     return loc[1], loc[2]
+end
+
+local function update_night_vision(unit)
+    if state.cp_night then
+        if unit.variables.cp_night_vision then return end
+        -- The engine's vision increase effect clamps the result to at least 1.
+        unit:add_modification("object", {
+            id = "cp_night_vision",
+            tags.effect { apply_to = "vision", increase = -2 },
+        })
+        unit.variables.cp_night_vision = true
+    elseif unit.variables.cp_night_vision then
+        -- Removing an object rebuilds the unit from its type and other modifications.
+        local level, max_xp, upkeep = unit.level, unit.max_experience, unit.upkeep
+        local hp, moves, attacks = unit.hitpoints, unit.moves, unit.attacks_left
+        unit:remove_modifications { id = "cp_night_vision" }
+        unit.level, unit.max_experience, unit.upkeep = level, max_xp, upkeep
+        unit.hitpoints, unit.moves, unit.attacks_left = hp, moves, attacks
+        unit.variables.cp_night_vision = nil
+    end
+end
+
+function actions.cp_update_vision()
+    local phase = wesnoth.schedule.get_time_of_day(nil).id
+    local night = phase == "first_watch" or phase == "second_watch"
+    if (state.cp_night == true) == night then return end
+    state.cp_night = night
+    for _, unit in ipairs(wesnoth.units.find_on_map {}) do
+        if unit.variables.cp_hero or unit.variables.cp_lane or tower_pulses[unit.type] then
+            update_night_vision(unit)
+        end
+    end
+    -- Even an ally that has not taken its turn yet can share stale fog data.
+    -- Refog the normal view without removing any permanent home-base overrides.
+    for _, side in ipairs(wesnoth.sides.find {}) do side:place_fog({}, true) end
+    actions.redraw { clear_shroud = true }
 end
 
 local function put_at(unit, id, fixed)
@@ -141,6 +180,8 @@ local function setup_fountain(side, team)
 end
 
 function actions.cp_setup()
+    -- Remove the former manual upgrade entry from saves made before automatic rank-ups.
+    actions.clear_menu_item { id = "cp_hero_upgrade" }
     -- Make the public roster available in Help, even before a hero is drafted.
     for _, id in ipairs(HERO_ROSTER) do wesnoth.add_known_unit(id) end
     for side = 1, HERO_SLOTS do
@@ -181,13 +222,15 @@ local function draft_hero(side)
         if not state["cp_draft." .. id] then available[#available + 1] = id end
     end
     assert(available[1], "No undrafted heroes remain")
-    local chosen = wesnoth.sides[side].controller == "ai" and available[1] or select_hero(available, side)
+    local chosen = wesnoth.sides[side].controller == "ai" and available[1] or select_hero(available, side, progression.catalog)
     state["cp_draft." .. chosen] = side
     local x, y = placeholder.x, placeholder.y
     local hero = wesnoth.units.create {
         id = placeholder.id, type = chosen, side = side, canrecruit = true, random_traits = false, upkeep = "loyal",
     }
     hero.variables.cp_hero = true
+    progression.initialize(hero)
+    update_night_vision(hero)
     hero.resting = false
     hero.moves = 0
     hero.attacks_left = 0
@@ -213,6 +256,7 @@ local function spawn_creep(side, lane, tier, wave_number, ranged)
     }
     unit.variables.cp_lane = lane
     unit.variables.cp_wave = wave_number
+    update_night_vision(unit)
     put_at(unit, team .. "_" .. lane .. "_wave", false)
 end
 
@@ -268,6 +312,7 @@ local function respawn_hero(side, turn)
     if not state[key .. ".turn"] or state[key .. ".turn"] > turn then return end
     local cfg = state[key .. ".unit"]
     local hero = wesnoth.units.create(cfg)
+    update_night_vision(hero)
     hero.hitpoints = hero.max_hitpoints
     hero.moves = hero.max_moves
     hero.attacks_left = hero.max_attacks
@@ -315,6 +360,11 @@ function wesnoth.interface.game_display.unit_status()
     if not hero and not unit.variables.cp_lane then return status end
     local viewer = wesnoth.interface.get_viewing_side()
     if not visible_to(unit, viewer) then return status end
+    if hero then
+        status[#status + 1] = tags.element {
+            image = "icons/amla-default.png~SCALE(16,16)", tooltip = progression.progress_text(unit),
+        }
+    end
 
     local damage = 0
     for _, tower in ipairs(wesnoth.units.find_on_map { ability = TOWER_ABILITY }) do
@@ -397,7 +447,18 @@ local function apply_pulses(side)
     for _, unit in ipairs(wesnoth.units.find_on_map {}) do
         local hero = unit.variables.cp_hero
         if hero or unit.variables.cp_lane then
-            if unit.side == side and hero then queue_recovery(unit, hero_recovery(unit, fx, fy)) end
+            if unit.side == side then
+                local support, cleanse = hero_traits.restoration(unit)
+                if cleanse then
+                    unit.status.poisoned = false
+                    unit.status.slowed = false
+                    unit.status.petrified = false
+                    unit.variables.cp_burn_turns = nil
+                    unit.variables.cp_burn_source = nil
+                end
+                if hero then support = support + hero_recovery(unit, fx, fy) end
+                queue_recovery(unit, support)
+            end
             local attacker, damage = nil, 0
             for _, tower in ipairs(towers) do
                 local pulse = tower_pulses[tower.type]
@@ -434,6 +495,7 @@ function actions.cp_refresh()
     if turn == 1 and side <= HERO_SLOTS and wesnoth.sides[side].controller ~= "null" then
         draft_hero(side)
     end
+    hero_combat.burn_turn(side)
     apply_pulses(side)
     if armies[side] then
         if turn % WAVE_INTERVAL == 0 then
@@ -441,6 +503,7 @@ function actions.cp_refresh()
         end
     elseif wesnoth.sides[side].controller ~= "null" then
         respawn_hero(side, turn)
+        progression.refresh(side)
     end
 end
 
@@ -463,7 +526,8 @@ function actions.cp_death()
     if not victim then return end
     local killer = ctx.x2 and ctx.y2 and wesnoth.units.get(ctx.x2, ctx.y2)
     if killer and killer.variables.cp_hero and army_for(killer.side) ~= army_for(victim.side) then
-        local bounty = victim.variables.cp_hero and 20 or structure_gold[victim.type]
+        hero_combat.momentum(killer, victim)
+        local bounty = victim.variables.cp_hero and (20 + 2 * progression.hero_rank(victim)) or structure_gold[victim.type]
         if victim.variables.cp_lane then bounty = creep_gold[victim.level] end
         if bounty then
             local player = wesnoth.sides[killer.side]

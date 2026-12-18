@@ -10,7 +10,7 @@ Each player must install the same checkout as `wesnoth_moba` in their Wesnoth 1.
 
 ## Hero pool
 
-Choose a hero in **Hero Selection** on turn 1. Use **Unit Description** to see a hero's portrait, profile, and resistances before you pick. A pick removes that hero from the pool for both teams. End your turn after picking. Movement, combat, and the shop open on turn 2. Each hero starts without traits and has one weapon.
+Choose a hero in **Hero Selection** on turn 1. The preview shows the hero's role. Open **Unit Description** for the hero's profile, resistances, inherited perk, and upgrade ranks. A pick removes that hero from the pool for both teams. End your turn after picking. Movement, combat, and the shop open on turn 2. Each hero has one weapon and one inherited perk.
 
 | Hero | Weapon | Watch out for |
 | --- | --- | --- |
@@ -25,6 +25,12 @@ Choose a hero in **Hero Selection** on turn 1. Use **Unit Description** to see a
 | Frostcaller | Frost | Fire |
 | Lightkeeper | Light beam | Pierce |
 
+## Hero upgrades
+
+Right-click your hero and choose **Buy Hero Upgrade** when you have enough XP. The first upgrade costs 10 XP, the second 12, and each later upgrade costs 2 XP more. You keep leftover XP. Each purchase adds one hero rank, up to 20. Native Wesnoth level rises to 2 at rank 10 and to 3 at rank 20. Upgrades appear as ranked traits and stay with the hero after respawn.
+
+[Hero upgrade trees](hero-trees.html) | [Resistance and economy reference](hero-resistances.html).
+
 ## Match rules
 
 To win, destroy the enemy **Crownstone**:
@@ -33,12 +39,14 @@ To win, destroy the enemy **Crownstone**:
 2. Destroy both Crownstone guard towers. The barracks and the other lane are optional.
 3. Destroy the unarmed Crownstone.
 
-Fog of war is on, and teammates share sight. You can always see your own base. Your towers reveal most of the lanes, including the fords. Scout the forest, its crossing, and the enemy base to see them.
+Fog of war is on, and teammates share sight. You can always see your own base. During the day your towers reveal most of the lanes, including the fords. Scout the forest, its crossing, and the enemy base to see them.
+
+The six-turn day/night cycle starts at dawn. Lightkeeper deals 25% more damage in the morning and afternoon and 25% less at night. Frostcaller has the opposite bonuses. Dawn and dusk give neither hero a bonus. Other heroes are neutral. During First and Second Watch, heroes, creeps, and towers lose 2 vision, to a minimum of 1. Allied base sight stays active. Dawn restores full vision, including upgrade bonuses. The different map tints do not change these rules.
 
 - Both armies spawn a wave per lane starting on turn 5, then every five turns. Use turns 2 through 4 to position your hero. Creeps pursue visible enemy heroes and creeps within six hexes if they can approach within their lane corridor. They resume their march when the target is out of reach. A wave has three melee creeps and two archers. Northeast archers progress from zombie to skeleton to bone shooter; Southwest archers start as Woodsmen, the level-0 archers from Northern Rebirth.
 - Destroying an enemy barracks upgrades your waves on that lane to level 1. Destroying both enemy barracks upgrades both lanes to level 2.
 - Every fifth wave adds one melee creep of the next level. At level 2, the bonus creep is also level 2.
-- A hero earns 5, 4, or 3 gold for an enemy creep kill at level 0, 1, or 2. A hero kill pays 20 gold, a tower pays 25, and a barracks pays 35. Kills by your army do not pay you.
+- A hero earns 5, 3, or 1 gold for an enemy creep kill at level 0, 1, or 2. An enemy hero kill pays 20 gold plus 2 per rank of the defeated hero. Any tower pays 25 gold, and a barracks pays 35. The Crownstone ends the match without paying gold. Kills by your army do not pay you.
 - A fallen hero leaves a gray statue at their fountain spawn. The number shows how many turns remain. The hero returns with full health and keeps their experience. The delay grows with hero level and is capped at 10 turns.
 
 ## Recovery and tower auras

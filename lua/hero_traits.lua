@@ -1,0 +1,161 @@
+--! #textdomain wesnoth-crownstone-pass
+
+local tags = wml.tag
+local units = wesnoth.units
+local traits = {}
+local damage_types = { "blade", "pierce", "impact", "fire", "cold", "arcane" }
+local forest = "*^F*,*^Qhhf,*^Qhuf"
+
+function traits.rank(unit, id)
+    return unit.variables["cp_upgrade_" .. id] or 0
+end
+
+local function effect(kind, cfg)
+    cfg.apply_to = kind
+    return tags.effect(cfg)
+end
+
+local function ability(kind, cfg)
+    return effect("new_ability", { tags.abilities { tags[kind](cfg) } })
+end
+
+local function special(kind, cfg)
+    return effect("attack", { tags.set_specials { mode = "append", tags[kind](cfg) } })
+end
+
+local function aim(rank)
+    local bonus = rank * 10
+    return special("chance_to_hit", {
+        id = "cp_steady_aim", name = "Steady Aim", active_on = "offense", cumulative = false,
+        value = string.format("(max(50, min(90, base_value + %d)))", bonus),
+    })
+end
+
+function traits.inherited_effects(type_id)
+    if type_id == "CP_Hero_Archer" then
+        -- Replaced by a derived effect after Aimed Shot ranks are bought.
+        return { aim(0) }
+    elseif type_id == "CP_Hero_Shieldbearer" then
+        return { ability("resistance", {
+            id = "cp_steadfast", name = "Steadfast", affect_self = true, active_on = "defense",
+            multiply = 2, max_value = 80, tags.filter_base_value { greater_than = 0, less_than = 80 },
+        }) }
+    elseif type_id == "CP_Hero_Duelist" then
+        return { ability("skirmisher", { id = "cp_skirmisher", name = "Skirmisher", affect_self = true }) }
+    elseif type_id == "CP_Hero_Javelineer" then
+        return { special("firststrike", { id = "cp_set_javelin", name = "Set Javelin", active_on = "defense" }) }
+    end
+    return {}
+end
+
+function traits.effects(id, rank)
+    if id == "vitality" then
+        return { effect("hitpoints", { increase_total = 3 * rank }) }
+    elseif id == "weapon_mastery" then
+        return { effect("attack", { increase_damage = rank }) }
+    elseif id == "conditioning" then
+        local changes = {}
+        for _, name in ipairs(damage_types) do changes[name] = -3 * rank end
+        return { effect("resistance", { tags.resistance(changes) }) }
+    elseif id == "mobility" then
+        return { effect("movement", { increase = rank }) } -- Wesnoth also raises vision by default.
+    elseif id == "brace" then
+        return { ability("resistance", {
+            id = "cp_brace", name = "Brace", affect_self = true, active_on = "defense",
+            add = 5 * (rank + 1), max_value = 100,
+        }) }
+    elseif id == "hold_the_line" or id == "kindle" then
+        return { special("damage", { id = "cp_" .. id, name = id == "kindle" and "Kindle" or "Hold the Line",
+            add = id == "kindle" and (rank + 1) or rank, active_on = id == "kindle" and "offense" or "defense" }) }
+    elseif id == "flurry" or id == "javelin_quiver" then
+        return { special("attacks", { id = "cp_" .. id, name = id == "flurry" and "Flurry" or "Javelin Quiver",
+            add = rank, active_on = "offense" }) }
+    elseif id == "woodcraft" then
+        local at_forest = tags.filter_self { tags.filter_location { terrain = forest } }
+        local values = { special("chance_to_hit", { id = "cp_woodcraft", name = "Woodcraft",
+            apply_to = "opponent", sub = 5 * math.min(3, rank), at_forest }) }
+        if rank == 4 then
+            values[#values + 1] = ability("hides", { id = "cp_ambush", name = "Ambush", affect_self = true,
+                tags.filter { tags.filter_location { terrain = forest } } })
+        end
+        return values
+    elseif id == "recon" and rank > 1 then
+        return { effect("vision", { increase = rank - 1 }) }
+    elseif id == "cross_country" then
+        -- Mounted movement costs in Wesnoth 1.18; classes absent from the table remain impassable.
+        local changes = rank == 4 and { forest = 1, sand = 1, shallow_water = 1, hills = 1, swamp_water = 1,
+            reef = 1, cave = 1, frozen = 1, fungus = 1 } or { forest = 2 }
+        if rank == 2 or rank == 3 then changes.sand = 1 end
+        if rank == 3 then changes.shallow_water = 3 end
+        return { effect("movement_costs", { replace = true, tags.movement_costs(changes) }) }
+    elseif id == "critical_strike" and rank == 5 then
+        return {
+            special("damage", { id = "cp_frenzy_damage", name = "Killing Frenzy", active_on = "offense", multiply = 2 }),
+            special("berserk", { id = "cp_frenzy_berserk", name = "Killing Frenzy", active_on = "offense", value = 3 }),
+        }
+    end
+    return {}
+end
+
+function traits.update(unit)
+    if unit.type == "CP_Hero_Vanguard" then
+        unit:remove_modifications({ id = "cp_strong_hp" })
+        unit:add_modification("object", { id = "cp_strong_hp", effect("hitpoints", { increase_total = unit.variables.cp_hero_rank }) })
+    elseif unit.type == "CP_Hero_Archer" then
+        unit:remove_modifications({ id = "cp_inherited" }, "trait")
+        unit:remove_modifications({ id = "cp_archer_aim" })
+        unit:add_modification("trait", { id = "cp_inherited", name = "Steady Aim",
+            description = "When attacking, hit chance never falls below 50%." })
+        unit:add_modification("object", { id = "cp_archer_aim", aim(traits.rank(unit, "aimed_shot")) })
+    end
+end
+
+function traits.restoration(unit)
+    local heal, cleanse = 0, false
+    if not (unit.variables.cp_hero or unit.variables.cp_lane) then return heal, cleanse end
+    for _, source in ipairs(units.find_on_map { type = "CP_Hero_Frostcaller,CP_Hero_Lightkeeper" }) do
+        if source.id ~= unit.id and not wesnoth.sides.is_enemy(unit.side, source.side)
+            and wesnoth.map.distance_between(unit.x, unit.y, source.x, source.y) == 1 then
+            local rank = traits.rank(source, "restoration")
+            heal = math.max(heal, 2 * math.max(1, rank))
+            cleanse = cleanse or rank >= 1
+        end
+    end
+    return heal, cleanse
+end
+
+function traits.auras(unit)
+    local result = { leadership = 0, resistance = 0, fortune = 0, sanctuary = 0, blind = 0, dread = 0 }
+    if not (unit.variables.cp_hero or unit.variables.cp_lane) then return result end
+    for _, source in ipairs(units.find_on_map { type = "CP_Hero_General,CP_Hero_Shieldbearer,CP_Hero_Frostcaller,CP_Hero_Lightkeeper" }) do
+        local distance = wesnoth.map.distance_between(unit.x, unit.y, source.x, source.y)
+        if distance > 0 and distance <= 3 then
+            local enemy = wesnoth.sides.is_enemy(unit.side, source.side)
+            if not enemy then
+                if source.type == "CP_Hero_General" and (distance == 1 or traits.rank(source, "grand_rally") == 1) then
+                    local leadership = traits.rank(source, "leadership")
+                    result.leadership = math.max(result.leadership, 5 * (leadership + 1))
+                    result.resistance = math.max(result.resistance, 5 * traits.rank(source, "formation"))
+                    result.fortune = math.max(result.fortune, 5 * traits.rank(source, "good_fortune"))
+                elseif source.type == "CP_Hero_Shieldbearer" and distance == 1 then
+                    result.resistance = math.max(result.resistance, 5 * traits.rank(source, "guard_aura"))
+                elseif distance == 1 then
+                    result.sanctuary = math.max(result.sanctuary, 5 * traits.rank(source, "sanctuary"))
+                end
+            else
+                local light = source.type == "CP_Hero_Lightkeeper"
+                if light or source.type == "CP_Hero_Frostcaller" then
+                    local rank = traits.rank(source, light and "blinding_light" or "winter_dread")
+                    local radius = (rank >= 5 and 3) or (rank >= 3 and 2) or 1
+                    if distance <= radius then
+                        local field = light and "blind" or "dread"
+                        result[field] = math.max(result[field], rank == 5 and 30 or 5 * rank)
+                    end
+                end
+            end
+        end
+    end
+    return result
+end
+
+return traits

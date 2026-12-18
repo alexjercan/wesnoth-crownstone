@@ -7,8 +7,9 @@ local damage_types = {
     fire = _ "Fire", cold = _ "Cold", arcane = _ "Arcane",
 }
 local ranges = { melee = _ "Melee", ranged = _ "Ranged" }
+local roles = { Tank = _ "Tank", Support = _ "Support", ADC = _ "Attack Damage (ADC)" }
 
-return function(available, side)
+return function(available, side, catalog)
     local choice = wesnoth.sync.evaluate_single(_ "Hero Selection", function()
         local cfg = wml.get_child(wml.load(dialog_cfg), "resolution")
         local index
@@ -31,6 +32,7 @@ return function(available, side)
                 local attack = hero_type.attacks[1]
                 dialog.preview.label = sprite(hero_type) .. "~XBRZ(2)"
                 dialog.hero_title.label = hero_type.name
+                dialog.hero_role.label = roles[catalog[available[dialog.heroes.selected_index]].role]
                 dialog.vitals.label = stringx.vformat(_ "<b>$hp HP</b>     <b>$moves moves</b>", {
                     hp = hero_type.max_hitpoints, moves = hero_type.max_moves,
                 })
