@@ -35,7 +35,7 @@
         };
 
         devShells.default = pkgs.mkShell {
-          packages = [pkgs.wesnoth];
+          packages = [pkgs.python3 pkgs.wesnoth];
         };
       };
     };
