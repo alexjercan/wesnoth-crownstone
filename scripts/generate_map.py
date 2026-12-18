@@ -30,6 +30,7 @@ def route_dist(p, route):
     return min(ds)
 
 base = (6, 35)
+fountain = (4, 38)
 ford_center = (7, 8)
 forest_ford = (20, 20)
 north = [base, (6, 30), (6, 24), (5, 18), (5, 13), ford_center, (10, 6), (15, 5), (21, 6), (27, 6), mirror(base)]
@@ -92,6 +93,7 @@ for y in range(SIZE + 2):
         r = route_dist(p, river)
         t = min(route_dist(p, route) for route in trails)
         b = min(distance(p, base), distance(p, mirror(base)))
+        f = min(distance(p, fountain), distance(p, mirror(fountain)))
         ford = min(distance(p, ford_center), distance(q, ford_center))
         center = min(distance(p, forest_ford), distance(q, forest_ford))
         bluff = min(distance(p, anchor) for anchor in river_bluffs)
@@ -108,9 +110,7 @@ for y in range(SIZE + 2):
                 tile = 'Ww^Ewf' if (x + y) % 3 == 0 else 'Ww^Ewl'
             else:
                 tile = 'Ww'
-        elif b <= 1.6:
-            tile = 'Ce'
-        elif b <= 2.65:
+        elif f <= 2 or b <= 2.65:
             tile = 'Rrc'
         elif d <= 1.15:
             tile = 'Rr'
@@ -178,19 +178,22 @@ for p, tile in features.items():
     terrain[p] = terrain[mirror(p)] = tile
 
 markers = [
-    (base, 'sw_crownstone', 'ne_crownstone', 'Ke'),
-    ((4, 35), 'sw_shop', 'ne_shop', 'Rrc^Eb'),
-    ((5, 34), '1', '2', 'Ke'),
-    ((5, 36), '3', '4', 'Ke'),
-    ((7, 35), '5', '6', 'Ke'),
-    ((6, 32), 'sw_north_barracks', 'ne_south_barracks', 'Ket'),
-    ((9, 35), 'sw_south_barracks', 'ne_north_barracks', 'Ket'),
+    (base, 'sw_crownstone', 'ne_crownstone', 'Rrc'),
+    (fountain, 'sw_fountain', 'ne_fountain', 'Rrc'),
+    ((3, 39), 'sw_shop', 'ne_shop', 'Rrc^Eb'),
+    ((3, 38), '1', '2', 'Rrc'),
+    ((4, 39), '3', '4', 'Rrc'),
+    ((5, 38), '5', '6', 'Rrc'),
+    ((5, 34), 'sw_north_base_tower', 'ne_south_base_tower', 'Rrc'),
+    ((8, 36), 'sw_south_base_tower', 'ne_north_base_tower', 'Rrc'),
+    ((6, 32), 'sw_north_barracks', 'ne_south_barracks', 'Rrc'),
+    ((9, 35), 'sw_south_barracks', 'ne_north_barracks', 'Rrc'),
     ((6, 31), 'sw_north_wave', 'ne_south_wave', 'Rr'),
     ((10, 35), 'sw_south_wave', 'ne_north_wave', 'Rr'),
-    ((8, 24), 'sw_north_inner_tower', 'ne_south_inner_tower', 'Cer'),
-    ((6, 13), 'sw_north_outer_tower', 'ne_south_outer_tower', 'Cer'),
-    ((18, 37), 'sw_south_inner_tower', 'ne_north_inner_tower', 'Cer'),
-    ((28, 36), 'sw_south_outer_tower', 'ne_north_outer_tower', 'Cer'),
+    ((8, 24), 'sw_north_inner_tower', 'ne_south_inner_tower', 'Gg'),
+    ((6, 13), 'sw_north_outer_tower', 'ne_south_outer_tower', 'Rr'),
+    ((18, 37), 'sw_south_inner_tower', 'ne_north_inner_tower', 'Gg'),
+    ((28, 36), 'sw_south_outer_tower', 'ne_north_outer_tower', 'Gg'),
     (ford_center, 'north_bend', 'south_bend', 'Wwf'),
 ]
 for p, name, opposite, tile in markers:

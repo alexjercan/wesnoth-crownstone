@@ -1,0 +1,39 @@
+# Crownstone Pass map
+
+The map is 40 x 40 playable hexes and uses stock Wesnoth terrain. The bases sit in opposite corners. The paved side lanes cross a diagonal river at the northwest and southeast fords. A separate forest footpath crosses a third ford near the center. Creeps do not use that shortcut.
+
+Each corner holds a fountain plaza with three player starts and a shop. The Crownstone sits ahead of the fountain on open paving. Two guard towers flank it, behind the lane barracks.
+
+The river is mostly shallow, with deep pools and open banks. Mountain ridges frame the map. Wooded bluffs, terraced meadows, and camps break up the trails. Runoff pools and marshes wash out parts of the road edges, but each lane has a continuous strip of intact cobbles. There are no capturable villages.
+
+## Edit or regenerate
+
+Open the map in the Wesnoth editor:
+
+```fish
+nix develop --command wesnoth --editor maps/Crownstone_Pass.map
+```
+
+Edit [`scripts/generate_map.py`](../scripts/generate_map.py) to make lasting terrain or placement changes. Regenerate from the repository root:
+
+```fish
+nix develop --command python3 scripts/generate_map.py
+```
+
+The script overwrites [`maps/Crownstone_Pass.map`](../maps/Crownstone_Pass.map). It uses the Python standard library and fixed seeds. Keep the script and the generated map in sync.
+
+## Placement markers
+
+The editor's Starting Positions tool shows the map's named locations. These are scenario hooks, not visible labels in a match. Keep the IDs stable when moving a marker.
+
+| Site | Location IDs |
+| --- | --- |
+| Southwest and northeast starts | `1`, `3`, `5` and `2`, `4`, `6` |
+| Crownstones | `sw_crownstone`, `ne_crownstone` |
+| Fountains | `sw_fountain`, `ne_fountain` |
+| Shops | `sw_shop`, `ne_shop` |
+| Barracks and wave starts | `<base>_<lane>_barracks`, `<base>_<lane>_wave` |
+| Towers | `<base>_<lane>_inner_tower`, `<base>_<lane>_outer_tower`, `<base>_<lane>_base_tower` |
+| Lane bends | `north_bend`, `south_bend` |
+
+`<base>` is `sw` or `ne`. `<lane>` is `north` or `south`.
