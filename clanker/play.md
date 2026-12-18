@@ -27,9 +27,13 @@ Choose a hero in **Hero Selection** on turn 1. The preview shows the hero's role
 
 ## Hero upgrades
 
-Right-click your hero and choose **Buy Hero Upgrade** when you have enough XP. The first upgrade costs 10 XP, the second 12, and each later upgrade costs 2 XP more. You keep leftover XP. Each purchase adds one hero rank, up to 20. Native Wesnoth level rises to 2 at rank 10 and to 3 at rank 20. Upgrades appear as ranked traits and stay with the hero after respawn.
+A blue `+XP` appears over your hero when they earn experience. When you have enough XP, **Choose a Rank Upgrade** opens automatically. Choose an upgrade to continue. Select your hero and hover over the upgrade icon in the right-hand unit panel to check your rank and XP progress.
 
-[Hero upgrade trees](hero-trees.html) | [Resistance and economy reference](hero-resistances.html).
+The first upgrade costs 10 XP, the second 12, and each later upgrade costs 2 XP more. You keep leftover XP. Each choice adds one hero rank, up to 20. Native Wesnoth level rises to 2 at rank 10 and to 3 at rank 20. Upgrades appear as ranked traits and stay with the hero after respawn.
+
+An orange glow and a **Burning** icon mark units that will take burn damage. Hover over the icon to see the remaining ticks. A Duelist critical hit shows **Critical x2!** and leaves a temporary stain on human targets. Sweeping Spear, Chain Arrow, and Javelin Fan show where their extra hits land.
+
+[Game design reference](game-design.html): [Heroes](game-design.html#heroes), [Items](game-design.html#items), and [Economy](game-design.html#economy).
 
 ## Match rules
 
@@ -46,6 +50,7 @@ The six-turn day/night cycle starts at dawn. Lightkeeper deals 25% more damage i
 - Both armies spawn a wave per lane starting on turn 5, then every five turns. Use turns 2 through 4 to position your hero. Creeps pursue visible enemy heroes and creeps within six hexes if they can approach within their lane corridor. They resume their march when the target is out of reach. A wave has three melee creeps and two archers. Northeast archers progress from zombie to skeleton to bone shooter; Southwest archers start as Woodsmen, the level-0 archers from Northern Rebirth.
 - Destroying an enemy barracks upgrades your waves on that lane to level 1. Destroying both enemy barracks upgrades both lanes to level 2.
 - Every fifth wave adds one melee creep of the next level. At level 2, the bonus creep is also level 2.
+- Creep weapons deal 25% of normal damage against heroes, on attack and retaliation. The attack forecast includes this modifier. Damage against other creeps and structures is unchanged.
 - A hero earns 5, 3, or 1 gold for an enemy creep kill at level 0, 1, or 2. An enemy hero kill pays 20 gold plus 2 per rank of the defeated hero. Any tower pays 25 gold, and a barracks pays 35. The Crownstone ends the match without paying gold. Kills by your army do not pay you.
 - A fallen hero leaves a gray statue at their fountain spawn. The number shows how many turns remain. The hero returns with full health and keeps their experience. The delay grows with hero level and is capped at 10 turns.
 
@@ -63,4 +68,10 @@ At the start of the tower army's turn, towers damage enemy heroes and creeps wit
 
 Select a tower or barracks and hover over its ability in the unit panel for the rules. Select a hero or creep to see status icons for nearby visible tower effects. A red bolt warns of incoming tower damage, and a blue drop shows fountain healing.
 
-The invulnerable fountain and its two spires mark the plaza. Inspect the fountain and hover over **Fountain Aura** in the unit panel for its healing and shop rules. The mint outline marks the two-hex fountain area. Inside it, your hero recovers 10 HP per turn and can right-click any hex in the area to select **Fountain Shop**. The shop shows a placeholder message. Items are not implemented yet.
+The invulnerable fountain and its two spires mark the plaza. Inspect the fountain and hover over **Fountain Aura** in the unit panel for its healing and shop rules. The mint outline marks the two-hex fountain area. Inside it, your hero recovers 10 HP per turn and can right-click any hex in the area to select **Fountain Shop**. The shop shows your gold, three inventory slots, and 15 items. Select an item to see its net cost and which inventory slots contain ingredients the purchase will consume. The price is its full catalog price minus the catalog value of your owned matching direct ingredients, up to the recipe's required count. Select **Buy** to purchase the item and consume those ingredients. The item goes into the first consumed slot, or the first empty slot if none are consumed. A full inventory allows a purchase only if an ingredient is consumed. Select **Cancel** to leave your gold and inventory unchanged. Recipes describe item relationships; there is no separate craft action. Items and their bonuses stay with your hero after respawn.
+
+Sell items only at your own Fountain Shop, under the same conditions as buying. Each occupied slot shows a **Sell** button with its payout. Select the button for the slot you want to empty. The sale is immediate, with no confirmation. You get half the full catalog price, rounded down, even if you used ingredient credit when buying the item. Other slots stay in place. To sell a duplicate, select the slot for that copy.
+
+Each copy takes one slot. The shop marks items whose bonuses do not stack with duplicate copies. Equipped items appear as small icons to the right of each visible hero on the map. Hover over the equipment icons in the unit sidebar to read their names and effects.
+
+Right-click a visible unit, including an opponent, and select **Inspect Unit**. The dialog shows current stats, terrain defense on its hex, and resistances when attacking or defending. For a hero, it also shows all three equipment slots and item effects. This does not change the match. The weapon lines show base damage and strikes; use the attack forecast for a specific target.

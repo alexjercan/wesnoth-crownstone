@@ -5,7 +5,7 @@
 - Indent WML, Lua, and Python with four spaces. Keep existing unit and scenario IDs stable. Prefix new custom types and actions with `CP_` and `cp_`, respectively.
 - Keep multiplayer state changes in synced scenario events or engine AI actions. Store state that must survive a save or reload in WML variables. AI evaluation must not change game state.
 - Keep both teams equivalent when editing map placements, wave stats, or structures. For map changes, edit the generator and regenerate the `.map` file. See [map notes](map.md).
-- Keep detailed Markdown under `clanker/`. Keep the root README short: a one-line description and the quick start.
+- Keep project guides and design pages under `clanker/`, including [Game Design](game-design.html) and [Art Proposals](art-proposals.html). Do not create a `docs/` directory. Keep the root README short: a one-line description and the quick start.
 
 ## Verification
 
@@ -15,10 +15,14 @@ Run the engine smoke test after scenario, era, or gameplay changes:
 nix develop --command python3 scripts/smoke_test.py
 ```
 
-The test uses a temporary Wesnoth profile. It checks 1v1 with empty slots, alternate heroes, sprites, fog, wave movement and composition, gold, recovery, tower aura timing and tiers, fountain art and boundary, respawn statues, progression through the base guards, optional barracks upgrades, and match completion. It does not replace a multiplayer balance playtest.
+The test uses a temporary Wesnoth profile. It checks 1v1 with empty slots, alternate heroes, sprites, fog, wave movement and composition, gold, recovery, tower aura timing and tiers, fountain art and boundary, respawn statues, progression through the base guards, optional barracks upgrades, and match completion. It also runs the [combat forecast tests](combat.md#tests). It does not replace a multiplayer balance playtest.
 
 After map changes, regenerate the map and check that Wesnoth loads it. Verify any affected paths and named locations.
 
 ## Zombie archer sprite
 
 The [sprite recipe](../images/units/zombie-archer.py) overlays stock skeleton archer bow pixels on the stock walking corpse. To regenerate it, run `python3 images/units/zombie-archer.py CORE_IMAGES` with ImageMagick 7 on `PATH`. `CORE_IMAGES` is the Wesnoth 1.18.8 `data/core/images` directory.
+
+## Combat effect sprites
+
+Run `python3 images/effects/generate_effects.py` to regenerate the original cleave arcs and burn flames. The script uses only the Python standard library.

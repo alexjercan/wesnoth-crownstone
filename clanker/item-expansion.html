@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crownstone Pass | Proposed Item Expansion</title>
+<style>
+:root {
+  color-scheme: dark;
+  font: 100%/1.55 system-ui, sans-serif;
+  --bg: #10191c;
+  --surface: #18262b;
+  --ink: #e8efeb;
+  --muted: #aab9b5;
+  --mint: #a4e7cd;
+  --line: #536964;
+  --tag: #24373c;
+  --good: #b6f0ca;
+  --good-bg: #1a332b;
+  --bad: #ffc0a8;
+  --bad-bg: #3a2828;
+  --role-tank: #9bc6fa;
+  --role-support: #9ce7c9;
+  --role-attack: #e8bc78;
+  background: var(--bg);
+  color: var(--ink);
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { max-width: 68rem; margin: auto; padding: 2rem 1rem 3rem; }
+a { color: var(--mint); }
+:focus-visible { outline: 3px solid var(--mint); outline-offset: 3px; }
+h1, h2, h3 { line-height: 1.15; }
+h1 { font-size: clamp(2rem, 6vw, 3.5rem); margin: .2em 0; }
+.eyebrow { color: var(--mint); font-weight: bold; letter-spacing: .12em; text-transform: uppercase; }
+header, main > section { border-bottom: 1px solid var(--line); padding-bottom: 1.5rem; margin-bottom: 1.5rem; }
+nav { display: flex; flex-wrap: wrap; gap: .5rem; }
+nav a, .tag { display: inline-block; padding: .3em .65em; background: var(--tag); border-radius: .4em; }
+.scroll { max-inline-size: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: .5rem; }
+table { width: 100%; border-collapse: collapse; }
+caption, th, td { padding: .55rem .8rem; text-align: left; }
+caption { font-weight: bold; background: #273d3b; }
+thead th { background: #1d2c2d; }
+tbody tr:nth-child(even) { background: #142124; }
+.number { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--muted); }
+.strong { color: var(--good); background: var(--good-bg); }
+.weak { color: var(--bad); background: var(--bad-bg); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: .75rem; }
+.card { --role: var(--mint); border: 1px solid var(--line); border-top: 3px solid var(--role); border-radius: .5rem; background: var(--surface); padding: .85rem 1rem; overflow-wrap: anywhere; }
+.card.tank { --role: var(--role-tank); }
+.card.support { --role: var(--role-support); }
+.card.attack { --role: var(--role-attack); }
+.card h3 { margin: .35em 0; color: var(--role); font-size: 1.08rem; }
+.card p { margin: .55em 0; }
+.meta { color: var(--muted); font-size: .9rem; }
+.price { color: var(--role-attack); font-variant-numeric: tabular-nums; }
+.flow { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .5rem; }
+.chip { display: inline-block; background: var(--tag); border-radius: .3rem; padding: .15em .5em; overflow-wrap: anywhere; }
+.slots { padding-inline-start: 1.8rem; margin: .5rem 0; }
+.slots li { border: 1px solid var(--line); padding: .25em .6em; margin: .3em 0; border-radius: .3rem; }
+.slots .empty { border-style: dashed; color: var(--muted); }
+.result { border: 1px solid var(--line); border-left: 3px solid var(--mint); border-radius: .4rem; padding: .65rem .85rem; background: var(--surface); }
+.notes-list { padding-inline-start: 1.3rem; }
+.notes-list li { margin-block: .55rem; }
+:target { scroll-margin-block-start: 1rem; }
+footer { color: var(--muted); font-size: .92rem; }
+</style>
+</head>
+<body>
+<header id="top">
+  <p class="eyebrow">Crownstone Pass / Design Proposal — Not Installed</p>
+  <h1>Proposed Item Expansion</h1>
+  <p>This standalone design document proposes <strong>11 additional items</strong> (3 components and 8 upgrades) to pair with the 15 installed Fountain Shop items. None of these items are installed in the game or shop catalog yet.</p>
+  <p>For the 15 live items, recipes, and economy rules, see <a href="../clanker/game-design.html#items">Game Design: Items</a> and <a href="../clanker/game-design.html#economy">Economy</a>.</p>
+  <nav aria-label="On this page">
+    <a href="#overview">Overview</a>
+    <a href="#components">Components (3)</a>
+    <a href="#upgrades">Upgrades (8)</a>
+    <a href="#summary-table">Price &amp; recipe table</a>
+    <a href="#credit-rules">Slots &amp; credit examples</a>
+    <a href="#balance">Balance &amp; forecast notes</a>
+  </nav>
+</header>
+
+<main>
+  <section id="overview">
+    <h2>Scope and reading rules</h2>
+    <p>All 15 live shop items remain unchanged. Together with this proposal, the catalog would hold 26 items (10 components and 16 upgrades: 10 Defense, 8 Attack, 8 Utility), keeping every recipe to two direct ingredients and giving every component at least two upgrade paths.</p>
+    <div class="result">
+      <p><strong>Additive percentages:</strong> Resistance and hit-chance bonuses are additive. For example, <code>-20%</code> impact resistance with <code>+12%</code> from Bulwark Plate becomes <code>-8%</code> (positive means less combat damage taken; negative means more). Resistance bonuses apply to combat damage only, never to tower aura damage. Likewise, a <code>60%</code> chance to hit with <code>+5%</code> from Champion's Edge becomes <code>65%</code>, up to a <code>90%</code> ceiling that never lowers an already higher hit chance.</p>
+    </div>
+    <ul class="notes-list">
+      <li><strong>Impact and arcane gaps:</strong> No live item grants impact or arcane resistance, even though Vanguard (<code>-15%</code>), Javelineer (<code>-20%</code>), and General (<code>-20%</code>) start weak to impact, melee creeps deal impact, and Shieldbearer's mace deals <code>10&times;2</code> impact. Arcane stays a neutral fallback until late game: only one 70-gold Tier-2 upgrade adds modest arcane resistance.</li>
+      <li><strong>Attack and mobility gaps:</strong> Live Attack stops at 50 gold with no siege or Tier-2 capstones, and only 65-gold <a href="../clanker/game-design.html#wayfinder-kit">Wayfinder Kit</a> grants movement. This set adds structure-focused siege options, defensive retaliation, early mobility, and Tier-2 paths for dead-end Tier-1 items (<a href="../clanker/game-design.html#spellguard-shield">Spellguard Shield</a>, <a href="../clanker/game-design.html#militia-edge">Militia Edge</a>, <a href="../clanker/game-design.html#dueling-edge">Dueling Edge</a>, and <a href="../clanker/game-design.html#field-satchel">Field Satchel</a>).</li>
+    </ul>
+  </section>
+
+  <section id="components">
+    <h2>Proposed Components (3)</h2>
+    <p>Components are 15–25 gold pieces that work on their own or feed two or more recipes. Only items marked non-stacking ignore duplicate copies; <strong>Padded Vest</strong> stacks across slots.</p>
+    <div class="cards">
+      <article class="card tank" id="padded-vest">
+        <span class="tag">Proposal / Component</span>
+        <h3>Padded Vest</h3>
+        <p class="meta">Defense / <strong class="price">15 gold</strong></p>
+        <p>+8% impact resistance.</p>
+        <p class="meta">Target roles: Vanguard (-15% base impact), Javelineer (-20%), General (-20%), and heroes trading into Shieldbearer or melee creeps.</p>
+      </article>
+      <article class="card attack" id="siege-pick">
+        <span class="tag">Proposal / Component</span>
+        <h3>Siege Pick</h3>
+        <p class="meta">Attack / <strong class="price">15 gold</strong></p>
+        <p>+2 weapon damage per strike when you initiate combat against a structure.</p>
+        <p class="meta">Bonuses from duplicate copies do not stack.</p>
+        <p class="meta">Target roles: Lane pushers and objective takers (Archer, Duelist, Vanguard, Pyromancer) pressuring towers and barracks.</p>
+      </article>
+      <article class="card support" id="marching-boots">
+        <span class="tag">Proposal / Component</span>
+        <h3>Marching Boots</h3>
+        <p class="meta">Utility / <strong class="price">25 gold</strong></p>
+        <p>+1 movement point. Does not increase vision.</p>
+        <p class="meta">Bonuses from duplicate copies do not stack.</p>
+        <p class="meta">Target roles: 4-move Shieldbearer, rotating supports (General, Lightkeeper, Frostcaller), and roaming carries (Rider, Duelist). Priced at 25 gold so a 30-gold turn-2 opening cannot also buy Iron Rivet (10 gold).</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="upgrades">
+    <h2>Proposed Upgrades and Recipes (8)</h2>
+    <p>Every upgrade consumes only its listed direct ingredients, reduces the full price by their catalog value, and replaces their effects. Links to live items jump to the installed catalog in <a href="../clanker/game-design.html#items">Game Design</a>.</p>
+    <div class="cards">
+      <article class="card tank" id="bulwark-plate">
+        <span class="tag">Proposal / Tier 1</span>
+        <h3>Bulwark Plate</h3>
+        <p class="meta">Defense / <strong class="price">40 gold total</strong></p>
+        <p>+12% impact resistance; +5 maximum HP; +1 weapon damage per strike when defending.</p>
+        <p class="meta">Bonuses from duplicate copies do not stack.</p>
+        <p class="flow"><a class="chip" href="#padded-vest">Padded Vest (15g)</a> + <a class="chip" href="../clanker/game-design.html#iron-rivet">Iron Rivet (10g)</a> + <span class="chip">15 gold fee</span></p>
+        <p class="meta">Target roles: Frontline tanks (Vanguard with Hold the Line, Shieldbearer) and counter-punchers (Javelineer with Set Javelin, General).</p>
+      </article>
+
+      <article class="card tank" id="ironclad-greaves">
+        <span class="tag">Proposal / Tier 1</span>
+        <h3>Ironclad Greaves</h3>
+        <p class="meta">Defense / <strong class="price">55 gold total</strong></p>
+        <p>+1 movement point; +8% blade and pierce resistance.</p>
+        <p class="meta">Bonuses from duplicate copies do not stack.</p>
+        <p class="flow"><a class="chip" href="#marching-boots">Marching Boots (25g)</a> + <a class="chip" href="../clanker/game-design.html#wooden-shield">Wooden Shield (20g)</a> + <span class="chip">10 gold fee</span></p>
+        <p class="meta">Target roles: Shieldbearer, General, Lightkeeper, and Vanguard closing distance or holding aura range through physical poke without entering the Scout Kit vision tree.</p>
+      </article>
+
+      <article class="card tank" id="runed-aegis">
+        <span class="tag">Proposal / Tier 2</span>
+        <h3>Runed Aegis</h3>
+        <p class="meta">Defense / <strong class="price">70 gold total</strong></p>
+        <p>+6% blade and pierce resistance; +14% fire and cold resistance; +10% impact resistance; +8% arcane resistance.</p>
+        <p class="meta">Bonuses from duplicate copies do not stack.</p>
+        <p class="flow"><a class="chip" href="../clanker/game-design.html#spellguard-shield">Spellguard Shield (45g)</a> + <a class="chip" href="#padded-vest">Padded Vest (15g)</a> + <span class="chip">10 gold fee</span></p>
+        <p class="meta">Target roles: Late-game tanks and supports facing Pyromancer, Frostcaller, Shieldbearer, or snowballing Lightkeeper. Trades Bastion Shield's HP and heavy blade/pierce for broad magic and impact coverage.</p>
+      </article>
+
+      <article class="card attack" id="siegebreaker">
+        <span class="tag">Proposal / Tier 1</span>
+        <h3>Siegebreaker</h3>
+        <p class="meta">Attack / <strong class="price">45 gold total</strong></p>
+        <p>When you initiate combat, gain +1 weapon damage per strike, or +4 against structures.</p>
+        <p class="meta">Bonuses from duplicate copies do not stack.</p>
+        <p class="flow"><a class="chip" href="#siege-pick">Siege Pick (15g)</a> + <a class="chip" href="../clanker/game-design.html#whetstone">Whetstone (20g)</a> + <span class="chip">10 gold fee</span></p>
+        <p class="meta">Target roles: Objective-focused carries (Archer, Duelist, Pyromancer, Javelineer) completing the Tier-1 Attack triangle beside Militia Edge (creeps) and Dueling Edge (heroes).</p>
+      </article>
+
+      <article class="card attack" id="linebreaker">
+        <span class="tag">Proposal / Tier 2</span>
+        <h3>Linebreaker</h3>
+        <p class="meta">Attack / <strong class="price">70 gold total</strong></p>
+        <p>When you initiate combat, gain +2 weapon damage per strike, +3 against enemy creeps, or +4 against structures.</p>
+        <p class="meta">Bonuses from duplicate copies do not stack.</p>
+        <p class="flow"><a class="chip" href="../clanker/game-design.html#militia-edge">Militia Edge (45g)</a> + <a class="chip" href="#siege-pick">Siege Pick (15g)</a> + <span class="chip">10 gold fee</span></p>
+        <p class="meta">Target roles: Dedicated lane pushers (Archer, Pyromancer, Vanguard, Duelist) compressing wave-clear and siege into one late-game slot.</p>
+      </article>
+
+      <article class="card attack" id="champions-edge">
+        <span class="tag">Proposal / Tier 2</span>
+        <h3>Champion's Edge</h3>
+        <p class="meta">Attack / <strong class="price">70 gold total</strong></p>
+        <p>+1 vision hex; +4 maximum HP. When you initiate combat, gain +2 weapon damage per strike, or +3 against enemy heroes, and +5% chance to hit up to a 90% ceiling (never lowers an already higher hit chance).</p>
+        <p class="meta">Bonuses from duplicate copies do not stack.</p>
+        <p class="flow"><a class="chip" href="../clanker/game-design.html#dueling-edge">Dueling Edge (50g)</a> + <a class="chip" href="../clanker/game-design.html#iron-rivet">Iron Rivet (10g)</a> + <span class="chip">10 gold fee</span></p>
+        <p class="meta">Target roles: Hero-hunters and 2-strike burst heroes (Rider, Javelineer, Frostcaller, Duelist) fighting high-defense terrain, forest Archer (Woodcraft), or Lightkeeper (Sanctuary and Blinding Light).</p>
+      </article>
+
+      <article class="card support" id="outrider-spurs">
+        <span class="tag">Proposal / Tier 1</span>
+        <h3>Outrider Spurs</h3>
+        <p class="meta">Utility / <strong class="price">50 gold total</strong></p>
+        <p>+1 movement point. When you initiate combat, gain +1 weapon damage per strike, or +2 against enemy creeps.</p>
+        <p class="meta">Bonuses from duplicate copies do not stack.</p>
+        <p class="flow"><a class="chip" href="#marching-boots">Marching Boots (25g)</a> + <a class="chip" href="../clanker/game-design.html#hunters-cord">Hunter's Cord (15g)</a> + <span class="chip">10 gold fee</span></p>
+        <p class="meta">Target roles: Roamers and lane-swappers (Rider, Duelist, Archer, Javelineer) rotating across the forest crossing to farm creep bounties without paying 65 gold for Wayfinder Kit.</p>
+      </article>
+
+      <article class="card support" id="apothecary-pack">
+        <span class="tag">Proposal / Tier 2</span>
+        <h3>Apothecary Pack</h3>
+        <p class="meta">Utility / <strong class="price">60 gold total</strong></p>
+        <p>+7 maximum HP; +7% fire and cold resistance. Recover +3 HP each turn that safe recovery applies.</p>
+        <p class="meta">Bonuses from duplicate copies do not stack.</p>
+        <p class="flow"><a class="chip" href="../clanker/game-design.html#field-satchel">Field Satchel (35g)</a> + <a class="chip" href="../clanker/game-design.html#ward-bead">Ward Bead (15g)</a> + <span class="chip">10 gold fee</span></p>
+        <p class="meta">Target roles: Sustaining supports (General, Lightkeeper, Frostcaller), poke-trading Pyromancer, and lane-holding tanks staying active between fights without retreating to fountain.</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="summary-table">
+    <h2>Price and recipe arithmetic</h2>
+    <div class="scroll" tabindex="0" role="region" aria-labelledby="catalog-caption">
+      <table>
+        <caption id="catalog-caption">Proposed 11-item expansion: costs, direct ingredients, and duplicate stacking</caption>
+        <thead>
+          <tr>
+            <th scope="col">Item</th>
+            <th scope="col">Category</th>
+            <th scope="col">Tier</th>
+            <th scope="col">Direct ingredients</th>
+            <th scope="col" class="number">Fee</th>
+            <th scope="col" class="number">Full price</th>
+            <th scope="col">Duplicates</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row"><a href="#padded-vest">Padded Vest</a></th>
+            <td>Defense</td>
+            <td>Component</td>
+            <td>None</td>
+            <td class="number">—</td>
+            <td class="number">15 gold</td>
+            <td>Stacks</td>
+          </tr>
+          <tr>
+            <th scope="row"><a href="#siege-pick">Siege Pick</a></th>
+            <td>Attack</td>
+            <td>Component</td>
+            <td>None</td>
+            <td class="number">—</td>
+            <td class="number">15 gold</td>
+            <td>No stack</td>
+          </tr>
+          <tr>
+            <th scope="row"><a href="#marching-boots">Marching Boots</a></th>
+            <td>Utility</td>
+            <td>Component</td>
+            <td>None</td>
+            <td class="number">—</td>
+            <td class="number">25 gold</td>
+            <td>No stack</td>
+          </tr>
+          <tr>
+            <th scope="row"><a href="#bulwark-plate">Bulwark Plate</a></th>
+            <td>Defense</td>
+            <td>Tier 1</td>
+            <td>Padded Vest (15) + Iron Rivet (10)</td>
+            <td class="number">15 gold</td>
+            <td class="number">40 gold</td>
+            <td>No stack</td>
+          </tr>
+          <tr>
+            <th scope="row"><a href="#ironclad-greaves">Ironclad Greaves</a></th>
+            <td>Defense</td>
+            <td>Tier 1</td>
+            <td>Marching Boots (25) + Wooden Shield (20)</td>
+            <td class="number">10 gold</td>
+            <td class="number">55 gold</td>
+            <td>No stack</td>
+          </tr>
+          <tr>
+            <th scope="row"><a href="#runed-aegis">Runed Aegis</a></th>
+            <td>Defense</td>
+            <td>Tier 2</td>
+            <td>Spellguard Shield (45) + Padded Vest (15)</td>
+            <td class="number">10 gold</td>
+            <td class="number">70 gold</td>
+            <td>No stack</td>
+          </tr>
+          <tr>
+            <th scope="row"><a href="#siegebreaker">Siegebreaker</a></th>
+            <td>Attack</td>
+            <td>Tier 1</td>
+            <td>Siege Pick (15) + Whetstone (20)</td>
+            <td class="number">10 gold</td>
+            <td class="number">45 gold</td>
+            <td>No stack</td>
+          </tr>
+          <tr>
+            <th scope="row"><a href="#linebreaker">Linebreaker</a></th>
+            <td>Attack</td>
+            <td>Tier 2</td>
+            <td>Militia Edge (45) + Siege Pick (15)</td>
+            <td class="number">10 gold</td>
+            <td class="number">70 gold</td>
+            <td>No stack</td>
+          </tr>
+          <tr>
+            <th scope="row"><a href="#champions-edge">Champion's Edge</a></th>
+            <td>Attack</td>
+            <td>Tier 2</td>
+            <td>Dueling Edge (50) + Iron Rivet (10)</td>
+            <td class="number">10 gold</td>
+            <td class="number">70 gold</td>
+            <td>No stack</td>
+          </tr>
+          <tr>
+            <th scope="row"><a href="#outrider-spurs">Outrider Spurs</a></th>
+            <td>Utility</td>
+            <td>Tier 1</td>
+            <td>Marching Boots (25) + Hunter's Cord (15)</td>
+            <td class="number">10 gold</td>
+            <td class="number">50 gold</td>
+            <td>No stack</td>
+          </tr>
+          <tr>
+            <th scope="row"><a href="#apothecary-pack">Apothecary Pack</a></th>
+            <td>Utility</td>
+            <td>Tier 2</td>
+            <td>Field Satchel (35) + Ward Bead (15)</td>
+            <td class="number">10 gold</td>
+            <td class="number">60 gold</td>
+            <td>No stack</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="credit-rules">
+    <h2>Three-slot and direct-buy credit interactions</h2>
+    <p>The proposed items preserve the live Fountain Shop rules: three slots total, no selling, direct purchase at full price minus owned <strong>direct</strong> ingredients, and in-place replacement into the first consumed slot when all three slots are full.</p>
+    <div class="cards">
+      <article class="card tank">
+        <h3>1. Full-inventory compression (2 &rarr; 1)</h3>
+        <p class="meta">Buying <a href="#ironclad-greaves">Ironclad Greaves</a> (55g) at 3/3 slots with 15 gold.</p>
+        <ol class="slots">
+          <li>Marching Boots (25g) &rarr; Ironclad Greaves</li>
+          <li class="empty">Wooden Shield (20g) &rarr; Empty</li>
+          <li>Whetstone (20g) &rarr; Whetstone</li>
+        </ol>
+        <p>Credit: <strong>45 gold</strong>. Net cost: <strong>10 gold</strong> (5 gold left). Both ingredients are consumed, freeing slot 2.</p>
+      </article>
+
+      <article class="card tank">
+        <h3>2. Direct-ingredient-only credit on Tier 2</h3>
+        <p class="meta">Holding raw sub-ingredients when eyeing <a href="#runed-aegis">Runed Aegis</a> (70g).</p>
+        <ol class="slots">
+          <li>Wooden Shield (20g) — not direct</li>
+          <li>Ward Bead (15g) — not direct</li>
+          <li>Padded Vest (15g) — direct ingredient</li>
+        </ol>
+        <p>Clicking Runed Aegis directly credits only Padded Vest (<strong>15 gold</strong>; <strong>55 gold</strong> net). Buy <a href="../clanker/game-design.html#spellguard-shield">Spellguard Shield</a> first (<code>45 - 35 = 10 gold</code>, freeing a slot), then Runed Aegis (<code>70 - 60 = 10 gold</code>) for <strong>20 gold</strong> total. The same two-step rule applies to Linebreaker, Champion's Edge, and Apothecary Pack.</p>
+      </article>
+
+      <article class="card attack">
+        <h3>3. Single-ingredient upgrade at 3/3</h3>
+        <p class="meta">Buying <a href="#champions-edge">Champion's Edge</a> (70g) without an open slot for Iron Rivet.</p>
+        <ol class="slots">
+          <li>Dueling Edge (50g) &rarr; Champion's Edge</li>
+          <li>Bastion Shield (65g) &rarr; Bastion Shield</li>
+          <li>Marching Boots (25g) &rarr; Marching Boots</li>
+        </ol>
+        <p>Credit: <strong>50 gold</strong>. Net cost: <strong>20 gold</strong>. Consuming Dueling Edge lets the purchase succeed at 3/3 slots without ever holding Iron Rivet separately.</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="balance">
+    <h2>Balance, cap, and combat forecast notes</h2>
+    <p>All numbers below are checked against the live unit stats, recovery curve, and forecast rules before any implementation work.</p>
+
+    <div class="scroll" tabindex="0" role="region" aria-labelledby="shieldbearer-caption">
+      <table>
+        <caption id="shieldbearer-caption">Verified Shieldbearer resistance check with Runed Aegis and Steadfast (80% defense cap)</caption>
+        <thead>
+          <tr>
+            <th scope="col">State</th>
+            <th scope="col" class="number">Blade</th>
+            <th scope="col" class="number">Pierce</th>
+            <th scope="col" class="number">Impact</th>
+            <th scope="col" class="number">Fire</th>
+            <th scope="col" class="number">Cold</th>
+            <th scope="col" class="number">Arcane</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Base (rank 0, no items)</th>
+            <td class="number strong">+20%</td>
+            <td class="number strong">+20%</td>
+            <td class="number">0%</td>
+            <td class="number weak">-25%</td>
+            <td class="number weak">-10%</td>
+            <td class="number">0%</td>
+          </tr>
+          <tr>
+            <th scope="row">Base + Runed Aegis (attacking)</th>
+            <td class="number strong">+26%</td>
+            <td class="number strong">+26%</td>
+            <td class="number strong">+10%</td>
+            <td class="number weak">-11%</td>
+            <td class="number strong">+4%</td>
+            <td class="number strong">+8%</td>
+          </tr>
+          <tr>
+            <th scope="row">Runed Aegis + Steadfast (defending)</th>
+            <td class="number strong">+52%</td>
+            <td class="number strong">+52%</td>
+            <td class="number strong">+20%</td>
+            <td class="number weak">-11%</td>
+            <td class="number strong">+8%</td>
+            <td class="number strong">+16%</td>
+          </tr>
+          <tr>
+            <th scope="row">Runed Aegis + max Conditioning (+15%) + Steadfast</th>
+            <td class="number strong">+80%</td>
+            <td class="number strong">+80%</td>
+            <td class="number strong">+50%</td>
+            <td class="number strong">+8%</td>
+            <td class="number strong">+38%</td>
+            <td class="number strong">+46%</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="cards" style="margin-top: .9rem;">
+      <article class="card support">
+        <h3>Playtest question: movement stacking</h3>
+        <p>Because each movement item is distinct and non-stacking only with itself, a hero could hold <a href="#marching-boots">Marching Boots</a> (25g) + <a href="#outrider-spurs">Outrider Spurs</a> (50g) for <strong>+2 moves at 75 gold</strong> (2 slots), taking 8-move Rider to 10 or 6-move Duelist to 8 before Mobility ranks. Three distinct movement items (<a href="#ironclad-greaves">Ironclad Greaves</a> + <a href="#outrider-spurs">Outrider Spurs</a> + <a href="../clanker/game-design.html#wayfinder-kit">Wayfinder Kit</a>) cost 170 gold for +3 moves. <strong>Open question:</strong> decide in playtests whether 2-slot +2 movement is a fair opportunity cost or warrants a shared movement cap.</p>
+      </article>
+
+      <article class="card attack">
+        <h3>Strike-count scaling on siege &amp; defense</h3>
+        <p>Structures have 45–100 HP (Outer Tower 45, Inner 55, Guard 65, Barracks 70, Crownstone 100) and towers recover 2 HP/turn when undamaged while pulsing 12/24/36 HP. On <a href="#siegebreaker">Siegebreaker</a> / <a href="#linebreaker">Linebreaker</a>, <code>+4</code> per strike adds <code>+16</code> raw damage on 4-strike Duelist (6&times;4 &rarr; 10&times;4, more with Flurry or Killing Frenzy) vs <code>+8</code> on 2-strike Shieldbearer (10&times;2 &rarr; 14&times;2). If melee tower burns prove too fast despite tower auras, dialing structure bonus from <code>+4</code> to <code>+3</code> is the clean lever.</p>
+      </article>
+
+      <article class="card support">
+        <h3>Safe recovery vs. Fountain Aura</h3>
+        <p>Base safe recovery is <code>1, 2, 3, 5, 8</code> HP/turn on consecutive damage-free turns. <a href="#apothecary-pack">Apothecary Pack</a> (<code>+3</code>) raises this to <code>4, 5, 6, 8, 11</code> HP/turn—beating Fountain Aura's 10 HP/turn only on streak turn 5 without taking damage. Stacking Apothecary Pack (+3), <a href="../clanker/game-design.html#field-satchel">Field Satchel</a> (+2), and <a href="../clanker/game-design.html#field-dressing">Field Dressing</a> (+1) reaches <code>+6</code> (<code>7–14</code> HP/turn) at 110 gold across all 3 slots, sacrificing all weapon damage and physical resistance.</p>
+      </article>
+
+      <article class="card tank">
+        <h3>Combat forecast &amp; accuracy ceiling</h3>
+        <p>Eight of the 11 items use existing shop effect types (with structure damage matching the existing non-hero/non-creep target filter). <a href="#bulwark-plate">Bulwark Plate</a> adds one native defending damage special (<code>active_on = defense</code>), fully shown in the attack forecast. <a href="#champions-edge">Champion's Edge</a> must integrate its <code>+5%</code> offensive hit bonus into the existing accuracy formula as <code>max(current, min(90, current + 5))</code> before Sanctuary/Blinding Light penalties, so it obeys the 90% ceiling, never lowers an already higher hit chance, and preserves the 20% floor.</p>
+      </article>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p><a href="#top">Back to top</a> / <a href="../clanker/game-design.html#items">Installed 15-item catalog</a> / <a href="play.md">Play guide</a></p>
+  <p>Design proposal only. No shop catalog, Lua combat code, or scenario files have been changed.</p>
+</footer>
+</body>
+</html>

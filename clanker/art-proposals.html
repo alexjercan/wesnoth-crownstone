@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crownstone Pass | Art proposals for Battle for Wesnoth 1.18.8</title>
+<style>
+:root {
+  color-scheme: dark;
+  font: 100%/1.55 system-ui, sans-serif;
+  --bg: #10191c;
+  --surface: #18262b;
+  --ink: #e8efeb;
+  --muted: #aab9b5;
+  --mint: #a4e7cd;
+  --line: #536964;
+  --tag: #24373c;
+  --role-tank: #9bc6fa;
+  --role-support: #9ce7c9;
+  --role-attack: #e8bc78;
+  background: var(--bg);
+  color: var(--ink);
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { max-width: 68rem; margin: auto; padding: 2rem 1rem 3rem; }
+a { color: var(--mint); }
+:focus-visible { outline: 3px solid var(--mint); outline-offset: 3px; }
+h1, h2, h3 { line-height: 1.15; }
+h1 { font-size: clamp(2rem, 6vw, 3.75rem); margin: .2em 0; }
+.eyebrow { color: var(--mint); font-weight: bold; letter-spacing: .12em; text-transform: uppercase; }
+header, main > section { border-bottom: 1px solid var(--line); padding-bottom: 1.5rem; margin-bottom: 1.5rem; }
+nav { display: flex; flex-wrap: wrap; gap: .5rem; }
+nav a, .tag { display: inline-block; padding: .3em .65em; background: var(--tag); border-radius: .4em; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .75rem; }
+.card { --role: var(--mint); border: 1px solid var(--line); border-top: 3px solid var(--role); border-radius: .5rem; background: var(--surface); padding: .8rem 1rem; overflow-wrap: anywhere; }
+.card.tank { --role: var(--role-tank); }
+.card.support { --role: var(--role-support); }
+.card.attack { --role: var(--role-attack); }
+.card h3 { margin: .4em 0; color: var(--role); }
+code { overflow-wrap: anywhere; }
+figure { margin: .75rem 0; }
+/* Sprite geometry uses whole-cell runs. Do not apply this to the text. */
+.pixel { shape-rendering: crispEdges; }
+figcaption, .muted { color: var(--muted); }
+.icon { display: inline-block; width: 60px; height: 60px; vertical-align: middle; color: var(--role); }
+.badge { width: 16px; height: 16px; vertical-align: middle; }
+.scene { display: block; width: 100%; max-width: 30rem; height: auto; background: #192626; border: 1px solid var(--line); border-radius: .4rem; }
+.scene text { fill: var(--ink); font-size: 13px; font-weight: 650; }
+.scene .floater { paint-order: stroke; stroke: #10191c; stroke-width: 3px; stroke-linejoin: round; font-size: 19px; font-weight: 800; }
+.notes li + li { margin-top: .65rem; }
+.native-samples { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .75rem; }
+.native-samples figure { margin: 0; min-width: 5rem; }
+.native-samples figcaption { font-size: .85rem; margin-top: .3rem; }
+.native-canvas {
+  display: block;
+  color: var(--role);
+  outline: 1px solid var(--line);
+  background: repeating-conic-gradient(#344743 0% 25%, #73837d 0% 50%) 0 0 / 12px 12px;
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- One unit is one art pixel. Icon canvases are 20 x 20. -->
+    <symbol id="tile" viewBox="0 0 20 20" class="pixel">
+      <rect x="1" y="1" width="18" height="18" fill="#10191c"/>
+      <path fill="#293b41" d="M2 3h16v13H2zM3 16h14v1H3z"/>
+      <path fill="#536964" d="M2 2h16v1H3v2H2zM17 15h1v3h-3v-1h2z"/>
+    </symbol>
+    <symbol id="shield" viewBox="0 0 20 20" class="pixel">
+      <path fill="#10191c" d="M8 3h4v1h3v1h1v8h-1v2h-2v1h-2v1H9v-1H7v-1H5v-2H4V5h1V4h3z"/>
+      <path fill="#647d96" d="M8 4h4v1h3v8h-1v1h-2v1h-1v1H9v-1H8v-1H6v-1H5V5h3z"/>
+      <path fill="#abcde0" d="M8 4h4v1h2v1h-3v1H7v5H5V5h3zM7 13h2v1H7zM9 14h2v1H9z"/>
+      <path fill="#354d68" d="M11 7h3v5h-1v2h-3v-2h1z"/>
+      <path fill="#e2d5a5" d="M9 8h2v1h1v2h-1v1H9v-1H8V9h1z"/>
+      <rect x="9" y="9" width="1" height="1" fill="#fff0c0"/>
+    </symbol>
+    <symbol id="fan-icon" viewBox="0 0 20 20" class="pixel">
+      <path fill="#566873" d="M4 5h2v1h1v2H6v1H5V8H4zM9 2h1v1h1v1h1v3H8V4h1zM14 5h2v3h-1v1h-1V8h-1V6h1z"/>
+      <path fill="#e6dfbb" d="M4 5h1v2h1v1H5V7H4zM9 3h1v2h1v1H9zM15 5h1v2h-1v1h-1V7h1z"/>
+      <path fill="#c68c50" d="M6 8h1v2h1v2h1v2H8v-2H7v-2H6zM9 7h2v8h-1v2H9zM13 8h1v2h-1v2h-1v2h-1v-2h1v-2h1z"/>
+      <path fill="#f3bb75" d="M9 8h1v5H9zM7 13h1v1H7zM12 13h1v1h-1z"/>
+    </symbol>
+    <symbol id="flask" viewBox="0 0 20 20" class="pixel">
+      <path fill="#10191c" d="M7 3h6v4h-1v2h1v1h1v1h1v4h-1v2H6v-2H5v-4h1v-1h1V9h1V7H7z"/>
+      <path fill="#bc9263" d="M8 4h4v2H8z"/>
+      <path fill="#92b8af" d="M9 6h2v3h1v2h2v4h-1v1H7v-1H6v-4h2V9h1z"/>
+      <path fill="#31755e" d="M7 12h2v-1h3v1h1v3H7z"/>
+      <path fill="#88c56c" d="M7 12h2v-1h3v1h-2v1H7z"/>
+      <path fill="#d5eee0" d="M9 7h1v3H9zM6 11h1v2H6zM7 14h1v1H7z"/>
+    </symbol>
+    <symbol id="seam" viewBox="0 0 20 20" class="pixel">
+      <path fill="#10191c" d="M7 3h6v1h2v1h1v2h1v7h-1v2h-2v1H6v-1H4v-2H3V7h1V5h1V4h2z"/>
+      <path fill="#718d9e" d="M7 4h6v1h2v2h1v7h-1v1h-2v1H7v-1H5v-1H4V7h1V5h2z"/>
+      <path fill="#374c60" d="M7 6h6v1h1v6h-1v1H7v-1H6V7h1z"/>
+      <path fill="#bad2d7" d="M7 4h6v1H7zM5 6h1v3H5zM8 8h4v1h-1v3H9V9H8zM13 13h1v1h-1zM6 13h1v1H6z"/>
+    </symbol>
+    <symbol id="ring" viewBox="0 0 20 20" class="pixel">
+      <path fill="#15181b" d="M7 4h6v1h2v3h1v6h-1v2h-2v1H7v-1H5v-2H4V8h1V5h2z"/>
+      <path fill="#ae7545" d="M7 7h6v1h1v1h1v5h-2v1h-2v1H8v-1H6v-1H5V9h1V8h1zM8 9v1H7v3h1v1h4v-1h1v-3h-1V9z" fill-rule="evenodd"/>
+      <path fill="#eabf6e" d="M6 9h1v4H6zM7 14h4v1H7zM13 9h1v2h-1zM7 5h6v1h1v2H6V6h1z"/>
+      <path fill="#934f4a" d="M8 5h4v1h1v1h-2v1H9V7H7V6h1z"/>
+      <path fill="#ffd59a" d="M8 5h2v1H8z"/>
+    </symbol>
+    <symbol id="flame" viewBox="0 0 8 8" class="pixel">
+      <path fill="#542d28" d="M4 0h1v1h1v3h1v1h1v2H7v1H1V7H0V4h1V3h1v1h1V2h1z"/>
+      <path fill="#ce542b" d="M4 2h1v3h1V4h1v3H6v1H2V7H1V5h1v1h1V4h1z"/>
+      <path fill="#ffa544" d="M4 4h1v2h1v1H2V6h1V5h1z"/>
+      <path fill="#ffdfa0" d="M4 6h1v1H4z"/>
+    </symbol>
+    <symbol id="hex" viewBox="0 0 16 12" class="pixel">
+      <path fill="#566e5c" d="M4 0h8v1h1v1h1v2h1v1h1v2h-1v2h-1v1h-1v1h-1v1H4v-1H3v-1H2V9H1V7H0V5h1V4h1V2h1V1h1z"/>
+      <path fill="#34463e" d="M4 1h8v1h1v2h1v1h1v2h-1v2h-1v1h-1v1H4v-1H3V9H2V7H1V5h1V4h1V2h1z"/>
+      <path fill="#425547" d="M4 3h2v1H4zM11 4h2v1h-2zM3 7h1v1H3zM10 9h2v1h-2z"/>
+    </symbol>
+    <symbol id="unit" viewBox="0 0 20 22" class="pixel">
+      <!-- Steel, leather and a team-red tabard. The left arm carries a shield. -->
+      <path fill="#131a1c" d="M7 1h6v1h1v2h1v3h-1v2h2v1h1V6h1V3h1v1h1v8h-1v3h-1v1h-2v3h1v1h2v1H1v-1h2v-2H1v-2H0v-5h1V9h2V8h4V7H6V3h1z"/>
+      <path fill="#748687" d="M8 2h5v2h1v2H7V4h1zM7 9h3v1h4V9h2v2h1v3h-2v2h-3v-2H9v2H6v-5h1z"/>
+      <path fill="#bfcbc0" d="M8 3h3v1h2v1H8zM8 9h2v1H8zM15 10h1v2h-1zM18 5h1v6h-1z"/>
+      <path fill="#c69570" d="M8 6h5v1h-1v2H9V8H8zM16 12h2v2h-2z"/>
+      <path fill="#813c40" d="M10 11h4v4h-1v2h-3v-2H9v-2h1z"/>
+      <path fill="#bf6560" d="M10 11h2v3h-1v1h-1z"/>
+      <path fill="#654e3a" d="M7 16h3v2H9v2H5v-1h2zM12 16h3v3h1v1h-4z"/>
+      <path fill="#455b67" d="M2 10h5v6H6v1H5v1H3v-1H2v-1H1v-4h1z"/>
+      <path fill="#a8b8b2" d="M2 10h5v1H3v2H2zM4 13h2v2H4z"/>
+    </symbol>
+    <symbol id="stain" viewBox="0 0 16 8" class="pixel">
+      <path fill="#432827" d="M6 1h3v1h2v1h3v2h-2v1H9v1H5V6H3V5H2V4h2V3h2zM0 5h1v1H0zM13 1h1v1h-1zM15 3h1v1h-1zM10 7h2v1h-2z"/>
+      <path fill="#793a32" d="M6 2h3v1h2v1h2v1H9v1H5V5H3V4h3z"/>
+      <path fill="#a55544" d="M6 3h2v1H6zM9 4h2v1H9zM4 4h1v1H4z"/>
+    </symbol>
+    <symbol id="spark" viewBox="0 0 8 8" class="pixel">
+      <path fill="#d66b41" d="M3 0h1v3h2V2h2v1H6v2h1v1H5V5H4v3H3V5H1v1H0V5h1V4h2z"/>
+      <path fill="#ffdfa0" d="M3 3h2v2H3z"/>
+    </symbol>
+    <symbol id="spear" viewBox="0 0 6 14" class="pixel">
+      <path fill="#a17a50" d="M2 5h2v9H2z"/>
+      <path fill="#d0aa72" d="M2 6h1v7H2z"/>
+      <path fill="#637b85" d="M2 0h1v1h1v2h1v2H4v1H2V5H1V3h1z"/>
+      <path fill="#e0e0cb" d="M2 1h1v3H2z"/>
+    </symbol>
+    <symbol id="spear-diag" viewBox="0 0 14 12" class="pixel">
+      <path fill="#a17a50" d="M4 3h2v2h2v2h2v1h2v2h2v2h-2v-2h-2V9H8V7H6V5H4z"/>
+      <path fill="#637b85" d="M0 0h4v1h2v1h1v2H5v1H3V4H2V3H1V2H0z"/>
+      <path fill="#e0e0cb" d="M1 1h3v1h1v1H3V2H1z"/>
+    </symbol>
+  </defs>
+</svg>
+<header>
+  <p class="eyebrow">Crownstone Pass / Art review / #144-146, #152, #164</p>
+  <h1>Art proposals</h1>
+  <p><strong>Target: Battle for Wesnoth 1.18.8.</strong></p>
+  <p>Review sheet, not a gameplay spec. The scene mockups are static concept frames, not engine captures. The drawn previews use original low-resolution pixel art. The critical stain is a pixel study based on the project decal, not a replacement for it. No preview requires a network connection or a Wesnoth install.</p>
+  <nav aria-label="On this page">
+    <a href="#native-assets">Native 1x assets</a><a href="#branches">Branch icons</a><a href="#text">Text and floats</a><a href="#items">Item motifs</a><a href="#sprites">Units and statuses</a><a href="#combat">Combat cues</a><a href="#sources">Sources</a>
+  </nav>
+</header>
+<main>
+  <section id="native-assets">
+    <h2>Native 1x asset previews</h2>
+    <p>These are the existing proposal sprites on transparent target canvases, not stock PNGs or new runtime assets. At 100% browser zoom, one export pixel maps to one CSS pixel. The checker and outline are CSS only. They are not part of the sprite and must not go into the PNG. The 60 px icon previews omit the decorative tiles used below.</p>
+    <div class="cards">
+      <article class="card tank">
+        <h3>Icons: 60 x 60 px</h3>
+        <div class="native-samples">
+          <figure>
+            <svg class="native-canvas" width="60" height="60" viewBox="0 0 60 60" aria-hidden="true"><use href="#shield" width="60" height="60"/></svg>
+            <figcaption>Brace</figcaption>
+          </figure>
+          <figure>
+            <svg class="native-canvas" width="60" height="60" viewBox="0 0 60 60" aria-hidden="true"><use href="#fan-icon" width="60" height="60"/></svg>
+            <figcaption>Javelin Fan</figcaption>
+          </figure>
+          <figure>
+            <svg class="native-canvas" width="60" height="60" viewBox="0 0 60 60" aria-hidden="true"><use href="#flask" width="60" height="60"/></svg>
+            <figcaption>Flask</figcaption>
+          </figure>
+          <figure>
+            <svg class="native-canvas" width="60" height="60" viewBox="0 0 60 60" aria-hidden="true"><use href="#seam" width="60" height="60"/></svg>
+            <figcaption>Inset plate</figcaption>
+          </figure>
+          <figure>
+            <svg class="native-canvas" width="60" height="60" viewBox="0 0 60 60" aria-hidden="true"><use href="#ring" width="60" height="60"/></svg>
+            <figcaption>Signet</figcaption>
+          </figure>
+        </div>
+        <p>Stock <code>icons/shield_tower.png</code>, <code>icons/boots_elven.png</code> and <code>icons/potion_red_medium.png</code> are all 60 x 60. Shield and boots each have a 56 x 56 visible area. Match the panel slot, not the visible bounds; keep the outer transparent padding.</p>
+      </article>
+      <article class="card">
+        <h3>Unit frame: 72 x 72 px</h3>
+        <div class="native-samples">
+          <figure>
+            <svg class="native-canvas" width="72" height="72" viewBox="0 0 72 72" aria-hidden="true"><use href="#unit" x="16" y="14" width="40" height="44"/></svg>
+            <figcaption>Unit study</figcaption>
+          </figure>
+        </div>
+        <p>Stock Loyalist Spearman <code>spearman.png</code>, <code>spearman-idle1.png</code> and <code>spearman-attack-se-3.png</code> are all 72 x 72. Their visible bounds end at y=58, 58 and 60 respectively, measured at the bottom edge (exclusive), including shadow and gear. The attack reaches 44 px across; the base frame is 32 px across.</p>
+        <p>Line up the planted foot or ground contact across frames. Keep room for the weapon to move. Do not center or trim each pose by its visible bounds. The study ends at y=58; this is a placement reference, not a required baseline for all units.</p>
+      </article>
+      <article class="card attack">
+        <h3>Projectile frames: 72 x 72 px</h3>
+        <div class="native-samples">
+          <figure>
+            <svg class="native-canvas" width="72" height="72" viewBox="0 0 72 72" aria-hidden="true"><use href="#spear" x="30" y="22" width="12" height="28"/></svg>
+            <figcaption>North study</figcaption>
+          </figure>
+          <figure>
+            <svg class="native-canvas" width="72" height="72" viewBox="0 0 72 72" aria-hidden="true"><use href="#spear-diag" x="22" y="24" width="28" height="24" transform="translate(72 0) scale(-1 1)"/></svg>
+            <figcaption>Northeast study</figcaption>
+          </figure>
+        </div>
+        <p>Stock <code>projectiles/spear-n.png</code>, <code>spear-ne.png</code> and <code>missile-n.png</code> each use a 72 x 72 canvas. Their visible art measures only 5 x 33, 32 x 17 and 7 x 25 px, respectively.</p>
+        <p>Keep the placement reference stable between the north and diagonal variants. Start near the canvas center (36, 36) and test launch and impact in the engine. The tip, the visible bounds center, and the engine's flight position are not the same point. Use the intended directional art rather than rotating a finished PNG.</p>
+      </article>
+    </div>
+    <h3>PNG export and effect sizes</h3>
+    <p>Export RGBA PNG at the target canvas size with alpha intact, no matte, and no smoothing. Keep the transparent margins. Check both bright and dark terrain at 1x. Record each effect's intended anchor: ground contact for a stain, unit center or feet for an overlay, or the hit point for a spark. Keep that anchor stable across frames rather than trimming each one.</p>
+    <p><strong>No universal FX canvas:</strong> stock <code>halo/fire-aura.png</code> is 400 x 400. Choose the size and origin that fit the effect and its WML placement. Do not force a halo, burst, decal, or small status badge onto a 72 x 72 canvas just because units and these missiles use one.</p>
+  </section>
+  <section id="branches">
+    <h2>Upgrade branch icons</h2>
+    <p><span class="tag">Mapped in code</span> Keep the stock AMLA art. These 20 x 20 pixel studies are shown at 60 px. They show how the branch categories should read. They do not replace the mapped icons. All 35 path entries, including the Lightkeeper overrides, resolve in stock Wesnoth 1.18.8.</p>
+    <div class="cards">
+      <article class="card tank">
+        <h3>Tank / Brace</h3>
+        <svg class="icon" viewBox="0 0 60 60" aria-hidden="true"><use href="#tile"/><use href="#shield"/></svg>
+        <p>Use a broad shield for Brace: <code>icons/shield_tower.png</code>. Use the weapon silhouette for Sweeping Spear: <code>attacks/halberd.png</code>.</p>
+      </article>
+      <article class="card attack">
+        <h3>Attack / Javelin Fan</h3>
+        <svg class="icon" viewBox="0 0 60 60" aria-hidden="true"><use href="#tile"/><use href="#fan-icon"/></svg>
+        <p>Keep the three-pointed shape of <code>attacks/trishula.png</code>. Distinguish Chain Arrow with <code>attacks/bow-elven-magic.png</code>.</p>
+      </article>
+      <article class="card support">
+        <h3>Support / Restoration</h3>
+        <svg class="icon" viewBox="0 0 60 60" aria-hidden="true"><use href="#tile"/><use href="#flask"/></svg>
+        <p>Use <code>icons/potion_green_medium.png</code>, or <code>icons/potion_green_small.png</code> for Lightkeeper. Keep the written branch name beside the icon.</p>
+      </article>
+    </div>
+  </section>
+  <section id="text">
+    <h2>Text color and floating labels</h2>
+    <div class="cards">
+      <article class="card">
+        <h3>Panel typography</h3>
+        <p>Keep the game font for panels. Use weight for titles, pale text for values, and muted text for notes. Proposed panel colors: ink <code>#E8EFEB</code>, muted <code>#AAB9B5</code>, focus <code>#A4E7CD</code>. The page uses a system font, not a Wesnoth font sample.</p>
+      </article>
+      <article class="card attack">
+        <h3>Float samples</h3>
+        <figure>
+          <svg class="scene" viewBox="0 0 264 114" role="img" aria-label="Mock floating labels over terrain: blue plus four XP, gold plus eight gold, orange minus two, coral Critical x2">
+            <g class="pixel" transform="scale(2)">
+              <path fill="#485950" d="M0 35h9v-4h7v-4h8v-4h8v2h8v3h8v3h8v-5h10v-4h9v-4h9v-3h10v2h8v2h9v2h10v2h11v34H0z"/>
+              <path fill="#394b43" d="M0 46h13v-3h10v3h13v3h13v-4h11v-3h14v2h17v4h10v-3h13v-2h18v14H0z"/>
+              <path fill="#627261" d="M18 37h3v-1h1v1h2v1h-6zM42 38h4v1h-4zM94 26h3v-2h1v2h3v1h-7zM112 51h5v1h-5zM58 50h3v1h-3z"/>
+            </g>
+            <text class="floater" x="12" y="34" style="fill:#82c3ff">+4 XP</text>
+            <text class="floater" x="149" y="33" style="fill:#ffdc50">+8 gold</text>
+            <text class="floater" x="14" y="80" style="fill:#ff7d2d">-2</text>
+            <text class="floater" x="116" y="83" style="fill:#ff684f">Critical x2!</text>
+          </svg>
+          <figcaption><strong>Scene mockup:</strong> Code colors, mock amounts and placement. Signs and words explain the effect without color.</figcaption>
+        </figure>
+        <p>Proposal: use a dark edge, lift then fade, and offset overlapping labels. Keep the critical callout separate from the HP loss number.</p>
+      </article>
+    </div>
+  </section>
+  <section id="items">
+    <h2>Item motifs</h2>
+    <p><span class="tag">Exploration</span> Shape samples only. They do not define items, stats, prices, or shop slots.</p>
+    <div class="cards">
+      <article class="card support">
+        <h3>Flask / recovery</h3>
+        <svg class="icon" viewBox="0 0 60 60" aria-hidden="true"><use href="#tile"/><use href="#flask"/></svg>
+        <p>Use a narrow neck and a visible fill line. Stock family to try: <code>icons/potion_green_medium.png</code>.</p>
+      </article>
+      <article class="card tank">
+        <h3>Inset plate / protection</h3>
+        <svg class="icon" viewBox="0 0 60 60" aria-hidden="true"><use href="#tile"/><use href="#seam"/></svg>
+        <p>Use a wide edge and dark center. Compare against <code>icons/armor-chain.png</code> before drawing new equipment.</p>
+      </article>
+      <article class="card attack">
+        <h3>Signet / charm</h3>
+        <svg class="icon" viewBox="0 0 60 60" aria-hidden="true"><use href="#tile"/><use href="#ring"/></svg>
+        <p>Use a cutout and a raised stone. <code>icons/ring_gold.png</code> is a source candidate, but it already marks Good Fortune. Check that the shop and AMLA views do not confuse the two.</p>
+      </article>
+    </div>
+  </section>
+  <section id="sprites">
+    <h2>Unit and status sprites</h2>
+    <div class="cards">
+      <article class="card">
+        <h3>Keep the unit readable</h3>
+        <figure>
+          <svg class="scene" viewBox="0 0 264 104" role="img" aria-label="Unit silhouette with the center clear and a small flame at its feet; a separate flame badge sits in the panel">
+            <use href="#hex" x="16" y="38" width="96" height="72"/>
+            <use href="#unit" x="34" y="16" width="60" height="66"/>
+            <use href="#flame" x="78" y="66" width="16" height="16"/>
+            <path class="pixel" fill="#24373c" d="M128 26h116v4h4v40h-4v4H128v-4h-4V30h4z"/>
+            <use href="#flame" x="136" y="41" width="16" height="16"/>
+            <text x="162" y="54">Burning</text>
+          </svg>
+          <figcaption><strong>Scene mockup:</strong> Proposed placement: feet for a map cue, separate 16 px badge with a tooltip in the unit panel.</figcaption>
+        </figure>
+        <p>Keep the head, weapon and team colors clear. The existing Zombie Archer recipe combines a stock Walking Corpse with stock Skeleton Archer bow pixels. Keep that silhouette before adding a new unit frame.</p>
+      </article>
+      <article class="card tank">
+        <h3>Separate status from terrain</h3>
+        <p><svg class="badge" viewBox="0 0 8 8" aria-hidden="true"><use href="#flame"/></svg> Flame badge study, shown at 16 px. The working tree instead scales the stock Fireball icon for the Burning tooltip. Do not mark the Southwest tower's brief flame hit as a persistent status.</p>
+        <p>Use the project <code>images/structures/aura-status.png</code> sheet for fountain and tower panel cues. Keep the ground boundaries in <code>images/structures/aura-edges.png</code> independent of the unit overlays.</p>
+      </article>
+    </div>
+  </section>
+  <section id="combat">
+    <h2>Combat animation storyboards</h2>
+    <p>Read frames left to right, or follow numbered points. Yellow paths show proposed motion, not the set of affected hexes. Effects should show only along visible parts of a hit, preserve target silhouettes, and never decide damage or target order.</p>
+    <div class="cards">
+      <article class="card attack">
+        <h3>Burning</h3>
+        <figure>
+          <svg class="scene" viewBox="0 0 264 105" role="img" aria-label="Burning storyboard: small flame on application, brighter flame with minus two at the tick, clear silhouette after expiry">
+            <use href="#unit" x="22" y="24" width="40" height="44"/><use href="#flame" x="52" y="54" width="16" height="16"/>
+            <use href="#unit" x="112" y="24" width="40" height="44"/>
+            <use href="#flame" x="108" y="52" width="16" height="16"/><use href="#flame" x="132" y="46" width="24" height="24"/>
+            <path class="pixel" fill="#ffa544" d="M132 45h2v2h-2zM154 38h2v2h-2zM114 48h2v2h-2z"/>
+            <text class="floater" x="140" y="29" style="fill:#ff7d2d">-2</text>
+            <use href="#unit" x="202" y="24" width="40" height="44"/>
+            <text x="25" y="90">Apply</text><text x="120" y="90">Tick</text><text x="207" y="90">Clear</text>
+          </svg>
+          <figcaption><strong>Scene mockup:</strong> Keep the halo low. Play a short burst only on the damage tick. Remove the halo and badge on cleanse or expiry.</figcaption>
+        </figure>
+        <p><strong>In working-tree code:</strong> halo, tick reaction and panel icon. Stock references: <code>halo/fire-aura.png</code> and <code>projectiles/fire-burst-small-1.png</code> through <code>-8.png</code>. Preview scale and staging are proposals.</p>
+      </article>
+      <article class="card attack">
+        <h3>Critical x2 and stain</h3>
+        <figure>
+          <svg class="scene" viewBox="0 0 264 105" role="img" aria-label="Critical impact with coral callout, then a short-lived stain, then a clear hex">
+            <use href="#hex" x="10" y="36" width="64" height="48"/><use href="#hex" x="100" y="36" width="64" height="48"/><use href="#hex" x="190" y="36" width="64" height="48"/>
+            <use href="#unit" x="22" y="28" width="40" height="44"/>
+            <use href="#spark" x="48" y="34" width="24" height="24"/>
+            <text class="floater" x="8" y="25" style="fill:#ff684f">Critical x2!</text>
+            <use href="#stain" x="116" y="54" width="32" height="16"/>
+            <text x="21" y="96">Impact</text><text x="100" y="96">Stain</text><text x="196" y="96">Expires</text>
+          </svg>
+          <figcaption><strong>Scene mockup:</strong> One sharp flash, one text callout, then a quiet ground mark. The middle frame is a 16 x 8 pixel study of the project stain.</figcaption>
+        </figure>
+        <p><strong>In working-tree code:</strong> critical callout with spark reaction, and a human-only stain that expires after three turns. Decay here means timed removal, not a gradual fade. Keep it hidden in fog. Stock spark reference: <code>projectiles/misfire-spark-1.png</code> through <code>-4.png</code>.</p>
+      </article>
+      <article class="card attack">
+        <h3>Cleave / Sweeping Spear</h3>
+        <figure>
+          <svg class="scene" viewBox="0 0 264 112" role="img" aria-label="An amber sweep arcs around the attacker; two nearby targets show brief impact marks">
+            <use href="#unit" x="110" y="54" width="40" height="44"/>
+            <use href="#unit" x="52" y="20" width="40" height="44"/><use href="#unit" x="174" y="38" width="40" height="44"/>
+            <g class="pixel" transform="scale(2)">
+              <path fill="#96623e" d="M33 35h5v-6h5v-4h6v-3h7v-2h9v1h9v2h8v3h6v4h5v5h5v6h-3v-5h-5v-4h-5v-4h-7v-3h-7v-1H57v2h-7v2h-6v4h-5v5h-6z"/>
+              <path fill="#f4c778" d="M38 31h5v-5h6v-3h7v-2h12v1h7v2h8v3h6v5h5v4h5v6h-2v-5h-5v-4h-5v-5h-6v-3h-8v-2H57v2h-7v3h-6v5h-6z"/>
+              <path fill="#fff0c0" d="M49 23h7v-2h12v1h7v2H65v-1h-9v2h-7zM94 35h5v3h2v5h-3v-4h-2v-2h-2z"/>
+            </g>
+            <use href="#spark" x="60" y="38" width="16" height="16"/><use href="#spark" x="190" y="58" width="16" height="16"/>
+          </svg>
+          <figcaption><strong>Scene mockup:</strong> Origin at the attacker. Make one fast arc, then mark the actual secondary hits.</figcaption>
+        </figure>
+        <p><strong>In working-tree code:</strong> sparks and a flash on secondary hits. <strong>Proposal:</strong> add the thin sweep trace. The arc explains the motion; it is not an area overlay.</p>
+      </article>
+      <article class="card attack">
+        <h3>Javelin Fan</h3>
+        <figure>
+          <svg class="scene" viewBox="0 0 264 112" role="img" aria-label="Three javelin paths spread from one thrower in left, center and right directions">
+            <use href="#unit" x="112" y="62" width="40" height="44"/>
+            <path class="pixel" fill="#a17a50" d="M98 54h4v2h4v2h4v2h4v2h-4v-2h-4v-2h-4v-2h-4zM130 48h2v14h-2zM162 54h4v2h-4v2h-4v2h-4v2h-4v-2h4v-2h4v-2h4z"/>
+            <use href="#spear-diag" x="62" y="28" width="28" height="24"/>
+            <use href="#spear" x="126" y="16" width="12" height="28"/>
+            <use href="#spear-diag" x="62" y="28" width="28" height="24" transform="translate(264 0) scale(-1 1)"/>
+          </svg>
+          <figcaption><strong>Scene mockup:</strong> Three directions from one release. Keep the central throw strongest.</figcaption>
+        </figure>
+        <p><strong>In working-tree code:</strong> secondary hit flights use stock <code>projectiles/spear-n.png</code> and <code>projectiles/spear-ne.png</code>. <strong>Proposal:</strong> group the flights into one visual beat. Avoid a duplicate central projectile.</p>
+      </article>
+      <article class="card attack">
+        <h3>Bouncing arrow / Chain Arrow</h3>
+        <figure>
+          <svg class="scene" viewBox="0 0 264 112" role="img" aria-label="The arrow hits point one, then redirects to points two and three one at a time">
+            <use href="#hex" x="48" y="32" width="48" height="36"/><use href="#hex" x="108" y="58" width="48" height="36"/><use href="#hex" x="166" y="32" width="48" height="36"/>
+            <g class="pixel" transform="scale(2)">
+              <path fill="#617792" d="M8 43h3v2H8zM13 40h3v2h-3zM43 29h3v2h-3zM48 32h3v2h-3zM71 38h3v2h-3zM76 35h3v2h-3z"/>
+              <path fill="#9abce2" d="M18 37h3v-2h3v-2h2v-2h-2v-1h5v4h-2v-1h-1v2h-3v2h-3v2h-2zM53 34h2v2h3v-1h2v4h-5v-1h2v-1h-3v-2h-1zM80 33h2v-2h2v-2h-1v-1h5v4h-2v-1h-2v2h-2v2h-2z"/>
+            </g>
+            <text x="68" y="55">1</text><text x="127" y="82">2</text><text x="185" y="55">3</text>
+          </svg>
+          <figcaption><strong>Scene mockup:</strong> Primary hit, then one short redirect per resolved hop. Stop when the chain stops.</figcaption>
+        </figure>
+        <p><strong>In working-tree code:</strong> tinted stock <code>projectiles/missile-n.png</code> and <code>projectiles/missile-ne.png</code> fly between resolved hits. <strong>Proposal:</strong> test short fading traces to make the current hop clear.</p>
+      </article>
+    </div>
+  </section>
+  <section id="sources">
+    <h2>Sources and review checks</h2>
+    <ul class="notes">
+      <li><strong>Stock art:</strong> paths above are relative to Wesnoth 1.18.8 <code>data/core/images/</code>. Sampled item and attack icons are 60 x 60 px; not all branch art has that size (<code>misc/laurel.png</code> is 72 x 72 px). The mapping is in <a href="../lua/hero_upgrade_icons.lua"><code>lua/hero_upgrade_icons.lua</code></a>. Stock <code>data/campaigns/Descent_Into_Darkness/utils/amlas.cfg</code> sets <code>image=</code> on advancements, for example <code>attacks/iceball.png</code> for Mal Keshar's chill AMLA.</li>
+      <li><strong>Animation reference:</strong> the <a href="https://wiki.wesnoth.org/Advanced_Animation_Tutorial">Wesnoth Advanced Animation Tutorial</a> is optional reading for WML frame timing and directional missile frames. The offline review does not load it.</li>
+      <li><strong>Project files:</strong> <a href="../lua/hero_combat.lua"><code>lua/hero_combat.lua</code></a> and <a href="../units/00_pulse_animations.cfg"><code>units/00_pulse_animations.cfg</code></a> show working-tree effects. The original <a href="../images/effects/critical-stain.svg"><code>images/effects/critical-stain.svg</code></a> has a PNG runtime companion. See <a href="../images/units/zombie-archer.py"><code>images/units/zombie-archer.py</code></a> for sprite sources.</li>
+      <li><strong>Behavior reference only:</strong> the locally installed <code>Bloody_Mod_PSR/_main.cfg</code> places decals with <code>PLACE_IMAGE</code> and schedules <code>[remove_item]</code>. File-level art provenance is unconfirmed. No art from that add-on is copied or loaded here.</li>
+      <li><strong>Review in engine before adopting:</strong> check icons against dark and bright terrain, badges at 16 px, labels over crowded fights, both missile facings, and visibility at fog boundaries. Working-tree references do not imply a release or playtest.</li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>
