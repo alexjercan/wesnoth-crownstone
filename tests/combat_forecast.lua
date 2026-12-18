@@ -1,0 +1,573 @@
+-- Combat forecast regression tests, run once from scenario_smoke.lua.
+--
+-- The native forecast must show the same damage, hit chance and resistance
+-- that the real strikes use. Auras use live positions before combat and the
+-- pre attack snapshot during combat. Shock and critical hits are the only
+-- strike-dependent exceptions.
+
+local units, tag = wesnoth.units, wml.tag
+local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
+local traits = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_traits.lua")
+local auras = wesnoth.dofile("~add-ons/wesnoth_moba/lua/combat_auras.lua")
+local shop_effects = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop_effects.lua")
+local damage_types = { "blade", "pierce", "impact", "fire", "cold", "arcane" }
+
+local placed, center = {}, nil
+
+local function free_center(radius)
+    local map = wesnoth.current.map
+    for x = radius + 2, map.playable_width - radius - 2 do
+        for y = radius + 2, map.playable_height - radius - 2 do
+            if not units.find_on_map { tag.filter_location { x = x, y = y, radius = radius } }[1] then
+                return { x = x, y = y }
+            end
+        end
+    end
+    error("No free area for the combat forecast tests")
+end
+
+-- A hex reached from the test center through the given directions.
+local function at(...)
+    local hex = { x = center.x, y = center.y }
+    for _, dir in ipairs { ... } do
+        local next_hex = wesnoth.map.get_direction(hex.x, hex.y, dir)
+        hex = { x = next_hex.x, y = next_hex.y }
+    end
+    return hex
+end
+
+-- `ranks` sets upgrade variables directly. Aura code reads only these variables.
+local function spawn(name, side, hex, ranks, kind)
+    assert(not units.get(hex.x, hex.y), "Occupied combat forecast fixture")
+    local unit = units.create { type = name:match("^CP_") and name or "CP_Hero_" .. name, side = side,
+        random_traits = false }
+    if kind == "creep" then
+        unit.variables.cp_lane = "north"
+        auras.attach(unit)
+    elseif kind ~= "neutral" then
+        unit.variables.cp_hero = true
+        progression.initialize(unit)
+    end
+    for id, rank in pairs(ranks or {}) do unit.variables["cp_upgrade_" .. id] = rank end
+    units.to_map(unit, hex.x, hex.y)
+    placed[#placed + 1] = unit
+    return unit
+end
+
+local function buy(unit, id, ranks)
+    unit.experience = 700
+    for _ = 1, ranks do assert(progression.purchase(unit, id), "Cannot purchase " .. id) end
+    unit.experience = 0
+end
+
+local function clear()
+    for _, unit in ipairs(placed) do
+        if unit.valid then unit:erase() end
+    end
+    placed = {}
+end
+
+local function object(unit, id, effects)
+    local cfg = { id = id }
+    for _, effect in ipairs(effects) do cfg[#cfg + 1] = effect end
+    unit:add_modification("object", cfg)
+end
+
+local function specials(unit, id, list)
+    object(unit, id, { tag.effect { apply_to = "attack", tag.set_specials { mode = "append", table.unpack(list) } } })
+end
+
+-- Make every strike of this unit hit, or miss. Add before setting test HP.
+local function force(unit, hit)
+    local change = { id = "cp_test_force" }
+    change[hit and "add" or "sub"] = 100
+    specials(unit, "cp_test_force", { tag.chance_to_hit(change) })
+end
+
+local function toughen(unit)
+    unit.hitpoints = 400
+end
+
+local function forecast(a, d)
+    local _, _, aw, dw = wesnoth.simulate_combat(a, 1, d, 1)
+    return {
+        a_dmg = aw.damage, a_cth = aw.chance_to_hit, a_blows = aw.num_blows,
+        d_dmg = dw.damage, d_cth = dw.chance_to_hit, d_blows = dw.num_blows,
+        a_res = a:resistance_against(d.attacks[1].type, true),
+        d_res = d:resistance_against(a.attacks[1].type, false),
+    }
+end
+
+local function describe(values)
+    local parts = {}
+    for _, key in ipairs { "a_dmg", "a_cth", "a_blows", "d_dmg", "d_cth", "d_blows", "a_res", "d_res" } do
+        if values[key] then parts[#parts + 1] = key .. "=" .. tostring(values[key]) end
+    end
+    return table.concat(parts, " ")
+end
+
+local function expect_same(expected, actual, message)
+    for key, value in pairs(expected) do
+        assert(actual[key] == value, string.format("%s: %s differs\n  expected %s\n  actual   %s",
+            message, key, describe(expected), describe(actual)))
+    end
+end
+
+-- Stats that combat must not change.
+local function fingerprint(unit)
+    local parts = { unit.max_hitpoints, unit.max_moves, unit.vision, unit.level, unit.max_experience,
+        tostring(unit.upkeep), unit.halo or "", unit.attacks[1].damage, unit.attacks[1].number }
+    for _, damage_type in ipairs(damage_types) do
+        parts[#parts + 1] = unit:resistance_against(damage_type, false) .. "/" .. unit:resistance_against(damage_type, true)
+    end
+    for item in wml.child_range(wml.get_child(unit.__cfg, "modifications") or {}, "object") do
+        parts[#parts + 1] = item.id
+    end
+    local vars = unit.variables
+    parts[#parts + 1] = tostring(vars.cp_combat_snapshot) .. tostring(vars.cp_shock_chain)
+        .. tostring(vars.cp_before_attack_moves) .. tostring(vars.cp_battle_effects)
+    return table.concat(parts, " ")
+end
+
+local function expect_clean(unit, message)
+    local vars = unit.variables
+    assert(not vars.cp_combat_snapshot and not vars.cp_shock_chain and not vars.cp_before_attack_moves,
+        message .. ": combat state was not cleared")
+    for _, name in ipairs(auras.FIELDS) do
+        assert(vars["cp_snap_" .. name] == nil, message .. ": snapshot field remains: " .. name)
+    end
+end
+
+-- Real combat through the synced attack command. The log keeps every strike
+-- and the forecast that the engine rebuilt after the attack event.
+local log
+local EVENTS = { "cp_test_attack", "cp_test_attacker_hits", "cp_test_defender_hits" }
+
+local function record_events()
+    local function pair()
+        local ctx = wesnoth.current.event_context
+        return units.get(ctx.x1, ctx.y1), units.get(ctx.x2, ctx.y2)
+    end
+    wesnoth.game_events.add { id = EVENTS[1], name = "attack", first_time_only = false, action = function()
+        if log then log.during = forecast(pair()) end
+    end }
+    for index, name in ipairs { "attacker_hits", "defender_hits" } do
+        wesnoth.game_events.add { id = EVENTS[index + 1], name = name, first_time_only = false, action = function()
+            if not log then return end
+            local strikes = index == 1 and log.attacker or log.defender
+            strikes[#strikes + 1] = tonumber(wml.variables.damage_inflicted)
+            if log.on_hit then log.on_hit(index == 1 and "attacker" or "defender", #strikes, pair()) end
+        end }
+    end
+end
+
+local function attack(a, d, on_hit)
+    log = { attacker = {}, defender = {}, on_hit = on_hit }
+    a.attacks_left = 1
+    wesnoth.sync.invoke_command("attack", { weapon = 0, defender_weapon = 0,
+        tag.source { x = a.x, y = a.y }, tag.destination { x = d.x, y = d.y } })
+    local result = log
+    log = nil
+    return result
+end
+
+local function expect_strikes(strikes, damage, count, message)
+    assert(#strikes == count, string.format("%s: expected %d strikes, got %d", message, count, #strikes))
+    for index, value in ipairs(strikes) do
+        assert(value == damage, string.format("%s: strike %d dealt %s, forecast %d", message, index, value, damage))
+    end
+end
+
+-- Read one WFL aura field through a probe resistance on arcane damage.
+local function probe(unit, name)
+    local before = unit:resistance_against("arcane", true)
+    object(unit, "cp_test_probe", { tag.effect { apply_to = "new_ability", tag.abilities { tag.resistance {
+        id = "cp_test_probe", affect_self = true, apply_to = "arcane", max_value = 100,
+        add = auras.value_formula(name) } } } })
+    local value = unit:resistance_against("arcane", true) - before
+    unit:remove_modifications { id = "cp_test_probe" }
+    return value
+end
+
+local function check_aura_parity()
+    local cases = {
+        { "Vanguard", 1, at() },
+        { "General", 1, at("n"), { leadership = 2, formation = 3, good_fortune = 2 } },
+        { "General", 1, at("n", "n", "n"), { leadership = 4, formation = 1, good_fortune = 4, grand_rally = 1 } },
+        { "General", 1, at("n", "n", "n", "n"), { leadership = 1, grand_rally = 1 } },
+        { "Shieldbearer", 1, at("ne"), { guard_aura = 2 } },
+        { "Frostcaller", 1, at("nw"), { sanctuary = 3, winter_dread = 3 } },
+        { "Lightkeeper", 1, at("sw"), { sanctuary = 2, blinding_light = 1 } },
+        { "Frostcaller", 2, at("s", "s"), { winter_dread = 3, sanctuary = 1 } },
+        { "Lightkeeper", 2, at("se", "se", "se"), { blinding_light = 5, sanctuary = 4 } },
+        { "Shieldbearer", 2, at("se", "se"), { guard_aura = 4 } },
+        { "Vanguard", 2, at("se") },
+        { "CP_NE_Creep_0", 8, at("s"), nil, "creep" },
+        { "Vanguard", 2, at("sw", "sw"), nil, "neutral" },
+    }
+    local subjects = {}
+    for _, case in ipairs(cases) do subjects[#subjects + 1] = spawn(table.unpack(case)) end
+    local active = 0
+    for index, unit in ipairs(subjects) do
+        local expected = traits.auras(unit)
+        for _, name in ipairs(auras.FIELDS) do
+            local value = probe(unit, name)
+            assert(value == expected[name], string.format("WFL aura %s for case %d (%s side %d) is %d, Lua reference %d",
+                name, index, unit.type, unit.side, value, expected[name]))
+            if value > 0 then active = active + 1 end
+        end
+    end
+    assert(active >= 20, "The aura parity layout does not exercise enough aura values")
+    -- The neutral unit and the enemy Vanguard must not receive allied team auras.
+    assert(traits.auras(subjects[13]).leadership == 0 and traits.auras(subjects[11]).leadership == 0
+        and traits.auras(subjects[11]).dread == 15, "Aura parity layout lost its ally and enemy checks")
+    clear()
+end
+
+-- Every aura on both sides at once: forecast, in-combat values and real
+-- strikes must agree, and both units must be unchanged afterwards.
+local function check_full_combat()
+    local a = spawn("Vanguard", 1, at())
+    local d = spawn("Vanguard", 2, at("s"))
+    local clean = forecast(a, d)
+    spawn("General", 1, at("n"), { leadership = 2, formation = 2, good_fortune = 2 })
+    spawn("Lightkeeper", 1, at("nw"), { sanctuary = 3 })
+    spawn("Shieldbearer", 2, at("s", "s"), { guard_aura = 3 })
+    spawn("Frostcaller", 2, at("se"), { sanctuary = 2, winter_dread = 2 })
+    spawn("Lightkeeper", 2, at("sw"), { sanctuary = 3, blinding_light = 1 })
+    local a_auras, d_auras = traits.auras(a), traits.auras(d)
+    assert(a_auras.leadership == 15 and a_auras.resistance == 10 and a_auras.fortune == 10 and a_auras.sanctuary == 15
+        and a_auras.blind == 5 and a_auras.dread == 10, "Unexpected attacker auras in the full combat layout")
+    assert(d_auras.resistance == 15 and d_auras.sanctuary == 15 and d_auras.frost_ward == 10 and d_auras.leadership == 0,
+        "Unexpected defender auras in the full combat layout")
+    local live = forecast(a, d)
+    assert(live.a_cth == math.max(20, math.min(90, clean.a_cth + 10) - 15),
+        "Forecast hit chance ignores Good Fortune, Sanctuary or Blinding Light")
+    assert(live.d_cth == math.max(20, clean.d_cth - 15), "Retaliation forecast ignores the attacker's Sanctuary")
+    assert(live.a_res == math.min(100, clean.a_res + 10) and live.d_res == math.min(100, clean.d_res + 15),
+        "Forecast resistances ignore Formation or Guard")
+    -- The hidden aura specials must not appear in the weapon special list.
+    for special in wml.child_range(wml.get_child(wml.get_child(a.__cfg, "attack"), "specials"), "damage") do
+        if special.id == "cp_aura_damage" then assert(not special.name, "The aura damage special is visible") end
+    end
+
+    local a_xp, d_xp = a.experience, d.experience
+    force(a, true)
+    force(d, true)
+    toughen(a)
+    toughen(d)
+    local before = forecast(a, d)
+    local a_print, d_print = fingerprint(a), fingerprint(d)
+    local result = attack(a, d)
+    expect_same(before, result.during, "In-combat values differ from the forecast")
+    expect_strikes(result.attacker, before.a_dmg, before.a_blows, "Attacker strikes")
+    expect_strikes(result.defender, before.d_dmg, before.d_blows, "Defender strikes")
+    assert(fingerprint(a) == a_print and fingerprint(d) == d_print, "Combat changed lasting unit stats")
+    expect_same(before, forecast(a, d), "Forecast after combat differs from the forecast before")
+    expect_clean(a, "Attacker")
+    expect_clean(d, "Defender")
+    assert(a.experience == a_xp + d.level and d.experience == d_xp + a.level, "Fight XP changed")
+    clear()
+end
+
+-- The engine shows the forecast with the attacker on the attack-from hex.
+-- Moving the unit there must give the same values the attack then uses.
+local function check_move_and_attack()
+    spawn("General", 1, at("n"), { leadership = 4, formation = 4 })
+    local d = spawn("Vanguard", 2, at("s"))
+    local a = spawn("Vanguard", 1, at("s", "sw"))
+    local far = forecast(a, d)
+    units.to_map(a, center.x, center.y)
+    local near = forecast(a, d)
+    assert(near.a_dmg > far.a_dmg and near.a_res == far.a_res + 20,
+        "Forecast from the attack-from hex ignores Leadership or Formation")
+    force(a, true)
+    toughen(a)
+    toughen(d)
+    near = forecast(a, d)
+    local result = attack(a, d)
+    expect_strikes(result.attacker, near.a_dmg, near.a_blows, "Strikes after move")
+    clear()
+end
+
+local function check_creep_damage()
+    -- All ranks of both armies use the special, but only against a marked hero.
+    for _, army in ipairs { "SW", "NE" } do
+        for _, role in ipairs { "Creep", "Ranged" } do
+            local melee = role == "Creep"
+            for rank = 0, 2 do
+                local creep = spawn(string.format("CP_%s_%s_%d", army, role, rank), 1, at(), nil, "creep")
+                local hero = spawn(melee and "Vanguard" or "Archer", 2, at("s"))
+                local base, hero_damage = (melee and 8 or 6) + rank, melee and 8 or 7
+                local reduced = math.floor(base / 4)
+                -- Vanguard takes 115% impact damage, which rounds back to 2 here.
+                expect_same({ a_dmg = reduced, d_dmg = hero_damage }, forecast(creep, hero), "Creep offense " .. creep.type)
+                expect_same({ a_dmg = hero_damage, d_dmg = reduced }, forecast(hero, creep), "Creep retaliation " .. creep.type)
+                clear()
+            end
+        end
+    end
+
+    local function confirm_combat(a, d, a_damage, d_damage, message)
+        force(a, true)
+        force(d, true)
+        toughen(a)
+        toughen(d)
+        local before = forecast(a, d)
+        expect_same({ a_dmg = a_damage, d_dmg = d_damage }, before, message)
+        local result = attack(a, d)
+        expect_same(before, result.during, message .. " in combat")
+        expect_strikes(result.attacker, a_damage, before.a_blows, message .. " attack")
+        expect_strikes(result.defender, d_damage, before.d_blows, message .. " retaliation")
+        assert(d.hitpoints == 400 - a_damage * before.a_blows and a.hitpoints == 400 - d_damage * before.d_blows,
+            message .. ": HP loss differs from the strike log")
+        clear()
+    end
+
+    spawn("General", 1, at("n"), { leadership = 4 })
+    local hero = spawn("Vanguard", 2, at("s"))
+    local creep = spawn("CP_SW_Creep_2", 1, at("s", "sw"), nil, "creep")
+    assert(forecast(creep, hero).a_dmg == 2, "Creep starts outside Leadership range")
+    units.to_map(creep, center.x, center.y)
+    assert(forecast(creep, hero).a_dmg == 3, "Attack-from hex: truncate 10 * 1.25 * 0.25 to 3")
+    assert(forecast(hero, creep).d_dmg == 2, "Leadership must not boost creep retaliation")
+    spawn("Frostcaller", 2, at("ne"), { winter_dread = 2 })
+    confirm_combat(creep, hero, 2, 8, "Creep offense with Leadership and Winter Dread")
+
+    hero = spawn("Archer", 1, at())
+    -- After 6 * 0.25 truncates to 1, this resistance tests the engine's
+    -- minimum of 1 for a positive modified weapon damage.
+    object(hero, "cp_test_pierce_resistance", { tag.effect { apply_to = "resistance",
+        tag.resistance { pierce = -75 } } })
+    assert(hero:resistance_against("pierce", true) == 75, "Pierce resistance fixture")
+    creep = spawn("CP_NE_Ranged_0", 2, at("s"), nil, "creep")
+    confirm_combat(hero, creep, 7, 1, "Creep retaliation against a resistant hero")
+
+    creep = spawn("CP_SW_Creep_0", 1, at(), nil, "creep")
+    local barracks = spawn("CP_Barracks", 2, at("se"), nil, "neutral")
+    local _, _, weapon = wesnoth.simulate_combat(creep, 1, barracks)
+    assert(weapon.damage == 8, "Barracks forecast reduced creep damage")
+    local enemy_creep = spawn("CP_NE_Creep_1", 2, at("s"), nil, "creep")
+    confirm_combat(creep, enemy_creep, 8, 9, "Creep versus creep control")
+end
+
+-- A source that dies or arrives during combat must not change that combat.
+local function check_snapshot_frozen()
+    local general = spawn("General", 1, at("n"), { leadership = 4, formation = 2 })
+    local guard = spawn("Shieldbearer", 2, at("s", "s"), { guard_aura = 4 })
+    local a = spawn("Vanguard", 1, at())
+    local d = spawn("Vanguard", 2, at("s"))
+    local light = spawn("Lightkeeper", 2, at("n", "n", "n", "n"), { blinding_light = 5 })
+    force(a, true)
+    force(d, true)
+    toughen(a)
+    toughen(d)
+    local before = forecast(a, d)
+    local mid
+    local result = attack(a, d, function(side, count, attacker, defender)
+        if side ~= "attacker" or count ~= 1 then return end
+        general:erase()
+        guard:erase()
+        units.to_map(light, at("sw").x, at("sw").y)
+        mid = forecast(attacker, defender)
+        assert(attacker.variables.cp_snap_leadership == 25 and defender.variables.cp_snap_resistance == 20,
+            "Snapshot values are missing during combat")
+    end)
+    expect_same(before, mid, "A source that died or arrived changed the running combat")
+    expect_strikes(result.attacker, before.a_dmg, before.a_blows, "Attacker strikes after the source died")
+    expect_strikes(result.defender, before.d_dmg, before.d_blows, "Defender strikes after the source died")
+    expect_clean(a, "Attacker")
+    expect_clean(d, "Defender")
+    local after = forecast(a, d)
+    assert(after.d_dmg > before.d_dmg and after.a_res == before.a_res - 10 and after.d_res == before.d_res - 20
+        and traits.auras(a).leadership == 0 and traits.auras(a).blind == 30,
+        "Live auras did not return after combat\n  before " .. describe(before) .. "\n  after  " .. describe(after))
+    clear()
+end
+
+local function check_accuracy_limits()
+    local map = wesnoth.current.map
+    local target_hex = at("s")
+    local original = map[target_hex]
+    local function case(terrain, attacker, aim, sources, expected_of, message)
+        map[target_hex] = terrain
+        local a = spawn(attacker, 1, at())
+        if aim > 0 then buy(a, "aimed_shot", aim) end
+        local d = spawn("Vanguard", 2, target_hex)
+        local base = 100 - d:defense_on(target_hex)
+        for _, source in ipairs(sources) do spawn(table.unpack(source)) end
+        local live = forecast(a, d)
+        local expected = expected_of(base)
+        assert(live.a_cth == expected, string.format("%s: hit chance %d, expected %d (base %d)",
+            message, live.a_cth, expected, base))
+        wesnoth.game_events.fire("pre attack", a.x, a.y, d.x, d.y)
+        assert(forecast(a, d).a_cth == expected, message .. ": snapshot hit chance differs")
+        wesnoth.game_events.fire("attack end", a.x, a.y, d.x, d.y)
+        expect_clean(a, message)
+        clear()
+    end
+    local fortune = { "General", 1, at("n"), { good_fortune = 4 } }
+    local sanctuary = { "Lightkeeper", 2, at("s", "s"), { sanctuary = 4 } }
+    local blind = { "Lightkeeper", 2, at("n", "n", "n"), { blinding_light = 5 } }
+    case("Mm", "Archer", 0, {}, function(b) return math.max(50, math.min(90, b)) end, "Steady Aim floor")
+    case("Mm", "Archer", 0, { fortune }, function(b) return math.min(90, math.max(50, b) + 20) end,
+        "Good Fortune after Steady Aim")
+    case("Mm", "Archer", 0, { fortune, sanctuary }, function(b)
+        return math.max(20, math.min(90, math.max(50, b) + 20) - 20)
+    end, "Sanctuary after Good Fortune")
+    case("Gt", "Archer", 4, { fortune, sanctuary, blind }, function(b)
+        return math.max(20, math.min(90, math.min(90, b + 40) + 20) - 30)
+    end, "Aimed Shot cap with Blinding Light")
+    case("Mm", "Vanguard", 0, { blind }, function(b) return math.max(20, b - 30) end, "Blinding Light floor")
+    map[target_hex] = original
+end
+
+-- Item damage specials against each target kind. effects.damage() is the reference rule.
+local function check_item_damage()
+    local a = spawn("Vanguard", 1, at())
+    a.variables.cp_shop_inventory = { slot1 = "militia-edge", slot2 = "dueling-edge", slot3 = "whetstone" }
+    shop_effects.refresh(a)
+    local targets = {
+        spawn("Vanguard", 2, at("s")),
+        spawn("CP_NE_Creep_0", 8, at("se"), nil, "creep"),
+        spawn("Vanguard", 2, at("sw"), nil, "neutral"),
+    }
+    -- Militia Edge (2, creeps 3), Dueling Edge (1, heroes 3) and Whetstone (1).
+    local expected = { 6, 5, 4 }
+    local with_items = {}
+    for index, d in ipairs(targets) do
+        assert(shop_effects.damage(a, d) == expected[index], "Item damage reference changed for target " .. index)
+        with_items[index] = forecast(a, d).a_dmg
+    end
+    a.variables.cp_shop_inventory = nil
+    shop_effects.refresh(a)
+    for index, d in ipairs(targets) do
+        specials(a, "cp_test_reference", { tag.damage { id = "cp_test_reference", add = expected[index],
+            active_on = "offense" } })
+        assert(forecast(a, d).a_dmg == with_items[index], "Forecast item damage is wrong for target " .. index)
+        a:remove_modifications { id = "cp_test_reference" }
+    end
+    -- Real combat with items against an enemy hero, and no item damage on defense.
+    a.variables.cp_shop_inventory = { slot1 = "dueling-edge" }
+    shop_effects.refresh(a)
+    local _, _, _, plain_defense = wesnoth.simulate_combat(targets[1], 1, a, 1)
+    a.variables.cp_shop_inventory = nil
+    shop_effects.refresh(a)
+    local _, _, _, no_items = wesnoth.simulate_combat(targets[1], 1, a, 1)
+    assert(plain_defense.damage == no_items.damage, "Item damage applied to retaliation")
+    a.variables.cp_shop_inventory = { slot1 = "dueling-edge" }
+    shop_effects.refresh(a)
+    force(a, true)
+    toughen(a)
+    toughen(targets[1])
+    local before = forecast(a, targets[1])
+    local result = attack(a, targets[1])
+    expect_strikes(result.attacker, before.a_dmg, before.a_blows, "Item damage strikes")
+    clear()
+end
+
+-- Shock and critical hits are the strike-dependent exceptions. The forecast
+-- shows the first strike, and each special says so.
+local function check_conditional_specials()
+    local shield = spawn("Shieldbearer", 1, at())
+    buy(shield, "shock", 2)
+    local d = spawn("Vanguard", 2, at("s"))
+    local shock
+    for special in wml.child_range(wml.get_child(wml.get_child(shield.__cfg, "attack"), "specials"), "damage") do
+        if special.id == "cp_shock" then shock = special end
+    end
+    assert(shock and shock.name == "Shock" and tostring(shock.description):find("next strike only"),
+        "Shock does not explain its forecast")
+    force(shield, true)
+    force(d, false)
+    toughen(d)
+    local expected = {}
+    for chain = 0, shield.attacks[1].number - 1 do
+        shield.variables.cp_shock_chain = chain > 0 and chain or nil
+        expected[chain + 1] = forecast(shield, d).a_dmg
+    end
+    shield.variables.cp_shock_chain = nil
+    local shield_print = fingerprint(shield)
+    local result = attack(shield, d)
+    assert(#result.attacker == #expected and expected[#expected] > expected[1], "Shock fixture has too few strikes")
+    for index, value in ipairs(result.attacker) do
+        assert(value == expected[index], string.format("Shock strike %d dealt %d, expected %d", index, value, expected[index]))
+    end
+    assert(fingerprint(shield) == shield_print and forecast(shield, d).a_dmg == expected[1], "Shock streak remained after combat")
+    clear()
+
+    local duelist = spawn("Duelist", 1, at())
+    buy(duelist, "critical_strike", 4)
+    local critical = wml.get_child(wml.get_child(wml.get_child(duelist.__cfg, "attack"), "specials"), "cp_critical_strike")
+    assert(critical and critical.name == "Critical Strike" and tostring(critical.description):find("40%%")
+        and tostring(critical.description):find("forecast does not include"), "Critical Strike does not explain its roll")
+    force(duelist, true)
+    toughen(duelist)
+    -- A normal hit leaves 1 HP. The kill is either a critical hit (event kill)
+    -- or the next native strike. Both must pay the normal 8 XP once.
+    local seen = {}
+    for trial = 1, 40 do
+        local victim = spawn("Vanguard", 2, at("s"), nil, "neutral")
+        force(victim, false)
+        local damage = forecast(duelist, victim).a_dmg
+        victim.hitpoints = damage + 1
+        duelist.experience = 0
+        local result = attack(duelist, victim)
+        assert(not victim.valid, "Critical kill fixture victim survived")
+        local path = #result.attacker == 1 and "critical" or "native"
+        assert(duelist.experience == progression.kill_xp(1) and progression.kill_xp(1) == 8,
+            string.format("A level-1 %s kill paid %d XP, expected 8 (trial %d)", path, duelist.experience, trial))
+        expect_clean(duelist, "Duelist after a kill")
+        seen[path] = true
+        if seen.critical and seen.native then break end
+    end
+    assert(seen.critical and seen.native, "Critical kill XP test did not cover both kill paths")
+    clear()
+end
+
+-- Secondary damage uses the victim's live defenses: Formation, Guard and
+-- Steadfast count. Frost Ward and Sanctuary only change the combatants' strikes.
+local function check_secondary_damage()
+    local source = spawn("Vanguard", 1, at())
+    buy(source, "sweeping_spear", 4)
+    local primary = spawn("Vanguard", 2, at("n"))
+    local victim = spawn("Vanguard", 2, at("ne"))
+    toughen(victim)
+    local function splash_damage(amount)
+        local hp = victim.hitpoints
+        wml.variables.damage_inflicted = amount
+        wesnoth.game_events.fire("attacker hits", source.x, source.y, primary.x, primary.y)
+        wml.variables.damage_inflicted = nil
+        return hp - victim.hitpoints
+    end
+    local weapon = source.attacks[1].type
+    local function expected(amount)
+        local raw = amount * 100 / (100 - primary:resistance_against(weapon, false))
+        return math.floor(raw * (100 - victim:resistance_against("pierce", false)) / 100 + 0.5)
+    end
+    local clean_res = victim:resistance_against("pierce", false)
+    local plain = splash_damage(20)
+    assert(plain == expected(20), "Unexpected plain splash damage")
+    spawn("Shieldbearer", 2, at("ne", "ne"), { guard_aura = 4 })
+    assert(victim:resistance_against("pierce", false) == clean_res + 20, "Guard did not raise the splash victim's resistance")
+    local guarded = splash_damage(20)
+    assert(guarded == expected(20) and guarded < plain, "Guard did not reduce secondary damage")
+    spawn("Frostcaller", 2, at("ne", "se"), { sanctuary = 4 })
+    assert(splash_damage(20) == guarded, "Frost Ward changed secondary damage")
+    clear()
+end
+
+return function()
+    center = free_center(6)
+    record_events()
+    check_aura_parity()
+    check_full_combat()
+    check_move_and_attack()
+    check_creep_damage()
+    check_snapshot_frozen()
+    check_accuracy_limits()
+    check_item_damage()
+    check_conditional_specials()
+    check_secondary_damage()
+    for _, id in ipairs(EVENTS) do wesnoth.game_events.remove(id) end
+end

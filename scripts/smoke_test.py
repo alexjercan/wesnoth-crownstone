@@ -36,10 +36,13 @@ with TemporaryDirectory(prefix="crownstone-smoke-") as temp_dir:
     userdata = temp / "userdata"
     addon = userdata / "data" / "add-ons" / "wesnoth_moba"
     (addon / "scenarios").mkdir(parents=True)
-    for name in ("_main.cfg", "eras", "images", "lua", "maps", "tests", "units"):
+    for name in ("_main.cfg", "eras", "gui", "images", "lua", "maps", "tests", "units"):
         (addon / name).symlink_to(ROOT / name)
     path = Path("scenarios/Crownstone_Pass.cfg")
     scenario = (ROOT / path).read_text(encoding="utf-8")
+    # --nogui uses the null theme. A scenario theme would override it and try
+    # to load sidebar textures without a renderer.
+    scenario = scenario.replace("    theme=CP_Equipment\n", "")
     assert scenario.count("[/multiplayer]") == 1
     refresh = "    [event]\n        name=turn refresh\n"
     assert scenario.count(refresh) == 1

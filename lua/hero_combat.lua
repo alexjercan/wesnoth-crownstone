@@ -1,11 +1,13 @@
 --! #textdomain wesnoth-crownstone-pass
 
+local _ = wesnoth.textdomain "wesnoth-crownstone-pass"
 local tags, units, actions = wml.tag, wesnoth.units, wesnoth.wml_actions
 local traits = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_traits.lua")
 local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
+local auras = wesnoth.dofile("~add-ons/wesnoth_moba/lua/combat_auras.lua")
 local rank = traits.rank
-local OBJECT = "cp_battle_effects"
-local SHOCK = "cp_shock_strike"
+-- Objects from earlier versions that added effects only during combat.
+local LEGACY_OBJECTS = { "cp_battle_effects", "cp_shock_strike" }
 local directions = { "n", "ne", "se", "s", "sw", "nw" }
 local combat = {}
 local native_combat
@@ -14,57 +16,27 @@ local function rounded(value) return math.floor(value + 0.5) end
 local function mobile(unit) return unit.variables.cp_hero or unit.variables.cp_lane end
 local function distance(a, b) return wesnoth.map.distance_between(a.x, a.y, b.x, b.y) end
 
-local function modifying(unit, apply)
-    local hp, moves, attacks = unit.hitpoints, unit.moves, unit.attacks_left
-    local xp, max_xp, level, resting = unit.experience, unit.max_experience, unit.level, unit.resting
-    apply()
-    unit.hitpoints, unit.moves, unit.attacks_left = hp, moves, attacks
-    unit.experience, unit.max_experience, unit.level, unit.resting = xp, max_xp, level, resting
-end
-
-local function clear_effects(unit)
-    if unit and unit.variables.cp_battle_effects then
-        modifying(unit, function() unit:remove_modifications({ id = OBJECT }) end)
-        unit.variables.cp_battle_effects = nil
-    end
-end
-
-local function battle_effects(unit, mine, theirs, offense)
-    clear_effects(unit)
-    local specials = {}
-    local archer = offense and unit.type == "CP_Hero_Archer"
-    local penalty = math.max(theirs.sanctuary, offense and mine.blind or 0)
-    local fortune = offense and mine.fortune or 0
-    if penalty > 0 or fortune > 0 then
-        local base = "base_value"
-        if archer then
-            base = string.format("max(50, min(90, base_value + %d))", 10 * rank(unit, "aimed_shot"))
+-- Remove state that is valid only during one combat. Variables only, unless a
+-- legacy object is present: removing an object rebuilds the unit.
+function combat.clear_combat_state(unit)
+    auras.clear_snapshot(unit)
+    unit.variables.cp_shock_chain = nil
+    unit.variables.cp_before_attack_moves = nil
+    local legacy = {}
+    for object in wml.child_range(wml.get_child(unit.__cfg, "modifications") or {}, "object") do
+        for _, id in ipairs(LEGACY_OBJECTS) do
+            if object.id == id then legacy[#legacy + 1] = id end
         end
-        if fortune > 0 then base = string.format("min(90, %s + %d)", base, fortune) end
-        if penalty > 0 then base = string.format("max(20, %s - %d)", base, penalty) end
-        specials[#specials + 1] = tags.chance_to_hit {
-            id = "cp_battle_accuracy", name = "Aura accuracy", value = "(" .. base .. ")", cumulative = false,
-        }
     end
-    if offense and (mine.leadership > 0 or mine.dread > 0) then
-        specials[#specials + 1] = tags.damage { id = "cp_battle_damage", name = "Aura damage",
-            multiply = (1 + mine.leadership / 100) * (1 - mine.dread / 100) }
-    end
-    local cfg = { id = OBJECT }
-    if #specials > 0 then
-        cfg[#cfg + 1] = tags.effect { apply_to = "attack", remove_specials = archer and "cp_steady_aim" or nil,
-            tags.set_specials { mode = "append", table.unpack(specials) } }
-    end
-    if mine.resistance > 0 then
-        cfg[#cfg + 1] = tags.effect { apply_to = "new_ability", tags.abilities { tags.resistance {
-            id = "cp_battle_resistance", name = "Guard Aura", affect_self = true, add = mine.resistance,
-            max_value = unit.type == "CP_Hero_Shieldbearer" and 80 or 100,
-        } } }
-    end
-    if #cfg > 0 then
-        modifying(unit, function() unit:add_modification("object", cfg) end)
-        unit.variables.cp_battle_effects = true
-    end
+    if not legacy[1] then return end
+    local hp, moves, attacks = unit.hitpoints, unit.moves, unit.attacks_left
+    local xp, max_xp, level = unit.experience, unit.max_experience, unit.level
+    local resting, upkeep, halo = unit.resting, unit.upkeep, unit.halo
+    for _, id in ipairs(legacy) do unit:remove_modifications { id = id } end
+    unit.hitpoints, unit.moves, unit.attacks_left = hp, moves, attacks
+    unit.experience, unit.max_experience, unit.level = xp, max_xp, level
+    unit.resting, unit.upkeep, unit.halo = resting, upkeep, halo
+    unit.variables.cp_battle_effects = nil
 end
 
 local function pair()
@@ -72,30 +44,22 @@ local function pair()
     return units.get(ctx.x1, ctx.y1), units.get(ctx.x2, ctx.y2)
 end
 
+-- Freeze both combatants' aura values for this combat. The forecast before
+-- this point used the same values from live positions.
 function actions.cp_pre_attack()
     local attacker, defender = pair()
     if not attacker or not defender then return end
+    combat.clear_combat_state(attacker)
+    combat.clear_combat_state(defender)
     attacker.variables.cp_before_attack_moves = attacker.moves
-    attacker.variables.cp_shock_chain = nil
-    local a, d = traits.auras(attacker), traits.auras(defender)
-    battle_effects(attacker, a, d, true)
-    battle_effects(defender, d, a, false)
+    auras.snapshot(attacker, traits.auras(attacker))
+    auras.snapshot(defender, traits.auras(defender))
 end
 
+-- The engine rebuilds the battle context after each event, so the next
+-- strike reads the new streak through the Shock special.
 local function shock_effect(unit, chain)
-    local bonus = rank(unit, "shock") * chain
-    if unit.variables.cp_shock_chain then
-        modifying(unit, function() unit:remove_modifications({ id = SHOCK }) end)
-        unit.variables.cp_shock_chain = nil
-    end
-    if bonus > 0 then
-        modifying(unit, function()
-            unit:add_modification("object", { id = SHOCK, tags.effect { apply_to = "attack",
-                tags.set_specials { mode = "append", tags.damage { id = SHOCK, name = "Shock", add = bonus, active_on = "offense" } },
-            } })
-        end)
-        unit.variables.cp_shock_chain = chain
-    end
+    unit.variables.cp_shock_chain = chain > 0 and chain or nil
 end
 
 function actions.cp_record_combat_xp()
@@ -112,6 +76,12 @@ local function show_native_awards(attacker, defender)
     if attacker and attacker.id ~= started[1] then attacker = nil end
     if defender and defender.id ~= started[2] then defender = nil end
     local rate = wesnoth.game_config.combat_experience
+    if attacker and started.event_kill then
+        -- harm() already paid the kill XP. The engine still adds the fight XP
+        -- after this event because the defender did not die from a strike.
+        attacker.experience = attacker.experience - rate * started[4]
+        attacker = nil
+    end
     local function show(unit, opponent, level)
         if not unit then return end
         -- Wesnoth adds this XP after attack end, before the pre advance event.
@@ -125,12 +95,10 @@ end
 function actions.cp_attack_end()
     local attacker, defender = pair()
     show_native_awards(attacker, defender)
-    clear_effects(attacker)
-    clear_effects(defender)
+    if defender then combat.clear_combat_state(defender) end
     if not attacker then return end
-    shock_effect(attacker, 0)
     local saved = attacker.variables.cp_before_attack_moves
-    attacker.variables.cp_before_attack_moves = nil
+    combat.clear_combat_state(attacker)
     if not saved or attacker.hitpoints <= 0 then return end
     local kite, footwork = rank(attacker, "kite"), rank(attacker, "fleet_footwork")
     if kite > 0 then
@@ -140,11 +108,112 @@ function actions.cp_attack_end()
     end
 end
 
+-- Low flames at the feet. See images/effects/generate_effects.py.
+local BURN_HALO = "effects/burn-flame-1.png:140,effects/burn-flame-2.png:140,effects/burn-flame-3.png:140"
+-- Saved games from earlier versions can still show this halo.
+local LEGACY_BURN_HALO = "halo/fire-aura.png~SCALE(62,62)"
+combat.BURN_HALO = BURN_HALO
+
+-- The side whose view the animations must respect, or nil for full vision.
+local function viewer()
+    local side, full = wesnoth.interface.get_viewing_side()
+    if full or not side or side <= 0 then return nil end
+    return side
+end
+
+local function sees(side, unit)
+    return not side or unit:matches { tags.filter_vision { side = side, visible = true } }
+end
+
+-- Return whether the side may see the unit react, and the origin that the
+-- side may see. A fogged or shrouded origin, or a hidden unit on it, gives no
+-- origin, so a flight cannot show where a hidden attacker stands.
+function combat.visual_origin(side, unit, origin)
+    if not sees(side, unit) then return false end
+    if not origin or not side then return true, origin end
+    if wesnoth.sides.is_fogged(side, origin.x, origin.y) or wesnoth.sides.is_shrouded(side, origin.x, origin.y) then
+        return true
+    end
+    local emitter = units.get(origin.x, origin.y)
+    if emitter and not sees(side, emitter) then return true end
+    return true, origin
+end
+
+function combat.clear_burn(unit)
+    local previous = unit.variables.cp_burn_previous_halo
+    if previous ~= nil and (unit.halo == BURN_HALO or unit.halo == LEGACY_BURN_HALO) then unit.halo = previous end
+    unit.variables.cp_burn_previous_halo = nil
+    unit.variables.cp_burn_turns = nil
+    unit.variables.cp_burn_source = nil
+end
+
+local function apply_burn(target, source)
+    if target.variables.cp_burn_previous_halo == nil then
+        target.variables.cp_burn_previous_halo = target.halo or ""
+    end
+    target.halo = BURN_HALO
+    target.variables.cp_burn_turns = rank(source, "ember_trail") + 1
+    target.variables.cp_burn_source = source.id
+end
+
 local function show_burn(unit, amount)
-    if not unit:matches { tags.filter_vision { side = wesnoth.interface.get_viewing_side(), visible = true } } then return end
+    if not sees(viewer(), unit) then return end
     local animator = units.create_animator()
-    animator:add(unit, "cp_burn_pulse", "hit", { value = amount, text = "-" .. amount, color = { 255, 125, 45 } })
+    animator:add(unit, "cp_burn_pulse", "hit", { text = "-" .. amount, color = { 255, 125, 45 }, with_bars = true })
     animator:run()
+end
+
+local STAIN = "effects/critical-stain.png"
+local STAIN_KEY = "cp_critical_stains"
+
+function combat.expire_stains(turn)
+    local stains = wml.array_access.get(STAIN_KEY)
+    if not stains[1] then return end
+    local remaining = {}
+    for _, mark in ipairs(stains) do
+        if mark.expires <= turn then
+            actions.remove_item { x = mark.x, y = mark.y, image = STAIN }
+        else
+            remaining[#remaining + 1] = mark
+        end
+    end
+    wml.array_access.set(STAIN_KEY, remaining)
+end
+
+local DAMAGE_COLOR = { 255, 104, 79 }
+
+-- EXTRA is the damage that a rank 1-4 Critical Strike adds after the hit.
+local function show_critical(target, extra)
+    if target.race == "human" then
+        local stains = wml.array_access.get(STAIN_KEY)
+        local mark
+        for _, entry in ipairs(stains) do
+            if entry.x == target.x and entry.y == target.y then mark = entry; break end
+        end
+        if not mark then
+            mark = { x = target.x, y = target.y }
+            stains[#stains + 1] = mark
+            actions.item { x = target.x, y = target.y, image = STAIN, visible_in_fog = false, redraw = false }
+        end
+        mark.expires = wesnoth.current.turn + 3
+        wml.array_access.set(STAIN_KEY, stains)
+    end
+
+    if not sees(viewer(), target) then return end
+    if target.hitpoints > 0 and mobile(target) then
+        -- The callout shows after the flash, apart from the native damage number.
+        local animator = units.create_animator()
+        animator:add(target, "cp_critical_pulse", "hit", { text = _ "Critical x2!", color = DAMAGE_COLOR, with_bars = true })
+        animator:run()
+        if extra and extra > 0 then
+            animator = units.create_animator()
+            animator:add(target, "cp_critical_extra", "hit",
+                { text = "-" .. math.min(target.hitpoints, extra), color = DAMAGE_COLOR, with_bars = true })
+            animator:run()
+        end
+    else
+        actions.floating_text { x = target.x, y = target.y, text = _ "Critical x2!", color = "255,104,79" }
+    end
 end
 
 local function harm(unit, amount, source, burn)
@@ -159,6 +228,9 @@ local function harm(unit, amount, source, burn)
             local amount = progression.kill_xp(unit.level)
             source.experience = source.experience + amount
             progression.show_xp(source, amount)
+            if native_combat and native_combat[1] == source.id and native_combat[2] == unit.id then
+                native_combat.event_kill = true
+            end
         end
         local cfg = { id = unit.id, fire_event = true }
         if source then cfg[#cfg + 1] = tags.secondary_unit { id = source.id } end
@@ -172,11 +244,10 @@ function combat.burn_turn(side)
     for _, unit in ipairs(units.find_on_map { side = side }) do
         local duration = unit.variables.cp_burn_turns
         if duration and duration > 0 then
-            local _, cleanse = traits.restoration(unit)
+            local _, cleanse = traits.restoration(unit, side)
             if cleanse then duration = 0 else duration = duration - 1 end
             local source = unit.variables.cp_burn_source and units.get(unit.variables.cp_burn_source)
-            unit.variables.cp_burn_turns = duration > 0 and duration or nil
-            if duration == 0 then unit.variables.cp_burn_source = nil end
+            if duration > 0 then unit.variables.cp_burn_turns = duration else combat.clear_burn(unit) end
             if not cleanse then harm(unit, 2, source, true) end
         end
     end
@@ -206,19 +277,112 @@ local function enemies(source)
     return result
 end
 
-local function splash(source, target, damage, type_id, reach)
+-- Pixel offset of one hex step at zoom 1.
+local HEX_PIXELS = {
+    n = { 0, -72 }, ne = { 54, -36 }, se = { 54, 36 }, s = { 0, 72 }, sw = { -54, 36 }, nw = { -54, -36 },
+}
+-- Paths from the struck unit back to the origin. The index is the animation
+-- value in units/00_pulse_animations.cfg: 1-6 one step, 7-12 two steps in a
+-- line, 13-18 one step and then the next direction clockwise.
+local FLIGHTS = {}
+for i, dir in ipairs(directions) do
+    FLIGHTS[i] = { dir }
+    FLIGHTS[6 + i] = { dir, dir }
+    FLIGHTS[12 + i] = { dir, directions[i % 6 + 1] }
+end
+combat.FLIGHTS = FLIGHTS
+
+-- Return the pixel offset from the struck hex to the origin of a flight.
+function combat.flight_offset(value)
+    local x, y = 0, 0
+    for _, dir in ipairs(FLIGHTS[value]) do x, y = x + HEX_PIXELS[dir][1], y + HEX_PIXELS[dir][2] end
+    return x, y
+end
+
+-- Return the flight value from ORIGIN to UNIT, or nil if it is too far.
+function combat.flight_value(unit, origin, limit)
+    for value = 1, limit or #FLIGHTS do
+        local x, y = unit.x, unit.y
+        for _, dir in ipairs(FLIGHTS[value]) do
+            local loc = wesnoth.map.get_direction(x, y, dir)
+            x, y = loc.x or loc[1], loc.y or loc[2]
+        end
+        if x == origin.x and y == origin.y then return value end
+    end
+end
+
+local function damage_label(unit, amount)
+    return { text = "-" .. math.min(unit.hitpoints, amount), color = DAMAGE_COLOR, with_bars = true }
+end
+
+-- Show all secondary hits of one strike in one animator run. This only reads
+-- state: splash() applies the damage afterwards in the original order.
+-- STYLE.hit is the reaction, STYLE.flight a projectile from the source,
+-- STYLE.source the attacker's motion and STYLE.core a burst on the target.
+local function show_hits(source, target, hits, style)
+    local side, shown = viewer(), {}
+    local animator, any = units.create_animator(), false
+    for i, hit in ipairs(hits) do
+        local unit, amount = hit.unit, hit.amount
+        shown[i] = math.min(unit.hitpoints, amount)
+        local visible, origin = combat.visual_origin(side, unit, style.flight and source or nil)
+        if amount > 0 and visible then
+            local cfg = damage_label(unit, amount)
+            local flag = style.hit
+            if origin then
+                cfg.value = combat.flight_value(unit, origin)
+                if cfg.value then flag = style.flight end
+            end
+            animator:add(unit, flag, "hit", cfg)
+            any = true
+        end
+    end
+    if not any then return shown end
+    if style.source and source.hitpoints > 0 and sees(side, source) then animator:add(source, style.source, "hit", {}) end
+    if style.core and target.hitpoints > 0 and sees(side, target) then animator:add(target, style.core, "hit", {}) end
+    animator:run()
+    return shown
+end
+
+local function splash(source, target, damage, type_id, reach, style)
     local target_id = target.id
+    local function amount(unit, scale)
+        return rounded(damage * scale * (100 - unit:resistance_against(type_id, false)) / 100)
+    end
+    local hits = {}
     for _, unit in ipairs(enemies(source)) do
         if unit.id ~= target_id then
             local scale = reach(unit)
-            if scale and scale > 0 then
-                local defense = unit:resistance_against(type_id, false)
-                harm(unit, rounded(damage * scale * (100 - defense) / 100), source)
+            if scale and scale > 0 then hits[#hits + 1] = { unit = unit, scale = scale, amount = amount(unit, scale) } end
+        end
+    end
+    local shown = show_hits(source, target, hits, style)
+    for i, hit in ipairs(hits) do
+        local unit = hit.unit
+        if unit.valid then
+            -- An aura source that died earlier in this loop can change the amount.
+            local fresh = amount(unit, hit.scale)
+            local inflicted = math.min(unit.hitpoints, fresh)
+            if fresh > 0 and inflicted ~= shown[i] and unit.hitpoints > 0 and combat.visual_origin(viewer(), unit) then
+                actions.floating_text { x = unit.x, y = unit.y, text = "-" .. inflicted, color = "255,104,79" }
             end
+            harm(unit, fresh, source)
         end
     end
 end
 
+local function show_hop(unit, origin, amount)
+    if amount <= 0 then return end
+    local visible, seen = combat.visual_origin(viewer(), unit, origin)
+    if not visible then return end
+    local cfg = damage_label(unit, amount)
+    cfg.value = seen and combat.flight_value(unit, seen, 6)
+    local animator = units.create_animator()
+    animator:add(unit, cfg.value and "cp_chain_hop" or "cp_cleave_impact", "hit", cfg)
+    animator:run()
+end
+
+-- Each hop depends on the previous kill, so the hops stay one at a time.
 local function chain(source, target, damage, hops)
     local previous = { x = target.x, y = target.y }
     for _ = 1, hops do
@@ -227,10 +391,17 @@ local function chain(source, target, damage, hops)
             if distance(previous, unit) == 1 then next_unit = unit; break end
         end
         if not next_unit then return end
+        local amount = rounded(damage * (100 - next_unit:resistance_against("pierce", false)) / 100)
+        show_hop(next_unit, previous, amount)
         previous = { x = next_unit.x, y = next_unit.y }
-        harm(next_unit, rounded(damage * (100 - next_unit:resistance_against("pierce", false)) / 100), source)
+        harm(next_unit, amount, source)
     end
 end
+
+local FAN = { hit = "cp_cleave_impact", flight = "cp_fan_flight", source = "cp_fan_release" }
+local SWEEP = { hit = "cp_sweep_hit", source = "cp_cleave_arc" }
+local FIREBURST = { hit = "cp_fireburst_hit", core = "cp_fireburst_core" }
+local AFTERSHOCK = { hit = "cp_aftershock_hit" }
 
 local function fan(source, target, damage, level)
     local allowed = {}
@@ -250,7 +421,7 @@ local function fan(source, target, damage, level)
             and allowed[wesnoth.map.get_relative_dir(source.x, source.y, unit.x, unit.y)] then
             return ({ 0.5, 0.75, 1, 1, 1 })[level]
         end
-    end)
+    end, FAN)
 end
 
 function actions.cp_offensive_miss()
@@ -272,28 +443,30 @@ function actions.cp_offensive_hit()
             local d = distance(source, unit)
             if d == 1 then return ({ 0.1, 0.25, 0.5, 1, 1 })[level] end
             if d == 2 and level == 5 then return 0.5 end
-        end)
+        end, SWEEP)
     elseif source_type == "CP_Hero_Archer" then
         local level = rank(source, "chain_arrow")
         chain(source, target, raw, level == 5 and 10 or level)
     elseif source_type == "CP_Hero_Pyromancer" then
         if target.hitpoints > 0 and mobile(target) then
-            target.variables.cp_burn_turns = rank(source, "ember_trail") + 1
-            target.variables.cp_burn_source = source.id
+            apply_burn(target, source)
         end
         local scale = ({ 0.1, 0.25, 0.5, 1, 2 })[rank(source, "fireburst")]
-        if scale then splash(source, target, raw, "fire", function(unit) if distance(target, unit) == 1 then return scale end end) end
+        if scale then splash(source, target, raw, "fire", function(unit) if distance(target, unit) == 1 then return scale end end, FIREBURST) end
     elseif source_type == "CP_Hero_Shieldbearer" then
         local level = rank(source, "aftershock")
         local scales = ({ { 0.25 }, { 0.5 }, { 0.5, 0.25 }, { 0.5, 0.25, 0.125 }, { 1, 0.5, 0.25 } })[level]
-        if scales then splash(source, target, raw, "impact", function(unit) return scales[math.min(distance(source, unit), distance(target, unit))] end) end
+        if scales then splash(source, target, raw, "impact", function(unit) return scales[math.min(distance(source, unit), distance(target, unit))] end, AFTERSHOCK) end
         if rank(source, "shock") > 0 then shock_effect(source, (source.variables.cp_shock_chain or 0) + 1) end
     elseif source_type == "CP_Hero_Duelist" then
         local level = rank(source, "critical_strike")
         if level > 0 and level < 5 and target.hitpoints > 0 and mathx.random(100) <= 10 * level then
             local retreat = rank(source, "fleet_footwork")
             if target.hitpoints <= damage and retreat > 0 then source.moves = retreat end
+            if not target.status.invulnerable then show_critical(target, damage) end
             harm(target, damage, source)
+        elseif level == 5 and not target.status.invulnerable then
+            show_critical(target)
         end
     elseif source_type == "CP_Hero_Javelineer" then
         local level = rank(source, "javelin_fan")

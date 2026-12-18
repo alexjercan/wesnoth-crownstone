@@ -5,14 +5,15 @@ description: Create or revise standalone offline HTML reference pages, balance p
 
 # Crownstone HTML
 
-Use [assets/template.html](assets/template.html) as the starting point. It contains the reusable CSS and classic JavaScript inline so the finished page is one file. If available, inspect `clanker/hero-resistances.html` for comparisons and view controls, and `clanker/hero-trees.html` for jump links, role tags, and branch cards. The template works without either reference page.
+Use [assets/template.html](assets/template.html) as the starting point. It contains the reusable CSS and classic JavaScript inline so the finished page is one file. See [Resistance comparison](../../../clanker/game-design.html#comparison) for comparisons and view controls, and [Heroes](../../../clanker/game-design.html#heroes) for jump links, role tags, and branch cards. The template works without the reference page.
 
 ## Copy and adapt
 
 1. From the project root, copy the template to a new destination. For example, in Fish:
 
    ```fish
-   cp -i .agents/skills/crownstone-html/assets/template.html clanker/my-report.html
+   set report_dir (mktemp -d)
+   cp -i .agents/skills/crownstone-html/assets/template.html $report_dir/my-report.html
    ```
 
    For an installed copy elsewhere, find `assets/template.html` relative to this `SKILL.md`. When revising a page, copy only the relevant CSS and markup into the requested file. Do not overwrite another page with the template.

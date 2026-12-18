@@ -8,6 +8,11 @@ local select_hero = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_selection.lua
 local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
 local hero_traits = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_traits.lua")
 local hero_combat = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_combat.lua")
+local shop = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop.lua")
+local shop_effects = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop_effects.lua")
+local shop_ui = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop_ui.lua")
+local combat_auras = wesnoth.dofile("~add-ons/wesnoth_moba/lua/combat_auras.lua")
+local inspect_ui = wesnoth.dofile("~add-ons/wesnoth_moba/lua/inspect_unit.lua")
 
 local HERO_SLOTS = 6
 local WAVE_INTERVAL = 5
@@ -173,15 +178,61 @@ local function setup_fountain(side, team)
                 tags.filter_location { x = fx, y = fy, radius = FOUNTAIN_RADIUS },
             },
         },
-        tags.command {
-            tags.message { speaker = "narrator", caption = name, message = _ "TODO: Items will be available in a later version." },
-        },
+        tags.command { tags.cp_open_shop {} },
     }
 end
 
+function actions.cp_open_shop()
+    local hero = wesnoth.units.find_on_map { side = wesnoth.current.side, canrecruit = true }[1]
+    if not hero or not shop.interact(hero.id, shop_ui.choose) then return end
+    shop_effects.refresh(hero)
+
+    -- In 1.18, redraw alone does not invalidate the sidebar or gold counter.
+    -- Refresh the displayed hero, or re-highlight the current hover hex.
+    local displayed = wesnoth.interface.get_displayed_unit()
+    local x, y = wesnoth.interface.get_hovered_hex()
+    if displayed and displayed.id == hero.id and not displayed.hidden then
+        x, y = displayed.x, displayed.y
+    end
+    if x then wesnoth.interface.highlight_hex(x, y) end
+    actions.redraw { clear_shroud = false }
+end
+
+local function visible_to(unit, side)
+    return not side or not wesnoth.sides[side] or unit:matches {
+        tags.filter_vision { side = side, visible = true },
+    }
+end
+
+local function inspectable_unit(x, y)
+    -- Keep the viewer's fog and concealment checks even in a full-map view.
+    local viewer = wesnoth.interface.get_viewing_side()
+    if not viewer or not wesnoth.sides[viewer] then return nil end
+    local unit = wesnoth.units.get(x, y)
+    if unit and not unit.hidden and visible_to(unit, viewer) then return unit end
+end
+
+-- The location filter gets the menu hex, not the selected or hovered unit.
+function cp_can_inspect_unit(x, y)
+    return inspectable_unit(x, y) ~= nil
+end
+
+function actions.cp_inspect_unit()
+    if wesnoth.current.synced_state == "synced" then return end
+    local ctx = wesnoth.current.event_context
+    local unit = inspectable_unit(ctx.x1, ctx.y1)
+    if unit then inspect_ui.show(unit, shop) end
+end
+
 function actions.cp_setup()
-    -- Remove the former manual upgrade entry from saves made before automatic rank-ups.
-    actions.clear_menu_item { id = "cp_hero_upgrade" }
+    actions.set_menu_item {
+        id = "cp_inspect_unit",
+        description = _ "Inspect Unit",
+        synced = false,
+        use_hotkey = false,
+        tags.filter_location { lua_function = "cp_can_inspect_unit" },
+        tags.command { tags.cp_inspect_unit {} },
+    }
     -- Make the public roster available in Help, even before a hero is drafted.
     for _, id in ipairs(HERO_ROSTER) do wesnoth.add_known_unit(id) end
     for side = 1, HERO_SLOTS do
@@ -256,6 +307,7 @@ local function spawn_creep(side, lane, tier, wave_number, ranged)
     }
     unit.variables.cp_lane = lane
     unit.variables.cp_wave = wave_number
+    combat_auras.attach(unit)
     update_night_vision(unit)
     put_at(unit, team .. "_" .. lane .. "_wave", false)
 end
@@ -312,12 +364,19 @@ local function respawn_hero(side, turn)
     if not state[key .. ".turn"] or state[key .. ".turn"] > turn then return end
     local cfg = state[key .. ".unit"]
     local hero = wesnoth.units.create(cfg)
+    -- A hero killed by a WML effect during combat is saved with its combat snapshot.
+    hero_combat.clear_combat_state(hero)
+    combat_auras.attach(hero)
     update_night_vision(hero)
     hero.hitpoints = hero.max_hitpoints
     hero.moves = hero.max_moves
     hero.attacks_left = hero.max_attacks
     hero.status.poisoned = false
     hero.status.slowed = false
+    hero.status.petrified = false
+    hero.status.unhealable = false
+    hero.status.uncovered = false
+    hero_combat.clear_burn(hero)
     hero.resting = false
     hero.variables.cp_safe_turns = 0
     hero.variables.cp_took_damage = nil
@@ -329,10 +388,27 @@ local function respawn_hero(side, turn)
     end
 end
 
-local function visible_to(unit, side)
-    return not side or not wesnoth.sides[side] or unit:matches {
-        tags.filter_vision { side = side, visible = true },
-    }
+-- Wesnoth refreshes report_clock every layout, even when other unit reports
+-- stay cached. CP_Equipment uses this spare report for the visibility-sensitive row.
+function wesnoth.interface.game_display.report_clock()
+    local unit = wesnoth.interface.get_displayed_unit()
+    if not unit or unit.hidden or not unit.variables.cp_hero
+        or not visible_to(unit, wesnoth.interface.get_viewing_side()) then return {} end
+
+    local status, slots = {}, shop.inventory(unit)
+    for slot = 1, shop.capacity do
+        local item = shop.catalog.by_id[slots[slot]]
+        if item then
+            local tooltip = item.name .. "\n" .. item.effect_text:gsub(" pp", "%%")
+            if not item.stack_duplicates then
+                tooltip = tooltip .. "\n" .. _ "Bonuses from duplicate copies do not stack."
+            end
+            status[#status + 1] = tags.element {
+                image = item.image .. "~SCALE(12,12)", tooltip = tooltip,
+            }
+        end
+    end
+    return status
 end
 
 local function tower_in_range(unit, tower)
@@ -366,6 +442,13 @@ function wesnoth.interface.game_display.unit_status()
         }
     end
 
+    local burn = unit.variables.cp_burn_turns or 0
+    if burn > 0 then
+        status[#status + 1] = tags.element {
+            image = "attacks/fireball.png~SCALE(16,16)",
+            tooltip = stringx.vformat(_ "Burning: Takes 2 damage at the start of its next turn unless cleansed. Ticks remaining: $ticks.", { ticks = burn }),
+        }
+    end
     local damage = 0
     for _, tower in ipairs(wesnoth.units.find_on_map { ability = TOWER_ABILITY }) do
         if wesnoth.sides.is_enemy(unit.side, tower.side) and tower_in_range(unit, tower) and visible_to(tower, viewer) then
@@ -413,7 +496,9 @@ local function hero_recovery(unit, fx, fy)
     end
     unit.variables.cp_took_damage = nil
     unit.variables.cp_safe_turns = turns
-    return at_fountain(unit, fx, fy) and FOUNTAIN_HEAL or (HERO_REGEN[turns] or 0)
+    if at_fountain(unit, fx, fy) then return FOUNTAIN_HEAL end
+    if turns == 0 then return 0 end
+    return HERO_REGEN[turns] + shop_effects.recovery(unit)
 end
 
 local function apply_pulses(side)
@@ -447,18 +532,15 @@ local function apply_pulses(side)
     for _, unit in ipairs(wesnoth.units.find_on_map {}) do
         local hero = unit.variables.cp_hero
         if hero or unit.variables.cp_lane then
-            if unit.side == side then
-                local support, cleanse = hero_traits.restoration(unit)
-                if cleanse then
-                    unit.status.poisoned = false
-                    unit.status.slowed = false
-                    unit.status.petrified = false
-                    unit.variables.cp_burn_turns = nil
-                    unit.variables.cp_burn_source = nil
-                end
-                if hero then support = support + hero_recovery(unit, fx, fy) end
-                queue_recovery(unit, support)
+            local support, cleanse = hero_traits.restoration(unit, side)
+            if cleanse then
+                unit.status.poisoned = false
+                unit.status.slowed = false
+                unit.status.petrified = false
+                hero_combat.clear_burn(unit)
             end
+            if hero and unit.side == side then support = support + hero_recovery(unit, fx, fy) end
+            queue_recovery(unit, support)
             local attacker, damage = nil, 0
             for _, tower in ipairs(towers) do
                 local pulse = tower_pulses[tower.type]
@@ -495,6 +577,8 @@ function actions.cp_refresh()
     if turn == 1 and side <= HERO_SLOTS and wesnoth.sides[side].controller ~= "null" then
         draft_hero(side)
     end
+    hero_combat.expire_stains(turn)
+    -- Burn ticks on the recipient's turn before recovery, unless a healer on that side cleanses it.
     hero_combat.burn_turn(side)
     apply_pulses(side)
     if armies[side] then

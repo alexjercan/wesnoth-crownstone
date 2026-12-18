@@ -27,6 +27,7 @@ local function aim(rank)
     local bonus = rank * 10
     return special("chance_to_hit", {
         id = "cp_steady_aim", name = "Steady Aim", active_on = "offense", cumulative = false,
+        description = "When attacking, hit chance never falls below 50%.",
         value = string.format("(max(50, min(90, base_value + %d)))", bonus),
     })
 end
@@ -38,12 +39,15 @@ function traits.inherited_effects(type_id)
     elseif type_id == "CP_Hero_Shieldbearer" then
         return { ability("resistance", {
             id = "cp_steadfast", name = "Steadfast", affect_self = true, active_on = "defense",
+            description = "When defending, doubles positive resistances, up to 80%.",
             multiply = 2, max_value = 80, tags.filter_base_value { greater_than = 0, less_than = 80 },
         }) }
     elseif type_id == "CP_Hero_Duelist" then
-        return { ability("skirmisher", { id = "cp_skirmisher", name = "Skirmisher", affect_self = true }) }
+        return { ability("skirmisher", { id = "cp_skirmisher", name = "Assassin", affect_self = true,
+            description = "Ignores enemy zones of control." }) }
     elseif type_id == "CP_Hero_Javelineer" then
-        return { special("firststrike", { id = "cp_set_javelin", name = "Set Javelin", active_on = "defense" }) }
+        return { special("firststrike", { id = "cp_set_javelin", name = "Set Javelin", active_on = "defense",
+            description = "Strikes first when defending with a javelin. Does not grant melee retaliation." }) }
     end
     return {}
 end
@@ -88,6 +92,17 @@ function traits.effects(id, rank)
         if rank == 2 or rank == 3 then changes.sand = 1 end
         if rank == 3 then changes.shallow_water = 3 end
         return { effect("movement_costs", { replace = true, tags.movement_costs(changes) }) }
+    elseif id == "shock" then
+        -- hero_combat.lua keeps the streak in cp_shock_chain. The engine rereads it after each strike.
+        return { special("damage", { id = "cp_shock", name = "Shock", active_on = "offense",
+            description = string.format("Each consecutive hit in this combat adds +%d damage per previous hit. "
+                .. "A miss or the end of combat resets the streak. The forecast shows the next strike only.", rank),
+            add = string.format("(%d * if(wml_vars.cp_shock_chain, wml_vars.cp_shock_chain, 0))", rank) }) }
+    elseif id == "critical_strike" and rank < 5 then
+        -- Description only. hero_combat.lua rolls the extra damage after each offensive hit.
+        return { special("cp_critical_strike", { id = "cp_critical_strike", name = "Critical Strike",
+            active_on = "offense", description = string.format("Each offensive hit has a %d%% chance to deal its "
+                .. "damage again. The forecast does not include this roll.", 10 * rank) }) }
     elseif id == "critical_strike" and rank == 5 then
         return {
             special("damage", { id = "cp_frenzy_damage", name = "Killing Frenzy", active_on = "offense", multiply = 2 }),
@@ -104,16 +119,14 @@ function traits.update(unit)
     elseif unit.type == "CP_Hero_Archer" then
         unit:remove_modifications({ id = "cp_inherited" }, "trait")
         unit:remove_modifications({ id = "cp_archer_aim" })
-        unit:add_modification("trait", { id = "cp_inherited", name = "Steady Aim",
-            description = "When attacking, hit chance never falls below 50%." })
         unit:add_modification("object", { id = "cp_archer_aim", aim(traits.rank(unit, "aimed_shot")) })
     end
 end
 
-function traits.restoration(unit)
+function traits.restoration(unit, side)
     local heal, cleanse = 0, false
     if not (unit.variables.cp_hero or unit.variables.cp_lane) then return heal, cleanse end
-    for _, source in ipairs(units.find_on_map { type = "CP_Hero_Frostcaller,CP_Hero_Lightkeeper" }) do
+    for _, source in ipairs(units.find_on_map { side = side, type = "CP_Hero_Frostcaller,CP_Hero_Lightkeeper" }) do
         if source.id ~= unit.id and not wesnoth.sides.is_enemy(unit.side, source.side)
             and wesnoth.map.distance_between(unit.x, unit.y, source.x, source.y) == 1 then
             local rank = traits.rank(source, "restoration")
@@ -125,7 +138,7 @@ function traits.restoration(unit)
 end
 
 function traits.auras(unit)
-    local result = { leadership = 0, resistance = 0, fortune = 0, sanctuary = 0, blind = 0, dread = 0 }
+    local result = { leadership = 0, resistance = 0, fortune = 0, sanctuary = 0, frost_ward = 0, blind = 0, dread = 0 }
     if not (unit.variables.cp_hero or unit.variables.cp_lane) then return result end
     for _, source in ipairs(units.find_on_map { type = "CP_Hero_General,CP_Hero_Shieldbearer,CP_Hero_Frostcaller,CP_Hero_Lightkeeper" }) do
         local distance = wesnoth.map.distance_between(unit.x, unit.y, source.x, source.y)
@@ -140,7 +153,8 @@ function traits.auras(unit)
                 elseif source.type == "CP_Hero_Shieldbearer" and distance == 1 then
                     result.resistance = math.max(result.resistance, 5 * traits.rank(source, "guard_aura"))
                 elseif distance == 1 then
-                    result.sanctuary = math.max(result.sanctuary, 5 * traits.rank(source, "sanctuary"))
+                    local field = source.type == "CP_Hero_Frostcaller" and "frost_ward" or "sanctuary"
+                    result[field] = math.max(result[field], 5 * traits.rank(source, "sanctuary"))
                 end
             else
                 local light = source.type == "CP_Hero_Lightkeeper"

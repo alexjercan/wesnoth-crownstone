@@ -6,9 +6,9 @@ import json
 from pathlib import Path
 import re
 
+import generate_design_heroes
+
 ROOT = Path(__file__).resolve().parents[1]
-BEGIN = "// BEGIN GENERATED HERO DATA\n"
-END = "// END GENERATED HERO DATA\n"
 
 
 def quote(text):
@@ -16,7 +16,7 @@ def quote(text):
 
 
 def branch_id(branch):
-    return re.sub(r"[^a-z0-9]+", "_", branch["title"].lower())
+    return branch.get("id") or re.sub(r"[^a-z0-9]+", "_", branch["title"].lower())
 
 
 def options(branch):
@@ -50,23 +50,24 @@ def generate(data):
             wml.append("    [/branch]")
         wml += ["[/hero]", ""]
         help_wml += [f"#define CP_PROFILE_{name.upper()} LORE", f"    description={{LORE}} + {quote(help_text)}", "#enddef", ""]
-    html = ROOT / "clanker/hero-trees.html"
-    head, rest = html.read_text().split(BEGIN, 1)
-    _, tail = rest.split(END, 1)
-    embedded = json.dumps(data, ensure_ascii=False, indent=2).replace("<", "\\u003c")
     return {
         ROOT / "lua/hero_upgrades.cfg": "\n".join(wml),
         ROOT / "units/01_hero_profiles.cfg": "\n".join(help_wml),
-        html: f"{head}{BEGIN}const {{shared, heroes}} = {embedded};\n{END}{tail}",
     }
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="fail if generated files are stale")
+    parser.add_argument("--html-only", action="store_true", help="leave gameplay files untouched")
+    parser.add_argument("--core-images", type=Path, help="refresh or verify icons from Wesnoth 1.18.8 data/core/images")
     args = parser.parse_args()
-    data = json.loads((ROOT / "clanker/hero-upgrades.json").read_text())
-    for path, content in generate(data).items():
+    data = json.loads((ROOT / "data/hero-upgrades.json").read_text())
+    html = ROOT / "clanker/game-design.html"
+    icons = (ROOT / "lua/hero_upgrade_icons.lua").read_text()
+    files = {} if args.html_only else generate(data)
+    files[html] = generate_design_heroes.render(html.read_text(), data, icons, branch_id, args.core_images)
+    for path, content in files.items():
         if args.check:
             if not path.exists() or path.read_text() != content:
                 raise SystemExit(f"Stale: {path.relative_to(ROOT)}")

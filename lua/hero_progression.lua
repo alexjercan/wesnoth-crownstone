@@ -4,6 +4,7 @@ local _ = wesnoth.textdomain("wesnoth-crownstone-pass")
 local actions, tags = wesnoth.wml_actions, wml.tag
 local traits = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_traits.lua")
 local icons = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_upgrade_icons.lua")
+local auras = wesnoth.dofile("~add-ons/wesnoth_moba/lua/combat_auras.lua")
 local RANK_LIMIT = 20
 local catalog = {}
 for hero in wml.child_range(wml.load("~add-ons/wesnoth_moba/lua/hero_upgrades.cfg"), "hero") do
@@ -31,9 +32,15 @@ function progression.initialize(unit)
     unit.variables.cp_hero_rank = 0
     unit.max_experience = progression.cost(0)
     local hero = assert(catalog[unit.type])
-    local trait = { id = "cp_inherited", name = hero.inherited:match("^[^.]+"), description = hero.inherited }
-    for _, effect in ipairs(traits.inherited_effects(unit.type)) do trait[#trait + 1] = effect end
+    local effects = traits.inherited_effects(unit.type)
+    local trait = { id = "cp_inherited" }
+    -- Engine abilities and weapon specials already provide their own label.
+    if #effects == 0 then
+        trait.name, trait.description = hero.inherited:match("^[^.]+"), hero.inherited
+    end
+    for _, effect in ipairs(effects) do trait[#trait + 1] = effect end
     unit:add_modification("trait", trait)
+    auras.attach(unit)
 end
 
 function progression.options(unit)
@@ -59,6 +66,11 @@ function progression.purchase(unit, id)
             local trait_id = "cp_upgrade_" .. id
             local new_rank = rank + 1
             local hp, moves, attacks = unit.hitpoints, unit.moves, unit.attacks_left
+            local upkeep, resting, halo = unit.upkeep, unit.resting, unit.halo
+            local inherited = catalog[unit.type].inherited:match("^[^.]+")
+            if choice.title == inherited then
+                unit:remove_modifications({ id = "cp_inherited" }, "trait")
+            end
             unit:remove_modifications({ id = trait_id }, "trait")
             local trait = { id = trait_id, name = string.format("%s %d", choice.title, choice.rank),
                 description = choice.description }
@@ -71,6 +83,7 @@ function progression.purchase(unit, id)
             unit.experience = xp
             unit.max_experience = new_rank < RANK_LIMIT and progression.cost(new_rank) or 99999
             unit.hitpoints, unit.moves, unit.attacks_left = math.min(hp, unit.max_hitpoints), moves, attacks
+            unit.upkeep, unit.resting, unit.halo = upkeep, resting, halo
             return true
         end
     end
