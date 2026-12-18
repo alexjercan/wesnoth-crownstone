@@ -3,7 +3,8 @@ local ca = {}
 local teams = { [7] = "sw", [8] = "ne" }
 local opponents = { [7] = "ne", [8] = "sw" }
 local lane_width = 3
-local pursuit_cost = 3
+local aggro_radius = 6
+local retreat_limit = 6
 local plan
 local routes, route_turn, route_side = {}, nil, nil
 
@@ -96,38 +97,69 @@ local function can_attack(unit)
     return unit.attacks_left > 0 and #unit.attacks > 0
 end
 
-local function adjacent_enemy(map, unit, x, y, pursuing)
-    for nx, ny in wesnoth.map.iter_adjacent(map, x, y) do
+local function adjacent_enemy(map, unit)
+    for nx, ny in wesnoth.map.iter_adjacent(map, unit.x, unit.y) do
         local enemy = wesnoth.units.get(nx, ny)
-        if enemy and not enemy.status.invulnerable and wesnoth.sides.is_enemy(unit.side, enemy.side) then
-            if pursuing then
-                if wesnoth.map.distance_between(unit.x, unit.y, nx, ny) <= 3 then return enemy end
-            elseif ai.check_attack(unit, enemy).ok then
-                return enemy
-            end
+        if enemy and not enemy.status.invulnerable and wesnoth.sides.is_enemy(unit.side, enemy.side)
+            and ai.check_attack(unit, enemy).ok then
+            return enemy
         end
     end
 end
 
+local function pursuit_move(map, unit, enemies, distance, current, reach)
+    if not can_attack(unit) then return end
+    local best, best_cost
+    for _, enemy in ipairs(enemies) do
+        if wesnoth.map.distance_between(unit.x, unit.y, enemy.x, enemy.y) <= aggro_radius then
+            for x, y in wesnoth.map.iter_adjacent(map, enemy.x, enemy.y) do
+                if distance[key(x, y)] and not wesnoth.units.get(x, y) then
+                    local path, cost = wesnoth.paths.find_path(unit, x, y, { max_cost = aggro_radius + 1 })
+                    if #path > 1 and (not best_cost or cost < best_cost) then
+                        local valid, step = true, nil
+                        for i = 2, #path do
+                            local px, py = table.unpack(path[i])
+                            local rank = distance[key(px, py)]
+                            if not rank or rank > current + retreat_limit then
+                                valid = false
+                                break
+                            end
+                            if reach[key(px, py)] and not wesnoth.units.get(px, py)
+                                and ai.check_move(unit, px, py).ok then
+                                step = { unit = unit, x = px, y = py }
+                            end
+                        end
+                        if valid and step then best, best_cost = step, cost end
+                    end
+                end
+            end
+        end
+    end
+    return best
+end
+
 local function better_move(move, best)
     if not best then return true end
-    if move.score ~= best.score then return move.score > best.score end
     if move.rank ~= best.rank then return move.rank < best.rank end
     if move.remaining ~= best.remaining then return move.remaining > best.remaining end
     if move.x ~= best.x then return move.x < best.x end
     return move.y < best.y
 end
 
-local function next_move(map, unit, distance, current)
+local function next_move(map, unit, distance, current, enemies)
+    local reachable = wesnoth.paths.find_reach(unit)
+    local reach = {}
+    for _, loc in ipairs(reachable) do reach[key(loc[1], loc[2])] = true end
+    local pursuit = pursuit_move(map, unit, enemies, distance, current, reach)
+    if pursuit then return pursuit end
+
     local best
-    local armed = can_attack(unit)
-    for _, loc in ipairs(wesnoth.paths.find_reach(unit)) do
+    for _, loc in ipairs(reachable) do
         local x, y, remaining = loc[1], loc[2], loc[3]
         local rank = distance[key(x, y)]
-        if rank and not wesnoth.units.get(x, y) then
-            local pursuit = armed and rank <= current + 1
-                and adjacent_enemy(map, unit, x, y, true)
-            if rank < current or pursuit then
+        if rank and rank < current and not wesnoth.units.get(x, y) then
+            local move = { unit = unit, x = x, y = y, rank = rank, remaining = remaining }
+            if better_move(move, best) and ai.check_move(unit, x, y).ok then
                 local path, cost = wesnoth.paths.find_path(unit, x, y)
                 local in_lane = #path > 1 and cost <= unit.moves
                 for _, step in ipairs(path) do
@@ -136,12 +168,7 @@ local function next_move(map, unit, distance, current)
                         break
                     end
                 end
-                pursuit = pursuit and cost <= pursuit_cost
-                local score = pursuit and 2 or (rank < current and 1 or 0)
-                if in_lane and score > 0 then
-                    local move = { unit = unit, x = x, y = y, score = score, rank = rank, remaining = remaining }
-                    if better_move(move, best) and ai.check_move(unit, x, y).ok then best = move end
-                end
+                if in_lane then best = move end
             end
         end
     end
@@ -161,7 +188,7 @@ function ca:evaluation()
     local creeps = {}
     for _, unit in ipairs(units) do
         if can_attack(unit) then
-            local enemy = adjacent_enemy(map, unit, unit.x, unit.y)
+            local enemy = adjacent_enemy(map, unit)
             if enemy then
                 plan = { unit = unit, enemy = enemy }
                 return 10000
@@ -187,8 +214,19 @@ function ca:evaluation()
         if a.distance ~= b.distance then return a.distance < b.distance end
         return a.unit.id < b.unit.id
     end)
+    if #creeps == 0 then return 0 end
+    local enemies = wesnoth.units.find_on_map {
+        wml.tag.filter_vision { side = side, visible = true },
+    }
+    local mobile_enemies = {}
+    for _, enemy in ipairs(enemies) do
+        if enemy.max_moves > 0 and not enemy.status.invulnerable and wesnoth.sides.is_enemy(side, enemy.side) then
+            mobile_enemies[#mobile_enemies + 1] = enemy
+        end
+    end
+    table.sort(mobile_enemies, function(a, b) return a.id < b.id end)
     for _, creep in ipairs(creeps) do
-        plan = next_move(map, creep.unit, routes[creep.lane].distances, creep.distance)
+        plan = next_move(map, creep.unit, routes[creep.lane].distances, creep.distance, mobile_enemies)
         if plan then return 9000 end
     end
     return 0

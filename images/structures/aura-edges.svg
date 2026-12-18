@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="432" height="72" viewBox="0 0 432 72">
+  <!-- Six 72x72 edge tiles in N, NE, SE, S, SW, NW order. -->
+  <defs>
+    <path id="edges" d="M18 2H54 M126 2L142 36 M214 36L198 70 M234 70H270 M306 70L290 36 M362 36L378 2"/>
+  </defs>
+  <g fill="none" stroke-linecap="round">
+    <use xlink:href="#edges" stroke="#144a41" stroke-width="5" opacity=".75"/>
+    <use xlink:href="#edges" stroke="#9cffdc" stroke-width="2.5" opacity=".95"/>
+  </g>
+</svg>

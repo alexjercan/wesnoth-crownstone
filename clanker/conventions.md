@@ -15,7 +15,7 @@ Run the engine smoke test after scenario, era, or gameplay changes:
 nix develop --command python3 scripts/smoke_test.py
 ```
 
-The test uses a temporary Wesnoth profile. It checks 1v1 with empty slots, alternate heroes, sprites, fog, wave movement and composition, gold, recovery, tower auras, respawn statues, progression through the base guards, optional barracks upgrades, and match completion. It does not replace a multiplayer balance playtest.
+The test uses a temporary Wesnoth profile. It checks 1v1 with empty slots, alternate heroes, sprites, fog, wave movement and composition, gold, recovery, tower aura timing and tiers, fountain art and boundary, respawn statues, progression through the base guards, optional barracks upgrades, and match completion. It does not replace a multiplayer balance playtest.
 
 After map changes, regenerate the map and check that Wesnoth loads it. Verify any affected paths and named locations.
 

@@ -48,8 +48,7 @@ with TemporaryDirectory(prefix="crownstone-smoke-") as temp_dir:
     result = subprocess.run(
         ["wesnoth", "--nogui", "--nocache", "--userdata-dir", str(userdata),
          "--userconfig-dir", str(temp / "config"), "--usercache-dir", str(temp / "cache"),
-         "--multiplayer", "--scenario", "Crownstone_Pass", "--era", "Crownstone_Pass_Era", "--turns", "22",
-         "--parm", "1:type:CP_Hero_Mender", "--parm", "2:type:CP_Hero_Frostcaller",
+         "--multiplayer", "--scenario", "Crownstone_Pass", "--era", "Crownstone_Pass_Era", "--turns", "26",
          "--controller", "1:ai", "--controller", "2:ai", "--controller", "3:null",
          "--controller", "4:null", "--controller", "5:null", "--controller", "6:null"],
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=60,

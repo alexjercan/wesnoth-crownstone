@@ -30,7 +30,7 @@ def route_dist(p, route):
     return min(ds)
 
 base = (6, 35)
-fountain = (4, 38)
+fountain = (4, 37)
 ford_center = (7, 8)
 forest_ford = (20, 20)
 north = [base, (6, 30), (6, 24), (5, 18), (5, 13), ford_center, (10, 6), (15, 5), (21, 6), (27, 6), mirror(base)]
@@ -180,9 +180,10 @@ for p, tile in features.items():
 markers = [
     (base, 'sw_crownstone', 'ne_crownstone', 'Rrc'),
     (fountain, 'sw_fountain', 'ne_fountain', 'Rrc'),
-    ((3, 39), 'sw_shop', 'ne_shop', 'Rrc^Eb'),
+    ((3, 36), 'sw_fountain_spire_a', 'ne_fountain_spire_a', 'Rrc'),
+    ((5, 37), 'sw_fountain_spire_b', 'ne_fountain_spire_b', 'Rrc'),
     ((3, 38), '1', '2', 'Rrc'),
-    ((4, 39), '3', '4', 'Rrc'),
+    ((4, 38), '3', '4', 'Rrc'),
     ((5, 38), '5', '6', 'Rrc'),
     ((5, 34), 'sw_north_base_tower', 'ne_south_base_tower', 'Rrc'),
     ((8, 36), 'sw_south_base_tower', 'ne_north_base_tower', 'Rrc'),
@@ -199,6 +200,18 @@ markers = [
 for p, name, opposite, tile in markers:
     terrain[p] = f'{name} {tile}'
     terrain[mirror(p)] = f'{opposite} {tile}'
+
+# Northeast uses stock terrain with the same gameplay aliases: flat for
+# grass and dirt, forest for bare winter trees. Keep roads and water intact.
+# The scenario uses the same bank cutoff for the muted light.
+for (x, y), tile in terrain.items():
+    if x - y < 2:
+        continue
+    marker, sep, code = tile.rpartition(' ')
+    base_code, overlay_sep, overlay = code.partition('^')
+    base_code = {'Gg': 'Rb', 'Gs': 'Gll', 'Gd': 'Rb'}.get(base_code, base_code)
+    overlay = {'Fds': 'Fdw', 'Fms': 'Fdw'}.get(overlay, overlay)
+    terrain[x, y] = marker + sep + base_code + overlay_sep + overlay
 
 output = Path(__file__).resolve().parents[1] / 'maps' / 'Crownstone_Pass.map'
 output.parent.mkdir(exist_ok=True)

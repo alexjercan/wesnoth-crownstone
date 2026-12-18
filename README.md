@@ -13,4 +13,4 @@ ln -s "$PWD" "$addons/wesnoth_moba"
 nix develop --command wesnoth
 ```
 
-In Multiplayer, create **Crownstone Pass (up to 3v3)** with the **Crownstone Pass** era. Set unused hero slots to **Empty**. See [play instructions](clanker/play.md) for details.
+In Multiplayer, create **Crownstone Pass (up to 3v3)** with the **Crownstone Pass** era. Set unused hero slots to **Nobody**. See [play instructions](clanker/play.md) for details.

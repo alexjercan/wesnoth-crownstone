@@ -2,7 +2,9 @@
 
 The map is 40 x 40 playable hexes and uses stock Wesnoth terrain. The bases sit in opposite corners. The paved side lanes cross a diagonal river at the northwest and southeast fords. A separate forest footpath crosses a third ford near the center. Creeps do not use that shortcut.
 
-Each corner holds a fountain plaza with three player starts and a shop. The Crownstone sits ahead of the fountain on open paving. Two guard towers flank it, behind the lane barracks.
+Each corner holds an enchanted fountain flanked by two decorative spires. The mint outline marks the healing and shop area, which contains all three player starts. The Crownstone sits ahead of the fountain on open paving. Two guard towers flank it, behind the lane barracks.
+
+Southwest has green fields and leafy woods. Northeast has dark dirt, bare trees, cooler light, violet fountain stone, and dark lighthouses with green lanterns. The two sides keep mirrored terrain costs, defense, and vision. Northeast mountain ridges have a darker slate tint. This keeps both regular and impassable mountain terrain intact. The lighting does not change the combat modifier.
 
 The river is mostly shallow, with deep pools and open banks. Mountain ridges frame the map. Wooded bluffs, terraced meadows, and camps break up the trails. Runoff pools and marshes wash out parts of the road edges, but each lane has a continuous strip of intact cobbles. There are no capturable villages.
 
@@ -31,7 +33,7 @@ The editor's Starting Positions tool shows the map's named locations. These are 
 | Southwest and northeast starts | `1`, `3`, `5` and `2`, `4`, `6` |
 | Crownstones | `sw_crownstone`, `ne_crownstone` |
 | Fountains | `sw_fountain`, `ne_fountain` |
-| Shops | `sw_shop`, `ne_shop` |
+| Fountain spires | `<base>_fountain_spire_a`, `<base>_fountain_spire_b` |
 | Barracks and wave starts | `<base>_<lane>_barracks`, `<base>_<lane>_wave` |
 | Towers | `<base>_<lane>_inner_tower`, `<base>_<lane>_outer_tower`, `<base>_<lane>_base_tower` |
 | Lane bends | `north_bend`, `south_bend` |

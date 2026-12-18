@@ -4,20 +4,36 @@ local _ = wesnoth.textdomain("wesnoth-crownstone-pass")
 local actions = wesnoth.wml_actions
 local tags = wml.tag
 local state = wml.variables
+local select_hero = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_selection.lua")
 
 local HERO_SLOTS = 6
 local WAVE_INTERVAL = 5
 local BONUS_INTERVAL = 5
 local MELEE_PER_WAVE = 3
 local RANGED_PER_WAVE = 2
-local HERO_REGEN = 2
+local HERO_REGEN = { 1, 2, 3, 5, 8 }
 local TOWER_RADIUS = 3
-local TOWER_HEAL = 4
-local TOWER_DAMAGE = 8
+local tower_pulses = {
+    CP_Outer_Tower = 12,
+    CP_Inner_Tower = 24,
+    CP_Base_Tower = 36,
+}
 local FOUNTAIN_RADIUS = 2
-local FOUNTAIN_HEAL = 8
-local TOWER_TYPES = "CP_Outer_Tower,CP_Inner_Tower,CP_Base_Tower"
-local FALLBACK_HERO = "CP_Hero_Vanguard"
+local FOUNTAIN_HEAL = 10
+local TOWER_ABILITY = "cp_tower_aura"
+local TOWER_RECOVERY = 2
+local AURA_EDGES = "structures/aura-edges.png"
+local UNDEAD_FOUNTAIN_TINT = "~CS(41,-57,8)"
+-- Keep the stock silhouette, darken the masonry, and recolor the lantern separately.
+local UNDEAD_LIGHTHOUSE_MOD = "GS()~CS(-28,-20,-7)"
+    .. "~BLIT(scenery/lighthouse.png~CROP(23,16,24,16)~CS(-79,13,5),23,16)"
+local edge_directions = { "n", "ne", "se", "s", "sw", "nw" }
+local HERO_PLACEHOLDER = "CP_Hero_Placeholder"
+local HERO_ROSTER = {
+    "CP_Hero_Vanguard", "CP_Hero_Archer", "CP_Hero_Pyromancer", "CP_Hero_Shieldbearer",
+    "CP_Hero_Duelist", "CP_Hero_Rider", "CP_Hero_Javelineer", "CP_Hero_General",
+    "CP_Hero_Frostcaller", "CP_Hero_Lightkeeper",
+}
 local lanes = { "north", "south" }
 local armies = { [7] = "sw", [8] = "ne" }
 local creep_gold = { [0] = 5, [1] = 4, [2] = 3 }
@@ -45,9 +61,40 @@ local function put_at(unit, id, fixed)
     return true
 end
 
+local function draw_aura(tx, ty, radius, name)
+    for _, hex in ipairs(wesnoth.map.find { x = tx, y = ty, radius = radius }) do
+        local image
+        for i, dir in ipairs(edge_directions) do
+            local neighbor = wesnoth.map.get_direction(hex.x, hex.y, dir)
+            if wesnoth.map.distance_between(tx, ty, neighbor.x, neighbor.y) > radius then
+                local edge = string.format("%s~CROP(%d,0,72,72)", AURA_EDGES, (i - 1) * 72)
+                image = image and image .. "~BLIT(" .. edge .. ",0,0)" or edge
+            end
+        end
+        if image then
+            actions.item {
+                x = hex.x, y = hex.y, image = image, name = name,
+                visible_in_fog = false, redraw = false,
+            }
+        end
+    end
+end
+
 local function structure(side, id, type_id)
     local unit = wesnoth.units.create { id = id, type = type_id, side = side, random_traits = false, upkeep = "loyal" }
     unit.status.invulnerable = type_id ~= "CP_Outer_Tower"
+    if tower_pulses[type_id] then unit.resting = false end
+    if side == 8 and tower_pulses[type_id] then
+        unit:add_modification("object", {
+            id = "cp_undead_lighthouse",
+            tags.effect { apply_to = "image_mod", add = UNDEAD_LIGHTHOUSE_MOD },
+        })
+    elseif side == 8 and type_id == "CP_Fountain" then
+        unit:add_modification("object", {
+            id = "cp_undead_fountain",
+            tags.effect { apply_to = "image_mod", add = UNDEAD_FOUNTAIN_TINT:sub(2) },
+        })
+    end
     put_at(unit, id, true)
 end
 
@@ -56,15 +103,19 @@ local function unlock(id)
     if unit then unit.status.invulnerable = false end
 end
 
-local function setup_fountain(team)
+local function setup_fountain(side, team)
+    structure(side, team .. "_fountain", "CP_Fountain")
     local fx, fy = location(team .. "_fountain")
-    local sx, sy = location(team .. "_shop")
     local cx, cy = location(team .. "_crownstone")
     local name = _ "Fountain Shop"
-    actions.item { x = fx, y = fy, image = "scenery/well.png", redraw = false }
-    wesnoth.map.add_label { x = fx, y = fy, text = _ "Fountain", team_name = team, immutable = true }
+    local tint = team == "ne" and UNDEAD_FOUNTAIN_TINT or ""
+    draw_aura(fx, fy, FOUNTAIN_RADIUS, "cp_aura_" .. team .. "_fountain")
+    for _, spire in ipairs { "a", "b" } do
+        local x, y = location(team .. "_fountain_spire_" .. spire)
+        actions.item { x = x, y = y, image = "structures/fountain-spire.png" .. tint, visible_in_fog = false, redraw = false }
+    end
     wesnoth.map.add_label {
-        x = sx, y = sy, text = _ "Shop", team_name = team, color = "93,166,255", immutable = true,
+        x = fx, y = fy, text = _ "Fountain", team_name = team, color = "126,242,219", immutable = true,
     }
     actions.lift_fog {
         x = cx, y = cy, radius = 4, multiturn = true,
@@ -76,6 +127,7 @@ local function setup_fountain(team)
         description = name,
         tags.filter_location { x = fx, y = fy, radius = FOUNTAIN_RADIUS },
         tags.show_if {
+            tags.variable { name = "turn_number", greater_than = 1 },
             tags.have_unit {
                 side = "$side_number", canrecruit = true,
                 tags.filter_side { team_name = team },
@@ -89,18 +141,20 @@ local function setup_fountain(team)
 end
 
 function actions.cp_setup()
+    -- Make the public roster available in Help, even before a hero is drafted.
+    for _, id in ipairs(HERO_ROSTER) do wesnoth.add_known_unit(id) end
     for side = 1, HERO_SLOTS do
         local player = wesnoth.sides[side]
         if player.controller ~= "null" then
             local hero = wesnoth.units.find_on_map { side = side, canrecruit = true }[1]
             if not hero then
                 hero = wesnoth.units.create {
-                    type = FALLBACK_HERO, side = side, canrecruit = true,
-                    generate_name = true, random_traits = false,
+                    type = HERO_PLACEHOLDER, side = side, canrecruit = true, random_traits = false,
                 }
                 put_at(hero, tostring(side), false)
             end
-            hero.variables.cp_hero = true
+            hero.status.invulnerable = true
+            hero.resting = false
             hero.upkeep = "loyal"
             player.recruit = {}
         end
@@ -115,8 +169,30 @@ function actions.cp_setup()
             structure(side, prefix .. "_base_tower", "CP_Base_Tower")
             structure(side, prefix .. "_barracks", "CP_Barracks")
         end
-        setup_fountain(team)
+        setup_fountain(side, team)
     end
+end
+
+local function draft_hero(side)
+    local placeholder = wesnoth.units.find_on_map { side = side, canrecruit = true }[1]
+    if not placeholder then return end
+    local available = {}
+    for _, id in ipairs(HERO_ROSTER) do
+        if not state["cp_draft." .. id] then available[#available + 1] = id end
+    end
+    assert(available[1], "No undrafted heroes remain")
+    local chosen = wesnoth.sides[side].controller == "ai" and available[1] or select_hero(available, side)
+    state["cp_draft." .. chosen] = side
+    local x, y = placeholder.x, placeholder.y
+    local hero = wesnoth.units.create {
+        id = placeholder.id, type = chosen, side = side, canrecruit = true, random_traits = false, upkeep = "loyal",
+    }
+    hero.variables.cp_hero = true
+    hero.resting = false
+    hero.moves = 0
+    hero.attacks_left = 0
+    placeholder:erase()
+    wesnoth.units.to_map(hero, x, y)
 end
 
 local function creep_tier(team, lane)
@@ -170,6 +246,23 @@ function actions.cp_countdowns()
     end
 end
 
+local function put_at_fountain(hero, side)
+    local x, y = location(tostring(side))
+    local fx, fy = location(armies[army_for(side)] .. "_fountain")
+    local map = wesnoth.current.map
+    local best, distance
+    for _, hex in ipairs(wesnoth.map.find { x = fx, y = fy, radius = FOUNTAIN_RADIUS }) do
+        local d = wesnoth.map.distance_between(x, y, hex.x, hex.y)
+        if (not distance or d < distance) and not wesnoth.units.get(hex.x, hex.y)
+            and hero:movement_on(map[hex]) <= hero.max_moves then
+            best, distance = hex, d
+        end
+    end
+    if not best then return false end
+    wesnoth.units.to_map(hero, best.x, best.y)
+    return true
+end
+
 local function respawn_hero(side, turn)
     local key = respawn_key(side)
     if not state[key .. ".turn"] or state[key .. ".turn"] > turn then return end
@@ -180,7 +273,10 @@ local function respawn_hero(side, turn)
     hero.attacks_left = hero.max_attacks
     hero.status.poisoned = false
     hero.status.slowed = false
-    if put_at(hero, tostring(side), false) then
+    hero.resting = false
+    hero.variables.cp_safe_turns = 0
+    hero.variables.cp_took_damage = nil
+    if put_at_fountain(hero, side) then
         local x, y = location(tostring(side))
         actions.remove_item { x = x, y = y, image = key }
         respawn_label(side, "")
@@ -188,45 +284,160 @@ local function respawn_hero(side, turn)
     end
 end
 
-local function tower_aura(side)
-    local towers = wesnoth.units.find_on_map { type = TOWER_TYPES }
+local function visible_to(unit, side)
+    return not side or not wesnoth.sides[side] or unit:matches {
+        tags.filter_vision { side = side, visible = true },
+    }
+end
+
+local function tower_in_range(unit, tower)
+    return wesnoth.map.distance_between(unit.x, unit.y, tower.x, tower.y) <= TOWER_RADIUS
+end
+
+local function at_fountain(unit, fx, fy)
+    return wesnoth.map.distance_between(unit.x, unit.y, fx, fy) <= FOUNTAIN_RADIUS
+end
+
+local function show_aura_status(status, column, tooltip)
+    status[#status + 1] = tags.element {
+        image = string.format("structures/aura-status.png~CROP(%d,0,16,16)", column * 16),
+        tooltip = tooltip,
+    }
+end
+
+-- This preview is local UI only. Do not reveal a tower through fog or change unit state.
+local stock_unit_status = wesnoth.interface.game_display.unit_status
+function wesnoth.interface.game_display.unit_status()
+    local unit = wesnoth.interface.get_displayed_unit()
+    if not unit then return {} end
+    local status = stock_unit_status()
+    local hero = unit.variables.cp_hero
+    if not hero and not unit.variables.cp_lane then return status end
+    local viewer = wesnoth.interface.get_viewing_side()
+    if not visible_to(unit, viewer) then return status end
+
+    local damage = 0
+    for _, tower in ipairs(wesnoth.units.find_on_map { ability = TOWER_ABILITY }) do
+        if wesnoth.sides.is_enemy(unit.side, tower.side) and tower_in_range(unit, tower) and visible_to(tower, viewer) then
+            damage = math.max(damage, tower_pulses[tower.type])
+        end
+    end
+    local fx, fy = location(armies[army_for(unit.side)] .. "_fountain")
+    if hero and at_fountain(unit, fx, fy) then
+        show_aura_status(status, 2, _ "Fountain Aura: Recovers up to 10 HP at the start of this hero's turn. The Fountain Shop is available inside the mint boundary.")
+    end
+    if damage > 0 then
+        show_aura_status(status, 1, stringx.vformat(_ "Tower Threat: Takes $hp damage at the start of the enemy tower army's turn.", { hp = damage }))
+    end
+    return status
+end
+
+local function mark_damage(unit)
+    if unit and (unit.variables.cp_hero or tower_pulses[unit.type]) then
+        unit.variables.cp_took_damage = true
+    end
+end
+
+function actions.cp_combat_damage(cfg)
+    if tonumber(state.damage_inflicted) == 0 then return end
+    local ctx = wesnoth.current.event_context
+    if cfg.defender then
+        mark_damage(wesnoth.units.get(ctx.x2, ctx.y2))
+    else
+        mark_damage(wesnoth.units.get(ctx.x1, ctx.y1))
+    end
+end
+
+function actions.cp_end_turn()
+    for _, unit in ipairs(wesnoth.units.find_on_map { side = wesnoth.current.side }) do
+        if unit.variables.cp_hero or tower_pulses[unit.type] then unit.resting = false end
+    end
+end
+
+local function hero_recovery(unit, fx, fy)
+    local turns = unit.variables.cp_safe_turns or 0
+    if unit.variables.cp_took_damage or unit.status.poisoned then
+        turns = 0
+    elseif wesnoth.current.turn > 1 then
+        turns = math.min(turns + 1, #HERO_REGEN)
+    end
+    unit.variables.cp_took_damage = nil
+    unit.variables.cp_safe_turns = turns
+    return at_fountain(unit, fx, fy) and FOUNTAIN_HEAL or (HERO_REGEN[turns] or 0)
+end
+
+local function apply_pulses(side)
+    local towers = wesnoth.units.find_on_map { ability = TOWER_ABILITY }
     table.sort(towers, function(a, b) return a.id < b.id end)
     local fx, fy = location(armies[army_for(side)] .. "_fountain")
-    for _, unit in ipairs(wesnoth.units.find_on_map { side = side }) do
+    local viewer = wesnoth.interface.get_viewing_side()
+    local animator
+    local recoveries, hits = {}, {}
+    local function animate(unit, flag, amount, color)
+        if visible_to(unit, viewer) then
+            animator = animator or wesnoth.units.create_animator()
+            animator:add(unit, flag, "hit", { value = math.abs(amount), text = string.format("%+d", amount), color = color })
+        end
+    end
+    local function queue_recovery(unit, heal)
+        local gained = math.min(heal, unit.max_hitpoints - unit.hitpoints)
+        if gained > 0 then
+            recoveries[#recoveries + 1] = { unit = unit, amount = gained }
+            animate(unit, "healed", gained, { 0, 255, 0 })
+        end
+    end
+    for _, tower in ipairs(towers) do
+        if tower.side == side then
+            if wesnoth.current.turn > 1 and not tower.variables.cp_took_damage and not tower.status.poisoned then
+                queue_recovery(tower, TOWER_RECOVERY)
+            end
+            tower.variables.cp_took_damage = nil
+        end
+    end
+    for _, unit in ipairs(wesnoth.units.find_on_map {}) do
         local hero = unit.variables.cp_hero
         if hero or unit.variables.cp_lane then
-            local heal = hero and HERO_REGEN or 0
-            local attacker
+            if unit.side == side and hero then queue_recovery(unit, hero_recovery(unit, fx, fy)) end
+            local attacker, damage = nil, 0
             for _, tower in ipairs(towers) do
-                if wesnoth.map.distance_between(unit.x, unit.y, tower.x, tower.y) <= TOWER_RADIUS then
-                    if wesnoth.sides.is_enemy(side, tower.side) then
-                        attacker = attacker or tower
-                    else
-                        heal = math.max(heal, TOWER_HEAL)
-                    end
+                local pulse = tower_pulses[tower.type]
+                if tower.side == side and pulse > damage and tower_in_range(unit, tower)
+                    and wesnoth.sides.is_enemy(unit.side, tower.side) then
+                    attacker, damage = tower, pulse
                 end
             end
-            if hero and wesnoth.map.distance_between(unit.x, unit.y, fx, fy) <= FOUNTAIN_RADIUS then
-                heal = FOUNTAIN_HEAL
-            end
-            unit.hitpoints = math.min(unit.max_hitpoints, unit.hitpoints + heal)
             if attacker and not unit.status.invulnerable then
-                if unit.hitpoints <= TOWER_DAMAGE then
-                    actions.kill { id = unit.id, fire_event = true, tags.secondary_unit { id = attacker.id } }
-                else
-                    unit.hitpoints = unit.hitpoints - TOWER_DAMAGE
-                end
+                local burn = attacker.side == 7
+                animate(unit, burn and "cp_burn_pulse" or "cp_poison_pulse",
+                    -math.min(damage, unit.hitpoints), burn and { 255, 125, 45 } or { 175, 233, 85 })
+                hits[#hits + 1] = { unit = unit, amount = damage, tower = attacker.id }
             end
+        end
+    end
+    if animator then animator:run() end
+    for _, recovery in ipairs(recoveries) do
+        recovery.unit.hitpoints = recovery.unit.hitpoints + recovery.amount
+    end
+    for _, hit in ipairs(hits) do
+        local unit = hit.unit
+        if unit.hitpoints <= hit.amount then
+            actions.kill { id = unit.id, fire_event = true, tags.secondary_unit { id = hit.tower } }
+        else
+            mark_damage(unit)
+            unit.hitpoints = unit.hitpoints - hit.amount
         end
     end
 end
 
 function actions.cp_refresh()
     local side, turn = wesnoth.current.side, wesnoth.current.turn
-    tower_aura(side)
+    if turn == 1 and side <= HERO_SLOTS and wesnoth.sides[side].controller ~= "null" then
+        draft_hero(side)
+    end
+    apply_pulses(side)
     if armies[side] then
-        if (turn - 1) % WAVE_INTERVAL == 0 then
-            spawn_wave(side, (turn - 1) // WAVE_INTERVAL + 1)
+        if turn % WAVE_INTERVAL == 0 then
+            spawn_wave(side, turn // WAVE_INTERVAL)
         end
     elseif wesnoth.sides[side].controller ~= "null" then
         respawn_hero(side, turn)
