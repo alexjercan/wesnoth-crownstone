@@ -9,7 +9,7 @@ set ff ffmpeg # Set this to the full binary path if the default lacks x11grab.
 python3 clanker/capture/javelin-fan.py --rank $rank --ffmpeg $ff $run
 ```
 
-The driver archives the committed add-on inputs at `686426205ae3e072ca5620748ef1642b3ecac02b`. It does not read gameplay from the working tree. It copies the capture Lua into a separate profile on a private display and inserts events only in the staged scenario. `capture-inputs.txt` records the revision and case. The Wesnoth log must reach `JAVELIN FAN PASS` after the HP assertions.
+The driver archives the committed add-on inputs at `686426205ae3e072ca5620748ef1642b3ecac02b`. It does not read gameplay from the working tree. It copies the capture Lua into a separate profile on a private display and inserts events only in the staged scenario. `capture-inputs.txt` records the revision and case. The Wesnoth log must reach `JAVELIN FAN PASS` or `ABILITY DEMO <hero> PASS` after the assertions.
 
 ## Javelin Fan
 
@@ -34,3 +34,34 @@ $ff -i $clip.webm -an -c:v libx264 -crf 24 -pix_fmt yuv420p -movflags +faststart
 ```
 
 Check the crop for all five health bars and each damage label. The published rank-4 WebM and poster are the original reference; its MP4 is a transcode. Keep `game-design.html` and `media/` together for offline use. The visible captions describe each clip without playback.
+
+## Representative hero abilities
+
+Use the same pinned revision and capture tools. Each case buys the listed branch with real XP. The initial cases use one guaranteed strike against a creep with no weapon in retaliation range. The fixture never draws the displayed combat effects itself.
+
+```fish
+set hero vanguard # See the hero keys below.
+set run (mktemp -d /tmp/crownstone-$hero.XXXXXX)
+set ff ffmpeg
+python3 clanker/capture/record.py --demo $hero --ffmpeg $ff $run
+```
+
+| Hero key | Clip file stem | Rank | Crop `w:h:x:y` | Asserted result |
+| --- | --- | ---: | --- | --- |
+| `vanguard` | `sweeping-spear` | 4 | `390:510:355:130` | Target loses 8 HP, both flanks lose 6 HP, rear creep unchanged. |
+| `archer` | `chain-arrow` | 2 | `414:474:430:26` | Target loses 12 HP in total, the lone two-hex bounce target loses 4 HP. |
+| `pyromancer` | `fireburst` | 4 | `400:610:355:28` | Target loses 8 HP, both neighbors lose 4 HP, creep adjacent only to caster unchanged. |
+
+For these clips, start at 0.4 seconds in the raw capture. Use the crop from the table and review the native effect, damage numbers, and health bars. Encode both video formats from the raw capture to avoid transcoding. For example:
+
+```fish
+set clip $run/sweeping-spear
+set crop 390:510:355:130
+$ff -ss 0.4 -i $run/capture.mp4 -vf crop=$crop \
+    -an -c:v libx264 -crf 24 -pix_fmt yuv420p -movflags +faststart $clip.mp4
+$ff -ss 0.4 -i $run/capture.mp4 -vf crop=$crop \
+    -an -c:v libvpx-vp9 -b:v 0 -crf 28 -row-mt 1 $clip.webm
+$ff -i $clip.webm -frames:v 1 -c:v libwebp -quality 76 $clip.webp
+```
+
+Open `game-design.html` from disk and check the posters and both video formats. At phone width, verify that the cards stack, the built-in controls stay inside the page, and playback still works with JavaScript disabled.

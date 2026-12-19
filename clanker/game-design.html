@@ -79,6 +79,7 @@ footer { color: var(--muted); font-size: .92rem; }
 #hero-rework .ability-demo figcaption { margin-top:.5rem; }
 #hero-rework .ability-comparison { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap:1rem; }
 #hero-rework .ability-comparison .ability-demo { margin:0; }
+#hero-rework .ability-single { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap:1rem; align-items:start; max-width:42rem; margin:1rem 0 0; }
 #hero-rework figure svg { max-width:100%; width:12rem; display:block; margin:auto; }
 #hero-rework figure svg text { fill:#fff; font:bold 8px system-ui; }
 #hero-rework .aura-card { flex:1 1 11rem; }
@@ -434,7 +435,20 @@ footer { color: var(--muted); font-size: .92rem; }
 <li>6 temporary HP</li>
 <li>8 temporary HP</li>
 </ol></article>
-</div></section>
+</div>
+<figure class="card ability-demo ability-single" id="sweeping-spear-demo">
+  <video controls playsinline preload="none" width="390" height="510" poster="media/sweeping-spear.webp"
+         aria-labelledby="sweeping-spear-title" aria-describedby="sweeping-spear-summary">
+    <source src="media/sweeping-spear.mp4" type="video/mp4">
+    <source src="media/sweeping-spear.webm" type="video/webm">
+  </video>
+  <figcaption class="meta">
+    <strong id="sweeping-spear-title">Sweeping Spear rank 4</strong> (silent)<br>
+    <span id="sweeping-spear-summary">The Vanguard's spear hits the target for 8 HP. A sweeping arc hits both front flanks for 6 HP each. The creep behind the Vanguard takes no damage.</span>
+    <a href="media/sweeping-spear.mp4">Open Sweeping Spear video</a>
+  </figcaption>
+</figure>
+</section>
 <section id="rework-archer"><div class="hero-head"><div><h2>Archer</h2><p class="tag">Ricochet marksman | Elven bow</p></div><div class="roster" aria-label="Proposed visual progression">
 <div class="stage"><img class="sprite" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAABICAMAAABiM0N1AAAABGdBTUEAALGPC/xhBQAAACBjSFJNAAB6JgAAgIQAAPoAAACA6AAAdTAAAOpgAAA6mAAAF3CculE8AAAAdVBMVEUAAAAXADVVACqeAF3vW6ESExEwSRVCIRD2rc1SlDnv/5yc3lr205uOcFj////FlWp7QjH688kUEQ7z9LbgyJ7RtqKpeU+QeFldQi9PciklKiPW1pzx2LNTQzgxOzHPz8+ktJbWAH9IOC9oeGJ/cWXGt6vh1MLaQ3WRAAAAAnRSTlMAmf9A5tgAAAABYktHRA5vvTBPAAAACXBIWXMAAC4jAAAuIwF4pT92AAAAB3RJTUUH5gUBAggwkRHU4AAAArpJREFUWMPt1mFvmzAQBmACnIljG18uUCiLl4Sy/f+fuNcmSaVtH2q0T1Ouldom4tHr89lpUbzqVa961Z9VVv/Gqeq6KohIqYI+X222JNrXpdYHo5V9Ss5ukSpIxhxa7fmRx29wuKBqX2lzOBh1h5rGu3znyKQrraOk1TNQfiT2R9JaKXSpNXJ/0WZHKpPEyhMko/0TcnmRyhoS+RPaLHiUuwdUkM2JVNb7kpoT913HaAu/ne5vtNBzFhedwXeqP/Xcsu34E8qcJBqH3jN1LXtrjx139ISavJFMEpqkGM4bdUrde4S1cQ4UJVJ8en/z/o2oM5piKB+hzEnCadXK49tO2H6D8cYBThBlQgqPsjlM+ps2jPk2kC2RZZslURxr0sMZ82hAYi4Vzi/bpjnmQViJ4PFwDlpPk4BS2rT+2LRZicq6QnuJvk9yVtNEk6SmtWi15Qyoqvd1zBSCDjIMCLQu11LTZDiMI1JXJRUQzLsRNQz345+3/YxxpqrEsR0vg+h3OV9HkQfkLH8ZstZ6MIWo8ibzLLdKNWsmGw/tlyFv+ZguIGy53Pb1TZRSfZJaHLWvH346cpreD1yO1xJ1xV37kaQ272KjNfzVmAv2bQkXY/R1GAFZ8i7/c0Su0aEoXS4f0cGNnXn2kxOWZQmY7/hT0rbh4yjfKcLy4wccRYJflnX7M2+1eyA8HuLaJJFJajZ8ZAeXAoV4DcVIYX052xldCEIRikdu+bkEySXuztifeyewlKQZcOMmqBDnetfDKURmhz6dt0qNuHXPpZiBIt7WSDy7e1tEEM7JtibNiCHz4w9kky3/qsUQbp55lh0KrR+dc5sCCZbC+ErQTsbBjWN+JDz5cKYEzWOKNGc7O4ES27JbC7cku753c1xmFrT7RFZJ5gb2TNnQ7yWpMhP9nVort92vetWr/vf6BXPYMVki025PAAAAJXRFWHRkYXRlOmNyZWF0ZQAyMDIyLTA1LTAxVDA5OjU0OjAzLTA3OjAwN2F0sAAAACV0RVh0ZGF0ZTptb2RpZnkAMjAyMi0wNS0wMVQwOTowODo0OC0wNzowMKsa2sAAAAAASUVORK5CYII=" alt="Archer Draft preview: archer">Draft</div>
 <div class="stage"><img class="sprite" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAABICAMAAABiM0N1AAAABGdBTUEAALGPC/xhBQAAACBjSFJNAAB6JgAAgIQAAPoAAACA6AAAdTAAAOpgAAA6mAAAF3CculE8AAAAflBMVEUAAAAXADVCIRCOcFj205t7QjHFlWr////z9LbgyJ7688nx2LPvW6ESExFVACqeAF3DAHT/51oUEQ5oeGJTQzjfmFlSlDklKiOktJaQeFmpeU/Gt6sxOzGc3lowSRVPcinv/5xdQi9/cWXWAH9IOC/RtqL2rc3Pz890NBzh1MLG3Jr0AAAAAnRSTlMAmf9A5tgAAAABYktHRAcWYYjrAAAACXBIWXMAAC4jAAAuIwF4pT92AAAAB3RJTUUH5gUBAgg6ccQ9/gAAAyNJREFUWMPtlt2Oo0gMhUn9mBBwVa+pLsh0oBNCtmfe/wXnFMnsai5Warf2YrWKFSECqk/Hx3YVVfWMZzzjvxnmX+JY90WS98b7v2WYL3KMoRL+13Jjyeq1YB1RXft635B/gMiSVpI/eEP7dl/XBNIDVDmjluT9wTTNvm6btsHvoaPjL0iig2/qPZvGcNPeJYXI7NQuGXJtTSG+dIH2m0u4rZhIwQibJHhUmxC7GEJbQKGLrmLrvAL0EjxcQsGMtyi/ae6g4MD/PAh6kA6TaerWeDKEdtoyCxXpQF0ILzGQaWEN1Vjpt1LFagP98fnUQIIipn1jPTl3ICNyf6MEFVuZeyHCoLmD85yS/AV6/TyIc5ShH1M6Mn/z38Dp+7S9cToQSMMwjuMwHBMcGoAZ+/AAsSa1qggasb5vcd1uYwwPkEZRxdKPyK0fj20LaSOXtuTNI/Ya0ICGfhPQRqCgB3+dYxSyYoBYUbYYuy7eEzy2/SkE76Y8Z8CcoiMBCkRRRE6nU5/kOEjw9D5NZ3SnMQdN2TAa5OXUn/r+lOQklfHv73mq6WBqjSLs8uezl+GE3NI4yHgRYZ5zjQl0Go84n/OUeVyW0gP9Nc7mCBI7NkbDQWp5Ok+8dmjKVa4yz/PtiCmptQ0JSdPZZQ5/dtfuGsZznvtCKn2ksmgjodhTQCzpY5ryeLyIvrMLyWdHfuKZE0gfHz046m3kDqLsfOY8S1qWRbYtSbdDbiE8fyfK85yZZXl7W7YNyeHUVoNy/s4ypzwzJL29bVsbTpFXpUcyT7A7YW9E+3CRlLbU/KvugFwFGEyppAy74fePpUgitq+qIztECMprASWZBbqWZC9IjZUfEXJNOR/nGYkV0GrhU2sv+BbROhS7lDAXGeXHjK3W3tobQJaUTYTcuis6ICM3YfTQzd4sOkn/6bdicYzxmlB8LqQSpnSRkmQulxWwEK9dkKpQLrbMiPbzeOOYsh67t+xM4Vgr2rx2O2NvN4vlu52UC66mkFZRcqRwLoXwKwoIz9adEmSs+Y2zSfLWa0Elod849yciOtCG+odQuv2MZzzjfx8/AbZSPDrDNRCjAAAAJXRFWHRkYXRlOmNyZWF0ZQAyMDIyLTA1LTAxVDA5OjU0OjAzLTA3OjAwN2F0sAAAACV0RVh0ZGF0ZTptb2RpZnkAMjAyMi0wNS0wMVQwOTowODo1OC0wNzowMGew2l4AAAAASUVORK5CYII=" alt="Archer Rank 10 preview: marksman">Rank 10</div>
@@ -472,7 +486,20 @@ footer { color: var(--muted); font-size: .92rem; }
 <li>+3 damage</li>
 <li>+4 damage</li>
 </ol></article>
-</div></section>
+</div>
+<figure class="card ability-demo ability-single" id="chain-arrow-demo">
+  <video controls playsinline preload="none" width="414" height="474" poster="media/chain-arrow.webp"
+         aria-labelledby="chain-arrow-title" aria-describedby="chain-arrow-summary">
+    <source src="media/chain-arrow.mp4" type="video/mp4">
+    <source src="media/chain-arrow.webm" type="video/webm">
+  </video>
+  <figcaption class="meta">
+    <strong id="chain-arrow-title">Chain Arrow rank 2</strong> (silent)<br>
+    <span id="chain-arrow-summary">The first hit deals 8 HP. The arrow bounces two hexes to a second creep for 4 HP, then returns to the first target for 4 HP.</span>
+    <a href="media/chain-arrow.mp4">Open Chain Arrow video</a>
+  </figcaption>
+</figure>
+</section>
 <section id="rework-pyromancer"><div class="hero-head"><div><h2>Pyromancer</h2><p class="tag">Cluster damage | Fireball</p></div><div class="roster" aria-label="Proposed visual progression">
 <div class="stage"><img class="sprite" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAABICAMAAABiM0N1AAAABGdBTUEAALGPC/xhBQAAACBjSFJNAAB6JgAAgIQAAPoAAACA6AAAdTAAAOpgAAA6mAAAF3CculE8AAAAgVBMVEUAAAAXADUXFxdONDCKXC+xgTRYKCDWAH97QjEtJBBpADnvW6H8/PzFlWqpeU9dQi/2rc0QEBD4wJBCIRBaKBb6ylikl36eAF3688l4SDgsEhIYKDDPqHqEQB53MxFjWEFLQCuadFh6enr/44zr1by7ZgBNTU1ZWVmrq6vW1tb///9KqbacAAAAAnRSTlMAmf9A5tgAAAABYktHRCpTvtSeAAAAB3RJTUUH5gcYFRg3Cw+tkgAAAoNJREFUWMPt1dFy2jAQBVAjrdCuiE3XNXWiUgpKGuj//2Dv4pDkEZm+tMMOw4NnfGZ1pZWb5l73ute9/pVyqL/BeCJP/mYKTgjBo/6CY9SNPZlzZlC3QHDOHRFWRsv3xzHWQva+9eJYYF5aSquHSsmZE8hx23Vr9wF9WaUZDQXlrm91re9pa0xf6yMKtB5abflTR7qpc5K6JaLWb/zAfbt24SJRWwWlNEa3JFLf9f1j+wRzgvKGKqA0pnG1irb9ntu+fXJw8gWqcWJMUTUh7uCZv7tx9G6SaKvXQ+NqTI0yv0kujqtI7gcPoLbt9VBaRXNwpHUEBRYP3A4Phqz08/qlpThil0lEIMUYx5iyd5l4oLDrH6+/CDRhBlSYRZBTGnP27HPmYQiya3u5PiOkoIrpYFVlQSsIPOc8DJR1V5HR2ZJAqrJXQWeYf84NJNLDrs5BREQMaluwRmL241k6PFMtJMRBulZeiiIh7+NZOjxXOue1ya++68qL9ZRHRN40sjnUQxqkfey7sn9ROFHsXC+fd7WOpcRD23mDMHaZ7PjQpmLv3zvyyFrNwbJ8COwbaWsG7QIVUOr3RTPZgUT0jWwrJv+TtN8XOJyxZ4yThFXVL2ySzo4XIPaB43kMxl/NwZTZeWR84GZCXjGyjMrBJLQ0XZGLRWVDaifassGnJLANnOgE1Un66sU+bJJ5YpiKLqaq7Ojo7XXcIoColNOJZRYk/tXGHh3hv1hTgOpX1izUe3RRxG6R4sVqMSNrQAjbblvc3Cfs37Ecxc1wLKNjxqWNH7ZrkY+n30VnQXjzmDMiwUHAv0kG1TqQ0EJefBS8euRtcaqfoJnKFPjNwr3uda//v/4AgzIpf/cr6yIAAAAldEVYdGRhdGU6Y3JlYXRlADIwMjAtMTItMzBUMjE6MDU6MTYrMDA6MDA7fuMJAAAAJXRFWHRkYXRlOm1vZGlmeQAyMDIwLTEyLTMwVDIxOjA1OjE2KzAwOjAwSiNbtQAAAABJRU5ErkJggg==" alt="Pyromancer Draft preview: mage">Draft</div>
 <div class="stage"><img class="sprite" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAABICAMAAABiM0N1AAAABGdBTUEAALGPC/xhBQAAACBjSFJNAAB6JgAAgIQAAPoAAACA6AAAdTAAAOpgAAA6mAAAF3CculE8AAAAgVBMVEUAAAAXADUXFxdONDCpeU/FlWoYKDB6enqrq6vW1tb8/Px7QjGEQB74wJAQEBBdQi9pADnWAH/vW6EsEhJLQCuKXC+HYkb2rc1aKBbasKRCIRBZWVn688meAF2AgIBNTU2KlJ+/v79jWEF3MxEtJBC7ZgCUlHNYKCCGRhuxgTT///+NNWdsAAAAAnRSTlMAmf9A5tgAAAABYktHRCpTvtSeAAAAB3RJTUUH5gcYFRg4m7CwAwAAAvFJREFUWMPt1MF2qzYQBmAjJMAYD8LjUIKMJK5T23n/F+w/JGl7Tru409xFF55FsjHf+WckzW73rGc961n/Wgb1K5jS2tKW36bgOOdK1C9whPpmJnE2BvUdCM6WyKIz+1dvVV1XOki+lyxS5Vekqmr27V4lGXGcNYeuOxjzCVV1U1f4o5G2QM4c7NERIn1CG4HulCNCIHsge+g/E1UYj/f4r5wRAlnbHo6uN26TAPlh8LpZk9xqUzp3bDvMyMpLqZran1qdRH5Ab2zOL13nOuPMOG6S/+3kNZ2RJ/Jc2ml6eZ271ykY5lF62w9edWhE4wiJ7XSZOje5gUPgbUrNvql+HqIRN5po4bJ8mV4vfvAhRpG40V0isiklkYZhegW0mBDbDKnYq5wdpRhTIszJY0jOGw5rDHmllx86h/KaI1GimJhdFyIznDZdjxfNapoptTGkgEQpRNOZFJgZgdhdj28qKMccozgR0oQuuRSJ6epIBcU1WYtEiJWASSKRar6qnJHa9PvxYiMxjJgwoYVHSI1uEwFak7scEWnhKInYAxrLN93Zw8GMrs4m8suAKSdehhTKsaz3mj20m+08poxJEwe/LMPpNCBYwCXXdTa342wpyIlhvB7U4k8DrmNZaTtbkYlCDFRVLFdRdhmOkZWd7eZ5HudZOqPbdpMye7xZ9FZrzn4nD+RD4nN/w6hhLB4v5q0slZC0B2iG0585xZUx7RVv/wMqChWEQP3tJonWzBj42sY0tiTOz0vz+AGdb2e82pwjImEd8IpIhQqyAs3oTJ6/zBkXKTP2U1EoIZn1nc9ng7eWQXFmzrXaWXGP+P54PN7vWGhrjb3PddOmpA60fkDvD0BYZ2CyrF4hFM7WWgGpbe80c8Q7q7GVsMK1DiT8nu+I02Hr5gYG+ry/Ga0jc6BevmUMPeO0+vvj/f1Bqsv4J7R9ywXJoXOP29mTMtCXJN/y50ExA9QG+pJwWl+O6tT/IRXfVv5O/XfgWc961v+6/gD4d0aC19j0MQAAACV0RVh0ZGF0ZTpjcmVhdGUAMjAyMC0xMi0zMFQyMTowNToxNiswMDowMDt+4wkAAAAldEVYdGRhdGU6bW9kaWZ5ADIwMjAtMTItMzBUMjE6MDU6MTYrMDA6MDBKI1u1AAAAAElFTkSuQmCC" alt="Pyromancer Rank 10 preview: red-mage">Rank 10</div>
@@ -511,7 +538,20 @@ footer { color: var(--muted); font-size: .92rem; }
 <li>+15% magical resistance</li>
 <li>+20% magical resistance</li>
 </ol></article>
-</div></section>
+</div>
+<figure class="card ability-demo ability-single" id="fireburst-demo">
+  <video controls playsinline preload="none" width="400" height="610" poster="media/fireburst.webp"
+         aria-labelledby="fireburst-title" aria-describedby="fireburst-summary">
+    <source src="media/fireburst.mp4" type="video/mp4">
+    <source src="media/fireburst.webm" type="video/webm">
+  </video>
+  <figcaption class="meta">
+    <strong id="fireburst-title">Fireburst rank 4</strong> (silent)<br>
+    <span id="fireburst-summary">The fireball hits for 8 HP. The burst deals 4 HP to each creep next to the target. The creep next to the caster but outside the blast takes no damage.</span>
+    <a href="media/fireburst.mp4">Open Fireburst video</a>
+  </figcaption>
+</figure>
+</section>
 <section id="rework-shieldbearer"><div class="hero-head"><div><h2>Shieldbearer</h2><p class="tag">Counter-tank | Mace</p></div><div class="roster" aria-label="Proposed visual progression">
 <div class="stage"><img class="sprite" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAABIBAMAAACnw650AAAABGdBTUEAALGPC/xhBQAAACBjSFJNAAB6JgAAgIQAAPoAAACA6AAAdTAAAOpgAAA6mAAAF3CculE8AAAAJ1BMVEUAAAAXADVNRUEsJiOooJgQEBB4ZVrs7OyeAF1pADnWAH/vW6H///89w3icAAAAAnRSTlMAmf9A5tgAAAABYktHRAyBs1FjAAAACXBIWXMAAA7BAAAOwQG4kWvtAAAAB3RJTUUH5QUJDTo7o89EZQAAAlVJREFUSMft1L1P20AUAHCXyDtWxV75i9IptX1GXQ12Vved3xEz2ndhp/n4AxBSoSOylGRFSBD+ART+uV4cterwXFiqLrzBkZJf3tedbBhv8Rb/ND68wvSS1yDnRbJjcN7f6fgx6G8/I8cf126fNOZZsu0XAjmTAY16cXS+1XCcnHO6GhRiv00FI2kfSToTHDrbRsAdJ3FCo1ikcW70+qaqi9lM9Mk1cK8GPf8EvBqFEihzarrQY/pZCYxTxBR9sqDJUT9FhBdycnIgpjlQrLzU37qHcOpPiuGJYgMKcaj1bIKhSIsmQaBbdzVCUBxSOPH8NDcZsakwN8xTdCoGXuTJKQuICc3y0hBVA0e+zAAGCNIm1jBs+FnSxOdyMFXI/EHGCFTe7RdVKbLjWcUiOcsOGqJzIcYiRF5JxVkcjz7eU6iYqJDpmcIgQCyXzyQSGSLqywuVF5Y/Hp9XC+pgpD4Y01YBBn55vX6+p5DeZK4PT7HRWa0z3X66om4CjHKjqMCTSVgu13FCoyQ34Jilthx/Wa7cbyQycVMSoNCLmj+BR6LWeZ7yMMT5qhl2ofkDcuCBwvn96umB0WixvkGPcbxbXD+uLySdanjFMTdw2CyuV99tm0Zmw/XZ4/IyvLFl1lEOHLZZe9lE8WCMHY1zmSmNWBjbquOFsHldOPrvpj/GrjSbTHV7HcFxuk2vdttmTb2qDmJZURYFXy0d0NWRZb2X09hpEY8ra5cw7zTyK2yNpaf8bFlkpj1EaxvozjSi1e/Yg1EH+lW1VfgX80fW3ZfMW/zn+AkN/7G4NRNUewAAACV0RVh0ZGF0ZTpjcmVhdGUAMjAyMS0wNS0wOVQyMDo1ODo1OS0wNzowMO1dOV4AAAAldEVYdGRhdGU6bW9kaWZ5ADIwMjEtMDUtMDlUMjA6NTg6NTktMDc6MDCcAIHiAAAAGXRFWHRTb2Z0d2FyZQBwYWludC5uZXQgNC4wLjEwrQoKwAAAAABJRU5ErkJggg==" alt="Shieldbearer Draft preview: heavyinfantry">Draft</div>
 <div class="stage"><img class="sprite" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAABIBAMAAACnw650AAAABGdBTUEAALGPC/xhBQAAACBjSFJNAAB6JgAAgIQAAPoAAACA6AAAdTAAAOpgAAA6mAAAF3CculE8AAAAJ1BMVEUAAAAXADUsJiOooJhNRUHs7OwQEBB4ZVppADmeAF3////WAH/vW6Fd1mKfAAAAAnRSTlMAmf9A5tgAAAABYktHRApo0PRWAAAACXBIWXMAAA7BAAAOwQG4kWvtAAAAB3RJTUUH5AweBQUQUjwYUwAAAu5JREFUSMftkjFP20AUx02Ebq6XztS5nMlqO3GkLujsnEXHBAOjuVyeg9h85ow6tiiAurVVlQo+QeeqQoJvED5UL6EStRMIW4fynyy9n9//vf87w3jRf6aNZzA17xnQem8lIoxabhnsaai7hWUuVjTDjuwHwYpOqNt1GyJZNZTcs62tFQFEoaSZQk+EhRLE3cirg8geh1KKbNKK24o+kSj2ICJQgBI76JHhucH7pL4HIFi620iWY8ONUYNxuQMB1FWGhFo6tro4c0AcgwfvMA9cunzu3a89DhLavAAZZ1bFD4GOCGiD5JgEkFnZYM/ZPK2ENcg3jKGq72aRTS3AeBA79PCsAomUGEg4uZfafmjnRPaa0DytXGcI+qgoIiFuxLHM6XHz9ubic/kxoMDKNcTDjMvYA0qGzavpZFK+DVLqaIxgAgQAWxQg7VxNr6tQi12M037zHMASUUEY9C7vWpthOYMBH11bnI4THhKLcNJzLqdOE5cg5DOYpDQFQ7uFOQdHNu/oYTko1FZiNFA4QSEQwYFFw+btt1EFOmZpNGTEgDrlXUkLYXdubyaVDAYJb53o06TYxW1QlInO5XRynlVmQrY/ThB1M745AR/z4urm5wmtzGTw0SRBXj3G+98UCUFeTr/sR3+vh5R2h3OGoozwzWseZBBt33yxotLkqf4FSWZA4Iu3v9oABu58/zq71YNqdTJ7CokRAfDtc2L5G/zkQ+CVtluP+L1t19OvyeFy/wMKXV+VEq8PxNy91vnIAOk4PwHRJyyfzu7iOSSOrkF/DHocA68w63mDzyOJtJkuCbcflYmZG5P32wZxMaty26ULUOpJPN9WtLzZmggIWYCQaqn5tgx0QlpAhVOFDCjY7M+aZEy7miZkef/NIjXvbv8owNR6rUhaYNNYpjXhh/eQFCGkB+arJcxrFTI2g0wQ/vu9A3NJL90g9g/MeyqU3iK0NnMJ3PwPZOo1zQW7h8qDFkYyF7VktccrL/oH+g2fFezbNEPseQAAACV0RVh0ZGF0ZTpjcmVhdGUAMjAyMC0xMi0zMFQxMzowNToxNi0wODowMDSuuGsAAAAldEVYdGRhdGU6bW9kaWZ5ADIwMjAtMTItMzBUMTM6MDU6MTYtMDg6MDBF8wDXAAAAGXRFWHRTb2Z0d2FyZQBwYWludC5uZXQgNC4wLjEwrQoKwAAAAABJRU5ErkJggg==" alt="Shieldbearer Rank 10 preview: shocktrooper">Rank 10</div>

@@ -1,0 +1,136 @@
+-- Only loaded by the temporary ability capture profile.
+local units, actions, tag = wesnoth.units, wesnoth.wml_actions, wml.tag
+local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
+local auras = wesnoth.dofile("~add-ons/wesnoth_moba/lua/combat_auras.lua")
+local x, y = 16, 24
+local cases = {}
+
+local function at(...)
+    local hex = { x = x, y = y }
+    for _, dir in ipairs { ... } do
+        hex = wesnoth.map.get_direction(hex.x, hex.y, dir)
+    end
+    return hex
+end
+
+local function buy(unit, branch, rank)
+    for _ = 1, rank do
+        unit.experience = progression.cost(progression.hero_rank(unit))
+        assert(progression.purchase(unit, branch), "Cannot purchase " .. branch)
+    end
+    assert(progression.rank(unit, branch) == rank)
+end
+
+local function hero(kind, hex, side)
+    local unit = units.create { type = "CP_Hero_" .. kind, side = side or 1, random_traits = false, facing = "n" }
+    unit.variables.cp_hero = true
+    progression.initialize(unit, true)
+    units.to_map(unit, hex.x, hex.y)
+    return unit
+end
+
+local function creep(hex, kind, side)
+    local unit = units.create { type = "CP_" .. (kind or "NE_Creep_1"), side = side or 8,
+        random_traits = false, facing = "s" }
+    unit.variables.cp_lane = "north"
+    auras.attach(unit)
+    units.to_map(unit, hex.x, hex.y)
+    return unit
+end
+
+local function one_hit(unit)
+    -- Keep native damage, resistance, and animation. Only reduce strikes and remove hit RNG.
+    unit:add_modification("object", { id = "cp_capture_one_hit",
+        tag.effect { apply_to = "attack", set_attacks = 1,
+            tag.set_specials { mode = "append", tag.chance_to_hit { add = 100 } },
+        },
+    })
+end
+
+local function attack(unit, target, retaliation)
+    unit.attacks_left = 1
+    wesnoth.sync.invoke_command("attack", { weapon = 0, defender_weapon = retaliation and 0 or -1,
+        tag.source { x = unit.x, y = unit.y }, tag.destination { x = target.x, y = target.y },
+    })
+end
+
+local function check_hp(log, entries)
+    for _, entry in ipairs(entries) do
+        local name, unit, before, after = table.unpack(entry)
+        assert(unit.valid and unit.hitpoints == after,
+            string.format("%s: expected %d HP but got %s", name, after, unit.valid and unit.hitpoints or "removed"))
+        log(string.format("%s: %d -> %d HP", name, before, after))
+    end
+end
+
+local function strike_case(log, unit, target, entries)
+    one_hit(unit)
+    for _, entry in ipairs(entries) do
+        assert(entry[2].hitpoints == entry[3], "Unexpected starting HP: " .. entry[1])
+    end
+    -- These demos use defenders with no weapon in the attacker's range.
+    assert(unit.attacks[1].range ~= target.attacks[1].range, "Unexpected retaliation")
+    return function()
+        attack(unit, target)
+        check_hp(log, entries)
+    end
+end
+
+cases.vanguard = function(log)
+    local unit = hero("Vanguard", at())
+    buy(unit, "sweeping_spear", 4)
+    local target = creep(at("n"), "NE_Ranged_1")
+    return strike_case(log, unit, target, {
+        { "target", target, 23, 15 },
+        { "left flank", creep(at("nw")), 28, 22 },
+        { "right flank", creep(at("ne")), 28, 22 },
+        { "rear", creep(at("s")), 28, 28 },
+    })
+end
+
+cases.archer = function(log)
+    local unit = hero("Archer", at())
+    buy(unit, "chain_arrow", 2)
+    local target = creep(at("n"))
+    -- Only one legal destination for each bounce; the second returns to the target.
+    return strike_case(log, unit, target, {
+        { "target (direct + return)", target, 28, 16 },
+        { "two-hex bounce", creep(at("n", "ne", "ne")), 28, 24 },
+    })
+end
+
+cases.pyromancer = function(log)
+    local unit = hero("Pyromancer", at())
+    buy(unit, "fireburst", 4)
+    local target = creep(at("n"))
+    return strike_case(log, unit, target, {
+        { "target", target, 28, 20 },
+        { "near side of target", creep(at("nw")), 28, 24 },
+        { "far side of target", creep(at("n", "n")), 28, 24 },
+        { "near caster only", creep(at("se")), 28, 28 },
+    })
+end
+
+function actions.cp_capture_hero_demo(cfg)
+    assert(wml.variables.cp_hero_rework == true, "Rework must be enabled")
+    local setup = assert(cases[cfg.demo], "Unknown ability demo")
+    local function log(message) std_print("ABILITY DEMO " .. cfg.demo .. " " .. message) end
+    for _, unit in ipairs(units.find_on_map {}) do unit:erase() end
+    for _, side in ipairs(wesnoth.sides) do side.fog, side.shroud = false, false end
+    for _, hex in ipairs(wesnoth.map.find { x = x, y = y, radius = 5 }) do
+        wesnoth.interface.remove_item(hex.x, hex.y)
+    end
+    actions.terrain { x = x, y = y, radius = 5, terrain = "Gg" }
+    local demonstrate = setup(log)
+    wesnoth.interface.zoom(2, false)
+    wesnoth.interface.scroll_to_hex(x, y, false, true)
+    actions.redraw {}
+    wesnoth.interface.delay(250)
+    log("READY")
+    wesnoth.interface.delay(1700)
+    demonstrate()
+    wesnoth.interface.delay(1500)
+    log("PASS")
+    -- Keep the board visible until the recorder sends its stop command.
+    wesnoth.interface.delay(10000)
+end
