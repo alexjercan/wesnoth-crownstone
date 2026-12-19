@@ -320,7 +320,16 @@ function combat.expire_stains(turn)
     wml.array_access.set(STAIN_KEY, remaining)
 end
 
-local function show_critical(target, number, is_total)
+local DAMAGE_COLOR = { 255, 104, 79 }
+
+local function show_martial_pulse(unit, flag, text, color)
+    if not sees(viewer(), unit) then return end
+    local animator = units.create_animator()
+    animator:add(unit, flag, "hit", { text = text, color = color, with_bars = true })
+    animator:run()
+end
+
+local function show_critical(target, number, revised)
     if target.race == "human" then
         local stains = wml.array_access.get(STAIN_KEY)
         local mark
@@ -337,10 +346,10 @@ local function show_critical(target, number, is_total)
     end
 
     if not sees(viewer(), target) then return end
-    local caption = _ "Critical x2!"
+    local caption = revised and not number and _ "Critical!" or _ "Critical x2!"
     -- Wesnoth renders the native number before Lua receives the hit event.
-    -- Label our later number as a total, not a second damage amount.
-    local label = number and (is_total and string.format(tostring(_ "-%d total"), number) or "-" .. number)
+    -- The second number is only the extra HP removed in this event.
+    local label = number and (revised and string.format(tostring(_ "-%d extra"), number) or "-" .. number)
     if target.hitpoints > 0 and mobile(target) then
         local animator = units.create_animator()
         animator:add(target, "cp_critical_pulse", "hit", { text = caption, color = DAMAGE_COLOR, with_bars = true })
@@ -351,7 +360,7 @@ local function show_critical(target, number, is_total)
             animator:run()
         end
     else
-        if is_total and label then caption = tostring(caption) .. "\n" .. label end
+        if revised and label then caption = tostring(caption) .. "\n" .. label end
         actions.floating_text { x = target.x, y = target.y, text = caption, color = "255,104,79" }
     end
 end
@@ -513,6 +522,9 @@ function combat.rework_strike(source, victim, hit, initiating)
     end
     local function earn(unit)
         unit.variables.cp_riposte_damage = (unit.variables.cp_riposte_damage or 0) + rank(unit, "riposte")
+        if (unit.variables.cp_riposte_strikes_left or 0) > 0 then
+            show_martial_pulse(unit, "cp_riposte_ready", _ "Riposte!", { 170, 223, 255 })
+        end
     end
     local left = source.variables.cp_riposte_strikes_left
     if left == nil then return end
@@ -721,14 +733,26 @@ local function splash(source, target, damage, type_id, reach, style, extra)
             if scale and scale > 0 then hits[#hits + 1] = { unit = unit, scale = scale, amount = amount(unit, scale) } end
         end
     end
-    local shown = show_hits(source, target, hits, style)
+    local batch = hits
+    if style.actual then
+        -- Batch through the first possible kill. Later targets may lose a
+        -- resistance aura when that kill resolves; do not preview their HP loss.
+        batch = {}
+        for _, hit in ipairs(hits) do
+            batch[#batch + 1] = hit
+            if hit.amount >= hit.unit.hitpoints then break end
+        end
+    end
+    local shown = show_hits(source, target, batch, style)
     for i, hit in ipairs(hits) do
         local unit = hit.unit
         if unit.valid then
             -- An aura source that died earlier in this loop can change the amount.
             local fresh = amount(unit, hit.scale)
             local inflicted = math.min(unit.hitpoints, fresh)
-            if fresh > 0 and inflicted ~= shown[i] and unit.hitpoints > 0 and combat.visual_origin(viewer(), unit) then
+            if style.actual and not shown[i] then
+                show_hits(source, target, { { unit = unit, amount = fresh } }, { hit = style.hit, flight = style.flight })
+            elseif fresh > 0 and inflicted ~= shown[i] and unit.hitpoints > 0 and combat.visual_origin(viewer(), unit) then
                 actions.floating_text { x = unit.x, y = unit.y, text = "-" .. inflicted, color = "255,104,79" }
             end
             harm(unit, fresh, source)
@@ -773,8 +797,8 @@ local function chain(source, target, damage, hops)
     end
 end
 
-local FAN = { hit = "cp_cleave_impact", flight = "cp_fan_flight", source = "cp_fan_release" }
-local SWEEP = { hit = "cp_sweep_hit", source = "cp_cleave_arc" }
+local FAN = { hit = "cp_cleave_impact", flight = "cp_fan_flight", source = "cp_fan_release", actual = true }
+local SWEEP = { hit = "cp_sweep_hit", source = "cp_cleave_arc", actual = true }
 local FIREBURST = { hit = "cp_fireburst_hit", core = "cp_fireburst_core" }
 local AFTERSHOCK = { hit = "cp_aftershock_hit" }
 
@@ -849,7 +873,7 @@ function actions.cp_defensive_miss()
     end
 end
 
-local function critical_hit(source, target, damage, initiating, pre_hit_hp)
+local function critical_hit(source, target, damage, initiating)
     if not source or not target or not source.variables.cp_hero or not damage or damage <= 0
         or target.status.invulnerable then return end
     local level = source.type == "CP_Hero_Duelist" and rank(source, "critical_strike") or 0
@@ -865,9 +889,8 @@ local function critical_hit(source, target, damage, initiating, pre_hit_hp)
     local chance = shop_effects.crit_chance(source) + ((rework or initiating) and 10 * level or 0)
     if chance == 0 or mathx.random(100) > chance then return end
     local revised_crit = rework and level > 0
-    local total = revised_crit and math.min(pre_hit_hp, 2 * damage)
     if native_lethal then
-        show_critical(target, total ~= damage and total or nil, true)
+        show_critical(target, nil, revised_crit)
         return
     end
     if target.hitpoints <= damage then
@@ -880,11 +903,11 @@ local function critical_hit(source, target, damage, initiating, pre_hit_hp)
             if heal > 0 then self_heal(source, heal) end
         end
     end
-    show_critical(target, total or math.min(target.hitpoints, damage), revised_crit)
+    show_critical(target, math.min(target.hitpoints, damage), revised_crit)
     harm(target, damage, source)
 end
 
-function combat.retaliation_hit(source, target, damage, range, pre_hit_hp)
+function combat.retaliation_hit(source, target, damage, range)
     if source and source.variables.cp_hero_rework then
         if rank(source, "steady_aim") > 0 then
             source.variables.cp_steady_hits = (source.variables.cp_steady_hits or 0) + 1
@@ -900,14 +923,13 @@ function combat.retaliation_hit(source, target, damage, range, pre_hit_hp)
             harm(target, amount, source, nil, show_backdraft)
         end
     end
-    if target and target.valid then critical_hit(source, target, damage, false, pre_hit_hp) end
+    if target and target.valid then critical_hit(source, target, damage, false) end
 end
 
 function actions.cp_offensive_hit()
     local source, target = pair()
     local damage = tonumber(wml.variables.damage_inflicted)
     if not source or not target or not source.variables.cp_hero then return end
-    local pre_hit_hp = target.hitpoints + (damage or 0)
     control.hit(source, target, shop_effects.has_control)
     if not damage or damage <= 0 then return end
     local weapon = source.attacks[1]
@@ -919,7 +941,13 @@ function actions.cp_offensive_hit()
         local ground = rank(source, "hold_ground")
         if ground > 0 and source.variables.cp_hold_ground_turn ~= wesnoth.current.turn then
             source.variables.cp_hold_ground_turn = wesnoth.current.turn
+            local before = source.variables.cp_temporary_hp or 0
             support.grant(source, 2 * ground, source.side)
+            local gained = (source.variables.cp_temporary_hp or 0) - before
+            if gained > 0 then
+                show_martial_pulse(source, "cp_hold_ground_gain",
+                    string.format(tostring(_ "+%d temporary HP"), gained), { 170, 223, 255 })
+            end
         end
         local level = rank(source, "sweeping_spear")
         local left, _, right = forward_flanks(source, target)
@@ -985,7 +1013,7 @@ function actions.cp_offensive_hit()
     end
     local strike = wml.get_child(wesnoth.current.event_context, "weapon")
     if target.valid then combat.direct_rework_hit(source, target, damage, true, strike and strike.type) end
-    if target.valid then critical_hit(source, target, damage, true, pre_hit_hp) end
+    if target.valid then critical_hit(source, target, damage, true) end
 end
 
 return combat

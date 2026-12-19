@@ -506,6 +506,22 @@ function wesnoth.interface.game_display.unit_status()
         status[#status + 1] = tags.element {
             image = "icons/amla-default.png~SCALE(16,16)", tooltip = progression.progress_text(unit),
         }
+        local buffer = unit.variables.cp_temporary_hp or 0
+        if unit.type == "CP_Hero_Vanguard" and buffer > 0 then
+            status[#status + 1] = tags.element {
+                image = "icons/helmet_great2.png~SCALE(16,16)",
+                tooltip = stringx.vformat(_ "Temporary HP: $hp remaining. Damage uses these HP first.", { hp = buffer }),
+            }
+        end
+        -- Readiness depends on actual adjacency, including concealed enemies.
+        -- Describe the rule without exposing that state on the sidebar.
+        if unit.type == "CP_Hero_Javelineer" and unit.side == viewer and unit.variables.cp_hero_rework
+            and hero_traits.rank(unit, "pinpoint_throw") > 0 then
+            status[#status + 1] = tags.element {
+                image = "attacks/spear-simple.png~SCALE(16,16)",
+                tooltip = _ "Pinpoint Throw: If no enemy is adjacent at turn start, the first throw when you attack gains accuracy. Combat or turn end consumes the bonus.",
+            }
+        end
     end
 
     local frozen = unit.variables.cp_frozen_crossing
@@ -576,7 +592,7 @@ function actions.cp_combat_damage(cfg)
         hero_combat.direct_rework_hit(source, victim, amount, cfg.defender, strike and strike.type)
     end
     if not cfg.defender and victim and victim.valid then
-        hero_combat.retaliation_hit(source, victim, amount, strike and strike.range, pre_hit_hp)
+        hero_combat.retaliation_hit(source, victim, amount, strike and strike.range)
     end
 end
 

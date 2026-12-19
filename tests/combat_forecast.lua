@@ -2080,13 +2080,16 @@ local function check_revised_critical_strike()
             local create_animator, floating_text = units.create_animator, wesnoth.wml_actions.floating_text
             local get_viewing_side = wesnoth.interface.get_viewing_side
             wesnoth.interface.get_viewing_side = function() return 0, true end
-            local pulse, total, lethal
+            local pulse, extra, lethal
             units.create_animator = function()
                 local animator = create_animator()
                 return {
                     add = function(_, unit, flag, hit, opts)
                         if flag == "cp_critical_pulse" then pulse = tostring(opts.text) end
-                        if flag == "cp_critical_extra" then total = tostring(opts.text) end
+                        if flag == "cp_critical_extra" then
+                            assert(table.concat(opts.color, ",") == "255,104,79", "Critical damage is not red")
+                            extra = tostring(opts.text)
+                        end
                         animator:add(unit, flag, hit, opts)
                     end,
                     run = function() animator:run() end,
@@ -2094,7 +2097,7 @@ local function check_revised_critical_strike()
             end
             wesnoth.wml_actions.floating_text = function(cfg)
                 local text = tostring(cfg.text)
-                if text:find("Critical x2!", 1, true) then lethal = text end
+                if text:find("Critical", 1, true) then lethal = text end
                 floating_text(cfg)
             end
             local ok, result = pcall(attack, a, d)
@@ -2104,7 +2107,7 @@ local function check_revised_critical_strike()
             assert(ok, result)
             assert(rolls == 1, "A successful saber strike did not roll exactly once")
             assert(#(initiating and result.attacker or result.defender) == 1, "Critical Strike fixture did not land one hit")
-            return pulse, total, lethal
+            return pulse, extra, lethal
         end
         for rank = 1, 4 do
             buy(duelist, "critical_strike", 1)
@@ -2112,9 +2115,9 @@ local function check_revised_critical_strike()
             assert(not strike(10 * rank + 1), "Critical Strike showed a pulse above its rank chance")
             assert(target.hitpoints == 400 - damage, "Critical Strike triggered above its rank chance")
             toughen(target)
-            local pulse, total = strike(10 * rank)
-            assert(pulse == "Critical x2!" and total == string.format("-%d total", 2 * damage),
-                string.format("Wrong critical total for %s damage: %s / %s", damage, tostring(pulse), tostring(total)))
+            local pulse, extra = strike(10 * rank)
+            assert(pulse == "Critical x2!" and extra == string.format("-%d extra", damage),
+                string.format("Wrong critical extra for %s damage: %s / %s", damage, tostring(pulse), tostring(extra)))
             assert(target.hitpoints == 400 - 2 * damage, "Critical Strike did not double damage at its rank chance")
         end
         duelist.experience = 0
@@ -2122,9 +2125,9 @@ local function check_revised_critical_strike()
         local side = wesnoth.sides[duelist.side]
         local gold = side.gold
         target.hitpoints = damage + 1
-        local pulse, total = strike(1)
+        local pulse, extra = strike(1)
         side.gold = gold
-        assert(pulse == "Critical x2!" and total == string.format("-%d total", damage + 1), "Bonus-lethal critical total was not capped by pre-hit HP")
+        assert(pulse == "Critical x2!" and extra == "-1 extra", "Bonus-lethal critical damage was not capped by remaining HP")
         assert(not target.valid and duelist.experience == xp, "Bonus-lethal Critical Strike did not award kill XP once")
 
         target = spawn("Vanguard", initiating and 2 or 1, at("s"), nil, "neutral")
@@ -2132,8 +2135,8 @@ local function check_revised_critical_strike()
         if initiating then d = target else a = target end
         duelist.experience = 0
         target.hitpoints = damage - 1
-        local _, _, lethal = strike(1)
-        assert(lethal == string.format("Critical x2!\n-%d total", damage - 1), "Native-lethal critical total was not capped by pre-hit HP")
+        local _, extra_on_kill, lethal = strike(1)
+        assert(lethal == "Critical!" and not extra_on_kill, "Native lethal strike showed extra critical damage")
         assert(not target.valid and duelist.experience == xp, "Native lethal Critical Strike did not award kill XP once")
         clear()
     end
