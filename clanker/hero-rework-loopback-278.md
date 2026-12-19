@@ -1,6 +1,19 @@
 # #278: Hero rework loopback verification
 
-**Result:** Pass for the tested opt-in path on Wesnoth 1.18.8. Both human peers and playback of the host save produced the same 25 synced checkpoints. No reproducible gameplay or synchronization defect was observed in this run. This does not approve enabling the rework in standard matches.
+**Result:** Pass for the tested opt-in path on Wesnoth 1.18.8, before and after the fixed-art integration. Both human peers and playback of the host save matched in each run, with 25 baseline checkpoints and 32 post-art checkpoints. No gameplay or synchronization defect was reproduced. This does not approve enabling the rework in standard matches.
+
+## Post-art repeat
+
+Tested `f7ab6f48e6a998010f57e1643ab8a0282de69cdb`, which contains fixed-art integration `6e2599e` and the scoreboard update `ccf4e2f`. The fresh read-only Git export had archive SHA-256 `bd151671a0d8bd22db89a101ee0597a9eaf9b69f8c1604ad85c1cd2c52dbedb5`. Two separate human GUI profiles, `CP278ArtA` and `CP278ArtB`, used Wesnothd on `127.0.0.1:15279` in a private loopback-only namespace. Only the private fixture opted in.
+
+- **Draft and shop:** Javelineer and Pyromancer picks matched on both clients. Draft previews showed the stock Javelineer and Red Mage sprites. Both peers recorded those same standing images on the map. Blade cost 24 gold and raised raw damage from 10x2 to 12x2. Wooden Shield cost 20 gold and raised maximum HP from 33 to 36.
+- **Rank 1 and native combat:** The first exchange gave both heroes enough XP. Side 1 picked Javelin Quiver 1, then side 2 picked Ember Brand 1 while defending on side 1's turn. Escape did not dismiss either prompt. In the return exchange, native javelin retaliation dealt 12 per hit. Two landed fireballs dealt 8 each and applied one Ember Brand tick, not two. The next refresh took Javelineer from 23/39 to 20/39 HP and cleared the burn. Both displays showed the Red Mage casting and the javelin retaliation in the fight.
+- **Rank 10 and native combat:** After the turn-4 burn checkpoint, a synced fixture menu bought Kite 1-4 and Set Javelin 1-4 through normal progression purchases. It then supplied the XP for the mandatory rank-10 dialog without setting art or variation. Side 1 chose Javelin Quiver 2. Both peers went from rank 9, level 1, 28/28 XP, `cp_rework_0` to rank 10, level 2, 0/30 XP, `cp_rework_10`. Both recorded `units/human-loyalists/javelineer.png` before and after the transition. A third native exchange showed the same Javelineer art in combat; the forecast was 12x3 after shield resistance and the first landed strike dealt the remaining 12 HP.
+- **Replay:** Loaded `CP278-art-T4.gz` with `--with-replay` after the third exchange. All 32 normalized checkpoints matched both live clients without repeating choices. Each checkpoint file has SHA-256 `19abd30df977796fb4af2425f8caf354162d7d7c3579e70c1cec2316cc4cfc8c`. No client runtime error or out-of-sync report occurred.
+
+Local evidence: `/tmp/claude-1000/cp278-art.yp7F6N/`. See `evidence/{A,B,replay}.checkpoints`, `evidence/draft-{jav,pyro}.png`, `evidence/mandatory-defender-B.png`, `evidence/mandatory-rank10-A.png`, and `evidence/turn{3,4}-sheet-{A,B}.jpg`. The server log records both human assignments. The repeat covers the requested art checkpoint on Javelineer only; it does not cover rank 20, other heroes' rank transitions, respawn, reconnect, or a full match. No further repeat is needed for the tested revision and scope.
+
+## Baseline run
 
 ## Revision and setup
 
@@ -24,4 +37,4 @@ Raw logs, screenshots, fixture source, the host save, and the server replay are 
 ## Limits and repeat
 
 - This was one staged 1v1, two heroes, two rank-1 branches, two purchases, and two nonlethal attacks. It did not cover later ranks, the other heroes or branches, multi-hit Ember Brand behavior, kills and respawns, other shop transactions, network reconnect, a resumed multiplayer save, or a full match. Standard matches were not played as a live control and remain opt-out by their existing configuration.
-- **Repeat on the integrated revision before release.** Art integration `6e2599e` landed after the export and changed hero selection, progression's variation handling, and animations. Repeat the two-peer draft, offensive and defensive rank-up, shop, combat, and replay checks on a fresh export. Check the fixed art in draft, on the map, and during combat on both peers. Add a rank 10 or 20 checkpoint to check that progression does not change the sprite or break its animations.
+- Art integration `6e2599e` landed after the baseline export. The post-art repeat above covers the requested fixed-art and rank-10 checks.
