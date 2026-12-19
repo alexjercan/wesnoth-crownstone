@@ -14,6 +14,7 @@ local shop_ui = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop_ui.lua")
 local combat_auras = wesnoth.dofile("~add-ons/wesnoth_moba/lua/combat_auras.lua")
 local inspect_ui = wesnoth.dofile("~add-ons/wesnoth_moba/lua/inspect_unit.lua")
 local scoreboard = wesnoth.dofile("~add-ons/wesnoth_moba/lua/scoreboard.lua")
+local scoreboard_ui = wesnoth.dofile("~add-ons/wesnoth_moba/lua/scoreboard_ui.lua")
 
 local HERO_SLOTS = 6
 local WAVE_INTERVAL = 5
@@ -225,7 +226,22 @@ function actions.cp_inspect_unit()
     if unit then inspect_ui.show(unit, shop) end
 end
 
+function cp_can_open_scoreboard()
+    return scoreboard_ui.can_open()
+end
+
+function actions.cp_open_scoreboard()
+    scoreboard_ui.open()
+end
+
 function actions.cp_setup()
+    actions.set_menu_item {
+        id = "cp_scoreboard",
+        description = _ "Team Scoreboard",
+        synced = false,
+        tags.filter_location { lua_function = "cp_can_open_scoreboard" },
+        tags.command { tags.cp_open_scoreboard {} },
+    }
     actions.set_menu_item {
         id = "cp_inspect_unit",
         description = _ "Inspect Unit",

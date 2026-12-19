@@ -1,6 +1,7 @@
 local units, actions, tag = wesnoth.units, wesnoth.wml_actions, wml.tag
 local state = wml.variables
 local scoreboard = wesnoth.dofile("~add-ons/wesnoth_moba/lua/scoreboard.lua")
+local scoreboard_ui_test = wesnoth.dofile("~add-ons/wesnoth_moba/tests/scoreboard_ui.lua")
 local combat = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_combat.lua")
 local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
 
@@ -139,6 +140,8 @@ function actions.cp_test_scoreboard()
         check(1, 1, 0, 0, 0)
         check(2, 0, 1, 0, 0)
         check(3, 0, 0, 1, 3) -- Two hits, one assist, exactly eight side slots later.
+        scoreboard_ui_test.check(1, { { 1, "CP_Hero_Vanguard", 1, 0, 0, 0 }, { 3, "CP_Hero_Pyromancer", 0, 0, 1, 3 } })
+        scoreboard_ui_test.check(2, { { 2, "CP_Hero_Archer", 0, 1, 0, 0 }, { 4, "CP_Hero_Shieldbearer", 0, 0, 0, 0 } })
         assert(not state["cp_scoreboard.hits_2.slot_3"], "Death did not clear the assist history")
         local tower = assert(units.get("ne_north_outer_tower"))
         kill(tower, a)
@@ -151,6 +154,7 @@ function actions.cp_test_scoreboard()
         local a, d = hero(2), hero(1)
         assert(a.id == state.cp_scoreboard_test_hero and not state["cp_scoreboard.hits_2.slot_3"], "Stale respawn state")
         check(2, 0, 1, 0, 0)
+        scoreboard_ui_test.check(2, { { 2, "CP_Hero_Archer", 0, 1, 0, 0 }, { 4, "CP_Hero_Shieldbearer", 0, 1, 0, 0 } })
         pair(a, d)
         a.hitpoints = 1
         attack(a, d)

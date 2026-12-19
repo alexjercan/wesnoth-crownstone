@@ -54,6 +54,12 @@ The six-turn day/night cycle starts at dawn. Lightkeeper deals 25% more damage i
 - A hero earns 5, 3, or 1 gold for an enemy creep kill at level 0, 1, or 2. An enemy hero kill pays 20 gold plus 2 per rank of the defeated hero. Any tower pays 25 gold, and a barracks pays 35. The Crownstone ends the match without paying gold. Kills by your army do not pay you.
 - A fallen hero leaves a gray statue at their fountain spawn. The number shows how many turns remain. The hero returns with full health and keeps their experience. The delay grows with hero level and is capped at 10 turns.
 
+## Team scoreboard
+
+After you pick a hero, right-click a map hex and select **Team Scoreboard**. The compact table shows each drafted teammate's side, player name, hero, kills (K), deaths (D), assists (A), and creep last hits (LH). It does not show enemy rows and is not available to observers. Reopen it to get the latest totals. You can also assign **Team Scoreboard** a key in Wesnoth's hotkey settings.
+
+A hero earns a kill or creep last hit only for dealing the lethal damage. Other heroes on the killer's team earn an assist if they damaged that enemy hero in the last full round. Tower, creep, and other non-hero finishes count as a death only. Totals stay with the side through respawn.
+
 ## Recovery and tower auras
 
 At the start of your turn, your hero recovers 1, 2, 3, 5, then at most 8 HP for consecutive turns without taking damage. Taking damage resets the streak. Within two hexes of your fountain, recover 10 HP instead, even after taking damage. This replaces normal hero rest healing; healing from unit abilities still applies.
