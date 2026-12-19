@@ -88,7 +88,7 @@ Verified on `260fdda` with two human Wesnoth 1.18.8 clients on a loopback server
 
 ## Recovery and tower auras
 
-At the start of your turn, your hero recovers 1, 2, 3, 5, then at most 8 HP for consecutive turns without taking damage. Taking damage resets the streak. Within two hexes of your fountain, recover 10 HP instead, even after taking damage. This replaces normal hero rest healing; healing from unit abilities still applies.
+At the start of your turn, your hero recovers 1, 2, 3, 5, then 8 HP per turn. Damage from a hero or tower skips one recovery and restarts the sequence at 1 HP. Creep damage neither skips recovery nor resets it. Poison suspends passive recovery without resetting the sequence. Within two hexes of your fountain, recover 10 HP instead, even after taking damage. This replaces normal hero rest healing; healing from unit abilities still applies.
 
 | Tower | Aura | Damage |
 | --- | --- | ---: |

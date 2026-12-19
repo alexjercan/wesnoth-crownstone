@@ -1258,6 +1258,14 @@ local function check_ember_brand()
             force(target, false)
         end
     end
+    toughen(target)
+    attack(pyromancer, target)
+    local before_tick = target.hitpoints
+    target.variables.cp_took_damage = nil
+    pyromancer:erase()
+    combat.burn_turn(2)
+    assert(target.hitpoints == before_tick - 5 and target.variables.cp_took_damage,
+        "A surviving Ember Brand must interrupt recovery after its caster leaves the map")
     clear()
 end
 
@@ -1431,7 +1439,7 @@ local function check_revised_cinderfield()
     wesnoth.game_events.fire("enter hex", x, y)
     assert(ally.hitpoints == hp and #wml.array_access.get(field_key) == 1, "Ally triggered Cinderfield")
     ally:erase()
-    local enemy = spawn("CP_NE_Creep_0", 8, at("s"), nil, "creep")
+    local enemy = spawn("Vanguard", 2, at("s"), nil, "rework")
     hp = enemy.hitpoints
     local expected = math.floor(8 * (100 - enemy:resistance_against("fire", false)) / 100 + 0.5)
     fields[2] = { side = 7, x = x, y = y, damage = 3 }
@@ -1442,6 +1450,7 @@ local function check_revised_cinderfield()
     local remaining = wml.array_access.get(field_key)
     assert(enemy.hitpoints == hp - expected and #remaining == 1 and remaining[1].side == 7,
         "First enemy entry did not consume the strongest Cinderfield for the expected damage")
+    assert(enemy.variables.cp_took_damage, "Cinderfield did not interrupt hero recovery")
     expect_marker(x, y, 1)
     combat.refresh_rework_control(7)
     expect_marker(x, y, 0)

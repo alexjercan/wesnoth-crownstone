@@ -591,10 +591,13 @@ function wesnoth.interface.game_display.unit_status()
     return status
 end
 
-local function mark_damage(unit, amount)
-    if unit and (unit.variables.cp_hero or tower_pulses[unit.type]) then
+local function mark_damage(unit, amount, from_hero_or_tower)
+    if not unit or not amount or amount <= 0 then return end
+    if tower_pulses[unit.type] or (unit.variables.cp_hero and from_hero_or_tower) then
         unit.variables.cp_took_damage = true
-        rework_support.spend(unit, amount or 0)
+    end
+    if unit.variables.cp_hero or tower_pulses[unit.type] then
+        rework_support.spend(unit, amount)
     end
 end
 
@@ -609,7 +612,7 @@ function actions.cp_combat_damage(cfg)
     local pre_hit_hp = victim and victim.hitpoints + (amount or 0)
     if amount ~= nil then hero_combat.rework_strike(source, victim, true, cfg.defender) end
     if amount == 0 then return end
-    mark_damage(victim, amount)
+    mark_damage(victim, amount, source and (source.variables.cp_hero or tower_pulses[source.type]))
     if pre_hit_hp then scoreboard.damage(source, victim, math.min(amount or 0, pre_hit_hp)) end
     -- Initiating heroes resolve their weapon's hit effects before Cold Snap
     -- can remove the target. Other strikes have no offensive-hit callback work.
@@ -633,16 +636,18 @@ end
 
 local function hero_recovery(unit, fx, fy)
     local turns = unit.variables.cp_safe_turns or 0
-    if unit.variables.cp_took_damage or unit.status.poisoned then
+    if unit.variables.cp_took_damage then
         turns = 0
-    elseif wesnoth.current.turn > 1 then
+    elseif wesnoth.current.turn > 1 and not unit.status.poisoned then
         turns = math.min(turns + 1, #HERO_REGEN)
     end
     unit.variables.cp_took_damage = nil
     unit.variables.cp_safe_turns = turns
     if at_fountain(unit, fx, fy) then return FOUNTAIN_HEAL end
     local heal = shop_effects.outside_recovery(unit)
-    if turns > 0 then heal = heal + HERO_REGEN[turns] + shop_effects.recovery(unit) end
+    if turns > 0 and not unit.status.poisoned then
+        heal = heal + HERO_REGEN[turns] + shop_effects.recovery(unit)
+    end
     return heal
 end
 
@@ -782,7 +787,7 @@ local function apply_pulses(side, burn_cleansed)
             actions.kill { id = unit.id, fire_event = true, tags.secondary_unit { id = hit.tower } }
         else
             unit.hitpoints = unit.hitpoints - hit.amount
-            mark_damage(unit, hit.amount)
+            mark_damage(unit, hit.amount, true)
         end
     end
 end

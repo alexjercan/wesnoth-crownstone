@@ -129,16 +129,17 @@ local function has_respawn_statue(side)
 end
 
 local heal_tests = {
-    [2] = { 20, 20, 10 }, -- Combat hit resets recovery.
+    [2] = { 20, 20, 10 }, -- Hero strike resets recovery.
     [3] = { 8, 27, 11 }, -- First damage-free turn.
     [4] = { 4, 39, 20 }, -- Fountain boundary: +10 HP despite a hit.
     [9] = { 4, 40, 11 }, -- Just outside the fountain after respawn.
     [10] = { 20, 20, 12 },
-    [11] = { 20, 20, 13 },
+    [11] = { 20, 20, 12 }, -- Creep strike: 9 HP + 3 recovery.
     [12] = { 20, 20, 15 },
     [13] = { 20, 20, 18 },
-    [14] = { 20, 20, 18 }, -- Cap stays at 8.
-    [15] = { 20, 20, 10 }, -- Damage resets even if HP was restored.
+    [14] = { 20, 20, 17 }, -- Creep retaliation: 9 HP + 8 recovery.
+    [15] = { 20, 20, 10 }, -- Tower strike resets even if HP was restored.
+    [16] = { 20, 20, 11 }, -- Recovery restarts at 1.
 }
 
 local function aura_creep(id, x, y, hp, side)
@@ -312,14 +313,25 @@ function actions.cp_test_before_refresh()
         local x, y = table.unpack(heal_tests[turn])
         units.to_map(unit, x, y)
         unit.hitpoints = 10
-        if turn == 2 or turn == 4 or turn == 15 then
-            local foe = assert(units.get("ne_crownstone"))
-            if turn == 4 then
+        local creep_hit = turn == 11 or turn == 14
+        if creep_hit or turn == 2 or turn == 4 or turn == 15 then
+            local x, y = wesnoth.paths.find_vacant_hex(unit.x, unit.y)
+            local type_id = creep_hit and "CP_NE_Creep_0" or (turn == 15 and "CP_Outer_Tower" or "CP_Hero_Vanguard")
+            local foe = units.create { type = type_id, side = 8, random_traits = false }
+            if creep_hit then foe.variables.cp_lane = "north"
+            elseif turn ~= 15 then foe.variables.cp_hero = true end
+            units.to_map(foe, x, y)
+            unit.hitpoints = unit.hitpoints - 1
+            wml.variables.damage_inflicted = 1
+            if turn == 4 or turn == 14 then
                 wesnoth.game_events.fire("defender hits", unit.x, unit.y, foe.x, foe.y)
             else
                 wesnoth.game_events.fire("attacker hits", foe.x, foe.y, unit.x, unit.y)
             end
-            assert(unit.variables.cp_took_damage, "Combat hit did not mark the damaged hero")
+            wml.variables.damage_inflicted = nil
+            assert((not not unit.variables.cp_took_damage) == not creep_hit, "Wrong regeneration reset for damage source")
+            foe:erase()
+            if not creep_hit then unit.hitpoints = 10 end
         end
     elseif side == 8 and turn == 7 then
         local unit = hero(1)
@@ -338,7 +350,9 @@ function actions.cp_test_before_refresh()
         inner.hitpoints = inner.max_hitpoints - 1
         guard.hitpoints = guard.max_hitpoints - 4
         local enemy = hero(2)
+        wml.variables.damage_inflicted = 1
         wesnoth.game_events.fire("attacker hits", enemy.x, enemy.y, outer.x, outer.y)
+        wml.variables.damage_inflicted = nil
         assert(outer.variables.cp_took_damage, "Combat hit did not mark the tower")
         aura_creep("friendly_outer", 6, 14, 10)
         aura_creep("friendly_edge", 8, 27, 10)
@@ -1269,6 +1283,7 @@ function actions.cp_test_refresh()
             assert(units.get("enemy_overlap").hitpoints == 24, "Overlapping towers should deal only the 24 HP guard pulse")
             local duelist = units.get("guard_pulse_duelist")
             assert(duelist and duelist.hitpoints == 10, "A full-health Duelist must survive one guard pulse at 10 HP")
+            assert(duelist.variables.cp_took_damage, "Guard pulse did not interrupt hero recovery")
             assert(not units.get("enemy_lethal"), "Tower pulse was not lethal to a second enemy")
             assert(units.get("enemy_protected").hitpoints == 14, "A protected enemy inner tower did not deal 16 damage")
             local poisoned = units.get("enemy_outer")

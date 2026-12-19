@@ -389,7 +389,11 @@ local function harm(unit, amount, source, absent_source_id, show_hit)
     scoreboard.damage(source, unit, actual, absent_source_id)
     -- Keep the target on the map while the number plays, even on a kill.
     if show_hit then show_hit(unit, actual) end
-    if unit.variables.cp_hero then unit.variables.cp_took_damage = true end
+    -- The stored source ID belongs to a hero: only Burn and Cinderfield
+    -- provide one, so their delayed damage still counts after the caster dies.
+    if unit.variables.cp_hero and (absent_source_id or (source and source.variables.cp_hero)) then
+        unit.variables.cp_took_damage = true
+    end
     if unit.hitpoints > amount then
         unit.hitpoints = unit.hitpoints - amount
         support.spend(unit, amount)
