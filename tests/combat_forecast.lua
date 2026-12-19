@@ -473,6 +473,29 @@ local function equip(unit, ...)
     shop_effects.refresh(unit)
 end
 
+local function check_replacement_damage_scope()
+    local a = spawn("Vanguard", 1, at())
+    local hero = spawn("Vanguard", 2, at("s"))
+    local creep = spawn("CP_NE_Creep_0", 8, at("se"), nil, "creep")
+    local tower = spawn("CP_Outer_Tower", 8, at("sw"), nil, "neutral")
+    equip(a, "crownbreaker", "siege-bow", "soulleech-staff") -- +6 to all strikes.
+    local damage = a.attacks[1].damage
+    for _, target in ipairs { { hero, 1 }, { creep, 2 }, { tower, 0 } } do
+        local unit, bonus = table.unpack(target)
+        assert(shop_effects.damage(a, unit) == bonus, "Incorrect target-specific initiation bonus")
+        local _, _, weapon = wesnoth.simulate_combat(a, 1, unit)
+        assert(weapon.drains == (unit ~= tower), "Vampirism has incorrect target scope")
+        local resistance = unit:resistance_against(a.attacks[1].type, false)
+        local rounded = math.floor((damage + bonus) * (100 - resistance) / 100 + 0.5)
+        assert(weapon.damage == rounded, "Initiation damage did not match forecast")
+    end
+    local _, _, _, retaliation = wesnoth.simulate_combat(hero, 1, a, 1)
+    local resistance = hero:resistance_against(a.attacks[1].type, true)
+    assert(retaliation.damage == math.floor(damage * (100 - resistance) / 100 + 0.5),
+        "Initiation damage applied during retaliation")
+    clear()
+end
+
 local function check_replacement_forecast()
     local a = spawn("Archer", 1, at())
     local d = spawn("Archer", 2, at("s"))
@@ -511,6 +534,115 @@ local function check_replacement_forecast()
     assert(d.status.slowed and d.variables.cp_shop_slow_turn and d.variables.cp_shop_pin_turn
         and d.variables.cp_shop_daze_turn, "Combat did not apply shop control")
     clear()
+
+    a = spawn("Vanguard", 1, at())
+    d = spawn("Vanguard", 2, at("s"))
+    map[hex] = "Gg"
+    object(d, "cp_test_low_defense", { tag.effect { apply_to = "defense", replace = true,
+        tag.defense { flat = 93 } } })
+    assert(forecast(a, d).a_cth == 93, "Invalid accuracy ceiling fixture")
+    equip(a, "harrier-bow")
+    assert(forecast(a, d).a_cth == 93, "Harrier lowered a higher chance to hit")
+    map[hex] = original
+    clear()
+end
+
+local function check_item_critical_and_drain()
+    local gold1, gold2 = wesnoth.sides[1].gold, wesnoth.sides[2].gold
+    local a = spawn("Duelist", 1, at())
+    local d = spawn("Duelist", 2, at("s"))
+    buy(a, "critical_strike", 4)
+    equip(a, "crownbreaker", "duelists-edge", "harrier-bow") -- 110% with the offensive hero perk.
+    equip(d, "keen-fang", "keen-fang", "keen-fang") -- 30% on retaliation.
+    force(a, true)
+    force(d, true)
+    toughen(a)
+    toughen(d)
+    local base = forecast(a, d)
+    local rolls, random = 0, mathx.random
+    mathx.random = function(upper)
+        assert(upper == 100, "Wrong critical roll range")
+        rolls = rolls + 1
+        return 99 -- Offense succeeds; retaliation does not.
+    end
+    local ok, result = pcall(attack, a, d)
+    mathx.random = random
+    assert(ok, result)
+    assert(rolls == #result.attacker + #result.defender, "Critical chance did not use one roll per strike")
+    assert(d.hitpoints == 400 - 2 * base.a_dmg * #result.attacker, "Critical chance was capped below 100%")
+    assert(a.hitpoints == 400 - base.d_dmg * #result.defender, "Failed critical roll changed the damage")
+    clear()
+
+    a = spawn("Vanguard", 1, at())
+    d = spawn("CP_NE_Creep_0", 8, at("s"), nil, "creep")
+    equip(a, "siphon-vial", "soulleech-staff", "harrier-bow")
+    force(a, true)
+    force(d, false)
+    a.hitpoints = 1
+    d.hitpoints = 7
+    local _, _, weapon = wesnoth.simulate_combat(a, 1, d, 1)
+    assert(weapon.drains and weapon.drain_percent == 30 and weapon.damage >= 7, "Invalid lethal drain fixture")
+    attack(a, d)
+    assert(not d.valid and a.hitpoints == 3 and a.moves == 2, "Native kill did not cap drain or refund moves")
+    assert(a.experience == 4, "Native kill gave the wrong XP")
+    clear()
+
+    a = spawn("Vanguard", 1, at())
+    d = spawn("CP_NE_Creep_0", 8, at("s"), nil, "creep")
+    equip(a, "crimson-blade", "harrier-bow")
+    force(a, true)
+    force(d, false)
+    a.hitpoints = 1
+    local strike = forecast(a, d).a_dmg
+    d.hitpoints = strike + 1 -- The base strike survives; only the critical damage is lethal.
+    mathx.random = function() return 1 end
+    ok, result = pcall(attack, a, d)
+    mathx.random = random
+    assert(ok, result)
+    assert(not d.valid and a.hitpoints == 1 + strike * 25 // 100 and a.moves == 2,
+        "Critical kill did not drain from the native strike only or refund moves")
+    assert(a.experience == 4, "Critical kill gave the wrong XP")
+    clear()
+
+    a = spawn("CP_SW_Creep_0", 1, at(), nil, "creep")
+    d = spawn("Vanguard", 2, at("s"))
+    equip(d, "keen-fang", "crimson-blade")
+    force(a, false)
+    force(d, true)
+    d.hitpoints = 1
+    local retaliation = forecast(a, d).d_dmg
+    a.hitpoints = retaliation + 1
+    mathx.random = function() return 1 end
+    ok, result = pcall(attack, a, d)
+    mathx.random = random
+    assert(ok, result)
+    assert(not a.valid and d.hitpoints == 1 + retaliation * 25 // 100, "Retaliation critical kill or drain missing")
+    assert(d.experience == 4, "Retaliation critical kill gave the wrong XP")
+    clear()
+
+    a = spawn("Duelist", 1, at())
+    d = spawn("Vanguard", 2, at("s"))
+    buy(a, "critical_strike", 4)
+    buy(a, "vitality", 5)
+    buy(a, "mobility", 1)
+    buy(a, "critical_strike", 1)
+    equip(a, "crownbreaker")
+    force(a, true)
+    force(d, false)
+    toughen(d)
+    strike = forecast(a, d).a_dmg
+    rolls = 0
+    mathx.random = function()
+        rolls = rolls + 1
+        return 1
+    end
+    ok, result = pcall(attack, a, d)
+    mathx.random = random
+    assert(ok, result)
+    assert(rolls == 0 and d.hitpoints == 400 - strike * #result.attacker,
+        "Killing Frenzy allowed an item critical roll")
+    clear()
+    wesnoth.sides[1].gold, wesnoth.sides[2].gold = gold1, gold2
 end
 
 -- Shock and critical hits are the strike-dependent exceptions. The forecast
@@ -614,7 +746,9 @@ return function()
     check_snapshot_frozen()
     check_accuracy_limits()
     check_item_damage()
+    check_replacement_damage_scope()
     check_replacement_forecast()
+    check_item_critical_and_drain()
     check_conditional_specials()
     check_secondary_damage()
     for _, id in ipairs(EVENTS) do wesnoth.game_events.remove(id) end

@@ -11,6 +11,7 @@ local pursuit_position
 local shop = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop.lua")
 local shop_effects = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop_effects.lua")
 local shop_ui = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop_ui.lua")
+local shop_regression = wesnoth.dofile("~add-ons/wesnoth_moba/tests/shop_regression.lua")
 
 local function creeps(side, lane, wave)
     local found = {}
@@ -287,6 +288,7 @@ function actions.cp_test_before_refresh()
         units.to_map(enemy, 7, 28)
         enemy.hitpoints = enemy.max_hitpoints
     end
+    shop_regression.before_refresh(side, turn)
 end
 
 local function check_sprite(unit)
@@ -988,6 +990,7 @@ function actions.cp_test_refresh()
             assert(unit.max_hitpoints == equipped_hero_hp
                 and unit:resistance_against("blade", false) == equipped_hero_blade,
                 "Respawned hero kept the items but lost their bonuses")
+            shop_regression.assert_no_control(unit)
             upgraded_upkeep = unit.upkeep
         elseif side == 2 and turn == 7 then
             assert(unit.max_experience == 14 and unit.upkeep == upgraded_upkeep, "Dawn changed non-vision hero stats")
@@ -1040,6 +1043,9 @@ function actions.cp_test_refresh()
                 and not vars.cp_combat_snapshot and not vars.cp_snap_resistance and not vars.cp_shock_chain
                 and not vars.cp_before_attack_moves and unit:resistance_against("blade", false) == respawn_blade,
                 "Respawn kept stale combat state")
+            shop_regression.assert_no_control(unit)
+            assert(unit.moves == unit.max_moves and unit.attacks_left == unit.max_attacks,
+                "Pending shop controls restricted the respawned hero")
             check_shop(unit)
         elseif side == 1 and turn == 8 then
             local loc = wesnoth.current.map.special_locations.sw_fountain
@@ -1054,6 +1060,8 @@ function actions.cp_test_refresh()
         end
         unit.moves = 0
         unit.attacks_left = 0
+        if side == 2 and turn == 2 then shop_regression.recipes(unit, check_inventory, check_shop_choice) end
+        shop_regression.after_refresh(side, turn)
         return
     end
     if side < 7 then return end
@@ -1192,6 +1200,7 @@ end
 
 function actions.cp_test_end_turn()
     local side, turn = wesnoth.current.side, wesnoth.current.turn
+    shop_regression.after_end_turn(side, turn)
     if side < 7 or turn >= 25 then return end
     if turn < 5 then
         assert(#creeps(side, "north", 1) == 0 and #creeps(side, "south", 1) == 0, "Wave spawned early")
@@ -1220,7 +1229,12 @@ function actions.cp_test_end_turn()
             end
         end
     end
-    if turn == 5 and side == 8 then kill_as(hero(2).id, hero(1), 24) end
+    if turn == 5 and side == 8 then
+        local opponent = hero(2)
+        opponent.variables.cp_shop_pin_immune = turn + 1
+        opponent.variables.cp_shop_slow_immune = turn + 1
+        kill_as(opponent.id, hero(1), 24)
+    end
     if turn == 1 and side == 8 then
             local killer, opponent = hero(1), hero(2)
             local gold = wesnoth.sides[1].gold
@@ -1237,8 +1251,10 @@ function actions.cp_test_end_turn()
             opponent.variables.cp_before_attack_moves = 3
             assert(opponent:resistance_against("blade", false) == respawn_blade + 50, "Stale respawn fixture not applied")
             opponent.experience = 6
-            opponent.status.poisoned, opponent.status.slowed, opponent.status.petrified = true, true, true
+            opponent.status.poisoned, opponent.status.petrified = true, true
             opponent.status.unhealable, opponent.status.uncovered = true, true
+            shop_regression.seed_control(opponent, turn + 1)
+            opponent.variables.cp_shop_control_hit = { target = killer.id, daze = true }
             opponent.variables.cp_burn_turns = 3
             opponent.variables.cp_burn_source = killer.id
             opponent.variables.cp_burn_previous_halo = "halo/illuminates-aura.png"

@@ -91,10 +91,22 @@ At the start of the tower army's turn, towers damage enemy heroes and creeps wit
 
 Select a tower or barracks and hover over its ability in the unit panel for the rules. Select a hero or creep to see status icons for nearby visible tower effects. A red bolt warns of incoming tower damage, and a blue drop shows fountain healing.
 
-The invulnerable fountain and its two spires mark the plaza. Inspect the fountain and hover over **Fountain Aura** in the unit panel for its healing and shop rules. The mint outline marks the two-hex fountain area. Inside it, your hero recovers 10 HP per turn and can right-click any hex in the area to select **Fountain Shop**. The shop shows your gold, three inventory slots, and 15 items. Select an item to see its net cost and which inventory slots contain ingredients the purchase will consume. The price is its full catalog price minus the catalog value of your owned matching direct ingredients, up to the recipe's required count. Select **Buy** to purchase the item and consume those ingredients. The item goes into the first consumed slot, or the first empty slot if none are consumed. A full inventory allows a purchase only if an ingredient is consumed. Select **Cancel** to leave your gold and inventory unchanged. Recipes describe item relationships; there is no separate craft action. Items and their bonuses stay with your hero after respawn.
+## Fountain Shop
+
+The invulnerable fountain and its two spires mark the plaza. The mint outline marks the two-hex fountain area. Starting on turn 2, bring your hero inside it and right-click a hex in the area to open **Fountain Shop**. The shop shows your gold, three inventory slots, and [28 items](game-design.html#items).
+
+Select an item to see its price and the ingredients it will consume. The shop subtracts the full price of each matching direct ingredient you own. Select **Buy** to pay the difference and consume those ingredients. The item uses the first consumed slot, or the first empty slot if it consumes nothing. A full inventory allows a purchase only if it consumes an ingredient. Select **Cancel** to keep your gold and inventory unchanged. Items stay with you after respawn.
+
+For example, start with Wooden Shield (20 gold) and Iron Rivet (10 gold). Their full prices count toward Bulwark Shield (42 gold), so you pay 12 gold and free one slot. Crownbreaker credits Duelist's Edge and Blade, not the Keen Fang used to make Duelist's Edge.
 
 Sell items only at your own Fountain Shop, under the same conditions as buying. Each occupied slot shows a **Sell** button with its payout. Select the button for the slot you want to empty. The sale is immediate, with no confirmation. You get half the full catalog price, rounded down, even if you used ingredient credit when buying the item. Other slots stay in place. To sell a duplicate, select the slot for that copy.
 
-Each copy takes one slot. The shop marks items whose bonuses do not stack with duplicate copies. Equipped items appear as small icons to the right of each visible hero on the map. Hover over the equipment icons in the unit sidebar to read their names and effects.
+Each copy takes one slot. The shop marks items whose bonuses do not stack with duplicate copies. Boots together add at most 1 maximum movement point. Vampirism uses the highest item percentage. Safe recovery items add healing only on turns when you recover safely outside the fountain. Bastion Shield also heals after damage outside the fountain. Item resistance does not reduce tower aura damage.
+
+The attack forecast includes item changes to damage, strikes, hit chance, resistances, Vampirism, and native Slow. It does not roll critical hits or show next-turn control effects. Daze removes one attack action from the target's next turn. Pin limits its next turn to 1 movement point. Slow and Pin each grant one target turn of immunity to the same effect after they end. Harrier Bow refunds 2 moves after combat if you kill an enemy during your attack.
+
+Equipped items appear as small icons to the right of each visible hero on the map. Hover over the equipment icons in the unit sidebar to read their names and effects.
+
+Items from the previous 15-item catalog retain their old bonuses and resale value in saved inventories. They do not give ingredient credit in the new shop. Replays recorded with the old catalog require the old add-on version.
 
 Right-click a visible unit, including an opponent, and select **Inspect Unit**. The dialog shows current stats, terrain defense on its hex, and resistances when attacking or defending. For a hero, it also shows all three equipment slots and item effects. This does not change the match. The weapon lines show base damage and strikes; use the attack forecast for a specific target.

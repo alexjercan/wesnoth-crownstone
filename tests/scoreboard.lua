@@ -6,6 +6,8 @@ local kill_chat_test = wesnoth.dofile("~add-ons/wesnoth_moba/tests/kill_chat.lua
 local _ = wesnoth.textdomain("wesnoth-crownstone-pass")
 local combat = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_combat.lua")
 local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
+local shop = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop.lua")
+local shop_effects = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop_effects.lua")
 
 local function hero(side)
     return assert(units.find_on_map { side = side, canrecruit = true }[1])
@@ -66,6 +68,38 @@ end
 
 local function kill(victim, killer)
     actions.kill { id = victim.id, fire_event = true, killer and tag.secondary_unit { id = killer.id } }
+end
+
+local function check_shop_replay()
+    local a = units.create { type = "CP_Hero_Vanguard", side = 1, canrecruit = true, random_traits = false }
+    local d = units.create { type = "CP_Hero_Shieldbearer", side = 2, random_traits = false }
+    a.variables.cp_hero = true
+    progression.initialize(a)
+    local side, home = wesnoth.sides[1], wesnoth.current.map.special_locations.sw_fountain
+    local gold = side.gold
+    place_near(a, home.x, home.y, 2)
+    side.gold = 146
+    assert(shop.apply(a.id, "cp254-crownbreaker"))
+    assert(shop.apply(a.id, "cp254-keen-fang"))
+    assert(side.gold == 4 and shop.inventory(a)[2] == "cp254-keen-fang")
+    assert(shop.sell(a.id, 2, "cp254-keen-fang") and side.gold == 15)
+    shop_effects.refresh(a)
+    force_weapon(a, true)
+    force_weapon(d, false)
+    pair(a, d)
+    local _, _, weapon = wesnoth.simulate_combat(a, 1, d, 1)
+    local outcomes = {}
+    for i = 1, 8 do
+        a.experience, d.hitpoints = 0, d.max_hitpoints
+        attack(a, d)
+        local lost = d.max_hitpoints - d.hitpoints
+        assert(lost == weapon.damage or lost == 2 * weapon.damage, "Invalid item critical damage")
+        outcomes[i] = lost
+    end
+    wesnoth.log("warn", "Crownstone shop replay strikes: " .. table.concat(outcomes, ","))
+    a:erase()
+    d:erase()
+    side.gold = gold
 end
 
 function actions.cp_test_scoreboard()
@@ -135,6 +169,8 @@ function actions.cp_test_scoreboard()
         combat.burn_turn(4)
         assert(victim.hitpoints == hp - 2 and state["cp_scoreboard.hits_4.slot_3"],
             "A nonlethal burn tick did not record the hero who applied it")
+    elseif turn == 2 and side == 1 then
+        check_shop_replay()
     elseif turn == 2 and side == 3 then
         local a, d = hero(1), hero(2)
         state.cp_scoreboard_test_hero = d.id

@@ -1,6 +1,7 @@
 """Run the Crownstone scoreboard engine test, including Wesnoth replay validation."""
 
 from pathlib import Path
+import re
 import subprocess
 from tempfile import TemporaryDirectory
 
@@ -53,6 +54,8 @@ with TemporaryDirectory(prefix="crownstone-scoreboard-") as temp_dir:
          "--unit", "cp_scoreboard_test", "--log-strict", "error"],
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=60,
     )
-    if result.returncode or result.stdout.count("Crownstone scoreboard checks passed") != 2:
+    shop_strikes = re.findall(r"Crownstone shop replay strikes: ([\d,]+)", result.stdout)
+    if (result.returncode or result.stdout.count("Crownstone scoreboard checks passed") != 2
+            or len(shop_strikes) != 2 or shop_strikes[0] != shop_strikes[1]):
         raise SystemExit(result.stdout)
-    print("Crownstone scoreboard engine and replay tests passed.")
+    print("Crownstone scoreboard and shop engine and replay tests passed.")
