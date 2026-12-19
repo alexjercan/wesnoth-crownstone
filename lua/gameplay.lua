@@ -8,6 +8,7 @@ local select_hero = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_selection.lua
 local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
 local hero_traits = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_traits.lua")
 local hero_combat = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_combat.lua")
+local rework_support = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_rework_support.lua")
 local shop = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop.lua")
 local shop_control = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop_control.lua")
 local shop_effects = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop_effects.lua")
@@ -394,6 +395,8 @@ local function respawn_hero(side, turn)
     local hero = wesnoth.units.create(cfg)
     -- A hero killed by a WML effect during combat is saved with its combat snapshot.
     hero_combat.clear_combat_state(hero)
+    rework_support.clear(hero)
+    hero.variables.cp_rescue_moves = nil
     shop_control.clear(hero)
     combat_auras.attach(hero)
     update_night_vision(hero)
@@ -495,9 +498,10 @@ function wesnoth.interface.game_display.unit_status()
     return status
 end
 
-local function mark_damage(unit)
+local function mark_damage(unit, amount)
     if unit and (unit.variables.cp_hero or tower_pulses[unit.type]) then
         unit.variables.cp_took_damage = true
+        rework_support.spend(unit, amount or 0)
     end
 end
 
@@ -509,7 +513,7 @@ function actions.cp_combat_damage(cfg)
     local defender = wesnoth.units.get(ctx.x2, ctx.y2)
     local source, victim = attacker, defender
     if not cfg.defender then source, victim = defender, attacker end
-    mark_damage(victim)
+    mark_damage(victim, amount)
     scoreboard.damage(source, victim, amount)
     if not cfg.defender then hero_combat.retaliation_hit(source, victim, amount) end
 end
@@ -630,8 +634,8 @@ local function apply_pulses(side)
         if unit.hitpoints <= hit.amount then
             actions.kill { id = unit.id, fire_event = true, tags.secondary_unit { id = hit.tower } }
         else
-            mark_damage(unit)
             unit.hitpoints = unit.hitpoints - hit.amount
+            mark_damage(unit, hit.amount)
         end
     end
 end
@@ -642,6 +646,8 @@ function actions.cp_refresh()
         draft_hero(side)
     end
     hero_combat.expire_stains(turn)
+    rework_support.expire(side)
+    rework_support.start(side)
     -- Burn ticks on the recipient's turn before recovery, unless a healer on that side cleanses it.
     cleanse_item_burn(side)
     hero_combat.burn_turn(side)
@@ -654,6 +660,7 @@ function actions.cp_refresh()
         respawn_hero(side, turn)
         progression.refresh(side)
     end
+    rework_support.moves(side)
     shop_control.refresh(side)
 end
 

@@ -63,6 +63,16 @@ return function()
     end
     local vanguard, original = train("Vanguard", "iron_constitution", 4)
     assert(vanguard.max_hitpoints == original.hp + 16)
+    local support = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_rework_support.lua")
+    vanguard.hitpoints = 12
+    support.grant(vanguard, 8, 1)
+    support.grant(vanguard, 2, 1)
+    assert(vanguard.hitpoints == 20 and vanguard.max_hitpoints == original.hp + 24)
+    vanguard.hitpoints = vanguard.hitpoints - 3
+    support.spend(vanguard, 3)
+    assert(vanguard.hitpoints == 17 and vanguard.max_hitpoints == original.hp + 21)
+    support.clear(vanguard)
+    assert(vanguard.hitpoints == 12 and vanguard.max_hitpoints == original.hp + 16)
     local duelist, saber = train("Duelist", "flurry", 4)
     assert(duelist.attacks[1].damage == saber.damage + 2 and duelist.attacks[1].number == saber.strikes + 2)
     local rider, mounted = train("Rider", "recon", 4)

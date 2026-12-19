@@ -8,6 +8,7 @@ local auras = wesnoth.dofile("~add-ons/wesnoth_moba/lua/combat_auras.lua")
 local scoreboard = wesnoth.dofile("~add-ons/wesnoth_moba/lua/scoreboard.lua")
 local shop_effects = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop_effects.lua")
 local control = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop_control.lua")
+local support = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_rework_support.lua")
 local rank = traits.rank
 -- Objects from earlier versions that added effects only during combat.
 local LEGACY_OBJECTS = { "cp_battle_effects", "cp_shock_strike" }
@@ -102,6 +103,13 @@ end
 function actions.cp_attack_end()
     local attacker, defender = pair()
     control.finish(attacker, defender)
+    if native_combat and defender and defender.hitpoints > 0 and defender.variables.cp_hero_rework then
+        local shield = rank(defender, "shield_lock")
+        if shield > 0 and defender.variables.cp_shield_lock_turn ~= wesnoth.current.turn then
+            defender.variables.cp_shield_lock_turn = wesnoth.current.turn
+            support.grant(defender, 2 * shield, defender.side)
+        end
+    end
     show_native_awards(attacker, defender)
     if defender then combat.clear_combat_state(defender) end
     if not attacker then return end
@@ -255,6 +263,7 @@ local function harm(unit, amount, source, burn)
     if unit.variables.cp_hero then unit.variables.cp_took_damage = true end
     if unit.hitpoints > amount then
         unit.hitpoints = unit.hitpoints - amount
+        support.spend(unit, amount)
     else
         local hero_source = source and source.variables.cp_hero
         if hero_source then
@@ -559,6 +568,11 @@ function actions.cp_offensive_hit()
     local source_type = source.type
     local revised = source.variables.cp_hero_rework
     if source_type == "CP_Hero_Vanguard" and revised then
+        local ground = rank(source, "hold_ground")
+        if ground > 0 and source.variables.cp_hold_ground_turn ~= wesnoth.current.turn then
+            source.variables.cp_hold_ground_turn = wesnoth.current.turn
+            support.grant(source, 2 * ground, source.side)
+        end
         local level = rank(source, "sweeping_spear")
         local left, _, right = forward_flanks(source, target)
         splash(source, target, raw, "pierce", function(unit)
