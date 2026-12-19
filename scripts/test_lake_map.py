@@ -21,15 +21,18 @@ def check_geometry():
         assert locations[west] == p and locations[east] == mirror(p) and terrain[p] == tile
     assert all(terrain[p] == "Mm^Xm" and terrain[mirror(p)] == "Md^Xm" for p in WALL)
     assert locations["sw_crownstone"] == CROWN and locations["ne_crownstone"] == mirror(CROWN)
-    assert all(p in WALL for p in ((7, 6), (8, 7), (8, 8), (7, 10)))
+    assert connected((10, 8), WALL) == WALL
+    assert all(p in WALL for p in ((7, 5), (9, 7), (10, 8), (9, 10), (7, 11)))
+    assert locations["sw_north_barracks"] == (9, 4) and locations["sw_south_barracks"] == (9, 13)
     guards = {locations[f"sw_{lane}_base_tower"] for lane in ("north", "south")}
     assert guards == {(6, 7), (6, 9)}
     assert (6, 12) in connected((6, 4), GUARD_PATH - guards - {CROWN})
     assert CROWN in connected((6, 4), GUARD_PATH | {CROWN})
+    assert {(9, 8), (9, 9)} <= connected(CROWN, GUARD_PATH | {CROWN})
     # No inland route can cross the escarpment without going around an end.
     for orient in (lambda p: p, mirror):
         middle = {p for p, tile in terrain.items() if 5 <= orient(p)[1] <= 11 and not tile.endswith("^Xm")}
-        assert orient((9, 8)) not in connected(orient((4, 8)), middle)
+        assert orient((11, 8)) not in connected(orient((4, 8)), middle)
     _, standard, _ = load(ROOT / "maps/Crownstone_Pass.map")
     assert locations.keys() == {name for name in standard if not name.endswith("_outer_tower")}
     bridges = {BRIDGE, mirror(BRIDGE)}

@@ -91,7 +91,7 @@ local function stage_assault(side, turn)
     creep.max_hitpoints, creep.hitpoints = 1000, 1000
     creep.max_moves, creep.moves = 12, 12
     -- Start lakeward of the cliff rather than inside the base.
-    units.to_map(creep, side == 7 and 32 or 9, side == 7 and 9 or 8)
+    units.to_map(creep, side == 7 and 30 or 11, side == 7 and 9 or 8)
     assaults[side] = creep
 end
 
