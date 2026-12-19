@@ -2,6 +2,8 @@ local units, actions, tag = wesnoth.units, wesnoth.wml_actions, wml.tag
 local state = wml.variables
 local scoreboard = wesnoth.dofile("~add-ons/wesnoth_moba/lua/scoreboard.lua")
 local scoreboard_ui_test = wesnoth.dofile("~add-ons/wesnoth_moba/tests/scoreboard_ui.lua")
+local kill_chat_test = wesnoth.dofile("~add-ons/wesnoth_moba/tests/kill_chat.lua")
+local _ = wesnoth.textdomain("wesnoth-crownstone-pass")
 local combat = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_combat.lua")
 local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
 
@@ -115,6 +117,8 @@ function actions.cp_test_scoreboard()
             check(3, 0, 0, 0, 3)
         end
     elseif turn == 1 and side == 4 then
+        kill_chat_test.count(0)
+        assert(not state["cp_scoreboard.slot_3.kill_streak"], "Creep last hits advanced a streak")
         local allies = scoreboard.team_rows(1)
         assert(#allies == 2 and allies[1].side == 1 and allies[2].side == 3, "Wrong team rows")
         assert(#scoreboard.team_rows(2) == 2 and #scoreboard.team_rows(5) == 0
@@ -136,7 +140,12 @@ function actions.cp_test_scoreboard()
         state.cp_scoreboard_test_hero = d.id
         -- Refresh the killer's own contribution; it must not count as an assist.
         scoreboard.damage(a, d, 1)
+        state["cp_scoreboard.slot_2.kill_streak"] = 2
         kill(d, a)
+        kill_chat_test.count(1)
+        kill_chat_test.latest("CP_Hero_Vanguard", "CP_Hero_Archer")
+        assert(state["cp_scoreboard.slot_1.kill_streak"] == 1 and not state["cp_scoreboard.slot_2.kill_streak"],
+            "Hero kill did not update both streaks")
         check(1, 1, 0, 0, 0)
         check(2, 0, 1, 0, 0)
         check(3, 0, 0, 1, 3) -- Two hits, one assist, exactly eight side slots later.
@@ -145,9 +154,12 @@ function actions.cp_test_scoreboard()
         assert(not state["cp_scoreboard.hits_2.slot_3"], "Death did not clear the assist history")
         local tower = assert(units.get("ne_north_outer_tower"))
         kill(tower, a)
+        kill_chat_test.count(1)
+        assert(state["cp_scoreboard.slot_1.kill_streak"] == 1, "Structure kill advanced a streak")
         check(1, 1, 0, 0, 0)
     elseif turn == 2 and side == 8 then
         kill(hero(4), hero(1))
+        kill_chat_test.count(2)
         check(4, 0, 1, 0, 0)
         check(3, 0, 0, 1, 3) -- Nine side slots have passed; the assist has expired.
     elseif turn == 3 and side == 2 then
@@ -158,15 +170,21 @@ function actions.cp_test_scoreboard()
         pair(a, d)
         a.hitpoints = 1
         attack(a, d)
+        kill_chat_test.count(3)
+        kill_chat_test.latest("CP_Hero_Vanguard", "CP_Hero_Archer", _ "Killing Spree")
+        assert(state["cp_scoreboard.slot_1.kill_streak"] == 3, "Retaliation kill did not advance the streak")
         check(1, 3, 0, 0, 0)
         check(2, 0, 2, 0, 0)
     elseif turn == 3 and side == 4 then
         local victim, tower = hero(4), assert(units.get("sw_north_outer_tower"))
         place_near(victim, tower.x, tower.y, 2)
         victim.hitpoints = 1
+        state["cp_scoreboard.slot_4.kill_streak"] = 6
         scoreboard.damage(hero(1), victim, 1)
         scoreboard.damage(hero(3), victim, 1)
     elseif turn == 3 and side == 7 then
+        kill_chat_test.count(3)
+        assert(not state["cp_scoreboard.slot_4.kill_streak"], "Tower death did not reset a streak")
         check(4, 0, 2, 0, 0)
         check(1, 3, 0, 0, 0)
         check(3, 0, 0, 1, 3)
@@ -176,11 +194,18 @@ function actions.cp_test_scoreboard()
         force_weapon(a, true)
         pair(a, d)
         d.hitpoints = 1
+        state["cp_scoreboard.slot_3.kill_streak"] = 3
         attack(a, d)
+        kill_chat_test.count(3)
+        assert(not state["cp_scoreboard.slot_3.kill_streak"], "Creep death did not reset a streak")
         check(3, 0, 1, 1, 3)
         a:erase()
     elseif turn == 4 and side == 2 then
+        state["cp_scoreboard.slot_2.kill_streak"] = 10
         kill(hero(2))
+        kill_chat_test.count(3)
+        assert(not state["cp_scoreboard.slot_2.kill_streak"], "Source-less death did not reset a streak")
+        kill_chat_test.check_milestones()
         check(2, 0, 3, 0, 0)
         check(1, 3, 0, 0, 0)
         check(3, 0, 1, 1, 3)

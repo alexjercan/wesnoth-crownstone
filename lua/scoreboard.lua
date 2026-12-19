@@ -26,7 +26,9 @@ end
 
 local function increment(side, field)
     local key = row_key(side) .. "." .. field
-    state[key] = (state[key] or 0) + 1
+    local count = (state[key] or 0) + 1
+    state[key] = count
+    return count
 end
 
 function scoreboard.enroll(hero)
@@ -50,8 +52,11 @@ function scoreboard.death(victim, killer)
     if enrolled_hero(victim) then
         local side = victim.side
         increment(side, "deaths")
+        state[row_key(side) .. ".kill_streak"] = nil
+        local streak
         if credited then
             increment(killer.side, "kills")
+            streak = increment(killer.side, "kill_streak")
             local now = stamp()
             for contributor = 1, HERO_SLOTS do
                 if contributor ~= killer.side and wesnoth.sides.is_enemy(contributor, side) then
@@ -62,6 +67,7 @@ function scoreboard.death(victim, killer)
         end
         -- Clear even after an environmental death, before saving the hero for respawn.
         state[hits_key(side)] = nil
+        return streak -- Only an opposing hero kill gets an announcement.
     elseif credited and victim.variables.cp_lane then
         increment(killer.side, "last_hits")
     end

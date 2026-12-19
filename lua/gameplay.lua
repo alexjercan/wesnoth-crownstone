@@ -15,6 +15,7 @@ local combat_auras = wesnoth.dofile("~add-ons/wesnoth_moba/lua/combat_auras.lua"
 local inspect_ui = wesnoth.dofile("~add-ons/wesnoth_moba/lua/inspect_unit.lua")
 local scoreboard = wesnoth.dofile("~add-ons/wesnoth_moba/lua/scoreboard.lua")
 local scoreboard_ui = wesnoth.dofile("~add-ons/wesnoth_moba/lua/scoreboard_ui.lua")
+local announce_kill = wesnoth.dofile("~add-ons/wesnoth_moba/lua/kill_chat.lua")
 
 local HERO_SLOTS = 6
 local WAVE_INTERVAL = 5
@@ -629,7 +630,7 @@ function actions.cp_death()
     local victim = wesnoth.units.get(ctx.x1, ctx.y1)
     if not victim then return end
     local killer = ctx.x2 and ctx.y2 and wesnoth.units.get(ctx.x2, ctx.y2)
-    scoreboard.death(victim, killer)
+    local streak = scoreboard.death(victim, killer)
     if killer and killer.variables.cp_hero and army_for(killer.side) ~= army_for(victim.side) then
         hero_combat.momentum(killer, victim)
         local bounty = victim.variables.cp_hero and (20 + 2 * progression.hero_rank(victim)) or structure_gold[victim.type]
@@ -671,4 +672,5 @@ function actions.cp_death()
         }
         respawn_label(victim.side, tostring(delay))
     end
+    if streak then announce_kill(killer, victim, streak) end
 end
