@@ -171,7 +171,9 @@ local function setup_restoration()
 
     probe("restoration_weak", "Lightkeeper", 1, 20, 19, 2)
     probe("restoration_strong", "Frostcaller", 1, 20, 21, 3)
-    probe("restoration_off_side", "Frostcaller", 7, 21, 20, 4)
+    local frost = probe("restoration_off_side", "Frostcaller", 7, 21, 20)
+    frost.variables.cp_hero_rework = true
+    frost.variables.cp_upgrade_frost_mend = 4
     aura_creep("restoration_overlap", 20, 20, 10)
     units.get("restoration_overlap").max_hitpoints = 30
     units.get("restoration_overlap").resting = false
@@ -193,6 +195,7 @@ local function setup_restoration()
     probe("restoration_rescue_ally", "Rider", 1, 25, 22)
     probe("restoration_rescue_competitor", "Frostcaller", 7, 25, 19, 4)
     burn(probe("restoration_burning_hero", "Vanguard", 1, 25, 20))
+
 end
 
 local function check_restoration(side)
@@ -213,6 +216,23 @@ local function check_restoration(side)
         assert(burning_hero.hitpoints == 8 and burning_hero.variables.cp_burn_turns == 1,
             "An off-side healer must not heal or stop burn on the recipient's turn")
     else
+        for _, name in ipairs { "frost_full", "radiant_full", "frost_low_full" } do
+            local unit = assert(units.get("restoration_" .. name))
+            assert(unit.hitpoints == unit.max_hitpoints)
+            if name == "frost_low_full" then
+                assert(unit.status.poisoned and unit.status.slowed and unit.status.petrified
+                    and unit.variables.cp_frozen_crossing and unit.variables.cp_shop_daze_turn
+                    and unit.variables.cp_burn_turns, "Rank-3 Frost Mend cleansed early")
+            else
+                assert(not (unit.status.poisoned or unit.status.slowed or unit.status.petrified
+                    or unit.variables.cp_frozen_crossing or unit.variables.cp_shop_daze_turn
+                    or unit.variables.cp_burn_turns) and (unit.halo or "") == "",
+                    "Rank-4 Mend did not cleanse a full-HP allied creep: " .. name)
+            end
+            unit:erase()
+        end
+        units.get("restoration_radiant"):erase()
+        units.get("restoration_frost_low"):erase()
         assert(burning_hero.hitpoints == 16 and not burning_hero.variables.cp_burn_turns
             and (burning_hero.halo or "") == "", "Restoration must heal and cleanse off-side heroes on the healer's turn")
         assert(not burning_hero.variables.cp_rescue_moves, "Rescue Beacon triggered for an ally healed by Frostcaller")
@@ -237,6 +257,34 @@ end
 function actions.cp_test_before_refresh()
     local side, turn = wesnoth.current.side, wesnoth.current.turn
     if side == 1 and turn == 3 then setup_restoration() end
+    if side == 7 and turn == 3 then
+        local combat = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_combat.lua")
+        for _, spec in ipairs {
+            { "restoration_radiant", "CP_Hero_Lightkeeper", 29, 22, "radiant_mend", 4 },
+            { "restoration_frost_low", "CP_Hero_Frostcaller", 29, 18, "frost_mend", 3 },
+        } do
+            local id, type_id, x, y, branch, rank = table.unpack(spec)
+            assert(not units.get(x, y), "Occupied Mend fixture hex")
+            local healer = units.create { type = type_id, id = id, side = 7, random_traits = false }
+            healer.variables.cp_hero = true
+            healer.variables.cp_hero_rework = true
+            healer.variables["cp_upgrade_" .. branch] = rank
+            units.to_map(healer, x, y)
+        end
+        aura_creep("restoration_frost_full", 22, 20, 20, 1)
+        aura_creep("restoration_radiant_full", 29, 23, 20, 1)
+        aura_creep("restoration_frost_low_full", 29, 19, 20, 1)
+        for _, name in ipairs { "frost_full", "radiant_full", "frost_low_full" } do
+            local unit = assert(units.get("restoration_" .. name))
+            unit.hitpoints = unit.max_hitpoints
+            unit.status.poisoned, unit.status.slowed, unit.status.petrified = true, true, true
+            unit.variables.cp_shop_daze_turn = 4
+            unit.variables.cp_frozen_crossing = 3
+            unit.variables.cp_burn_turns = 2
+            unit.variables.cp_burn_previous_halo = ""
+            unit.halo = combat.BURN_HALO
+        end
+    end
     if side <= 2 and turn == 1 then
         local unit = assert(units.find_on_map { side = side, canrecruit = true }[1])
         assert(unit.type == "CP_Hero_Placeholder" and unit.max_moves == 0 and #unit.attacks == 0,

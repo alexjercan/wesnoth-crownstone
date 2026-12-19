@@ -93,7 +93,7 @@ Audit baseline: `a87281d`, staged opt-in rework on Wesnoth 1.18.8. The catalog g
 | Branch | Finding or remaining check |
 | --- | --- |
 | Winter Dread | Blue frost ring missing. Check native damage and radius, with fog-safe aura art. |
-| Frost Mend | Rank-4 amount and cleanse flag covered. Check actual refresh, full HP, cross-side targets, and no cleanse at ranks 1 to 3. |
+| Frost Mend | Scenario refresh checks rank-4 healing and full-HP cleanse on another allied side, and verifies rank 3 does not cleanse. |
 | Rime Armor | Aura field covered. Check physical resistance in both roles and no magical or out-of-range bonus. |
 | Frozen Crossing | Fixed movement refunds bypassing the penalty. Native combat checks Kite and Momentum under the cap, preserves the Momentum attack refund, and checks expiry. Check first cold hit and unchanged weapon damage separately. |
 | Cold Snap | Direct initiating hero effects resolve before Cold Snap can remove the target. Marks are tracked by source and expire on that source's side turn. Tests check serialization, strongest-only damage, and fallback to a weaker mark after expiry. Lethal bonus damage still credits the marker; confirm kill credit and structure scope. |
@@ -103,7 +103,7 @@ Audit baseline: `a87281d`, staged opt-in rework on Wesnoth 1.18.8. The catalog g
 | Branch | Finding or remaining check |
 | --- | --- |
 | Blinding Light | Fixed the combined Daybreak and Woodcraft floor; native forecasts check both combat roles. Warm halo is still missing. |
-| Radiant Mend | Rank-1 cross-side heal covered. Check rank-4 cleanse at full HP, including shop and rework debuffs, and no cleanse at ranks 1 to 3. |
+| Radiant Mend | Rank-1 cross-side heal and rank-4 full-HP cleanse are covered in scenario refresh, including shop and rework debuffs. Check no cleanse at ranks 1 to 3. |
 | Guiding Light | Helper and forecast covered. Check native hit, miss, mark consumption and expiry; confirm structure scope. |
 | Beacon | Aura field covered. Check actual magical defensive resistance, with creep, self, and out-of-range controls. |
 | Rescue Beacon | Correct Mend source and one movement grant covered. Confirm item-only healing scope. Check ties, exactly half HP, and next-turn application after reload. |
