@@ -684,7 +684,11 @@ local function check_item_critical_and_drain()
     local _, _, weapon = wesnoth.simulate_combat(a, 1, d, 1)
     assert(weapon.drains and weapon.drain_percent == 30 and weapon.damage >= 7, "Invalid lethal drain fixture")
     local stock_sound, make_animator = wesnoth.wml_actions.sound, units.create_animator
-    local function attack_feedback(source, target)
+    local get_viewing_side = wesnoth.interface.get_viewing_side
+    local function attack_feedback(source, target, fog_viewer)
+        -- The headless display can report full vision and a real side whose
+        -- fog is still set by earlier cases. Select the local view explicitly.
+        wesnoth.interface.get_viewing_side = function() return fog_viewer or 0, not fog_viewer end
         local sounds, bonus = 0, nil
         wesnoth.wml_actions.sound = function(cfg)
             if cfg.name == "heal.wav" then sounds = sounds + 1 end
@@ -705,6 +709,7 @@ local function check_item_critical_and_drain()
         end
         local success, strikes = pcall(attack, source, target)
         wesnoth.wml_actions.sound, units.create_animator = stock_sound, make_animator
+        wesnoth.interface.get_viewing_side = get_viewing_side
         assert(success, strikes)
         return sounds, bonus
     end
@@ -717,7 +722,19 @@ local function check_item_critical_and_drain()
     a.hitpoints = a.max_hitpoints
     assert(attack_feedback(a, d) == 0 and not d.valid and a.hitpoints == a.max_hitpoints,
         "Drain at full HP must not play the heal sound")
+
+    d = spawn("CP_NE_Creep_0", 8, at("s"), nil, "creep")
+    d.hitpoints = 7
+    a.hitpoints = 1
+    for _, side in ipairs(wesnoth.sides.find {}) do
+        if not wesnoth.sides.is_enemy(1, side.side) then side:place_fog({}, true) end
+    end
+    assert(wesnoth.sides[1]:is_fogged(a.loc), "Native drain fog fixture was visible")
+    sounds, bonus = attack_feedback(a, d, 1)
+    assert(sounds == 0 and not bonus and not d.valid and a.hitpoints == 3,
+        "Fog must suppress the drain sound, not the heal")
     clear()
+    wesnoth.wml_actions.redraw { clear_shroud = true }
 
     a = spawn("Vanguard", 1, at())
     d = spawn("CP_NE_Creep_0", 8, at("s"), nil, "creep")
