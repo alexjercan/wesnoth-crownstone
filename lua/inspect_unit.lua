@@ -4,158 +4,303 @@ local _ = wesnoth.textdomain("wesnoth-crownstone-pass")
 local core = wesnoth.textdomain("wesnoth")
 local tags = wml.tag
 local vformat = stringx.vformat
+local root = "~add-ons/wesnoth_moba/lua/"
+local aura_view = wesnoth.require(root .. "aura_view.lua")
+local shop_status = wesnoth.require(root .. "shop_status.lua")
+local effects = wesnoth.require(root .. "shop_effects.lua")
+local combat = wesnoth.require(root .. "hero_combat.lua")
+local progression = wesnoth.require(root .. "hero_progression.lua")
 local inspect = {}
-local aura_view = wesnoth.require("~add-ons/wesnoth_moba/lua/aura_view.lua")
-local shop_status = wesnoth.require("~add-ons/wesnoth_moba/lua/shop_status.lua")
 
 local damage_types = {
-    { "blade", core "blade" }, { "pierce", core "pierce" }, { "impact", core "impact" },
-    { "fire", core "fire" }, { "cold", core "cold" }, { "arcane", core "arcane" },
+    { "blade", core "blade", "sword-human" }, { "pierce", core "pierce", "spear" },
+    { "impact", core "impact", "club" }, { "fire", core "fire", "fireball" },
+    { "cold", core "cold", "iceball" }, { "arcane", core "arcane", "lightbeam" },
 }
 local range_names = { melee = core "melee", ranged = core "ranged" }
+local damage_names = {}
+for _index, entry in ipairs(damage_types) do damage_names[entry[1]] = entry[2] end
 
 local function escape(text)
     return (tostring(text):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"))
 end
 
-local function bold(text)
-    return "<b>" .. escape(text) .. "</b>"
+local function bold(text) return "<b>" .. escape(text) .. "</b>" end
+local function tint(text, color) return '<span color="' .. color .. '">' .. escape(text) .. '</span>' end
+local function delta(n, suffix)
+    local text = string.format("%+d%s", n, suffix or "")
+    if n == 0 then return "0" .. (suffix or "") end
+    return tint(text, n > 0 and "#a4d49b" or "#ed9990")
 end
 
-local function column(widget, options)
-    local cfg = options or { horizontal_alignment = "left" }
-    cfg[#cfg + 1] = widget
+local function col(widget, cfg)
+    cfg = cfg or {}
+    if not cfg.horizontal_grow then cfg.horizontal_alignment = cfg.horizontal_alignment or "left" end
+    cfg[1] = widget
     return tags.column(cfg)
 end
 
-local function label(text, wrap_at)
-    return tags.label {
-        label = text, use_markup = true, text_alignment = "left",
-        wrap = wrap_at ~= nil, characters_per_line = wrap_at,
-    }
+local function label(markup, width, tip)
+    return tags.label { label = markup, use_markup = true, text_alignment = "left", tooltip = tip,
+        wrap = width ~= nil, characters_per_line = width }
 end
 
-local function line(text, wrap_at, gap)
-    return tags.row { column(label(text, wrap_at), {
-        horizontal_alignment = "left", border = "bottom", border_size = gap or 0,
-    }) }
+local function image(path, size)
+    return tags.image { label = path .. "~SCALE(" .. size .. "," .. size .. ")" }
+end
+
+local function cell(markup, width, tip)
+    return col(label(markup, width, tip), { vertical_alignment = "top", border = "right,bottom", border_size = 5 })
+end
+
+local function row(markup, width, tip)
+    return tags.row { cell(markup, width, tip) }
+end
+
+local function section(title, rows)
+    return tags.grid { row(bold(title)), tags.row { col(tags.grid(rows)) } }
+end
+
+local function block(widget)
+    return tags.row { col(widget, { border = "bottom", border_size = 9 }) }
+end
+
+local function stat(rows, name, value, tip)
+    rows[#rows + 1] = tags.row { cell(escape(name), nil, tip), cell(value, nil, tip) }
+end
+
+local function overview(unit, cfg)
+    local rows = { row(bold(wesnoth.unit_types[unit.type].name), 35) }
+    if unit.name and tostring(unit.name) ~= "" then rows[#rows + 1] = row(escape(unit.name), 35) end
+    rows[#rows + 1] = row(escape(unit.variables.cp_hero
+        and vformat(_ "Hero Rank $n", { n = progression.hero_rank(unit) })
+        or vformat(_ "Level $n", { n = unit.level })))
+    local stats = {}
+    stat(stats, _ "HP", unit.hitpoints .. " / " .. unit.max_hitpoints)
+    stat(stats, _ "Movement", unit.moves .. " / " .. unit.max_moves)
+    stat(stats, _ "Vision", unit.vision)
+    stat(stats, _ "Terrain defense", unit:defense_on(unit.loc) .. "%")
+    return tags.grid { tags.row {
+        col(image((cfg.image or "misc/blank-hex.png") .. "~RC(magenta>" .. wesnoth.sides[unit.side].color .. ")", 64),
+            { border = "right", border_size = 10 }),
+        col(tags.grid(rows), { border = "right", border_size = 18 }), col(tags.grid(stats)),
+    } }
+end
+
+-- Compare the engine's live weapon to the unit type's stock weapon. Crownstone
+-- hero variations only change art. Do not construct units from a local UI call.
+function inspect.weapons(unit, cfg)
+    local base, rows = {}, {}
+    for attack in wml.child_range(wesnoth.unit_types[unit.type].__cfg, "attack") do base[attack.name] = attack end
+    -- Draft-time bow and lance swaps are part of the untrained rework weapon.
+    for object in wml.child_range(wml.get_child(cfg, "modifications") or {}, "object") do
+        if object.id == "cp_rework_bow" or object.id == "cp_rework_lance" then
+            for effect in wml.child_range(object, "effect") do
+                for name, attack in pairs(base) do
+                    if not effect.name or effect.name == name then attack.damage = effect.set_damage or attack.damage end
+                end
+            end
+        end
+    end
+    for attack in wml.child_range(cfg, "attack") do
+        local original = base[attack.name]
+        local names, tips, seen = {}, {}, {}
+        for _index, spec in ipairs(wml.get_child(attack, "specials") or {}) do
+            local name, description = spec[2].name, spec[2].description
+            if name and tostring(name) ~= "" and not seen[tostring(name)] then
+                seen[tostring(name)] = true
+                names[#names + 1] = tostring(name)
+                tips[#tips + 1] = tostring(name) .. (description and (": " .. tostring(description)) or "")
+            end
+        end
+        rows[#rows + 1] = { attack = attack, names = names, tips = tips,
+            damage_bonus = original and attack.damage - original.damage or 0,
+            strikes_bonus = original and attack.number - original.number or 0 }
+    end
+    return rows
+end
+
+local function attacks(unit, weapons)
+    local rows = {}
+    for _index, entry in ipairs(weapons) do
+        local a = entry.attack
+        local damage = string.format("%d x %d", a.damage, a.number)
+        local details = escape(damage_names[a.type] or a.type) .. " / " .. escape(range_names[a.range] or a.range)
+        local name = tostring(a.description or a.name)
+        local weapon_rows = { row(bold(name) .. "  " .. escape(damage), 28), row(details, 28) }
+        if entry.damage_bonus ~= 0 or entry.strikes_bonus ~= 0 then
+            weapon_rows[#weapon_rows + 1] = row(vformat(_ "$damage damage / $strikes strikes vs. base", {
+                damage = delta(entry.damage_bonus), strikes = delta(entry.strikes_bonus),
+            }), 30)
+        end
+        if #entry.names > 0 then
+            weapon_rows[#weapon_rows + 1] = row(escape(table.concat(entry.names, ", ")), 28, table.concat(entry.tips, "\n"))
+        end
+        rows[#rows + 1] = tags.row {
+            col(image(a.icon or "attacks/blank-attack.png", 30), { border = "right,bottom", border_size = 7 }),
+            col(tags.grid(weapon_rows), { border = "bottom", border_size = 5 }),
+        }
+    end
+    local title = _ "Attacks"
+    if #rows == 0 then return section(title, { row(escape(_ "No weapons")) }) end
+    local info = {}
+    if unit.attacks_left ~= 1 then info[#info + 1] = row(escape(vformat(_ "Attacks left: $n", { n = unit.attacks_left }))) end
+    info[#info + 1] = tags.row { col(tags.grid(rows)) }
+    info[#info + 1] = row(escape(_ "See the attack forecast for matchup effects."), 33)
+    return section(title, info)
 end
 
 local function resistance_table(unit)
-    local function cell(text)
-        return column(label(text), { horizontal_alignment = "left", border = "right", border_size = 12 })
+    local rows = { tags.row { cell(bold(_ "Damage type")), cell(bold(_ "Offense")), cell(bold(_ "Defense")) } }
+    for _index, entry in ipairs(damage_types) do
+        local kind = tags.grid { tags.row {
+            col(image("attacks/" .. entry[3] .. ".png", 17), { border = "right", border_size = 5 }), cell(escape(entry[2])),
+        } }
+        rows[#rows + 1] = tags.row { col(kind), cell(delta(unit:resistance_against(entry[1], true), "%")),
+            cell(delta(unit:resistance_against(entry[1], false), "%")) }
     end
-    local grid = { tags.row { cell(bold(_ "Damage type")), cell(bold(_ "Offense")), cell(bold(_ "Defense")) } }
-    for _, entry in ipairs(damage_types) do
-        -- No opponent or weapon is supplied: this is not a matchup forecast.
-        local offense = unit:resistance_against(entry[1], true)
-        local defense = unit:resistance_against(entry[1], false)
-        grid[#grid + 1] = tags.row { cell(escape(entry[2])), cell(offense .. "%"), cell(defense .. "%") }
-    end
-    return tags.row { column(tags.grid(grid)) }
+    return section(_ "Combat resistances", rows)
 end
 
-local function stats(unit, values, viewer)
-    local rows = {
-        line(escape(vformat(_ "HP: $hp/$max  |  Moves: $moves/$max_moves  |  Vision: $vision", {
-            hp = unit.hitpoints, max = unit.max_hitpoints, moves = unit.moves,
-            max_moves = unit.max_moves, vision = unit.vision,
-        }))),
-        line(escape(vformat(_ "Terrain defense here: $defense%", { defense = unit:defense_on(unit.loc) })), nil, 12),
+function inspect.attributes(unit, recovery)
+    local heal, cleanse = effects.ally_healing(unit)
+    return {
+        crit_attack = combat.critical_chance(unit, true), crit_defense = combat.critical_chance(unit, false),
+        item_crit = effects.crit_chance(unit), vampirism = effects.vampirism(unit), recovery = recovery, safe_heal = effects.recovery(unit),
+        outside_heal = effects.outside_recovery(unit), ally_heal = heal, cleanse = cleanse,
+        kill_moves = effects.kill_moves(unit), pin = effects.has_control(unit, "pin"), daze = effects.has_control(unit, "daze"),
     }
-    local major, other = shop_status.read(unit, viewer)
-    if #major + #other > 0 then
-        rows[#rows + 1] = line(bold(shop_status.title), nil, 4)
-        for _, group in ipairs { major, other } do
-            for _, entry in ipairs(group) do rows[#rows + 1] = line(escape(entry.text), 42, 3) end
-        end
-        rows[#rows + 1] = line("", nil, 4)
+end
+
+local function attributes(unit, recovery)
+    local a, rows = inspect.attributes(unit, recovery), {}
+    local crit = a.crit_attack .. "%"
+    if a.crit_attack ~= a.crit_defense then crit = crit .. " / " .. a.crit_defense .. "%" end
+    local crit_tip = vformat(_ "Attack / retaliation when different. Equipment contributes $n percentage points before the cap. Random rolls are not in the forecast.", { n = a.item_crit })
+    stat(rows, _ "Critical chance", crit, crit_tip)
+    stat(rows, _ "Critical damage", "2x", _ "A critical hit deals double damage.")
+    stat(rows, _ "Lifesteal", a.vampirism .. "%", _ "Only the strongest item lifesteal applies. Works against drainable heroes and creeps.")
+    if a.recovery then stat(rows, _ "Self recovery here", a.recovery .. " HP", _ "Current passive and item recovery at this hex, before missing-HP limits. Excludes healing received from allies.") end
+    if a.safe_heal > 0 then stat(rows, _ "Safe recovery bonus", delta(a.safe_heal) .. " HP", _ "Applies while passive recovery is active outside the fountain.") end
+    if a.outside_heal > 0 then stat(rows, _ "Outside fountain bonus", delta(a.outside_heal) .. " HP") end
+    if a.ally_heal > 0 then
+        stat(rows, _ "Item healing to allies", delta(a.ally_heal) .. " HP", a.cleanse
+            and _ "Heals adjacent allies and clears item Burn." or _ "Heals adjacent allies.")
     end
-    rows[#rows + 1] = line(bold(vformat(_ "Base weapons ($left attacks left)", { left = unit.attacks_left })))
-    for i = 1, #unit.attacks do
-        local weapon = unit.attacks[i]
-        local damage_type = weapon.type
-        for _, entry in ipairs(damage_types) do
-            if entry[1] == damage_type then
-                damage_type = entry[2]
-                break
+    for _index, target in ipairs { { "enemy_hero", _ "Initiation vs. heroes" }, { "enemy_creep", _ "Initiation vs. creeps" },
+        { "default", _ "Initiation vs. structures" } } do
+        local damage = effects.initiated_damage(unit, target[1])
+        if damage ~= 0 then stat(rows, target[2], delta(damage), _ "Item damage per strike when initiating. Included in the matchup forecast.") end
+    end
+    if a.kill_moves > 0 then stat(rows, _ "Item movement on kill", delta(a.kill_moves)) end
+    if a.pin then stat(rows, _ "Pin on attack", escape(_ "First hit"), _ "Limits movement. See the item tooltip for immunity and timing.") end
+    if a.daze then stat(rows, _ "Daze on attack", escape(_ "First hit"), _ "See the item tooltip for eligible targets and timing.") end
+    return section(_ "Combat attributes", rows)
+end
+
+local function modifiers(unit, values, sources, viewer)
+    local rows = {}
+    local major, other = shop_status.read(unit, viewer, true)
+    for _index, group in ipairs { major, other } do
+        for _index, entry in ipairs(group) do rows[#rows + 1] = row(escape(entry.text), 33) end
+    end
+    local vars = unit.variables
+    local function active(text, fields)
+        rows[#rows + 1] = row(escape(fields and vformat(text, fields) or text), 33)
+    end
+    if unit.status.poisoned then active(_ "Poisoned") end
+    if unit.status.petrified then active(_ "Petrified") end
+    if unit.status.slowed and not vars.cp_shop_slow_turn then active(_ "Slowed") end
+    if vars.cp_temporary_hp then active(_ "Temporary HP: $n left.", { n = vars.cp_temporary_hp }) end
+    if vars.cp_frozen_crossing then
+        active(_ "Frozen Crossing: Up to $n fewer movement points.", { n = vars.cp_frozen_crossing })
+    end
+    if vars.cp_burn_turns and vars.cp_burn_turns > 0 then
+        active(_ "Burning: $n ticks left.", { n = vars.cp_burn_turns })
+    end
+    if vars.cp_rescue_moves and not wesnoth.sides.is_enemy(viewer, unit.side) then
+        active(_ "Rescue Beacon: +$n movement next turn.", { n = vars.cp_rescue_moves })
+    end
+    local notes = aura_view.notes(unit, values)
+    for i, text in ipairs(notes) do notes[i] = tostring(text) end
+    notes = table.concat(notes, "\n")
+    local lines, origins = aura_view.lines(unit, values, sources)
+    for i, text in ipairs(lines) do
+        local name, effect = tostring(text):match("^([^:]+):%s*(.*)$")
+        rows[#rows + 1] = row(name and (bold(name) .. ": " .. escape(effect)) or escape(text), 33, notes)
+        local names, seen = {}, {}
+        for _index, id in pairs(origins[i] or {}) do
+            local source = wesnoth.units.get(id)
+            if aura_view.visible(source, viewer) and not seen[id] then
+                seen[id] = true
+                local individual = tostring(source.name or "")
+                names[#names + 1] = individual ~= "" and individual or tostring(wesnoth.unit_types[source.type].name)
             end
         end
-        rows[#rows + 1] = line(escape(vformat(_ "$name: $damage x $strikes ($type, $range)", {
-            name = weapon.description, damage = weapon.damage, strikes = weapon.number,
-            type = damage_type, range = range_names[weapon.range] or weapon.range,
-        })), 40)
+        if #names > 0 then rows[#rows + 1] = row(escape(vformat(_ "Source: $name", { name = table.concat(names, ", ") })), 33) end
     end
-    if #unit.attacks == 0 then rows[#rows + 1] = line(escape(_ "No weapons")) end
-    rows[#rows + 1] = line(escape(_ "Use the attack forecast for conditional bonuses and target effects."), 40, 12)
-    rows[#rows + 1] = line(bold(values and _ "Combat resistances (visible auras only)" or _ "Combat resistances"), 42)
-    rows[#rows + 1] = resistance_table(aura_view.resistance_unit(unit, values))
-    if values then
-        local modifiers = aura_view.lines(unit, values)
-        rows[#rows + 1] = line(bold(aura_view.title), nil, 4)
-        if #modifiers == 0 then rows[#rows + 1] = line(escape(_ "No modifiers from visible sources."), 42) end
-        for _, text in ipairs(modifiers) do rows[#rows + 1] = line(escape(text), 42, 3) end
-        if #modifiers > 0 then
-            for _, text in ipairs(aura_view.notes(unit, values)) do
-                rows[#rows + 1] = line(escape(text), 42, 3)
-            end
+    if #rows == 0 then rows[1] = row(escape(_ "None from visible sources."), 33) end
+    return section(_ "Active modifiers", rows)
+end
+
+local function learned(unit)
+    local catalog = unit.variables.cp_hero_rework and progression.rework_catalog or progression.catalog
+    local hero = catalog[unit.type]
+    local cells = {}
+    for _index, branch in ipairs(hero and hero.branches or {}) do
+        local n = progression.rank(unit, branch.id)
+        if n > 0 then
+            local desc = branch.ranks[n] and branch.ranks[n].description
+            local name = vformat(_ "$skill $rank", { skill = branch.title, rank = n })
+            cells[#cells + 1] = col(tags.grid { tags.row { col(image(branch.icon or "attacks/blank-attack.png", 22),
+                { horizontal_alignment = "center" }) }, row(escape(name), 15, desc) }, { border = "right", border_size = 8 })
         end
     end
-    return tags.grid(rows)
+    return section(_ "Learned skills", { #cells > 0 and tags.row(cells) or row(escape(_ "No upgrades learned yet.")) })
 end
 
 local function inventory(unit, shop)
-    local rows = {}
-    local slots = shop.inventory(unit)
+    local slots, cells = shop.inventory(unit), {}
     for i = 1, shop.capacity do
         local item = shop.item(slots[i])
-        local text = bold(vformat(_ "$slot. $item", { slot = i, item = item and item.name or _ "Empty" }))
-        if item then
-            text = text .. '\n<span size="small">' .. escape(item.effect_text:gsub(" pp", "%%"))
-            if not item.stack_duplicates then
-                text = text .. "\n" .. escape(_ "Bonuses from duplicate copies do not stack.")
-            end
-            text = text .. "</span>"
-        end
-        rows[#rows + 1] = tags.row {
-            column(tags.image {
-                label = (item and item.image or "misc/blank-hex.png") .. "~SCALE(38,38)",
-            }, { vertical_alignment = "top", border = "right,bottom", border_size = 6 }),
-            column(label(text, 44), {
-                horizontal_alignment = "left", vertical_alignment = "top", border = "bottom", border_size = 10,
-            }),
-        }
+        local description = item and item.effect_text:gsub(" pp", "%%") or nil
+        local tip = description
+        if item and not item.stack_duplicates then tip = tip .. "\n" .. tostring(_ "Bonuses from duplicate copies do not stack.") end
+        cells[i] = col(tags.grid { linked_group = "inventory_slot", tags.row { col(image(item and item.image or "misc/blank-hex.png", 32),
+            { horizontal_alignment = "center" }) }, row(item and bold(item.name) or tint("--", "#999999"), 23, tip),
+            row(description and escape(description) or "", 25, tip),
+        }, { horizontal_alignment = "center", vertical_alignment = "top", border = "all", border_size = 5 })
     end
-    -- Keep the heading across both icon and text columns.
-    return tags.grid {
-        line(bold(_ "Inventory"), nil, 5),
-        tags.row { column(tags.grid(rows)) },
-    }
+    return tags.grid { row(bold(_ "Inventory")), tags.row { col(tags.grid { tags.row(cells) }, { horizontal_grow = true }) } }
 end
 
-function inspect.show(unit, shop)
+function inspect.show(unit, shop, recovery)
     local viewer = wesnoth.interface.get_viewing_side()
     if not aura_view.visible(unit, viewer) then return end
-    local heading = bold(vformat(_ "Inspect Unit: $unit", { unit = wesnoth.unit_types[unit.type].name }))
-    if unit.name and tostring(unit.name) ~= "" then heading = heading .. "\n" .. escape(unit.name) end
-    local values = aura_view.values(unit, viewer)
-    local body = { column(stats(unit, values, viewer), { vertical_alignment = "top" }) }
-    if unit.variables.cp_hero then
-        body[#body + 1] = column(inventory(unit, shop), {
-            vertical_alignment = "top", border = "left", border_size = 20,
-        })
-    end
+    local cfg = unit.__cfg
+    local values, sources = aura_view.values(unit, viewer)
+    local hero = unit.variables.cp_hero
+    local left = tags.grid { block(attacks(unit, inspect.weapons(unit, cfg))),
+        block(resistance_table(aura_view.resistance_unit(unit, values))) }
+    local right = { block(modifiers(unit, values, sources, viewer)) }
+    if hero then table.insert(right, 1, block(attributes(unit, recovery))) end
+    local body = { block(overview(unit, cfg)), block(tags.grid { tags.row {
+        col(left, { vertical_alignment = "top", border = "right", border_size = 16 }),
+        col(tags.grid(right), { vertical_alignment = "top" }),
+    } }) }
+    if hero then body[#body + 1] = block(learned(unit)); body[#body + 1] = block(inventory(unit, shop)) end
     gui.show_dialog {
-        maximum_width = 730, maximum_height = 510,
+        maximum_width = "(screen_width - 24)", maximum_height = "(screen_height - 24)",
+        tags.linked_group { id = "inventory_slot", fixed_width = true },
         tags.tooltip { id = "tooltip_large" }, tags.helptip { id = "tooltip_large" },
         tags.grid {
-            line(heading, 62, 12),
-            tags.row { column(tags.scrollbar_panel {
-                horizontal_scrollbar_mode = "never", vertical_scrollbar_mode = "initial_auto",
-                tags.definition { tags.row(body) },
+            row(bold(_ "Inspect Unit")),
+            tags.row { col(tags.scrollbar_panel {
+                horizontal_scrollbar_mode = "initial_auto", vertical_scrollbar_mode = "initial_auto",
+                tags.definition(body),
             }, { horizontal_grow = true, vertical_grow = true }) },
-            tags.row { column(tags.button { id = "ok", label = _ "Close" }, {
-                horizontal_alignment = "right", border = "top", border_size = 10,
+            tags.row { col(tags.button { id = "ok", label = _ "Close" }, {
+                horizontal_alignment = "right", border = "top", border_size = 8,
             }) },
         },
     }

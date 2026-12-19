@@ -98,7 +98,7 @@ local function append_score(cells, row, style)
     end
 end
 
-local function team_table(name, rows, totals)
+local function team_table(name, rows, totals, live)
     local headings = {
         cell(label(_ "Side", "default_bold")),
         cell(label(_ "Player", "default_bold"), "left"),
@@ -106,8 +106,9 @@ local function team_table(name, rows, totals)
         cell(label(_ "Rank", "default_bold")),
         cell(label(_ "K/D/A", "default_bold")),
     }
+    local heading_wrap = not live and 8 or nil
     for _, metric in ipairs(metrics) do
-        headings[#headings + 1] = cell(label(metric.heading, "default_bold", 8), "right")
+        headings[#headings + 1] = cell(label(metric.heading, "default_bold", heading_wrap), "right")
     end
     local table_rows = { tags.row(headings) }
     for _, row in ipairs(rows) do
@@ -151,7 +152,7 @@ function ui.open()
     if not can_use_live_menu() then return end
     local team, rows = local_team()
     if not rows then return end
-    show_tables(_ "Team Scoreboard", nil, { team_table(team, rows, team_totals(rows)) })
+    show_tables(_ "Team Scoreboard", nil, { team_table(team, rows, team_totals(rows), true) })
 end
 
 local awards = {

@@ -56,51 +56,53 @@ function view.resistance_unit(unit, values)
     return unit
 end
 
-function view.lines(unit, values)
-    local lines = {}
-    if not values then return lines end
+function view.lines(unit, values, sources)
+    local lines, origins = {}, {}
+    if not values then return lines, origins end
     local active = false
     for _, value in pairs(values) do
         if value > 0 then active = true; break end
     end
-    if not active then return lines end
-    local function add(value, text)
-        if value > 0 then lines[#lines + 1] = vformat(text, { n = value }) end
+    if not active then return lines, origins end
+    local function add(field, text, alternate)
+        if values[field] <= 0 then return end
+        lines[#lines + 1] = vformat(text, { n = values[field] })
+        if sources then origins[#lines] = { sources[field], alternate and sources[alternate] } end
     end
     local function roles(attack, retaliation, both, on_attack, on_retaliation)
-        if attack == retaliation then add(attack, both)
+        if values[attack] == values[retaliation] then add(attack, both, retaliation)
         else
             add(attack, on_attack)
             add(retaliation, on_retaliation)
         end
     end
     if auras.has_object(unit) then
-        roles(values.leadership, values.defense_leadership,
+        roles("leadership", "defense_leadership",
             _ "Leadership: +$n% weapon damage on attack and retaliation.",
             _ "Leadership: +$n% weapon damage on attack.",
             _ "Leadership: +$n% weapon damage on retaliation.")
-        roles(values.fortune, values.defense_fortune,
+        roles("fortune", "defense_fortune",
             _ "Good Fortune: +$n pp hit chance on attack and retaliation.",
             _ "Good Fortune: +$n pp hit chance on attack.",
             _ "Good Fortune: +$n pp hit chance on retaliation.")
-        roles(values.dread, values.defense_dread,
+        roles("dread", "defense_dread",
             _ "Winter Dread: -$n% weapon damage on attack and retaliation.",
             _ "Winter Dread: -$n% weapon damage on attack.",
             _ "Winter Dread: -$n% weapon damage on retaliation.")
-        roles(values.blind, values.defense_blind,
+        roles("blind", "defense_blind",
             _ "Blinding Light: -$n pp hit chance on attack and retaliation.",
             _ "Blinding Light: -$n pp hit chance on attack.",
             _ "Blinding Light: -$n pp hit chance on retaliation.")
-        add(values.resistance, _ "Legacy Formation or Guard: +$n pp resistance to all damage on attack and defense.")
-        add(values.guard, _ "Guard Aura: +$n pp blade, pierce, and impact resistance on attack and defense.")
-        add(values.rime, _ "Rime Armor: +$n pp blade, pierce, and impact resistance on attack and defense.")
-        add(values.formation, _ "Formation: +$n pp resistance to all damage on defense.")
-        add(values.beacon, _ "Beacon: +$n pp fire, cold, and arcane resistance for heroes on defense.")
+        add("resistance", _ "Legacy Formation or Guard: +$n pp resistance to all damage on attack and defense.")
+        add("guard", _ "Guard Aura: +$n pp blade, pierce, and impact resistance on attack and defense.")
+        add("rime", _ "Rime Armor: +$n pp blade, pierce, and impact resistance on attack and defense.")
+        add("formation", _ "Formation: +$n pp resistance to all damage on defense.")
+        add("beacon", _ "Beacon: +$n pp fire, cold, and arcane resistance for heroes on defense.")
     end
-    add(values.frost_ward, _ "Frost Ward: -$n% incoming weapon damage on defense against heroes and creeps.")
-    add(values.intercept, _ "Intercept: -$n% incoming weapon damage on defense against heroes and creeps.")
-    add(values.sanctuary, _ "Sanctuary: -$n pp to the opponent's hit chance on attack and defense against heroes and creeps.")
-    return lines
+    add("frost_ward", _ "Frost Ward: -$n% incoming weapon damage on defense against heroes and creeps.")
+    add("intercept", _ "Intercept: -$n% incoming weapon damage on defense against heroes and creeps.")
+    add("sanctuary", _ "Sanctuary: -$n pp to the opponent's hit chance on attack and defense against heroes and creeps.")
+    return lines, origins
 end
 
 function view.notes(unit, values)

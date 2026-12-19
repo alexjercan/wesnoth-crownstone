@@ -73,6 +73,10 @@ function effects.has_control(unit, kind)
     return false
 end
 
+function effects.initiated_damage(unit, target)
+    return sum(unit, "initiated_combat_damage_per_strike", target)
+end
+
 -- Only the initiating weapon should use this bonus. A matching value replaces
 -- the item's default, not the bonuses from other items.
 function effects.damage(unit, victim)
@@ -82,7 +86,7 @@ function effects.damage(unit, victim)
         and wesnoth.sides.is_enemy(unit.side, victim.side) then
         target = victim.variables.cp_hero and "enemy_hero" or "enemy_creep"
     end
-    return sum(unit, "initiated_combat_damage_per_strike", target)
+    return effects.initiated_damage(unit, target)
 end
 
 local function equipment_overlay(unit)
@@ -112,7 +116,7 @@ local function attack_effects(unit, cfg)
         { "enemy_creep", "wml_vars.cp_lane and (not wml_vars.cp_hero)", _ "Extra damage against creeps when initiating combat." },
         { "default", "not " .. MOBILE, _ "Extra damage against structures when initiating combat." },
     } do
-        local add = sum(unit, "initiated_combat_damage_per_strike", target[1])
+        local add = effects.initiated_damage(unit, target[1])
         if add > 0 then
             specials[#specials + 1] = tags.damage {
                 id = "cp_shop_damage", name = _ "Item damage", description = target[3],

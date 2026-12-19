@@ -70,6 +70,10 @@ local function check_live(cfg, expected, viewing_side, missing_names)
     local title, sections = inspect_dialog(cfg, false)
     assert(title == "Team Scoreboard" and #sections == 1, "Unexpected live scoreboard sections")
     check_table(sections[1], expected, viewing_side, missing_names)
+    local headings = children(child(child(section_rows(sections[1])[2], "column"), "grid"), "row")[1]
+    for i, heading in ipairs(children(headings, "column")) do
+        if i >= 6 then assert(not child(heading, "label").wrap, "Live scoreboard wrapped a metric heading") end
+    end
 end
 
 -- Exercise the real [set_menu_item] entry and rendering with local display inputs

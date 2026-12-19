@@ -20,7 +20,7 @@ end
 
 -- Read only the visible unit, its own control state, and its own equipment.
 -- Base stats and weapon specials already have their own UI surfaces.
-function status.read(unit, viewer)
+function status.read(unit, viewer, temporary_only)
     local major, other = {}, {}
     if not aura_view.visible(unit, viewer) then return major, other end
     local vars = unit.variables
@@ -52,7 +52,7 @@ function status.read(unit, viewer)
             and _ "Immune to Pin until the end of this turn."
             or _ "Immune to Pin until the end of its next turn.")
     end
-    if vars.cp_hero then
+    if vars.cp_hero and not temporary_only then
         local safe = effects.recovery(unit)
         local outside = effects.outside_recovery(unit)
         local heal, cleanse = effects.ally_healing(unit)

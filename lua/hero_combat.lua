@@ -906,11 +906,18 @@ function actions.cp_defensive_miss()
     end
 end
 
+function combat.critical_chance(source, initiating)
+    local level = source.type == "CP_Hero_Duelist" and rank(source, "critical_strike") or 0
+    local rework = source.variables.cp_hero_rework
+    if level == 5 and not rework then return initiating and 100 or 0, level, rework end
+    local chance = shop_effects.crit_chance(source) + ((rework or initiating) and 10 * level or 0)
+    return math.min(100, chance), level, rework
+end
+
 local function critical_hit(source, target, damage, initiating)
     if not source or not target or not source.variables.cp_hero or not damage or damage <= 0
         or target.status.invulnerable then return end
-    local level = source.type == "CP_Hero_Duelist" and rank(source, "critical_strike") or 0
-    local rework = source.variables.cp_hero_rework
+    local chance, level, rework = combat.critical_chance(source, initiating)
     if level == 5 and not rework then
         if initiating then show_critical(target) end
         return
@@ -919,7 +926,6 @@ local function critical_hit(source, target, damage, initiating)
     -- Revised Critical Strike rolls even when the native strike already kills.
     -- Keep native kill handling and do not apply or credit the damage again.
     if native_lethal and not (rework and level > 0) then return end
-    local chance = shop_effects.crit_chance(source) + ((rework or initiating) and 10 * level or 0)
     if chance == 0 or mathx.random(100) > chance then return end
     local revised_crit = rework and level > 0
     if native_lethal then

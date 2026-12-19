@@ -584,6 +584,66 @@ local function equip(unit, ...)
     shop_effects.refresh(unit)
 end
 
+local function check_inspect_attributes()
+    local inspect = wesnoth.require("~add-ons/wesnoth_moba/lua/inspect_unit.lua")
+    local unit = spawn("Vanguard", 1, at(), nil, "rework")
+    local native = unit.attacks[1].damage
+    local a = inspect.attributes(unit, 3)
+    assert(a.crit_attack == 0 and a.vampirism == 0 and a.recovery == 3)
+    equip(unit, "keen-fang", "keen-fang", "duelists-edge")
+    a = inspect.attributes(unit)
+    assert(a.crit_attack == 40 and a.crit_defense == 40, "Inspect lost stacked critical chance")
+    local weapons = inspect.weapons(unit, unit.__cfg)
+    assert(#weapons == #unit.attacks and #weapons > 0, "Inspect lost a hero weapon")
+    local bowman = wesnoth.units.create { type = "Bowman", side = 1, random_traits = false }
+    assert(#inspect.weapons(bowman, bowman.__cfg) == 2, "Inspect lost a second weapon")
+    assert(weapons[1].attack.damage == unit.attacks[1].damage and weapons[1].damage_bonus == unit.attacks[1].damage - native)
+    equip(unit, "crimson-blade", "crimson-blade", "siphon-vial")
+    a = inspect.attributes(unit)
+    assert(a.vampirism == 25 and inspect.weapons(unit, unit.__cfg)[1].damage_bonus == 2,
+        "Inspect stacked duplicate items or lower vampirism")
+    equip(unit, "field-dressing", "field-dressing", "banner-buckler")
+    a = inspect.attributes(unit)
+    assert(a.safe_heal == shop_effects.recovery(unit) and a.safe_heal > 0 and a.ally_heal == 3)
+    local original, viewing = gui.show_dialog, wesnoth.interface.get_viewing_side
+    local show_count = 0
+    gui.show_dialog = function(cfg)
+        local count = 0
+        local function visit(node, kind)
+            if node.linked_group == "inventory_slot" then count = count + 1 end
+            local columns
+            for _, child in ipairs(node) do
+                if child[1] == "row" and (kind == "grid" or kind == "definition") then
+                    columns = columns or #child[2]
+                    assert(#child[2] == columns, "Inspect GUI2 grid has inconsistent columns")
+                end
+                visit(child[2], child[1])
+            end
+        end
+        visit(cfg)
+        assert(count == 3, "Inspect did not show all three inventory slots")
+        show_count = show_count + 1
+    end
+    wesnoth.interface.get_viewing_side = function() return 1, true end
+    local ok, err = pcall(function()
+        local shop = wesnoth.require("~add-ons/wesnoth_moba/lua/shop.lua")
+        equip(unit, "crownbreaker", "duelists-edge", "crimson-blade")
+        local enemy = spawn("Archer", 2, at("s"), nil, "rework")
+        wesnoth.sides.remove_fog(1, { unit.loc, enemy.loc }, true)
+        inspect.show(unit, shop, 3)
+        inspect.show(enemy, shop)
+        assert(show_count == 2, "Visible enemy or allied Inspect did not open")
+        for _, side in ipairs(wesnoth.sides.find {}) do
+            if not wesnoth.sides.is_enemy(1, side.side) then side:place_fog({}, true) end
+        end
+        inspect.show(enemy, shop)
+        assert(show_count == 2, "Inspect exposed a fogged enemy")
+    end)
+    gui.show_dialog, wesnoth.interface.get_viewing_side = original, viewing
+    assert(ok, err)
+    clear()
+end
+
 local function check_replacement_damage_scope()
     local a = spawn("Vanguard", 1, at())
     local hero = spawn("Vanguard", 2, at("s"))
@@ -2413,7 +2473,9 @@ local function check_inspect_aura_visibility()
     assert(not visible(strong) and not visible(guard), "Aura privacy fixture is not fogged")
     assert(not aura_view.values(strong, 1) and not aura_view.values(a, 0), "Inspect accepted a hidden subject or invalid viewer")
     local function shown_dread(expected)
-        local values = assert(aura_view.values(a, 1))
+        local values, sources = aura_view.values(a, 1)
+        assert(sources.dread == (expected == 30 and strong.id or weak.id) and sources.leadership == general.id,
+            "Inspect did not identify the strongest visible aura source")
         assert(values.dread == expected and values.defense_dread == expected)
         assert(values.leadership == 15 and values.defense_leadership == 15)
         local tooltip = wml.get_child({ aura_view.status(a, 1) }, "element").tooltip
@@ -2526,6 +2588,7 @@ return function()
     check_quiet_draw()
     check_weapon_upgrade_steps()
     check_coverage_radii()
+    check_inspect_attributes()
     check_inspect_aura_visibility()
     for _, id in ipairs(EVENTS) do wesnoth.game_events.remove(id) end
 end

@@ -213,13 +213,6 @@ function cp_can_inspect_unit(x, y)
     return inspectable_unit(x, y) ~= nil
 end
 
-function actions.cp_inspect_unit()
-    if wesnoth.current.synced_state == "synced" then return end
-    local ctx = wesnoth.current.event_context
-    local unit = inspectable_unit(ctx.x1, ctx.y1)
-    if unit then inspect_ui.show(unit, shop) end
-end
-
 function cp_can_open_scoreboard()
     return scoreboard_ui.can_open()
 end
@@ -634,21 +627,36 @@ function actions.cp_end_turn()
     end
 end
 
-local function hero_recovery(unit, fx, fy)
+local function hero_recovery(unit, fx, fy, preview)
     local turns = unit.variables.cp_safe_turns or 0
     if unit.variables.cp_took_damage then
         turns = 0
     elseif wesnoth.current.turn > 1 and not unit.status.poisoned then
         turns = math.min(turns + 1, #HERO_REGEN)
     end
-    unit.variables.cp_took_damage = nil
-    unit.variables.cp_safe_turns = turns
+    if not preview then
+        unit.variables.cp_took_damage = nil
+        unit.variables.cp_safe_turns = turns
+    end
     if at_fountain(unit, fx, fy) then return FOUNTAIN_HEAL end
     local heal = shop_effects.outside_recovery(unit)
     if turns > 0 and not unit.status.poisoned then
         heal = heal + HERO_REGEN[turns] + shop_effects.recovery(unit)
     end
     return heal
+end
+
+function actions.cp_inspect_unit()
+    if wesnoth.current.synced_state == "synced" then return end
+    local ctx = wesnoth.current.event_context
+    local unit = inspectable_unit(ctx.x1, ctx.y1)
+    if not unit then return end
+    local recovery
+    if unit.variables.cp_hero and not wesnoth.sides.is_enemy(wesnoth.interface.get_viewing_side(), unit.side) then
+        local fx, fy = location(armies[army_for(unit.side)] .. "_fountain")
+        recovery = hero_recovery(unit, fx, fy, true)
+    end
+    inspect_ui.show(unit, shop, recovery)
 end
 
 local function item_healing(unit, side, rescues, contributions)
