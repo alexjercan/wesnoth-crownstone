@@ -1,4 +1,7 @@
+--! #textdomain wesnoth-crownstone-pass
+
 -- Viewer-local selected-source coverage. This never tests a hex's occupant.
+local _ = wesnoth.textdomain("wesnoth-crownstone-pass")
 local interface, units, sides, map = wesnoth.interface, wesnoth.units, wesnoth.sides, wesnoth.map
 local root = "~add-ons/wesnoth_moba/lua/"
 local view = wesnoth.require(root .. "aura_view.lua")
@@ -80,6 +83,13 @@ function overlay.update(side, full)
     end
     previous_side, previous_team = side, team
     if changed then wesnoth.wml_actions.redraw { clear_shroud = false } end
+    if not next(desired) then return nil end
+    return wml.tag.element {
+        image = "terrain/color-hex.png~BLEND(247,211,91,1)~SCALE(12,12)~NO_TOD_SHIFT()",
+        tooltip = tostring(_ "Selected aura coverage") .. "\n"
+            .. tostring(_ "Gold: allied effects. Purple: hostile effects. Blue: both.") .. "\n"
+            .. tostring(_ "Marks visible hexes in range, not affected units. Hover over a unit to check its aura modifiers."),
+    }
 end
 
 return overlay

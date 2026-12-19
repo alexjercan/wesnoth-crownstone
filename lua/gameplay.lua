@@ -428,11 +428,11 @@ function sidebar.cp_aura_layout_guard()
 end
 
 local function local_report(viewer, full)
-    aura_overlay.update(viewer, full)
-    local unit = wesnoth.interface.get_displayed_unit()
-    if not aura_view.visible(unit, viewer) then return {} end
-
+    local coverage = aura_overlay.update(viewer, full)
     local status = {}
+    if coverage then status[#status + 1] = coverage end
+    local unit = wesnoth.interface.get_displayed_unit()
+    if not aura_view.visible(unit, viewer) then return status end
     local aura_status = aura_view.status(unit, viewer)
     if aura_status then status[#status + 1] = aura_status end
     if not unit.variables.cp_hero then return status end
