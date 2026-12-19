@@ -283,7 +283,8 @@ function traits.restoration(unit, side)
     return heal, cleanse, healer
 end
 
-function traits.auras(unit)
+-- A local UI may restrict the source set. Combat always uses all sources.
+function traits.auras(unit, source_allowed)
     local result = { leadership = 0, resistance = 0, fortune = 0, sanctuary = 0, frost_ward = 0, blind = 0, dread = 0,
         formation = 0, guard = 0, rime = 0, beacon = 0, defense_leadership = 0, defense_fortune = 0,
         defense_blind = 0, defense_dread = 0, intercept = 0 }
@@ -291,7 +292,7 @@ function traits.auras(unit)
     if not (unit.variables.cp_hero or unit.variables.cp_lane) then return result end
     for _, source in ipairs(units.find_on_map { type = "CP_Hero_General,CP_Hero_Shieldbearer,CP_Hero_Frostcaller,CP_Hero_Lightkeeper,CP_Hero_Vanguard" }) do
         local distance = wesnoth.map.distance_between(unit.x, unit.y, source.x, source.y)
-        if distance > 0 and distance <= 5 then
+        if distance > 0 and distance <= 5 and (not source_allowed or source_allowed(source)) then
             local enemy = wesnoth.sides.is_enemy(unit.side, source.side)
             if source.variables.cp_hero_rework then
                 if not enemy then

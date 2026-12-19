@@ -192,6 +192,8 @@ function actions.cp_open_shop()
     actions.redraw { clear_shroud = false }
 end
 
+local aura_view = wesnoth.require("~add-ons/wesnoth_moba/lua/aura_view.lua")
+
 local function visible_to(unit, side)
     return not side or not wesnoth.sides[side] or unit:matches {
         tags.filter_vision { side = side, visible = true },
@@ -203,7 +205,7 @@ local function inspectable_unit(x, y)
     local viewer = wesnoth.interface.get_viewing_side()
     if not viewer or not wesnoth.sides[viewer] then return nil end
     local unit = wesnoth.units.get(x, y)
-    if unit and not unit.hidden and visible_to(unit, viewer) then return unit end
+    if aura_view.visible(unit, viewer) then return unit end
 end
 
 -- The location filter gets the menu hex, not the selected or hovered unit.
@@ -413,14 +415,28 @@ local function respawn_hero(side, turn)
     end
 end
 
--- Wesnoth refreshes report_clock every layout, even when other unit reports
--- stay cached. CP_Equipment uses this spare report for the visibility-sensitive row.
-function wesnoth.interface.game_display.report_clock()
-    local unit = wesnoth.interface.get_displayed_unit()
-    if not unit or unit.hidden or not unit.variables.cp_hero
-        or not visible_to(unit, wesnoth.interface.get_viewing_side()) then return {} end
+local aura_overlay = wesnoth.require("~add-ons/wesnoth_moba/lua/aura_overlay.lua")
+local sidebar = wesnoth.interface.game_display
+local in_planned_map, actual_report = false, {}
 
-    local status, slots = {}, shop.inventory(unit)
+-- In 1.18, layout refreshes report_clock before applying planned moves,
+-- then refreshes invalidated reports in name order inside the future map.
+-- This theme-only marker runs before report_clock in that second pass.
+function sidebar.cp_aura_layout_guard()
+    in_planned_map = true
+    return {}
+end
+
+local function local_report(viewer, full)
+    aura_overlay.update(viewer, full)
+    local unit = wesnoth.interface.get_displayed_unit()
+    if not aura_view.visible(unit, viewer) then return {} end
+
+    local status = {}
+    local aura_status = aura_view.status(unit, viewer)
+    if aura_status then status[#status + 1] = aura_status end
+    if not unit.variables.cp_hero then return status end
+    local slots = shop.inventory(unit)
     for slot = 1, shop.capacity do
         local item = shop.item(slots[slot])
         if item then
@@ -434,6 +450,31 @@ function wesnoth.interface.game_display.report_clock()
         end
     end
     return status
+end
+
+function sidebar.report_clock()
+    if in_planned_map then
+        in_planned_map = false
+    else
+        actual_report = local_report(wesnoth.interface.get_viewing_side())
+    end
+    return actual_report
+end
+
+-- The stock HP tooltip evaluates live resistance against all sources. Keep
+-- its HP text, but direct aura recipients to the filtered resistance table.
+local stock_unit_hp = sidebar.unit_hp
+function sidebar.unit_hp()
+    local unit = wesnoth.interface.get_displayed_unit()
+    local viewer = wesnoth.interface.get_viewing_side()
+    if not aura_view.visible(unit, viewer) then return {} end
+    local report = stock_unit_hp()
+    if unit.variables.cp_hero or unit.variables.cp_lane then
+        for element in wml.child_range(report, "element") do
+            element.tooltip = _ "Right-click and choose Inspect Unit to see resistances from visible sources."
+        end
+    end
+    return report
 end
 
 local function tower_in_range(unit, tower)

@@ -5,6 +5,7 @@ local core = wesnoth.textdomain("wesnoth")
 local tags = wml.tag
 local vformat = stringx.vformat
 local inspect = {}
+local aura_view = wesnoth.require("~add-ons/wesnoth_moba/lua/aura_view.lua")
 
 local damage_types = {
     { "blade", core "blade" }, { "pierce", core "pierce" }, { "impact", core "impact" },
@@ -45,7 +46,6 @@ local function resistance_table(unit)
     end
     local grid = { tags.row { cell(bold(_ "Damage type")), cell(bold(_ "Offense")), cell(bold(_ "Defense")) } }
     for _, entry in ipairs(damage_types) do
-        -- The engine includes live resistance abilities (including Crownstone auras).
         -- No opponent or weapon is supplied: this is not a matchup forecast.
         local offense = unit:resistance_against(entry[1], true)
         local defense = unit:resistance_against(entry[1], false)
@@ -54,7 +54,7 @@ local function resistance_table(unit)
     return tags.row { column(tags.grid(grid)) }
 end
 
-local function stats(unit)
+local function stats(unit, values)
     local rows = {
         line(escape(vformat(_ "HP: $hp/$max  |  Moves: $moves/$max_moves  |  Vision: $vision", {
             hp = unit.hitpoints, max = unit.max_hitpoints, moves = unit.moves,
@@ -79,8 +79,19 @@ local function stats(unit)
     end
     if #unit.attacks == 0 then rows[#rows + 1] = line(escape(_ "No weapons")) end
     rows[#rows + 1] = line(escape(_ "Use the attack forecast for conditional bonuses and target effects."), 40, 12)
-    rows[#rows + 1] = line(bold(_ "Combat resistances"))
-    rows[#rows + 1] = resistance_table(unit)
+    rows[#rows + 1] = line(bold(values and _ "Combat resistances (visible auras only)" or _ "Combat resistances"), 42)
+    rows[#rows + 1] = resistance_table(aura_view.resistance_unit(unit, values))
+    if values then
+        local modifiers = aura_view.lines(unit, values)
+        rows[#rows + 1] = line(bold(aura_view.title), nil, 4)
+        if #modifiers == 0 then rows[#rows + 1] = line(escape(_ "No modifiers from visible sources."), 42) end
+        for _, text in ipairs(modifiers) do rows[#rows + 1] = line(escape(text), 42, 3) end
+        if #modifiers > 0 then
+            for _, text in ipairs(aura_view.notes(unit, values)) do
+                rows[#rows + 1] = line(escape(text), 42, 3)
+            end
+        end
+    end
     return tags.grid(rows)
 end
 
@@ -114,9 +125,12 @@ local function inventory(unit, shop)
 end
 
 function inspect.show(unit, shop)
+    local viewer = wesnoth.interface.get_viewing_side()
+    if not aura_view.visible(unit, viewer) then return end
     local heading = bold(vformat(_ "Inspect Unit: $unit", { unit = wesnoth.unit_types[unit.type].name }))
     if unit.name and tostring(unit.name) ~= "" then heading = heading .. "\n" .. escape(unit.name) end
-    local body = { column(stats(unit), { vertical_alignment = "top" }) }
+    local values = aura_view.values(unit, viewer)
+    local body = { column(stats(unit, values), { vertical_alignment = "top" }) }
     if unit.variables.cp_hero then
         body[#body + 1] = column(inventory(unit, shop), {
             vertical_alignment = "top", border = "left", border_size = 20,
@@ -127,7 +141,10 @@ function inspect.show(unit, shop)
         tags.tooltip { id = "tooltip_large" }, tags.helptip { id = "tooltip_large" },
         tags.grid {
             line(heading, 62, 12),
-            tags.row { column(tags.grid { tags.row(body) }, { horizontal_alignment = "left" }) },
+            tags.row { column(tags.scrollbar_panel {
+                horizontal_scrollbar_mode = "never", vertical_scrollbar_mode = "initial_auto",
+                tags.definition { tags.row(body) },
+            }, { horizontal_grow = true, vertical_grow = true }) },
             tags.row { column(tags.button { id = "ok", label = _ "Close" }, {
                 horizontal_alignment = "right", border = "top", border_size = 10,
             }) },

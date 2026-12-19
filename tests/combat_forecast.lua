@@ -9,6 +9,7 @@ local units, tag = wesnoth.units, wml.tag
 local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
 local traits = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_traits.lua")
 local auras = wesnoth.dofile("~add-ons/wesnoth_moba/lua/combat_auras.lua")
+local aura_view = wesnoth.require("~add-ons/wesnoth_moba/lua/aura_view.lua")
 local shop_effects = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop_effects.lua")
 local damage_types = { "blade", "pierce", "impact", "fire", "cold", "arcane" }
 
@@ -2098,6 +2099,140 @@ local function check_riposte()
     clear()
 end
 
+local function check_coverage_radii()
+    local overlay = wesnoth.require("~add-ons/wesnoth_moba/lua/aura_overlay.lua")
+    local cases = {
+        { "General", "rework", { grand_rally = 5 }, 0, 0 },
+        { "General", "rework", { leadership = 1 }, 1, 0 },
+        { "General", "rework", { grand_rally = 2, formation = 1 }, 2, 0 },
+        { "General", "rework", { grand_rally = 5, good_fortune = 1 }, 5, 0 },
+        { "General", "legacy", {}, 1, 0 },
+        { "General", "legacy", { grand_rally = 1 }, 3, 0 },
+        { "Shieldbearer", "rework", { guard_aura = 2 }, 1, 0 },
+        { "Shieldbearer", "legacy", { guard_aura = 2 }, 1, 0 },
+        { "Vanguard", "rework", { intercept = 2 }, 1, 0 },
+        { "Vanguard", "legacy", {}, 0, 0 },
+        { "Frostcaller", "rework", { rime_armor = 1, winter_dread = 4 }, 1, 1 },
+        { "Frostcaller", "rework", { winter_dread = 5 }, 0, 3 },
+        { "Frostcaller", "legacy", { sanctuary = 1, winter_dread = 3 }, 1, 2 },
+        { "Lightkeeper", "rework", { beacon = 1, blinding_light = 5 }, 1, 3 },
+        { "Lightkeeper", "legacy", { sanctuary = 1, blinding_light = 2 }, 1, 1 },
+    }
+    local function applied(unit)
+        for _, value in pairs(traits.auras(unit)) do
+            if value > 0 then return true end
+        end
+        return false
+    end
+    for _, case in ipairs(cases) do
+        local name, mode, ranks, ally_radius, enemy_radius = table.unpack(case)
+        local source = spawn(name, 1, at(), ranks, mode)
+        local ally, enemy = overlay.radii(source)
+        assert(ally == ally_radius and enemy == enemy_radius, "Coverage radius differs for " .. name .. " " .. mode)
+        assert(not applied(source), "An aura covers its source")
+        for distance = 1, 5 do
+            local path = {}
+            for i = 1, distance do path[i] = "n" end
+            local hex = at(table.unpack(path))
+            for side = 1, 2 do
+                local recipient = spawn("Duelist", side, hex, nil, "rework")
+                assert(applied(recipient) == (distance <= (side == 1 and ally or enemy)),
+                    "Coverage and combat differ for " .. name .. " " .. mode .. " at distance " .. distance)
+                recipient:erase()
+            end
+        end
+        clear()
+    end
+end
+
+local function check_inspect_aura_visibility()
+    local a = spawn("Vanguard", 1, at(), nil, "rework")
+    local d = spawn("Vanguard", 2, at("s"), nil, "rework")
+    local guard = spawn("Shieldbearer", 2, at("s", "s"), { guard_aura = 4 }, "rework")
+    local strong = spawn("Frostcaller", 2, at("n", "n", "n"), { winter_dread = 5 }, "rework")
+    local weak = spawn("Frostcaller", 2, at("ne"), { winter_dread = 2 }, "rework")
+    local general = spawn("General", 1, at("nw"), { leadership = 3, good_fortune = 2 }, "rework")
+    local function reveal(unit)
+        wesnoth.sides.remove_fog(1, { unit.loc }, true)
+    end
+    local function visible(unit)
+        return unit:matches { tag.filter_vision { side = 1, visible = true } }
+    end
+    for _, side in ipairs(wesnoth.sides.find {}) do
+        if not wesnoth.sides.is_enemy(1, side.side) then side:place_fog({}, true) end
+    end
+    reveal(a)
+    reveal(d)
+    reveal(weak)
+    reveal(general)
+    assert(not visible(strong) and not visible(guard), "Aura privacy fixture is not fogged")
+    assert(not aura_view.values(strong, 1) and not aura_view.values(a, 0), "Inspect accepted a hidden subject or invalid viewer")
+    local function shown_dread(expected)
+        local values = assert(aura_view.values(a, 1))
+        assert(values.dread == expected and values.defense_dread == expected)
+        assert(values.leadership == 15 and values.defense_leadership == 15)
+        local tooltip = wml.get_child({ aura_view.status(a, 1) }, "element").tooltip
+        assert(tostring(tooltip):find("Winter Dread: -" .. expected .. "%", 1, true))
+        assert(not tostring(tooltip):find(strong.id, 1, true), "Tooltip reveals a source ID")
+        return tostring(tooltip)
+    end
+    local fog_tooltip = shown_dread(10)
+    assert(traits.auras(a).dread == 30, "Fog excluded the strong aura from combat")
+    local function inspect_resistance()
+        return aura_view.resistance_unit(d, aura_view.values(d, 1))
+    end
+    local before = fingerprint(d)
+    local fog_res = inspect_resistance():resistance_against("blade", false)
+    assert(d:resistance_against("blade", false) == fog_res + 20, "Inspect leaked the fogged Guard Aura")
+    assert(not aura_view.status(d, 1), "An exclusively hidden effect added a sidebar icon")
+    reveal(guard)
+    assert(visible(guard))
+    for _, kind in ipairs(damage_types) do
+        for _, attacking in ipairs { true, false } do
+            assert(inspect_resistance():resistance_against(kind, attacking) == d:resistance_against(kind, attacking),
+                "Projected resistance differs from native resistance with all sources visible")
+        end
+    end
+    assert(fingerprint(d) == before, "Inspect changed live unit stats or objects")
+    object(d, "cp_test_inspect_resistance_cap", { tag.effect { apply_to = "resistance", replace = true,
+        tag.resistance { blade = 5 },
+    } })
+    assert(aura_view.values(d, 1).guard == 20, "Inspect truncated the nominal aura modifier")
+    assert(inspect_resistance():resistance_against("blade", false) == 100
+        and d:resistance_against("blade", false) == 100, "Inspect did not preserve the native resistance cap")
+    d:remove_modifications { id = "cp_test_inspect_resistance_cap" }
+    reveal(strong)
+    assert(visible(strong))
+    shown_dread(30)
+    object(strong, "cp_test_aura_ambush", { tag.effect { apply_to = "new_ability", tag.abilities {
+        tag.hides { id = "cp_test_aura_ambush", affect_self = true },
+    } } })
+    -- Native invisibility caches are invalidated by movement, not by adding an ability.
+    wesnoth.wml_actions.teleport { x = at("n", "n", "n", "n").x, y = at("n", "n", "n", "n").y,
+        clear_shroud = false, tag.filter { id = strong.id } }
+    local origin = at("n", "n", "n")
+    wesnoth.wml_actions.teleport { x = origin.x, y = origin.y,
+        clear_shroud = false, tag.filter { id = strong.id } }
+    assert(not wesnoth.sides[1]:is_fogged(strong.loc) and not visible(strong), "Aura privacy fixture is not concealed")
+    assert(shown_dread(10) == fog_tooltip, "Concealment is distinguishable from fog in the tooltip")
+
+    force(a, true)
+    force(d, true)
+    toughen(d)
+    toughen(a)
+    local full = forecast(a, d)
+    strong.variables.cp_upgrade_winter_dread = 0
+    assert(forecast(a, d).a_dmg > full.a_dmg, "Hidden source does not affect the native forecast")
+    strong.variables.cp_upgrade_winter_dread = 5
+    local result = attack(a, d)
+    expect_same(full, result.during, "Hidden-source combat snapshot changed the forecast")
+    expect_strikes(result.attacker, full.a_dmg, full.a_blows, "Hidden aura attack")
+    expect_strikes(result.defender, full.d_dmg, full.d_blows, "Hidden aura retaliation")
+    expect_clean(a, "Inspect aura fixture")
+    clear()
+    wesnoth.wml_actions.redraw { clear_shroud = true }
+end
+
 return function()
     center = free_center(6)
     record_events()
@@ -2144,5 +2279,7 @@ return function()
     check_revised_woodcraft()
     check_quiet_draw()
     check_weapon_upgrade_steps()
+    check_coverage_radii()
+    check_inspect_aura_visibility()
     for _, id in ipairs(EVENTS) do wesnoth.game_events.remove(id) end
 end
