@@ -567,18 +567,72 @@ footer { color: var(--muted); font-size: .92rem; }
 <li>+4 damage</li>
 </ol></article>
 </div>
-<figure class="card ability-demo ability-single" id="chain-arrow-demo">
-  <video controls playsinline preload="none" width="488" height="474" poster="media/chain-arrow.webp"
-         aria-labelledby="chain-arrow-title" aria-describedby="chain-arrow-summary">
-    <source src="media/chain-arrow.mp4" type="video/mp4">
-    <source src="media/chain-arrow.webm" type="video/webm">
+<div id="chain-arrow-demo">
+<h3>Chain Arrow rank comparison</h3>
+<p>Each bounce reaches an adjacent enemy. The creep two hexes away stays unharmed.</p>
+<div class="ability-comparison">
+<figure class="card ability-demo" id="chain-arrow-rank-1">
+  <video controls playsinline preload="none" width="502" height="510" poster="media/chain-arrow-rank-1.webp"
+         aria-labelledby="chain-arrow-rank-1-title" aria-describedby="chain-arrow-rank-1-summary">
+    <source src="media/chain-arrow-rank-1.mp4" type="video/mp4">
+    <source src="media/chain-arrow-rank-1.webm" type="video/webm">
   </video>
   <figcaption class="meta">
-    <strong id="chain-arrow-title">Chain Arrow rank 2</strong> (silent)<br>
-    <span id="chain-arrow-summary">The first hit deals 8 HP. The blue arrow bounces to an adjacent creep for 4 HP, then returns to the first target for 4 HP. The far-left creep is two hexes away and takes no damage.</span>
-    <a href="media/chain-arrow.mp4">Open Chain Arrow video</a>
+    <strong id="chain-arrow-rank-1-title">Chain Arrow rank 1</strong> (silent)<br>
+    <span id="chain-arrow-rank-1-summary">One bounce reaches the adjacent enemy.</span>
+    <a href="media/chain-arrow-rank-1.mp4">Open rank 1 video</a>
   </figcaption>
 </figure>
+<figure class="card ability-demo" id="chain-arrow-rank-2">
+  <video controls playsinline preload="none" width="502" height="510" poster="media/chain-arrow-rank-2.webp"
+         aria-labelledby="chain-arrow-rank-2-title" aria-describedby="chain-arrow-rank-2-summary">
+    <source src="media/chain-arrow-rank-2.mp4" type="video/mp4">
+    <source src="media/chain-arrow-rank-2.webm" type="video/webm">
+  </video>
+  <figcaption class="meta">
+    <strong id="chain-arrow-rank-2-title">Chain Arrow rank 2</strong> (silent)<br>
+    <span id="chain-arrow-rank-2-summary">Two bounces. The second returns to the first target.</span>
+    <a href="media/chain-arrow-rank-2.mp4">Open rank 2 video</a>
+  </figcaption>
+</figure>
+<figure class="card ability-demo" id="chain-arrow-rank-3">
+  <video controls playsinline preload="none" width="502" height="510" poster="media/chain-arrow-rank-3.webp"
+         aria-labelledby="chain-arrow-rank-3-title" aria-describedby="chain-arrow-rank-3-summary">
+    <source src="media/chain-arrow-rank-3.mp4" type="video/mp4">
+    <source src="media/chain-arrow-rank-3.webm" type="video/webm">
+  </video>
+  <figcaption class="meta">
+    <strong id="chain-arrow-rank-3-title">Chain Arrow rank 3</strong> (silent)<br>
+    <span id="chain-arrow-rank-3-summary">Three bounces. The third hits the adjacent enemy again.</span>
+    <a href="media/chain-arrow-rank-3.mp4">Open rank 3 video</a>
+  </figcaption>
+</figure>
+<figure class="card ability-demo" id="chain-arrow-rank-4">
+  <video controls playsinline preload="none" width="502" height="510" poster="media/chain-arrow-rank-4.webp"
+         aria-labelledby="chain-arrow-rank-4-title" aria-describedby="chain-arrow-rank-4-summary">
+    <source src="media/chain-arrow-rank-4.mp4" type="video/mp4">
+    <source src="media/chain-arrow-rank-4.webm" type="video/webm">
+  </video>
+  <figcaption class="meta">
+    <strong id="chain-arrow-rank-4-title">Chain Arrow rank 4</strong> (silent)<br>
+    <span id="chain-arrow-rank-4-summary">Four bounces. Each target takes two bounce hits.</span>
+    <a href="media/chain-arrow-rank-4.mp4">Open rank 4 video</a>
+  </figcaption>
+</figure>
+<figure class="card ability-demo" id="chain-arrow-rank-5">
+  <video controls playsinline preload="none" width="502" height="510" poster="media/chain-arrow-rank-5.webp"
+         aria-labelledby="chain-arrow-rank-5-title" aria-describedby="chain-arrow-rank-5-summary">
+    <source src="media/chain-arrow-rank-5.mp4" type="video/mp4">
+    <source src="media/chain-arrow-rank-5.webm" type="video/webm">
+  </video>
+  <figcaption class="meta">
+    <strong id="chain-arrow-rank-5-title">Chain Arrow rank 5</strong> (silent)<br>
+    <span id="chain-arrow-rank-5-summary">Tenfold Volley: Ten bounces alternate between two adjacent enemies. Both survive.</span>
+    <a href="media/chain-arrow-rank-5.mp4">Open rank 5 video</a>
+  </figcaption>
+</figure>
+</div>
+</div>
 </section>
 <section id="rework-pyromancer"><div class="hero-head"><div><h2>Pyromancer</h2><p class="tag">Cluster damage | Fireball</p></div><div class="roster" aria-label="Proposed visual progression">
 <div class="stage"><img class="sprite" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAABICAMAAABiM0N1AAAABGdBTUEAALGPC/xhBQAAACBjSFJNAAB6JgAAgIQAAPoAAACA6AAAdTAAAOpgAAA6mAAAF3CculE8AAAAgVBMVEUAAAAXADUXFxdONDCpeU/FlWoYKDB6enqrq6vW1tb8/Px7QjGEQB74wJAQEBBdQi9pADnWAH/vW6EsEhJLQCuKXC+HYkb2rc1aKBbasKRCIRBZWVn688meAF2AgIBNTU2KlJ+/v79jWEF3MxEtJBC7ZgCUlHNYKCCGRhuxgTT///+NNWdsAAAAAnRSTlMAmf9A5tgAAAABYktHRCpTvtSeAAAAB3RJTUUH5gcYFRg4m7CwAwAAAvFJREFUWMPt1MF2qzYQBmAjJMAYD8LjUIKMJK5T23n/F+w/JGl7Tru409xFF55FsjHf+WckzW73rGc961n/Wgb1K5jS2tKW36bgOOdK1C9whPpmJnE2BvUdCM6WyKIz+1dvVV1XOki+lyxS5Vekqmr27V4lGXGcNYeuOxjzCVV1U1f4o5G2QM4c7NERIn1CG4HulCNCIHsge+g/E1UYj/f4r5wRAlnbHo6uN26TAPlh8LpZk9xqUzp3bDvMyMpLqZran1qdRH5Ab2zOL13nOuPMOG6S/+3kNZ2RJ/Jc2ml6eZ271ykY5lF62w9edWhE4wiJ7XSZOje5gUPgbUrNvql+HqIRN5po4bJ8mV4vfvAhRpG40V0isiklkYZhegW0mBDbDKnYq5wdpRhTIszJY0jOGw5rDHmllx86h/KaI1GimJhdFyIznDZdjxfNapoptTGkgEQpRNOZFJgZgdhdj28qKMccozgR0oQuuRSJ6epIBcU1WYtEiJWASSKRar6qnJHa9PvxYiMxjJgwoYVHSI1uEwFak7scEWnhKInYAxrLN93Zw8GMrs4m8suAKSdehhTKsaz3mj20m+08poxJEwe/LMPpNCBYwCXXdTa342wpyIlhvB7U4k8DrmNZaTtbkYlCDFRVLFdRdhmOkZWd7eZ5HudZOqPbdpMye7xZ9FZrzn4nD+RD4nN/w6hhLB4v5q0slZC0B2iG0585xZUx7RVv/wMqChWEQP3tJonWzBj42sY0tiTOz0vz+AGdb2e82pwjImEd8IpIhQqyAs3oTJ6/zBkXKTP2U1EoIZn1nc9ng7eWQXFmzrXaWXGP+P54PN7vWGhrjb3PddOmpA60fkDvD0BYZ2CyrF4hFM7WWgGpbe80c8Q7q7GVsMK1DiT8nu+I02Hr5gYG+ry/Ga0jc6BevmUMPeO0+vvj/f1Bqsv4J7R9ywXJoXOP29mTMtCXJN/y50ExA9QG+pJwWl+O6tT/IRXfVv5O/XfgWc961v+6/gD4d0aC19j0MQAAACV0RVh0ZGF0ZTpjcmVhdGUAMjAyMC0xMi0zMFQyMTowNToxNiswMDowMDt+4wkAAAAldEVYdGRhdGU6bW9kaWZ5ADIwMjAtMTItMzBUMjE6MDU6MTYrMDA6MDBKI1u1AAAAAElFTkSuQmCC" alt="Pyromancer sprite: red-mage">All ranks</div>
