@@ -22,10 +22,10 @@ Audit baseline: `a87281d`, staged opt-in rework on Wesnoth 1.18.8. The catalog g
 
 | Branch | Finding or remaining check |
 | --- | --- |
-| Chain Arrow | Replay covers Tenfold revisits. Check lower limits, range-two hops, early stop, and Steady Aim changing launch damage without building a streak on bounces. |
+| Chain Arrow | Bounces now require adjacency (#292). Native combat and replay verify Tenfold revisits and no hop when the only other enemy is two hexes away. Native strikes check the lower rank limits and that Steady Aim changes launch damage without adding streaks from bounces. All six projectile directions use a 360 ms flight; capture review is pending. |
 | Aimed Shot | Native forecasts cover no free rank-0 floor, every purchased rank on offense, unchanged retaliation, and Good Fortune stacking up to 90% without lowering an existing 95% chance. |
 | Woodcraft | Fixed forest accuracy against melee and ranged heroes and on retaliation. Forecast tests cover each rank and open ground. Elven variations now use matching bow frames. Engine tests check exactly one matching arrow style for each upgrade mix at every sprite tier. Tests cover forest vision on purchase and hex entry, removal outside forest, and Ambush activation at rank 4. Actual concealment and adjacent-enemy reveal still need coverage. |
-| Steady Aim | Fixed base bow damage and retaliation streaks. Native strikes check all ranks in both roles, including caps and resets on miss or combat end. Chain Arrow interaction still needs coverage. |
+| Steady Aim | Fixed base bow damage and retaliation streaks. Native strikes check all ranks in both roles, including caps and resets on miss or combat end. Chain Arrow uses the launch strike's bonus without adding to the streak. |
 | Quiet Draw | Forecasts check every rank on forest, village, and open ground in both roles. Native forest retaliation matches the forecast. Composite terrain still needs coverage. |
 
 ## Pyromancer

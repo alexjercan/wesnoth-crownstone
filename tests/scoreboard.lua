@@ -122,16 +122,25 @@ local function check_chain_replay()
     end
     force_weapon(archer, true)
     units.to_map(archer, center.x, center.y)
-    local targets = {}
-    for i, direction in ipairs { "s", "se", "sw" } do
+    local function target_at(loc)
         local target = creep(8)
         target:add_modification("object", { tag.effect { apply_to = "hitpoints", increase_total = 100, heal_full = true } })
-        local loc = wesnoth.map.get_direction(center.x, center.y, direction)
         units.to_map(target, loc.x, loc.y)
-        targets[i] = target
+        return target
     end
-    local primary = targets[1]
+    local primary_hex = wesnoth.map.get_direction(center.x, center.y, "s")
+    local primary = target_at(primary_hex)
+    local step = wesnoth.map.get_direction(primary_hex.x, primary_hex.y, "s")
+    local distant = target_at(wesnoth.map.get_direction(step.x, step.y, "s"))
     local _, _, weapon = wesnoth.simulate_combat(archer, 1, primary, nil)
+    attack(archer, primary)
+    assert(primary.max_hitpoints - primary.hitpoints == weapon.damage and distant.hitpoints == distant.max_hitpoints,
+        "Chain Arrow hopped when the only other enemy was two hexes away")
+
+    distant:erase()
+    primary.hitpoints = primary.max_hitpoints
+    local targets = { primary, target_at(wesnoth.map.get_direction(center.x, center.y, "se")),
+        target_at(wesnoth.map.get_direction(center.x, center.y, "sw")) }
     attack(archer, primary)
     local bounce = math.floor(weapon.damage / 2 + 0.5)
     local losses, total = {}, 0

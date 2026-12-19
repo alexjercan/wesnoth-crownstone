@@ -1012,6 +1012,36 @@ local function check_revised_streaks()
     end
 end
 
+local function check_chain_arrow()
+    local archer = spawn("Archer", 1, at(), nil, "rework")
+    local primary = spawn("Pyromancer", 2, at("s"), nil, "rework")
+    local adjacent = spawn("Pyromancer", 2, at("s", "s"), nil, "rework")
+    buy(archer, "chain_arrow", 1)
+    buy(archer, "steady_aim", 1)
+    force(archer, true)
+    force(primary, false)
+    toughen(primary)
+    toughen(adjacent)
+    local losses = { 4, 9, 14 }
+    local result = attack(archer, primary, function(role, strike)
+        if role == "attacker" then
+            assert(adjacent.hitpoints == 400 - losses[strike], "Chain Arrow did not use the launch strike's Steady Aim bonus")
+        end
+    end)
+    assert(table.concat(result.attacker, ",") == "8,9,10", "Chain Arrow bounces changed the Steady Aim streak")
+
+    object(archer, "cp_test_one_chain_launch", { tag.effect { apply_to = "attack", set_attacks = 1 } })
+    for rank = 2, 4 do
+        buy(archer, "chain_arrow", 1)
+        toughen(primary)
+        toughen(adjacent)
+        expect_strikes(attack(archer, primary).attacker, 8, 1, "Chain Arrow launch")
+        assert(primary.hitpoints == 400 - 8 - (rank // 2) * 4
+            and adjacent.hitpoints == 400 - ((rank + 1) // 2) * 4, "Chain Arrow did not stop at its rank limit")
+    end
+    clear()
+end
+
 local function check_ember_brand()
     local combat = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_combat.lua")
     local pyromancer = spawn("Pyromancer", 1, at(), nil, "rework")
@@ -1667,6 +1697,7 @@ return function()
     check_cold_snap_fan_order()
     check_frozen_crossing_refunds()
     check_revised_set_javelin()
+    check_chain_arrow()
     check_ember_brand()
     check_backdraft()
     check_revised_fireburst()

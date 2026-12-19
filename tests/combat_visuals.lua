@@ -122,7 +122,7 @@ local function check_flights()
     assert(count == 18, "The flights must cover every hex within two steps")
     assert(not combat.flight_value(center, { x = center.x, y = center.y - 3 }), "A flight reached three hexes")
 
-    local function check_variants(cfg, flag, total)
+    local function check_variants(cfg, flag, total, flight_ms)
         local values = {}
         for _, anim in ipairs(custom_anims(cfg, flag)) do
             local value = tonumber(anim.value)
@@ -130,13 +130,17 @@ local function check_flights()
             local dx, dy = combat.flight_offset(value)
             assert(missile.x == dx .. "~0" and missile.y == dy .. "~0", flag .. " " .. value .. " has the wrong start")
             assert(missile.auto_hflip == false and missile.auto_vflip == false, flag .. " must not flip by facing")
+            if flight_ms then
+                assert(anim.missile_start_time == -flight_ms and missile.duration == flight_ms,
+                    flag .. " must travel for the full lead-in to impact")
+            end
             values[value] = true
         end
         for value = 1, total do assert(values[value], flag .. " is missing value " .. value) end
     end
     local cfg = type_cfg("CP_Hero_Javelineer")
     check_variants(cfg, "cp_fan_flight", 18)
-    check_variants(cfg, "cp_chain_hop", 6)
+    check_variants(cfg, "cp_chain_hop", 6, 360)
     -- The pulse animations are shared, so creeps can show hits too.
     check_variants(type_cfg("CP_SW_Creep_0"), "cp_fan_flight", 18)
 end

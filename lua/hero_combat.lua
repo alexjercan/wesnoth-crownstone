@@ -676,12 +676,13 @@ local function chain(source, target, damage, hops)
     for _ = 1, hops do
         local next_unit, candidates = nil, {}
         for _, unit in ipairs(enemies(source)) do
-            local reach = distance(previous, unit)
-            if revised then
-                if reach > 0 and reach <= 2 then candidates[#candidates + 1] = unit end
-            elseif reach == 1 then
-                next_unit = unit
-                break
+            if distance(previous, unit) == 1 then
+                if revised then
+                    candidates[#candidates + 1] = unit
+                else
+                    next_unit = unit
+                    break
+                end
             end
         end
         if revised and #candidates > 0 then next_unit = candidates[#candidates == 1 and 1 or mathx.random(#candidates)] end
