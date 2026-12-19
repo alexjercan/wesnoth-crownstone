@@ -772,6 +772,48 @@ local function check_secondary_damage()
     clear()
 end
 
+local function check_revised_javelin_fan()
+    local directions = { "n", "ne", "se", "s", "sw", "nw" }
+    local function key(hex) return hex.x .. ":" .. hex.y end
+    for facing, front in ipairs(directions) do
+        local left, right = directions[(facing - 2) % 6 + 1], directions[facing % 6 + 1]
+        for rank = 1, 5 do
+            local jav = spawn("Javelineer", 1, at())
+            progression.initialize(jav, true)
+            jav.variables.cp_upgrade_javelin_fan = rank
+            object(jav, "cp_test_one_javelin", { tag.effect { apply_to = "attack", set_attacks = 1, set_damage = 16 } })
+            force(jav, true)
+            local flank_scale = math.min(rank, 4) / 4
+            local expected = { [key(at(left))] = flank_scale, [key(at(right))] = flank_scale }
+            if rank == 5 then
+                for _, path in ipairs { { left, left }, { left, front }, { front, front }, { right, front }, { right, right } } do
+                    expected[key(at(table.unpack(path)))] = 0.5
+                end
+            end
+            local primary, targets = nil, {}
+            for _, hex in ipairs(wesnoth.map.find { x = center.x, y = center.y, radius = 2 }) do
+                if key(hex) ~= key(center) then
+                    local target = spawn("CP_NE_Creep_0", 8, hex, nil, "creep")
+                    toughen(target)
+                    targets[#targets + 1] = target
+                    if key(hex) == key(at(front)) then primary = target end
+                end
+            end
+            assert(primary)
+            local hits = attack(jav, primary).attacker
+            assert(#hits == 1 and hits[1] > 0)
+            for _, target in ipairs(targets) do
+                local scale = target == primary and 1 or expected[key(target)] or 0
+                local damage = math.floor(hits[1] * scale + 0.5)
+                assert(400 - target.hitpoints == damage,
+                    string.format("Javelin Fan rank %d facing %s hit %s for %d; expected %d", rank, front,
+                        key(target), 400 - target.hitpoints, damage))
+            end
+            clear()
+        end
+    end
+end
+
 local function check_revised_damage_reduction()
     local a = spawn("Duelist", 1, at())
     local d = spawn("Shieldbearer", 2, at("s"))
@@ -847,5 +889,6 @@ return function()
     check_secondary_damage()
     check_revised_strike_effects()
     check_revised_damage_reduction()
+    check_revised_javelin_fan()
     for _, id in ipairs(EVENTS) do wesnoth.game_events.remove(id) end
 end
