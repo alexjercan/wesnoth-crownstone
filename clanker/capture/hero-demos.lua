@@ -13,6 +13,10 @@ local function at(...)
     return hex
 end
 
+local function distance(unit, hex)
+    return wesnoth.map.distance_between(unit.x, unit.y, hex.x, hex.y)
+end
+
 local function buy(unit, branch, rank)
     for _ = 1, rank do
         unit.experience = progression.cost(progression.hero_rank(unit))
@@ -89,13 +93,30 @@ cases.vanguard = function(log)
 end
 
 cases.archer = function(log)
-    local unit = hero("Archer", at())
-    buy(unit, "chain_arrow", 2)
-    local target = creep(at("n"))
+    local function arrange()
+        local unit = hero("Archer", at())
+        buy(unit, "chain_arrow", 2)
+        local target, decoy = creep(at("n")), creep(at("nw", "nw"))
+        assert(distance(target, decoy) == 2, "Decoy must be exactly two hexes from the target")
+        return unit, target, decoy
+    end
+    local control, lone_target, lone_decoy = arrange()
+    -- Before recording, prove that a two-hex decoy alone cannot continue the chain.
+    strike_case(log, control, lone_target, {
+        { "early stop: target", lone_target, 28, 20 },
+        { "early stop: two-hex decoy", lone_decoy, 28, 28 },
+    })()
+    for _, unit in ipairs { control, lone_target, lone_decoy } do unit:erase() end
+    wesnoth.interface.delay(1100)
+
+    local unit, target, decoy = arrange()
+    local neighbor = creep(at("n", "ne"))
+    assert(distance(target, neighbor) == 1 and distance(neighbor, decoy) > 1)
     -- Only one legal destination for each bounce; the second returns to the target.
     return strike_case(log, unit, target, {
         { "target (direct + return)", target, 28, 16 },
-        { "two-hex bounce", creep(at("n", "ne", "ne")), 28, 24 },
+        { "adjacent bounce", neighbor, 28, 24 },
+        { "two-hex decoy", decoy, 28, 28 },
     })
 end
 
@@ -155,10 +176,6 @@ cases.rider = function(log)
         check_hp(log, { { "Vanguard (lance hit)", target, 42, 20 }, { "Rider (spear reply)", unit, 39, 19 } })
         log("Lance: 11 -> 22 damage; spear reply: 10 -> 20")
     end
-end
-
-local function distance(unit, hex)
-    return wesnoth.map.distance_between(unit.x, unit.y, hex.x, hex.y)
 end
 
 local function approach(unit, hex)

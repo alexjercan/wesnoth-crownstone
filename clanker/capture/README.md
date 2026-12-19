@@ -9,7 +9,7 @@ set ff ffmpeg # Set this to the full binary path if the default lacks x11grab.
 python3 clanker/capture/javelin-fan.py --rank $rank --ffmpeg $ff $run
 ```
 
-The driver archives the committed add-on inputs at `686426205ae3e072ca5620748ef1642b3ecac02b`. It does not read gameplay from the working tree. It copies the capture Lua into a separate profile on a private display, enables the native Wesnoth hex grid, and inserts events only in the staged scenario. `capture-inputs.txt` records the revision and case. The Wesnoth log must reach `JAVELIN FAN PASS` or `ABILITY DEMO <hero> PASS` after the assertions.
+The driver archives the committed add-on inputs for each fixture. Archer uses `6debd3a23b835acd43af7111c1487d5a4d2852df` for adjacent-only Chain Arrow and the 360 ms hop animation. All other clips use `686426205ae3e072ca5620748ef1642b3ecac02b`. The driver does not read gameplay from the working tree. It copies the capture Lua into a separate profile on a private display, enables the native Wesnoth hex grid, and inserts events only in the staged scenario. `capture-inputs.txt` records the revision and case. The Wesnoth log must reach `JAVELIN FAN PASS` or `ABILITY DEMO <hero> PASS` after the assertions.
 
 ## Javelin Fan
 
@@ -50,7 +50,7 @@ python3 clanker/capture/record.py --demo $hero --ffmpeg $ff $run
 | Hero key | Clip file stem | Rank | Crop `w:h:x:y` | Asserted result |
 | --- | --- | ---: | --- | --- |
 | `vanguard` | `sweeping-spear` | 4 | `390:510:355:130` | Target loses 8 HP, both flanks lose 6 HP, rear creep unchanged. |
-| `archer` | `chain-arrow` | 2 | `414:474:430:26` | Target loses 12 HP in total, the lone two-hex bounce target loses 4 HP. |
+| `archer` | `chain-arrow` | 2 | `488:474:245:50` | Target loses 8 HP and then 4 HP on the return hop. The adjacent creep loses 4 HP; the two-hex decoy is unchanged. |
 | `pyromancer` | `fireburst` | 4 | `400:610:355:28` | Target loses 8 HP, both neighbors lose 4 HP, creep adjacent only to caster unchanged. |
 | `shieldbearer` | `aftershock` | 3 | `522:480:365:26` | Target loses 10 HP, creep next to both sources loses 5 HP only once, second ring loses 3 HP. |
 | `duelist` | `killing-frenzy` | 5 | `380:436:360:80` | 6 base damage becomes a 12 HP hit; a critical stain is left on the target hex. |
@@ -58,6 +58,8 @@ python3 clanker/capture/record.py --demo $hero --ffmpeg $ff $run
 | `general` | `leadership` | 4 | `424:528:458:112` | Same Shieldbearer deals 10 HP outside the aura and 12 HP once the General moves adjacent. |
 | `frostcaller` | `winter-dread` | 4 | `548:538:428:38` | Enemy Javelineer's retaliation drops from 10 HP to 8 HP inside the ring; allied damage remains 7 HP. |
 | `lightkeeper` | `radiant-mend` | 4 | `420:474:335:28` | Adjacent hero and creep gain 8 HP each, the hero loses slow, and the distant creep is unchanged. |
+
+Before recording Archer, the same fixture attacks with just the primary target and the two-hex decoy on the board. The primary target loses 8 HP and the decoy loses none. This checks that the chain stops with no eligible adjacent target.
 
 Leadership and Winter Dread record two native combats. Between attacks, the fixture animates the aura source moving one hex and restores the attacker's action for the matched comparison. Radiant Mend stages wounded allies, then invokes the scenario's own start-of-turn recovery action.
 
@@ -72,5 +74,7 @@ $ff -ss 0.4 -i $run/capture.mp4 -vf crop=$crop \
     -an -c:v libvpx-vp9 -b:v 0 -crf 28 -row-mt 1 $clip.webm
 $ff -i $clip.webm -frames:v 1 -c:v libwebp -quality 76 $clip.webp
 ```
+
+For Archer only, use `-vf "crop=$crop,setpts=1.25*PTS,fps=24"` for both formats. This presents the 30 fps recording at 80% speed, using one captured frame per 24 fps output frame. The two flights are shown in sequence at about 450 ms per flight.
 
 Open `game-design.html` from disk and check the posters and both video formats. At phone width, verify that the cards stack, the built-in controls stay inside the page, and playback still works with JavaScript disabled.

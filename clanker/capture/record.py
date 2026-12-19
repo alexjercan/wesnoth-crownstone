@@ -16,6 +16,7 @@ HERO_DEMOS = (
     "vanguard", "archer", "pyromancer", "shieldbearer", "duelist", "rider", "general", "frostcaller", "lightkeeper",
 )
 PINNED_REF = "686426205ae3e072ca5620748ef1642b3ecac02b"
+CHAIN_ARROW_REF = "6debd3a23b835acd43af7111c1487d5a4d2852df"
 INPUTS = ("_main.cfg", "scenarios", "data", "eras", "gui", "images", "lua", "maps", "units")
 EVENTS = """
     [event]
@@ -44,12 +45,13 @@ def stage(out, demo, rank):
     addon = out / "userdata/data/add-ons/wesnoth_moba"
     addon.mkdir(parents=True)
     # Archive committed inputs, never link into the work tree being verified in parallel.
-    archive = subprocess.check_output(["git", "archive", PINNED_REF, *INPUTS], cwd=ROOT)
+    revision = CHAIN_ARROW_REF if demo == "archer" else PINNED_REF
+    archive = subprocess.check_output(["git", "archive", revision, *INPUTS], cwd=ROOT)
     subprocess.run(["tar", "-xf", "-", "-C", str(addon)], input=archive, check=True)
     (addon / "capture").mkdir()
     copyfile(FIXTURE / f"{fixture}.lua", addon / f"capture/{fixture}.lua")
     description = f"{demo} rank {rank}" if is_fan else demo
-    (out / "capture-inputs.txt").write_text(f"{PINNED_REF}\n{description}\n", encoding="utf-8")
+    (out / "capture-inputs.txt").write_text(f"{revision}\n{description}\n", encoding="utf-8")
     path = addon / "scenarios/Crownstone_Pass.cfg"
     scenario = path.read_text(encoding="utf-8")
     assert scenario.count("[/multiplayer]") == 1
