@@ -24,7 +24,7 @@ Audit baseline: `a87281d`, staged opt-in rework on Wesnoth 1.18.8. The catalog g
 | --- | --- |
 | Chain Arrow | Replay covers Tenfold revisits. Check lower limits, range-two hops, early stop, and Steady Aim changing launch damage without building a streak on bounces. |
 | Aimed Shot | Check rework rank 0 without legacy accuracy floor, 90% cap, and interaction with other accuracy bonuses. |
-| Woodcraft | Reproduced: the forest penalty fails against melee because it is attached to the Archer's bow and there is no melee reply. Elven idle sprites retain human bow animations. Check vision, concealment, and both attack ranges. |
+| Woodcraft | Fixed forest accuracy against melee and ranged heroes and on retaliation. Forecast tests cover each rank and open ground. Elven idle sprites still retain human bow animations; check vision and concealment. |
 | Steady Aim | Fixed base bow damage and retaliation streaks. Native strikes check all ranks in both roles, including caps and resets on miss or combat end. Chain Arrow interaction still needs coverage. |
 | Quiet Draw | Check defensive bonuses on forest and village, no double bonus on composite terrain, and none on offense. |
 
@@ -102,7 +102,7 @@ Audit baseline: `a87281d`, staged opt-in rework on Wesnoth 1.18.8. The catalog g
 
 | Branch | Finding or remaining check |
 | --- | --- |
-| Blinding Light | Reproduced: Daybreak gives 20% without Woodcraft but 5% with it. Warm halo missing. Check final floor in both roles without changing time of day. |
+| Blinding Light | Fixed the combined Daybreak and Woodcraft floor; native forecasts check both combat roles. Warm halo is still missing. |
 | Radiant Mend | Rank-1 cross-side heal covered. Check rank-4 cleanse at full HP, including shop and rework debuffs, and no cleanse at ranks 1 to 3. |
 | Guiding Light | Helper and forecast covered. Check native hit, miss, mark consumption and expiry; confirm structure scope. |
 | Beacon | Aura field covered. Check actual magical defensive resistance, with creep, self, and out-of-range controls. |

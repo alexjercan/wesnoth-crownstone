@@ -15,6 +15,7 @@
 -- "not" has the lowest precedence, so always put it in parentheses.
 
 local tags = wml.tag
+local forest_terrain = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_traits.lua").woodcraft_terrain
 local auras = {}
 local OBJECT = "cp_combat_auras"
 local FIELDS = { "leadership", "resistance", "fortune", "sanctuary", "frost_ward", "blind", "dread",
@@ -114,34 +115,48 @@ end
 
 -- Add the difference between the aura-adjusted and the unadjusted hit chance.
 -- Aimed Shot already sets the unadjusted value on offense.
-local function offense_accuracy(result)
+local function woodcraft_penalty(forest, revised)
+    if not forest then return "0" end
+    local mode = revised and "cp_opp.wml_vars.cp_hero_rework" or "(not cp_opp.wml_vars.cp_hero_rework)"
+    return "if(cp_opp.type = 'CP_Hero_Archer' and " .. mode .. ", 5 * min(3, " .. rank("cp_opp", "woodcraft") .. "), 0)"
+end
+
+local function offense_accuracy(result, forest)
     local aimed = string.format("if(cp_me.type = 'CP_Hero_Archer', max(if(cp_me.wml_vars.cp_hero_rework, base_value, 50), min(90, base_value + 10 * %s)), base_value)",
         rank("cp_me", "aimed_shot"))
     local adjusted = "(if(cp_opp, " .. result .. ", 0) "
-        .. "where cp_y = if(cp_p > 0, max(20, cp_x - cp_p), cp_x) "
+        .. "where cp_y = if(cp_p > 0, max(20, cp_x - cp_p - cp_w), cp_x - cp_w) "
         .. "where cp_x = if(cp_f > 0, max(cp_v, min(90, cp_v + cp_f)), cp_v))"
     local pinpoint = "if(cp_me.wml_vars.cp_pinpoint_ready, 5 * " .. rank("cp_me", "pinpoint_throw") .. ", 0)"
-    return bind(string.format("%s where cp_v = %s, cp_f = %s + %s + %s, cp_p = max(%s, %s)", adjusted, aimed,
+    return bind(string.format("%s where cp_v = %s, cp_w = %s, cp_f = %s + %s + %s, cp_p = max(%s, %s)",
+        adjusted, aimed, woodcraft_penalty(forest, true),
         field("cp_me", "cp_me_src", "fortune"), pinpoint, guiding_bonus(), field("cp_opp", "cp_opp_src", "sanctuary"),
         field("cp_me", "cp_me_src", "blind")), "defender")
 end
 
-function auras.offense_accuracy_formula()
-    return offense_accuracy("cp_y - cp_v")
+function auras.offense_accuracy_formula(forest)
+    return offense_accuracy("cp_y - cp_v", forest)
 end
 
--- The engine sums the aura, Woodcraft and shop additions against the same
--- base_value. Compute the available room after the other two additions.
+-- Legacy Woodcraft is a separate weapon special. Revised Woodcraft is
+-- included in cp_y so it cannot lower hit chance past Daybreak's floor.
 function auras.shop_accuracy_formula(bonus, ceiling, forest)
-    local penalty = forest and "5 * min(3, " .. rank("cp_opp", "woodcraft") .. ")" or "0"
-    return offense_accuracy(string.format("max(0, min(%d, %d - (cp_y - %s)))", bonus, ceiling, penalty))
+    local legacy = woodcraft_penalty(forest, false)
+    return offense_accuracy(string.format("max(0, min(%d, %d - (cp_y - %s)))", bonus, ceiling, legacy), forest)
 end
 
-function auras.defense_accuracy_formula()
+function auras.defense_accuracy_formula(forest)
     return bind(string.format("if(cp_opp, if(cp_p > 0, max(20, cp_v - cp_p), cp_v) - base_value, 0) "
-        .. "where cp_v = max(base_value, min(90, base_value + %s + %s)), cp_p = max(%s, %s)",
-        field("cp_me", "cp_me_src", "defense_fortune"), guiding_bonus(), field("cp_opp", "cp_opp_src", "sanctuary"),
-        field("cp_me", "cp_me_src", "defense_blind")), "attacker")
+        .. "where cp_v = max(base_value, min(90, base_value + %s + %s)) - %s, cp_p = max(%s, %s)",
+        field("cp_me", "cp_me_src", "defense_fortune"), guiding_bonus(), woodcraft_penalty(forest, true),
+        field("cp_opp", "cp_opp_src", "sanctuary"), field("cp_me", "cp_me_src", "defense_blind")), "attacker")
+end
+
+local function accuracy_special(role, formula, forest)
+    local location = tags.filter_location { terrain = forest_terrain }
+    local filter = forest and location or tags["not"] { location }
+    return tags.chance_to_hit { id = "cp_aura_accuracy_" .. role, active_on = role,
+        add = formula(forest), tags.filter_opponent { filter } }
 end
 
 -- One field for the unit that owns the ability. Tests compare it with traits.auras().
@@ -161,10 +176,10 @@ function auras.object(unit_type, revised)
             tags.damage { id = "cp_rework_aura_damage_defense", active_on = "defense",
                 multiply = bind(string.format("((100 + %s) * (100 - %s)) / 10000.0",
                     field("cp_me", "cp_me_src", "defense_leadership"), field("cp_me", "cp_me_src", "defense_dread"))) },
-            tags.chance_to_hit { id = "cp_aura_accuracy_offense", active_on = "offense",
-                add = auras.offense_accuracy_formula() },
-            tags.chance_to_hit { id = "cp_aura_accuracy_defense", active_on = "defense",
-                add = auras.defense_accuracy_formula() },
+            accuracy_special("offense", auras.offense_accuracy_formula, false),
+            accuracy_special("offense", auras.offense_accuracy_formula, true),
+            accuracy_special("defense", auras.defense_accuracy_formula, false),
+            accuracy_special("defense", auras.defense_accuracy_formula, true),
         } },
         tags.effect { apply_to = "attack", type = "blade,pierce,impact", tags.set_specials { mode = "append",
             tags.damage { id = "cp_heavy_footing_reduction", active_on = "offense",

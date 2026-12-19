@@ -825,6 +825,38 @@ local function check_secondary_damage()
     clear()
 end
 
+local function check_revised_woodcraft()
+    for _, setup in ipairs { { "Vanguard", true }, { "Pyromancer", true }, { "Pyromancer", false } } do
+        local name, initiating = table.unpack(setup)
+        local other = spawn(name, 1, at(), nil, "rework")
+        local archer = spawn("Archer", 2, at("s"), nil, "rework")
+        local light = spawn("Lightkeeper", 2, at("ne"), nil, "rework")
+        local tile, map = { archer.x, archer.y }, wesnoth.current.map
+        local original = map[tile]
+        map[tile] = "Gg^Fds"
+        local function chance()
+            local a, d = other, archer
+            if not initiating then a, d = d, a end
+            local _, _, aw, dw = wesnoth.simulate_combat(a, 1, d, 1)
+            return initiating and aw.chance_to_hit or dw.chance_to_hit
+        end
+        local base = chance()
+        for rank = 1, 4 do
+            buy(archer, "woodcraft", 1)
+            assert(chance() == base - 5 * math.min(3, rank), name .. ": incorrect forest Woodcraft penalty")
+        end
+        light.variables.cp_upgrade_blinding_light = 5
+        assert(chance() == math.max(20, base - 45), name .. ": Woodcraft bypassed the Daybreak floor")
+        light.variables.cp_upgrade_blinding_light = nil
+        map[tile] = "Gg"
+        local flat = chance()
+        archer.variables.cp_upgrade_woodcraft = nil
+        assert(chance() == flat, name .. ": Woodcraft applied outside forest")
+        map[tile] = original
+        clear()
+    end
+end
+
 local function check_revised_streaks()
     for _, setup in ipairs { { "Archer", "steady_aim", 8 }, { "Shieldbearer", "shock", nil } } do
         local name, branch, base = table.unpack(setup)
@@ -1041,5 +1073,6 @@ return function()
     check_revised_set_javelin()
     check_revised_cinderfield()
     check_revised_streaks()
+    check_revised_woodcraft()
     for _, id in ipairs(EVENTS) do wesnoth.game_events.remove(id) end
 end

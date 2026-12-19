@@ -169,7 +169,11 @@ function traits.rework_effects(id, rank)
         return { special("damage", { id = "cp_quiet_draw", active_on = "defense", add = rank,
             tags.filter_self { tags.filter_location { terrain = forest .. ",*^V*" } } }) }
     elseif id == "woodcraft" then
-        return traits.effects(id, rank) -- Forest-only vision is managed by the turn and movement hooks.
+        -- The other unit's combat aura object applies the accuracy penalty,
+        -- even when the Archer has no weapon that can answer the attack.
+        local values = traits.effects(id, rank)
+        table.remove(values, 1)
+        return values
     elseif id == "ghost_step" then
         local values = { ability("skirmisher", { id = "cp_ghost_step", affect_self = true }) }
         if rank == 4 then
