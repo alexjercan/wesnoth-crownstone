@@ -331,10 +331,20 @@ local function show_critical(target, number, is_total)
     end
 end
 
-local function harm(unit, amount, source, burn, absent_source_id)
+local function show_cold_snap(unit, amount)
+    if not sees(viewer(), unit) then return end
+    local animator = units.create_animator()
+    animator:add(unit, "cp_cold_snap_hit", "hit", { text = "-" .. amount, color = DAMAGE_COLOR, with_bars = true })
+    animator:run()
+end
+
+local function harm(unit, amount, source, burn, absent_source_id, show_hit)
     if not unit or unit.hitpoints <= 0 or amount <= 0 or unit.status.invulnerable then return end
-    scoreboard.damage(source, unit, math.min(unit.hitpoints, amount), absent_source_id)
-    if burn then show_burn(unit, math.min(unit.hitpoints, amount)) end
+    local actual = math.min(unit.hitpoints, amount)
+    scoreboard.damage(source, unit, actual, absent_source_id)
+    if burn then show_burn(unit, actual) end
+    -- Keep the target on the map while the number plays, even on a kill.
+    if show_hit then show_hit(unit, actual) end
     if unit.variables.cp_hero then unit.variables.cp_took_damage = true end
     if unit.hitpoints > amount then
         unit.hitpoints = unit.hitpoints - amount
@@ -396,9 +406,14 @@ local function clear_guiding(unit)
     unit.variables.cp_guiding_bonus = nil
 end
 
-function combat.clear_rework_debuffs(unit)
+local function clear_frozen_crossing(unit)
     unit.variables.cp_frozen_crossing = nil
     unit.variables.cp_frozen_move_limit = nil
+    unit.variables.cp_frozen_moves_lost = nil
+end
+
+function combat.clear_rework_debuffs(unit)
+    clear_frozen_crossing(unit)
     unit.variables.cp_cold_snap = nil
     clear_guiding(unit)
 end
@@ -433,6 +448,7 @@ function combat.apply_frozen_moves(side)
         if frozen and not unit.variables.cp_frozen_move_limit then
             local limit = math.max(1, unit.moves - frozen)
             unit.variables.cp_frozen_move_limit = limit
+            unit.variables.cp_frozen_moves_lost = math.max(0, unit.moves - limit)
             unit.moves = math.min(unit.moves, limit)
         end
     end
@@ -445,8 +461,7 @@ end
 
 function combat.end_rework_control(side)
     for _, unit in ipairs(units.find_on_map { side = side }) do
-        unit.variables.cp_frozen_crossing = nil
-        unit.variables.cp_frozen_move_limit = nil
+        clear_frozen_crossing(unit)
         unit.variables.cp_pinpoint_ready = nil
     end
 end
@@ -519,7 +534,7 @@ function combat.direct_rework_hit(source, victim, damage, initiating, weapon_typ
     end
     if strongest then
         local amount = rounded(strongest.damage * (100 - victim:resistance_against("cold", not initiating)) / 100)
-        harm(victim, amount, source)
+        harm(victim, amount, source, false, nil, show_cold_snap)
         if not victim.valid or victim.hitpoints <= 0 then return end
     end
     if not source.variables.cp_hero_rework or weapon_type ~= "cold" then return end

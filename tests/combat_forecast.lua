@@ -263,17 +263,37 @@ local function check_aura_parity()
     assert(count == 2, "Cold Snap did not serialize both sources")
     for _, strength in ipairs { 4, 2, 0 } do
         local hp = enemy.hitpoints
-        revised_combat.direct_rework_hit(guard, enemy, 1, false)
         local damage = math.floor(strength * (100 - enemy:resistance_against("cold", true)) / 100 + .5)
+        local get_viewer, animator = wesnoth.interface.get_viewing_side, wesnoth.units.create_animator
+        local label
+        if strength == 2 then
+            for _, side in ipairs(wesnoth.sides.find {}) do
+                if not wesnoth.sides.is_enemy(1, side.side) then side:place_fog({}, true) end
+            end
+            assert(wesnoth.sides[1]:is_fogged(enemy.loc)
+                and not enemy:matches { tag.filter_vision { side = 1, visible = true } }, "Cold Snap fog fixture was visible")
+        end
+        -- Exercise local feedback without depending on the headless renderer.
+        wesnoth.interface.get_viewing_side = function() return 1, strength ~= 2 end
+        wesnoth.units.create_animator = function()
+            return { add = function(_, _, flag, _, options)
+                assert(flag == "cp_cold_snap_hit")
+                label = options.text
+            end, run = function() end }
+        end
+        revised_combat.direct_rework_hit(guard, enemy, 1, false)
+        wesnoth.interface.get_viewing_side, wesnoth.units.create_animator = get_viewer, animator
+        assert(label == (strength == 4 and "-" .. damage or nil), "Cold Snap label leaked through fog or showed the wrong amount")
         assert(enemy.hitpoints == hp - damage, "Cold Snap did not use the strongest active mark")
         if strength == 4 then revised_combat.refresh_rework_control(1) end
         if strength == 2 then revised_combat.refresh_rework_control(7) end
     end
     enemy.moves = 2
     revised_combat.apply_frozen_moves(enemy.side)
-    assert(enemy.moves == 1)
+    assert(enemy.moves == 1 and enemy.variables.cp_frozen_moves_lost == 1 and not enemy.status.slowed)
     revised_combat.clear_rework_debuffs(enemy)
-    assert(not enemy.variables.cp_cold_snap and not enemy.variables.cp_frozen_crossing)
+    assert(not enemy.variables.cp_cold_snap and not enemy.variables.cp_frozen_crossing
+        and not enemy.variables.cp_frozen_move_limit and not enemy.variables.cp_frozen_moves_lost)
     clear()
 end
 
@@ -1302,7 +1322,8 @@ local function check_frozen_crossing_refunds()
         hero.variables.cp_frozen_crossing = 3
         combat.apply_frozen_moves(1)
         combat.apply_frozen_moves(1)
-        assert(hero.moves == full - 3, "Frozen Crossing was not applied exactly once")
+        assert(hero.moves == full - 3 and hero.variables.cp_frozen_moves_lost == 3,
+            "Frozen Crossing was not applied exactly once")
         local result = attack(hero, enemy)
         assert(#result.attacker > 0 and hero.moves == full - 3,
             "Frozen Crossing movement cap did not survive the " .. name .. " refund")
@@ -1312,7 +1333,8 @@ local function check_frozen_crossing_refunds()
         combat.end_rework_control(1)
         hero.moves = full
         combat.cap_frozen_moves(hero)
-        assert(hero.moves == full, "Frozen Crossing limited movement after expiry")
+        assert(hero.moves == full and not hero.variables.cp_frozen_moves_lost,
+            "Frozen Crossing limited movement or kept its status after expiry")
         clear()
     end
     wesnoth.sides[1].gold = gold

@@ -508,6 +508,20 @@ function wesnoth.interface.game_display.unit_status()
         }
     end
 
+    local frozen = unit.variables.cp_frozen_crossing
+    if frozen then
+        local lost = unit.variables.cp_frozen_moves_lost
+        local tooltip = _ "Frozen Crossing: Loses up to $moves movement points on its next turn (minimum 1 remains)."
+        if unit.variables.cp_frozen_move_limit then
+            tooltip = lost and _ "Frozen Crossing: Lost $moves movement points at the start of this turn. Ends this turn."
+                or _ "Frozen Crossing: Movement reduced by up to $moves points (minimum 1 remains). Ends this turn."
+        end
+        status[#status + 1] = tags.element {
+            image = "attacks/iceball.png~SCALE(16,16)",
+            tooltip = stringx.vformat(tooltip, { moves = lost or frozen }),
+        }
+    end
+
     local burn = unit.variables.cp_burn_turns or 0
     if burn > 0 then
         status[#status + 1] = tags.element {
