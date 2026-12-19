@@ -60,7 +60,7 @@ def stage(out, case, rank, revision):
     (out / "config").mkdir()
     (out / "config/preferences").write_text(
         "animate_map=yes\ngrid=yes\nturbo=no\nidle_anim=no\nshow_ai_moves=no\nfullscreen=no\n"
-        "xresolution=1280\nyresolution=800\nmaximized=no\nconfirm_end_turn=no\n"
+        "xresolution=1280\nyresolution=800\nmaximized=no\nconfirm_end_turn=no\nmouse_scrolling=no\n"
     )
     (out / "capture-inputs.txt").write_text(f"{revision}\n{case} R{rank}\nseed=10\n")
 
@@ -126,8 +126,17 @@ def play(display, case):
         click(*stop, pause=1.6 if confirm else 2.4)
         key("Return" if confirm else "Escape", 4.0 if confirm else 0.6)
 
+    def show_brand():
+        xdo(display, "mousemove", *target)
+        time.sleep(0.3)
+        xdo(display, "mousemove", 1272, 354)
+        time.sleep(2.0)
+
     def end_turn():
-        click(1190, 773, pause=0.9)
+        xdo(display, "mousemove", 1190, 773)
+        time.sleep(0.2)
+        xdo(display, "click", 1)
+        time.sleep(0.9)
         click(80, 650, pause=1.2)  # Dismiss the first-turn objectives if shown.
 
     caster, target, first, second = (550, 414), (550, 270), (442, 198), (658, 198)
@@ -143,6 +152,8 @@ def play(display, case):
         attack(second, caster, False)
     else:
         attack(caster, target, True)
+        if case == "ember_brand":
+            show_brand()
         end_turn()
         if case == "cinderfield":
             click(*target)
@@ -154,6 +165,7 @@ def play(display, case):
             click(*second)
             click(*target, pause=1.9)
         else:
+            show_brand()
             end_turn()
             end_turn()
             xdo(display, "mousemove", *target)
