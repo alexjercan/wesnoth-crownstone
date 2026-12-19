@@ -375,7 +375,7 @@ footer { color: var(--muted); font-size: .92rem; }
     <ul class="notes-list">
       <li><strong>Economy &amp; resale:</strong> Heroes start turn 2 with <strong>30 gold</strong> and <strong>0 passive income</strong> (gold comes from creeps 5/3/1g, hero kills 20+2&times;rank, towers 25g, barracks 35g). Heroes hold <strong>3 inventory slots</strong>. Buying an upgrade credits the full catalog price of owned direct ingredients and replaces the first consumed slot in place at 3/3 slots. Selling at your fountain refunds <strong>50% rounded down</strong> (<code>full_price // 2</code>, which trims odd prices by 0.5 gold); every playtest price below is even for exact 50% resale.</li>
       <li><strong>Max movement vs. post-combat movement refunds:</strong> Any item that raises <strong>max movement</strong> (<a href="#marching-boots">Marching Boots</a> and its upgrades) also grants <strong>+1 vision</strong> and shares a provisional <strong>+1 item max-movement cap</strong> across the Boots family. By contrast, <strong>post-combat movement refunds</strong> (<a href="#harrier-bow">Harrier Bow</a>) restore moves after combat without changing max movement or vision.</li>
-      <li><strong>Uncapped critical hit chance:</strong> Critical hit chance stacks additively per strike across items and hero critical upgrades with <strong>no 50% global cap</strong> (natural ceiling 100%). Crit rolls are skipped when Duelist has rank-5 <code>Killing Frenzy</code> (no 4&times; double proc).</li>
+      <li><strong>Uncapped critical hit chance:</strong> Critical hits deal double damage. Critical hit chance stacks additively per strike across items and hero critical upgrades with <strong>no 50% global cap</strong> (natural ceiling 100%). Crit rolls are skipped when Duelist has rank-5 <code>Killing Frenzy</code> (no 4&times; double proc).</li>
       <li><strong>Vampirism:</strong> Non-stacking across items (only the highest vampirism percentage applies). Applies per strike against heroes and creeps.</li>
     </ul>
   </section>
@@ -503,7 +503,7 @@ footer { color: var(--muted); font-size: .92rem; }
           </div>
         </div>
         <p class="meta"><strong class="price">22 gold</strong> &middot; Sells for 11 gold &middot; Stacks</p>
-        <p>+10% critical hit chance per strike (deals that strike's damage a second time to the primary target; no global cap).</p>
+        <p>+10% critical hit chance per strike.</p>
         <p class="meta">Feeds: <a href="#duelists-edge">Duelist's Edge</a>, <a href="#harrier-bow">Harrier Bow</a>.</p>
       </article>
 
@@ -647,7 +647,7 @@ footer { color: var(--muted); font-size: .92rem; }
           </div>
         </div>
         <p class="meta"><strong class="price">66 gold</strong> &middot; Sells for 33 gold</p>
-        <p>+2 weapon damage per strike, or +3 when initiating against enemy heroes; +20% critical hit chance per strike (no global cap).</p>
+        <p>+2 weapon damage per strike, or +3 when initiating against enemy heroes; +20% critical hit chance per strike.</p>
         <p class="flow"><a class="chip" href="#blade">Blade (24g)</a> + <a class="chip" href="#keen-fang">Keen Fang (22g)</a> + <span class="chip">20g fee</span></p>
         <p class="meta">Upgrades into: <a href="#crownbreaker">Crownbreaker</a>.</p>
       </article>
@@ -687,7 +687,7 @@ footer { color: var(--muted); font-size: .92rem; }
           </div>
         </div>
         <p class="meta"><strong class="price">120 gold</strong> &middot; Sells for 60 gold</p>
-        <p>+4 weapon damage per strike, or +5 when initiating against enemy heroes; <strong>+35% critical hit chance per strike</strong> (deals that strike's damage a second time to the primary target; no global cap).</p>
+        <p>+4 weapon damage per strike, or +5 when initiating against enemy heroes; <strong>+35% critical hit chance per strike</strong>.</p>
         <p class="flow"><a class="chip" href="#duelists-edge">Duelist's Edge (66g)</a> + <a class="chip" href="#blade">Blade (24g)</a> + <span class="chip">30g fee</span></p>
       </article>
     </div>
@@ -716,7 +716,7 @@ footer { color: var(--muted); font-size: .92rem; }
           </div>
         </div>
         <p class="meta"><strong class="price">60 gold</strong> &middot; Sells for 30 gold</p>
-        <p>+1 vision hex; +15% critical hit chance per strike (no global cap). When initiating combat, +5% hit chance up to a 90% ceiling (never lowers higher hit chance). On kill, gain <strong>+2 post-combat moves</strong> (movement refund, not max movement).</p>
+        <p>+1 vision hex; +15% critical hit chance per strike. When initiating combat, +5% hit chance up to a 90% ceiling (never lowers higher hit chance). On kill, gain <strong>+2 post-combat moves</strong> (movement refund, not max movement).</p>
         <p class="flow"><a class="chip" href="#hunters-bow">Hunter's Bow (20g)</a> + <a class="chip" href="#keen-fang">Keen Fang (22g)</a> + <span class="chip">18g fee</span></p>
       </article>
 
