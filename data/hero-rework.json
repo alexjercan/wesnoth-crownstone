@@ -167,7 +167,7 @@
               "min_rank": 0
             },
             {
-              "description": "Tenfold Volley: up to 10 bounces.",
+              "description": "Tenfold Volley: 10 bounces.",
               "min_rank": 10
             }
           ]
