@@ -833,6 +833,7 @@ function actions.cp_offensive_hit()
         local level = rank(source, "javelin_fan")
         if level > 0 then (revised and revised_fan or fan)(source, target, raw, level) end
     end
+    if target.valid then combat.direct_rework_hit(source, target, damage, true) end
     if target.valid then critical_hit(source, target, damage, true) end
 end
 

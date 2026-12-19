@@ -72,7 +72,7 @@ Audit baseline: `a87281d`, staged opt-in rework on Wesnoth 1.18.8. The catalog g
 
 | Branch | Finding or remaining check |
 | --- | --- |
-| Javelin Fan | All ranks and facings covered. Reproduced: lethal Cold Snap removes the primary before Fan can trigger. Check lethal ordering and multistrike attacks. |
+| Javelin Fan | All ranks and facings covered. A native regression verifies Javelin Fan resolves before lethal Cold Snap. Check multistrike attacks. |
 | Kite | Nonlethal recovery probe passed. Check interaction with item refunds and no added attacks. |
 | Javelin Quiver | Check all steps in both roles and interaction with item strikes and Fan. |
 | Set Javelin | Fixed melee pierce resistance leak. Native forecast and strikes now test each rank against melee pierce, ranged pierce, and ranged fire. |
@@ -96,7 +96,7 @@ Audit baseline: `a87281d`, staged opt-in rework on Wesnoth 1.18.8. The catalog g
 | Frost Mend | Rank-4 amount and cleanse flag covered. Check actual refresh, full HP, cross-side targets, and no cleanse at ranks 1 to 3. |
 | Rime Armor | Aura field covered. Check physical resistance in both roles and no magical or out-of-range bonus. |
 | Frozen Crossing | Movement refunds can bypass the refresh-only penalty. Check first cold hit, next-turn movement including refunds, damage, and expiry. |
-| Cold Snap | A stronger mark discards an unexpired weaker mark. Lethal bonus damage credits the marker and can suppress direct-hit abilities. Check staggered expiry, native trigger order, and kill credit. Confirm structure scope. |
+| Cold Snap | Direct initiating hero effects now resolve before Cold Snap can remove the target. A stronger mark still discards an unexpired weaker mark. Lethal bonus damage credits the marker. Check staggered expiry and confirm kill credit and structure scope. |
 
 ## Lightkeeper
 

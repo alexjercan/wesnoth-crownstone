@@ -521,7 +521,11 @@ function actions.cp_combat_damage(cfg)
     if amount == 0 then return end
     mark_damage(victim, amount)
     scoreboard.damage(source, victim, amount)
-    hero_combat.direct_rework_hit(source, victim, amount, cfg.defender)
+    -- Initiating heroes resolve their weapon's hit effects before Cold Snap
+    -- can remove the target. Other strikes have no offensive-hit callback work.
+    if not cfg.defender or not (source and source.variables.cp_hero) then
+        hero_combat.direct_rework_hit(source, victim, amount, cfg.defender)
+    end
     if not cfg.defender and victim and victim.valid then hero_combat.retaliation_hit(source, victim, amount) end
 end
 

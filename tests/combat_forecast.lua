@@ -951,6 +951,28 @@ local function check_revised_set_javelin()
     end
 end
 
+local function check_cold_snap_fan_order()
+    local jav = spawn("Javelineer", 1, at(), nil, "rework")
+    local frost = spawn("Frostcaller", 1, at("s"), nil, "rework")
+    local target = spawn("CP_NE_Creep_0", 8, at("n"), nil, "creep")
+    local flank = spawn("CP_NE_Creep_0", 8, at("ne"), nil, "creep")
+    buy(jav, "javelin_fan", 4)
+    buy(frost, "cold_snap", 4)
+    object(jav, "cp_test_cold_snap_fan", { tag.effect { apply_to = "attack", set_attacks = 1 } })
+    force(jav, true)
+    force(target, false)
+    toughen(flank)
+    local combat = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_combat.lua")
+    combat.direct_rework_hit(frost, target, 1, true)
+    local damage = forecast(jav, target).a_dmg
+    target.hitpoints = damage + 1
+    local gold = wesnoth.sides[1].gold
+    expect_strikes(attack(jav, target).attacker, damage, 1, "Cold Snap and Javelin Fan")
+    assert(not target.valid and flank.hitpoints == 400 - damage, "Lethal Cold Snap suppressed Javelin Fan")
+    wesnoth.sides[1].gold = gold
+    clear()
+end
+
 local function check_revised_javelin_fan()
     local directions = { "n", "ne", "se", "s", "sw", "nw" }
     local function key(hex) return hex.x .. ":" .. hex.y end
@@ -1070,6 +1092,7 @@ return function()
     check_revised_killing_frenzy()
     check_revised_damage_reduction()
     check_revised_javelin_fan()
+    check_cold_snap_fan_order()
     check_revised_set_javelin()
     check_revised_cinderfield()
     check_revised_streaks()
