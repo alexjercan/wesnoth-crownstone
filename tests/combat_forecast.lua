@@ -890,6 +890,50 @@ local function check_secondary_damage()
     clear()
 end
 
+local function check_martial_splash_labels()
+    for _, setup in ipairs { { "Vanguard", "sweeping_spear" }, { "Javelineer", "javelin_fan" } } do
+        local source = spawn(setup[1], 1, at(), nil, "legacy")
+        local primary = spawn("Archer", 2, at("n"), nil, "legacy")
+        local guard = spawn("Shieldbearer", 2, at("nw"), { guard_aura = 4 }, "legacy")
+        local victim = spawn("Vanguard", 2, at("sw"), nil, "legacy")
+        buy(source, setup[2], 4)
+        force(source, true)
+        object(source, "cp_test_one_splash", { tag.effect { apply_to = "attack", set_attacks = 1 } })
+        toughen(victim)
+        guard.hitpoints = 1
+        local guard_id, victim_id = guard.id, victim.id
+        local before = victim:resistance_against("pierce", false)
+        local labels = { [guard_id] = {}, [victim_id] = {} }
+        local old_animator = units.create_animator
+        local old_viewer = wesnoth.interface.get_viewing_side
+        wesnoth.interface.get_viewing_side = function() return 0, true end
+        units.create_animator = function()
+            local animator = old_animator()
+            return {
+                add = function(_, unit, flag, hit, opts)
+                    local log = labels[unit.id]
+                    if log and opts.text then
+                        log[#log + 1] = tostring(opts.text)
+                        assert(table.concat(opts.color, ",") == "255,104,79", "Splash damage is not red")
+                    end
+                    animator:add(unit, flag, hit, opts)
+                end,
+                run = function() animator:run() end,
+            }
+        end
+        local ok, result = pcall(attack, source, primary, nil, -1)
+        units.create_animator, wesnoth.interface.get_viewing_side = old_animator, old_viewer
+        assert(ok, result)
+        assert(not guard.valid and victim:resistance_against("pierce", false) < before,
+            "Killing the first splash target did not remove the survivor's resistance bonus")
+        assert(table.concat(labels[guard_id], ",") == "-1", "Splash kill label exceeded remaining HP")
+        local lost = 400 - victim.hitpoints
+        assert(lost > 0 and table.concat(labels[victim_id], ",") == "-" .. lost,
+            "Splash did not show one actual number after a resistance change")
+        clear()
+    end
+end
+
 local function check_revised_woodcraft()
     for _, setup in ipairs { { "Vanguard", true }, { "Pyromancer", true }, { "Pyromancer", false } } do
         local name, initiating = table.unpack(setup)
@@ -2379,6 +2423,7 @@ return function()
     check_guiding_light()
     check_riposte()
     check_sweeping_spear()
+    check_martial_splash_labels()
     check_aftershock()
     check_aftershock_shock()
     check_revised_critical_strike()
