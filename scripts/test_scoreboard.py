@@ -56,8 +56,10 @@ with TemporaryDirectory(prefix="crownstone-scoreboard-") as temp_dir:
     )
     shop_strikes = re.findall(r"Crownstone shop replay strikes: ([\d,]+)", result.stdout)
     chain_bounces = re.findall(r"Crownstone Chain Arrow replay bounces: ([\d,]+)", result.stdout)
+    stat_totals = re.findall(r"Crownstone stat totals: ([\d,;]+)", result.stdout)
     if (result.returncode or result.stdout.count("Crownstone scoreboard checks passed") != 2
+            or len(stat_totals) != 2 or stat_totals[0] != stat_totals[1]
             or len(shop_strikes) != 2 or shop_strikes[0] != shop_strikes[1]
             or len(chain_bounces) != 2 or chain_bounces[0] != chain_bounces[1]):
         raise SystemExit(result.stdout)
-    print("Crownstone scoreboard, shop, and Chain Arrow engine and replay tests passed.")
+    print("Crownstone scoreboard totals, shop, and Chain Arrow engine and replay tests passed.")

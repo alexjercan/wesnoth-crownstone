@@ -15,6 +15,8 @@ local LEGACY_OBJECTS = { "cp_battle_effects", "cp_shock_strike" }
 local directions = { "n", "ne", "se", "s", "sw", "nw" }
 local combat = {}
 local native_combat
+-- A strike and all of its callbacks resolve inside one synced attack command.
+local pending_strike_heal
 
 local function rounded(value) return math.floor(value + 0.5) end
 local function mobile(unit) return unit.variables.cp_hero or unit.variables.cp_lane end
@@ -140,7 +142,28 @@ local function leave_cinderfield()
     wml.array_access.set(CINDERFIELDS, fields)
 end
 
+-- Wesnoth applies native drain after the hit callbacks. Sample it before
+-- the next hit's effects (add back that strike if it hit the previous source).
+function combat.finish_strike_healing(victim, damage)
+    local pending = pending_strike_heal
+    pending_strike_heal = nil
+    if not pending then return end
+    local source = units.get(pending.id)
+    if not source then return end
+    local next_strike = victim and victim.id == pending.id and (damage or 0) or 0
+    scoreboard.heal(source, source.hitpoints + next_strike - pending.hp)
+end
+
+function actions.cp_measure_strike_healing(cfg)
+    local source, target = pair()
+    if not cfg.initiating then source, target = target, source end
+    if source and target and source.variables.cp_hero and source.hitpoints > 0 then
+        pending_strike_heal = { id = source.id, hp = source.hitpoints }
+    end
+end
+
 function actions.cp_attack_end()
+    combat.finish_strike_healing()
     local attacker, defender = pair()
     control.finish(attacker, defender)
     if native_combat and defender and defender.hitpoints > 0 and defender.variables.cp_hero_rework then
@@ -308,9 +331,9 @@ local function show_critical(target, number, is_total)
     end
 end
 
-local function harm(unit, amount, source, burn)
+local function harm(unit, amount, source, burn, absent_source_id)
     if not unit or unit.hitpoints <= 0 or amount <= 0 or unit.status.invulnerable then return end
-    scoreboard.damage(source, unit, amount)
+    scoreboard.damage(source, unit, math.min(unit.hitpoints, amount), absent_source_id)
     if burn then show_burn(unit, math.min(unit.hitpoints, amount)) end
     if unit.variables.cp_hero then unit.variables.cp_took_damage = true end
     if unit.hitpoints > amount then
@@ -350,7 +373,7 @@ function actions.cp_consume_cinderfield()
     wml.array_access.set(CINDERFIELDS, fields)
     actions.disallow_undo {}
     local amount = rounded(field.damage * (100 - unit:resistance_against("fire", false)) / 100)
-    harm(unit, amount, units.get(field.source), true)
+    harm(unit, amount, units.get(field.source), true, field.source)
 end
 
 local function cold_marks(unit)
@@ -524,12 +547,19 @@ function combat.burn_turn(side)
         if duration and duration > 0 then
             local _, cleanse = traits.restoration(unit, side)
             if cleanse then duration = 0 else duration = duration - 1 end
-            local source = unit.variables.cp_burn_source and units.get(unit.variables.cp_burn_source)
+            local source_id = unit.variables.cp_burn_source
+            local source = source_id and units.get(source_id)
             local damage = unit.variables.cp_burn_damage or 2
             if duration > 0 then unit.variables.cp_burn_turns = duration else combat.clear_burn(unit) end
-            if not cleanse then harm(unit, damage, source, true) end
+            if not cleanse then harm(unit, damage, source, true, source_id) end
         end
     end
+end
+
+local function self_heal(hero, amount)
+    local before = hero.hitpoints
+    hero.hitpoints = math.min(hero.max_hitpoints, before + amount)
+    scoreboard.heal(hero, hero.hitpoints - before)
 end
 
 function combat.momentum(killer, victim)
@@ -545,7 +575,7 @@ function combat.momentum(killer, victim)
         local second_wind = rank(killer, "second_wind")
         if second_wind > 0 and killer.variables.cp_second_wind_turn ~= turn then
             killer.variables.cp_second_wind_turn = turn
-            killer.hitpoints = math.min(killer.max_hitpoints, killer.hitpoints + 2 * second_wind)
+            self_heal(killer, 2 * second_wind)
         end
     end
     if purchased == 0 then return end
@@ -802,7 +832,7 @@ local function critical_hit(source, target, damage, initiating, pre_hit_hp)
         -- The native strike was nonlethal, so the damage here is not overkill.
         if mobile(target) and not target.status.undrainable then
             local heal = damage * shop_effects.vampirism(source) // 100
-            if heal > 0 then source.hitpoints = math.min(source.max_hitpoints, source.hitpoints + heal) end
+            if heal > 0 then self_heal(source, heal) end
         end
     end
     show_critical(target, total or math.min(target.hitpoints, damage), revised_crit)

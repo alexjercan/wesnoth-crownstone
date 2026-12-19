@@ -505,11 +505,12 @@ function actions.cp_combat_damage(cfg)
     local defender = wesnoth.units.get(ctx.x2, ctx.y2)
     local source, victim = attacker, defender
     if not cfg.defender then source, victim = defender, attacker end
+    hero_combat.finish_strike_healing(victim, amount)
     local pre_hit_hp = victim and victim.hitpoints + (amount or 0)
     if amount ~= nil then hero_combat.rework_strike(source, victim, true, cfg.defender) end
     if amount == 0 then return end
     mark_damage(victim, amount)
-    scoreboard.damage(source, victim, amount)
+    if pre_hit_hp then scoreboard.damage(source, victim, math.min(amount or 0, pre_hit_hp)) end
     -- Initiating heroes resolve their weapon's hit effects before Cold Snap
     -- can remove the target. Other strikes have no offensive-hit callback work.
     local strike = wml.get_child(ctx, cfg.defender and "weapon" or "second_weapon")
@@ -545,7 +546,7 @@ local function hero_recovery(unit, fx, fy)
     return heal
 end
 
-local function item_healing(unit, side, rescues)
+local function item_healing(unit, side, rescues, contributions)
     local heal, cleanse_burn = 0, false
     if wesnoth.sides.is_enemy(unit.side, side) then return heal, cleanse_burn end
     for x, y in wesnoth.map.iter_adjacent(wesnoth.current.map, unit.x, unit.y) do
@@ -553,6 +554,7 @@ local function item_healing(unit, side, rescues)
         if source and source.side == side and source.variables.cp_hero then
             local hp, cleanse = shop_effects.ally_healing(source)
             heal = heal + hp
+            if contributions and hp > 0 then contributions[#contributions + 1] = { source = source, amount = hp } end
             cleanse_burn = cleanse_burn or cleanse
             if rescues and hp > 0 then rework_support.rescue_candidate(rescues, source, unit) end
         end
@@ -583,10 +585,10 @@ local function apply_pulses(side)
             animator:add(unit, flag, "hit", { value = math.abs(amount), text = string.format("%+d", amount), color = color })
         end
     end
-    local function queue_recovery(unit, heal)
+    local function queue_recovery(unit, heal, contributions)
         local gained = math.min(heal, unit.max_hitpoints - unit.hitpoints)
         if gained > 0 then
-            recoveries[#recoveries + 1] = { unit = unit, amount = gained }
+            recoveries[#recoveries + 1] = { unit = unit, amount = gained, contributions = contributions }
             animate(unit, "healed", gained, { 0, 255, 0 })
         end
     end
@@ -603,7 +605,9 @@ local function apply_pulses(side)
         if hero or unit.variables.cp_lane then
             local support, cleanse, healer = hero_traits.restoration(unit, side)
             if hero and healer then rework_support.rescue_candidate(rescues, healer, unit) end
-            local item_heal, cleanse_burn = item_healing(unit, side, hero and rescues)
+            local contributions = {}
+            if healer then contributions[1] = { source = healer, amount = support } end
+            local item_heal, cleanse_burn = item_healing(unit, side, hero and rescues, contributions)
             if cleanse or (hero and unit.side == side and at_fountain(unit, fx, fy)) then
                 shop_control.cleanse(unit)
             end
@@ -615,7 +619,7 @@ local function apply_pulses(side)
             end
             if cleanse or cleanse_burn then hero_combat.clear_burn(unit) end
             if hero and unit.side == side then support = support + hero_recovery(unit, fx, fy) end
-            queue_recovery(unit, support + item_heal)
+            queue_recovery(unit, support + item_heal, contributions)
             local attacker, damage = nil, 0
             for _, tower in ipairs(towers) do
                 local pulse = tower_pulses[tower.type]
@@ -635,10 +639,17 @@ local function apply_pulses(side)
     if animator then animator:run() end
     for _, recovery in ipairs(recoveries) do
         recovery.unit.hitpoints = recovery.unit.hitpoints + recovery.amount
+        local remaining = recovery.amount
+        for _, contribution in ipairs(recovery.contributions or {}) do
+            local credited = math.min(remaining, contribution.amount)
+            scoreboard.heal(contribution.source, credited)
+            remaining = remaining - credited
+        end
     end
     rework_support.grant_rescues(rescues)
     for _, hit in ipairs(hits) do
         local unit = hit.unit
+        scoreboard.damage(nil, unit, math.min(hit.amount, unit.hitpoints))
         if unit.hitpoints <= hit.amount then
             actions.kill { id = unit.id, fire_event = true, tags.secondary_unit { id = hit.tower } }
         else
@@ -648,8 +659,13 @@ local function apply_pulses(side)
     end
 end
 
+function actions.cp_before_refresh()
+    scoreboard.before_refresh(wesnoth.current.side)
+end
+
 function actions.cp_refresh()
     local side, turn = wesnoth.current.side, wesnoth.current.turn
+    scoreboard.after_refresh(side)
     if turn == 1 and side <= HERO_SLOTS and wesnoth.sides[side].controller ~= "null" then
         draft_hero(side)
     end
@@ -721,6 +737,7 @@ function actions.cp_death()
         if bounty then
             local player = wesnoth.sides[killer.side]
             player.gold = player.gold + bounty
+            scoreboard.earn_gold(killer.side, bounty)
             actions.floating_text {
                 x = killer.x, y = killer.y,
                 text = string.format(tostring(_ "+%d gold"), bounty), color = "255,220,80",

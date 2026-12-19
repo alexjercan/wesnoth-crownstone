@@ -8,6 +8,7 @@ local combat = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_combat.lua")
 local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
 local shop = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop.lua")
 local shop_effects = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop_effects.lua")
+local support = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_rework_support.lua")
 
 local function hero(side)
     return assert(units.find_on_map { side = side, canrecruit = true }[1])
@@ -46,8 +47,8 @@ local function place_near(unit, x, y, radius)
     error("No free test hex")
 end
 
-local function pair(a, d)
-    local home = wesnoth.current.map.special_locations["1"]
+local function pair(a, d, slot)
+    local home = wesnoth.current.map.special_locations[slot or "1"]
     place_near(a, home.x, home.y, 3)
     place_near(d, a.x, a.y, 1)
 end
@@ -156,6 +157,36 @@ local function check_chain_replay()
     archer:erase()
 end
 
+local function check_drain_and_sale()
+    local a, target = hero(1), creep(8)
+    local player, home = wesnoth.sides[1], wesnoth.current.map.special_locations.sw_fountain
+    local wallet, before = player.gold, row(1)
+    if wesnoth.map.distance_between(a.x, a.y, home.x, home.y) > 2 then place_near(a, home.x, home.y, 2) end
+    assert(shop.apply(a.id, "cp254-siphon-vial"))
+    shop_effects.refresh(a)
+    place_near(target, a.x, a.y, 1)
+    force_weapon(target, true)
+    target:add_modification("object", { tag.effect { apply_to = "hitpoints", increase_total = 100, heal_full = true } })
+    target.status.undrainable = false
+    a:add_modification("object", { id = "cp_test_drain_damage", tag.effect { apply_to = "attack", set_damage = 25 } })
+    a.hitpoints = a.max_hitpoints - 1
+    attack(a, target)
+    assert(a.hitpoints < a.max_hitpoints and row(1).healing_done == before.healing_done + 1,
+        "Native drain before a landed retaliation did not credit exactly the missing HP")
+    assert(row(1).damage_taken - before.damage_taken == a.max_hitpoints - a.hitpoints)
+    assert(row(1).hero_damage_dealt == before.hero_damage_dealt, "A strike against a creep counted as hero damage")
+    target:remove_modifications { id = "cp_test_weapon" }
+    force_weapon(target, false)
+    a.hitpoints = a.max_hitpoints
+    attack(a, target)
+    assert(row(1).healing_done == before.healing_done + 1, "Drain credited overhealing")
+    assert(shop.sell(a.id, 1, "cp254-siphon-vial") and player.gold == wallet - 11)
+    assert(row(1).gold_earned == before.gold_earned, "Shop purchase or sale changed gold earned")
+    a:remove_modifications { id = "cp_test_drain_damage" }
+    shop_effects.refresh(a)
+    target:erase()
+end
+
 function actions.cp_test_scoreboard()
     local turn, side = wesnoth.current.turn, wesnoth.current.side
     assert(wesnoth.current.synced_state == "synced")
@@ -167,6 +198,8 @@ function actions.cp_test_scoreboard()
         local hp = a.hitpoints
         attack(a, d)
         assert(a.hitpoints < hp, "Retaliation did not land")
+        assert(row(1).hero_damage_dealt == hp - a.hitpoints and row(2).damage_taken == hp - a.hitpoints)
+        assert(row(1).gold_earned == 0 and row(2).gold_earned == 0, "Starting gold counted as income")
         assert(state["cp_scoreboard.hits_2.slot_1"], "Retaliation did not record the correct source")
     elseif turn == 1 and side == 3 then
         local a, d = hero(3), hero(2)
@@ -184,15 +217,21 @@ function actions.cp_test_scoreboard()
         attack(a, target)
         check(3, 0, 0, 0, 1)
 
-        -- The primary target survives, but Fireburst finishes the adjacent creep.
+        -- Fireburst hits a hero and finishes a creep, but the primary creep survives.
         a.experience = progression.cost(0)
         assert(progression.purchase(a, "fireburst"))
         a.experience = 0
-        local splash = creep(8)
-        pair(a, d)
-        place_near(splash, d.x, d.y, 1)
+        local splash, primary = creep(8), creep(8)
+        pair(a, primary)
+        place_near(splash, primary.x, primary.y, 1)
+        place_near(d, primary.x, primary.y, 1)
         d.hitpoints, splash.hitpoints = d.max_hitpoints, 1
-        attack(a, d)
+        local dealt, taken, hp = row(3).hero_damage_dealt, row(2).damage_taken, d.hitpoints
+        attack(a, primary)
+        assert(primary.valid and hp > d.hitpoints and row(3).hero_damage_dealt - dealt == hp - d.hitpoints
+            and row(2).damage_taken - taken == hp - d.hitpoints, "Fireburst counted the wrong HP loss")
+        assert(row(3).rank == progression.hero_rank(a) and row(3).rank > 0)
+        primary:erase()
         check(3, 0, 0, 0, 2)
 
         for index = 1, 2 do
@@ -204,6 +243,7 @@ function actions.cp_test_scoreboard()
             combat.burn_turn(8)
             check(3, 0, 0, 0, 3)
         end
+        assert(row(3).gold_earned == 15, "Creep bounties did not match gold earned")
     elseif turn == 1 and side == 4 then
         kill_chat_test.count(0)
         assert(not state["cp_scoreboard.slot_3.kill_streak"], "Creep last hits advanced a streak")
@@ -217,18 +257,43 @@ function actions.cp_test_scoreboard()
         assert(not state["cp_scoreboard.hits_4.slot_1"], "Zero damage qualified for an assist")
     elseif turn == 1 and side == 7 then
         local victim = hero(4)
+        local taken, dealt = row(4).damage_taken, row(3).hero_damage_dealt
+        support.grant(victim, 5, 4)
         local hp = victim.hitpoints
         victim.variables.cp_burn_turns = 1
         victim.variables.cp_burn_source = hero(3).id
         combat.burn_turn(4)
         assert(victim.hitpoints == hp - 2 and state["cp_scoreboard.hits_4.slot_3"],
             "A nonlethal burn tick did not record the hero who applied it")
+        assert(row(4).damage_taken == taken + 2 and row(3).hero_damage_dealt == dealt + 2)
+        support.clear(victim)
+        assert(row(4).damage_taken == taken + 2, "Buffer expiry counted as damage")
+    elseif turn == 1 and side == 8 then
+        local a, ally = hero(1), hero(3)
+        local home = wesnoth.current.map.special_locations.sw_fountain
+        place_near(a, home.x, home.y, 1)
+        place_near(ally, a.x, a.y, 1)
+        ally.hitpoints = ally.max_hitpoints - 1
+        a.status.poisoned, a.hitpoints = true, 3
+        a.variables.cp_shop_inventory = { slot2 = "cp254-banner-buckler" }
+        wesnoth.sides[1].base_income = 30
+        state.cp_stats_taken_before_poison = row(1).damage_taken
     elseif turn == 2 and side == 1 then
+        assert(row(1).gold_earned == 30, "Native income was not credited once")
+        assert(row(1).damage_taken == state.cp_stats_taken_before_poison + 2, "Poison loss was not capped at 1 HP remaining")
+        assert(hero(3).hitpoints == hero(3).max_hitpoints and row(1).healing_done == 1,
+            "Allied healing or the exclusion of fountain recovery was incorrect")
+        assert(row(3).healing_done == 0, "Healing went to the recipient instead of the source")
+        wesnoth.sides[1].base_income = 0
+        check_drain_and_sale()
         check_shop_replay()
         check_chain_replay()
     elseif turn == 2 and side == 3 then
         local a, d = hero(1), hero(2)
         state.cp_scoreboard_test_hero = d.id
+        d.experience = progression.cost(progression.hero_rank(d))
+        assert(progression.purchase(d, "chain_arrow"))
+        state.cp_stats_rank_before_death = row(2).rank
         -- Refresh the killer's own contribution; it must not count as an assist.
         scoreboard.damage(a, d, 1)
         state["cp_scoreboard.slot_2.kill_streak"] = 2
@@ -239,6 +304,8 @@ function actions.cp_test_scoreboard()
             "Hero kill did not update both streaks")
         check(1, 1, 0, 0, 0)
         check(2, 0, 1, 0, 0)
+        assert(not units.get(state.cp_scoreboard_test_hero) and row(2).rank == state.cp_stats_rank_before_death
+            and row(2).rank > 0)
         check(3, 0, 0, 1, 3) -- Two hits, one assist, exactly eight side slots later.
         scoreboard_ui_test.check(1, { { 1, "CP_Hero_Vanguard", 1, 0, 0, 0 }, { 3, "CP_Hero_Pyromancer", 0, 0, 1, 3 } })
         scoreboard_ui_test.check(2, { { 2, "CP_Hero_Archer", 0, 1, 0, 0 }, { 4, "CP_Hero_Shieldbearer", 0, 0, 0, 0 } })
@@ -259,9 +326,14 @@ function actions.cp_test_scoreboard()
         assert(a.id == state.cp_scoreboard_test_hero and not state["cp_scoreboard.hits_2.slot_3"], "Stale respawn state")
         check(2, 0, 1, 0, 0)
         scoreboard_ui_test.check(2, { { 2, "CP_Hero_Archer", 0, 1, 0, 0 }, { 4, "CP_Hero_Shieldbearer", 0, 1, 0, 0 } })
-        pair(a, d)
+        pair(a, d, "2")
         a.hitpoints = 1
+        local taken, dealt, earned = row(2).damage_taken, row(1).hero_damage_dealt, row(1).gold_earned
+        local bounty = 20 + 2 * progression.hero_rank(a)
         attack(a, d)
+        assert(row(2).damage_taken == taken + 1 and row(1).hero_damage_dealt == dealt + 1,
+            "Lethal retaliation counted overkill")
+        assert(row(1).gold_earned == earned + bounty, "Hero bounty did not count once")
         kill_chat_test.count(3)
         kill_chat_test.latest("CP_Hero_Vanguard", "CP_Hero_Archer", _ "Killing Spree")
         assert(state["cp_scoreboard.slot_1.kill_streak"] == 3, "Retaliation kill did not advance the streak")
@@ -274,7 +346,9 @@ function actions.cp_test_scoreboard()
         state["cp_scoreboard.slot_4.kill_streak"] = 6
         scoreboard.damage(hero(1), victim, 1)
         scoreboard.damage(hero(3), victim, 1)
+        state.cp_stats_taken_before_pulse = row(4).damage_taken
     elseif turn == 3 and side == 7 then
+        assert(row(4).damage_taken == state.cp_stats_taken_before_pulse + 1, "Lethal tower pulse counted overkill")
         kill_chat_test.count(3)
         assert(not state["cp_scoreboard.slot_4.kill_streak"], "Tower death did not reset a streak")
         check(4, 0, 2, 0, 0)
@@ -284,7 +358,9 @@ function actions.cp_test_scoreboard()
     elseif turn == 3 and side == 8 then
         local a, d = creep(8), hero(3)
         force_weapon(a, true)
-        pair(a, d)
+        local home = wesnoth.current.map.special_locations["3"]
+        place_near(d, home.x, home.y, 2)
+        place_near(a, d.x, d.y, 1)
         d.hitpoints = 1
         state["cp_scoreboard.slot_3.kill_streak"] = 3
         attack(a, d)
@@ -294,13 +370,29 @@ function actions.cp_test_scoreboard()
         a:erase()
     elseif turn == 4 and side == 2 then
         state["cp_scoreboard.slot_2.kill_streak"] = 10
+        local dead_caster = hero(2).id
         kill(hero(2))
+        local target = hero(1)
+        local taken, dealt = row(1).damage_taken, row(2).hero_damage_dealt
+        target.hitpoints = target.max_hitpoints
+        target.variables.cp_burn_turns = 1
+        target.variables.cp_burn_source = dead_caster
+        combat.burn_turn(1)
+        assert(row(1).damage_taken == taken + 2 and row(2).hero_damage_dealt == dealt + 2
+            and not state["cp_scoreboard.hits_1.slot_2"], "Delayed damage lost its off-map caster or granted an assist")
         kill_chat_test.count(3)
         assert(not state["cp_scoreboard.slot_2.kill_streak"], "Source-less death did not reset a streak")
         kill_chat_test.check_milestones()
         check(2, 0, 3, 0, 0)
         check(1, 3, 0, 0, 0)
         check(3, 0, 1, 1, 3)
+        local totals = {}
+        for slot = 1, 4 do
+            local value = scoreboard.player_row(slot)
+            totals[slot] = table.concat({ value.rank, value.gold_earned, value.hero_damage_dealt,
+                value.damage_taken, value.healing_done }, ",")
+        end
+        wesnoth.log("warn", "Crownstone stat totals: " .. table.concat(totals, ";"))
         wesnoth.log("warn", "Crownstone scoreboard checks passed")
         unit_test.succeed()
     end

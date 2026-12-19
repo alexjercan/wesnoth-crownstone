@@ -24,9 +24,9 @@ local function enrolled_hero(unit)
         and state[row_key(unit.side) .. ".hero_id"] == unit.id
 end
 
-local function increment(side, field)
+local function increment(side, field, amount)
     local key = row_key(side) .. "." .. field
-    local count = (state[key] or 0) + 1
+    local count = (state[key] or 0) + (amount or 1)
     state[key] = count
     return count
 end
@@ -39,11 +39,59 @@ function scoreboard.enroll(hero)
     end
 end
 
-function scoreboard.damage(source, victim, amount)
+-- amount is effective HP removed, including any temporary HP spent by the hit.
+function scoreboard.damage(source, victim, amount, absent_source_id)
     if wesnoth.current.synced_state ~= "synced" or not amount or amount <= 0
-        or not enrolled_hero(source) or not enrolled_hero(victim)
-        or not wesnoth.sides.is_enemy(source.side, victim.side) then return end
-    state[contributor_key(victim.side, source.side)] = stamp()
+        or not enrolled_hero(victim) then return end
+    increment(victim.side, "damage_taken", amount)
+    if enrolled_hero(source) and wesnoth.sides.is_enemy(source.side, victim.side) then
+        increment(source.side, "hero_damage_dealt", amount)
+        state[contributor_key(victim.side, source.side)] = stamp()
+    elseif not source and absent_source_id then
+        -- Delayed damage still belongs to the caster. Keep existing assist and
+        -- kill eligibility, which require a source on the map, unchanged.
+        for side = 1, HERO_SLOTS do
+            if state[row_key(side) .. ".hero_id"] == absent_source_id and wesnoth.sides.is_enemy(side, victim.side) then
+                increment(side, "hero_damage_dealt", amount)
+                break
+            end
+        end
+    end
+end
+
+function scoreboard.heal(source, amount)
+    if wesnoth.current.synced_state == "synced" and amount > 0 and enrolled_hero(source) then
+        increment(source.side, "healing_done", amount)
+    end
+end
+
+function scoreboard.earn_gold(side, amount)
+    if wesnoth.current.synced_state == "synced" and amount > 0 and state[row_key(side) .. ".hero_id"] then
+        increment(side, "gold_earned", amount)
+    end
+end
+
+-- The engine grants income and resolves native poison between these events.
+-- No scenario HP or gold changes run between these samples.
+function scoreboard.before_refresh(side)
+    if wesnoth.current.synced_state ~= "synced" then return end
+    local id = state[row_key(side) .. ".hero_id"]
+    if not id then return end
+    local hero = wesnoth.units.get(id)
+    state["cp_scoreboard.refresh"] = { side = side, turn = wesnoth.current.turn,
+        gold = wesnoth.sides[side].gold, poisoned_hp = hero and hero.status.poisoned and hero.hitpoints or nil }
+end
+
+function scoreboard.after_refresh(side)
+    if wesnoth.current.synced_state ~= "synced" then return end
+    local before = state["cp_scoreboard.refresh"]
+    if not before or before.side ~= side or before.turn ~= wesnoth.current.turn then return end
+    state["cp_scoreboard.refresh"] = nil
+    scoreboard.earn_gold(side, wesnoth.sides[side].gold - before.gold)
+    if before.poisoned_hp then
+        local hero = wesnoth.units.get(state[row_key(side) .. ".hero_id"])
+        if hero then scoreboard.damage(nil, hero, before.poisoned_hp - hero.hitpoints) end
+    end
 end
 
 function scoreboard.death(victim, killer)
@@ -73,6 +121,25 @@ function scoreboard.death(victim, killer)
     end
 end
 
+local function hero_rank(side, row)
+    local hero = wesnoth.units.get(row.hero_id)
+    if hero then return hero.variables.cp_hero_rank or 0 end
+    local stored = state["cp_respawn_" .. side .. ".unit"]
+    local variables = stored and wml.get_child(stored, "variables")
+    return variables and variables.cp_hero_rank or 0
+end
+
+-- Detached data for one enrolled slot, including heroes waiting to respawn.
+function scoreboard.player_row(side)
+    if type(side) ~= "number" or side < 1 or side > HERO_SLOTS then return end
+    local row = state[row_key(side)]
+    if not row then return end
+    return { side = side, hero_type = row.hero_type, kills = row.kills, deaths = row.deaths,
+        assists = row.assists, last_hits = row.last_hits, rank = hero_rank(side, row),
+        gold_earned = row.gold_earned or 0, hero_damage_dealt = row.hero_damage_dealt or 0,
+        damage_taken = row.damage_taken or 0, healing_done = row.healing_done or 0 }
+end
+
 -- A detached view for the local UI. No player view means no rows.
 function scoreboard.team_rows(viewing_side)
     local rows = {}
@@ -80,11 +147,7 @@ function scoreboard.team_rows(viewing_side)
         or not state[row_key(viewing_side) .. ".hero_id"] then return rows end
     for side = 1, HERO_SLOTS do
         if not wesnoth.sides.is_enemy(viewing_side, side) then
-            local row = state[row_key(side)]
-            if row then
-                rows[#rows + 1] = { side = side, hero_type = row.hero_type, kills = row.kills,
-                    deaths = row.deaths, assists = row.assists, last_hits = row.last_hits }
-            end
+            rows[#rows + 1] = scoreboard.player_row(side)
         end
     end
     return rows
