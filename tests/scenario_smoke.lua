@@ -840,7 +840,16 @@ local function check_shop_choice(unit, id, available, net_price, ingredients, ca
         dialog.catalog.on_modified()
         assert(dialog.accept_offer.enabled == available, "Wrong Buy state for " .. id)
         local details = tostring(dialog.details.label)
-        assert(details:find("Price to pay: " .. net_price .. " gold<", 1, true), "Wrong preview price for " .. id)
+        local color = net_price <= view.gold and "#e8bc78" or "#ff9595"
+        local price = ('<span color="%s">%d gold</span>'):format(color, net_price)
+        assert(tostring(dialog.preview_cost.label) == price, "Wrong preview price or affordability color for " .. id)
+        local offer = view.offers[index]
+        assert(details:find("Ingredient credit: " .. offer.credit .. " gold<", 1, true), "Wrong preview credit for " .. id)
+        if id == "cp254-snare-staff" then
+            local bonuses = '<span color="#a4e7cd">+12% magical resistance</span>\n'
+                .. '<span color="#a4e7cd">+3 maximum HP</span>\n\nPin: '
+            assert(details:find(bonuses, 1, true), "Mechanical lines must precede the Pin prose")
+        end
         local heading = "<b>Ingredients to consume:</b>"
         local entries = {}
         for entry in details:gmatch("\n(Slot [^\n]+)") do entries[#entries + 1] = entry end
@@ -862,8 +871,8 @@ local function check_sell_choice(unit, slot, id, payout)
         local button = dialog[prefix .. "_sell"]
         local item = shop.catalog.by_id[id]
         assert(view.sale_values[slot] == payout and button.enabled == (id ~= nil), "Wrong sale availability")
-        assert(tostring(dialog[prefix .. "_name"].label) == "Slot " .. slot .. ": " .. (item and item.name or "Empty"),
-            "Wrong sale target label")
+        assert(tostring(dialog[prefix .. "_name"].label) == (item and item.name or "Empty"), "Wrong sale target label")
+        assert(button.visible == (id and "visible" or "hidden"), "Wrong sale button visibility")
         if id then assert(tostring(button.label) == "Sell: " .. payout .. " gold", "Wrong sale value label") end
         return 10 + slot
     end)

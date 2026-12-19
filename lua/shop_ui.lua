@@ -6,7 +6,7 @@ local dialog_path = "~add-ons/wesnoth_moba/gui/fountain_shop.cfg"
 local shop_ui = {}
 
 local color = {
-    mint = "#a4e7cd", muted = "#aab9b5", gold = "#e8bc78", blocked = "#efaa9a",
+    mint = "#a4e7cd", muted = "#aab9b5", gold = "#e8bc78", blocked = "#ff9595",
     Defense = "#9bc6fa", Attack = "#e8bc78", Utility = "#9ce7c9",
 }
 local category_names = { Defense = _ "Defense", Attack = _ "Attack", Utility = _ "Utility" }
@@ -27,18 +27,39 @@ local function gold(amount)
     return vformat(_ "$amount gold", { amount = amount })
 end
 
+local function price(offer, balance)
+    return tint(gold(offer.net_price), offer.net_price <= balance and color.gold or color.blocked)
+end
+
+local function effect_lines(text)
+    -- Use the live catalog wording. Split listed bonuses, but keep qualifiers
+    -- such as ", or +3 when initiating..." attached to their bonus.
+    local clauses = text:gsub(" pp", "%%"):gsub("; ", ";\n"):gsub("%. ", ".\n"):gsub(" and (%+%d)", "\n%1")
+    local bonuses, prose = {}, {}
+    for clause in clauses:gmatch("[^\n]+") do
+        if clause:match("^[+%d]") or clause:match("^Recover %+") then
+            bonuses[#bonuses + 1] = tint(clause:gsub("[.;]$", ""), color.mint)
+        else
+            prose[#prose + 1] = escape(clause)
+        end
+    end
+    if #prose > 0 then
+        if #bonuses > 0 then bonuses[#bonuses + 1] = "" end
+        bonuses[#bonuses + 1] = table.concat(prose, " ")
+    end
+    return bonuses
+end
+
 local function details(offer, items, owned)
     local item = offer.item
-    local lines = { escape(item.effect_text:gsub(" pp", "%%")) }
+    local lines = effect_lines(item.effect_text)
     if not item.stack_duplicates then
         lines[#lines + 1] = tint(_ "Bonuses from duplicate copies do not stack.", color.muted)
     end
     if item.recipe or offer.credit > 0 then
+        lines[#lines + 1] = ""
         lines[#lines + 1] = tint(vformat(_ "Full price: $price", { price = gold(offer.full_price) }), color.muted)
         lines[#lines + 1] = tint(vformat(_ "Ingredient credit: $price", { price = gold(offer.credit) }), color.mint)
-        lines[#lines + 1] = tint(vformat(_ "Price to pay: $price", { price = gold(offer.net_price) }), color.gold)
-    else
-        lines[#lines + 1] = tint(vformat(_ "Price: $price", { price = gold(offer.net_price) }), color.gold)
     end
     if #offer.consumed > 0 then
         lines[#lines + 1] = '<b>' .. escape(_ "Ingredients to consume:") .. '</b>'
@@ -73,30 +94,26 @@ function shop_ui.choose(view)
     local selected
     local function preshow(dialog)
         dialog.gold.label = tint(gold(view.gold), color.gold)
-        local filled = 0
         for i = 1, 3 do
             local id = view.slots[i]
             local item = view.slot_items[i]
             if item then
-                filled = filled + 1
                 owned[id] = (owned[id] or 0) + 1
             end
             local prefix = "slot_" .. i
-            dialog[prefix .. "_icon"].label = (item and item.image or "misc/blank-hex.png") .. "~SCALE(42,42)"
-            dialog[prefix .. "_name"].label = vformat(_ "Slot $slot: $item", {
-                slot = i, item = item and item.name or (id and _ "Unknown item" or _ "Empty"),
-            })
+            dialog[prefix .. "_icon"].label = (item and item.image or "misc/blank-hex.png") .. "~SCALE(36,36)"
+            dialog[prefix .. "_name"].label = item and item.name or (id and _ "Unknown item" or _ "Empty")
             local payout = view.sale_values[i]
             local sell = dialog[prefix .. "_sell"]
             sell.label = payout and vformat(_ "Sell: $price", { price = gold(payout) }) or _ "Sell"
             sell.enabled = payout ~= nil
+            sell.visible = payout and "visible" or "hidden"
         end
-        dialog.inventory.label = escape(_ "Inventory") .. "  " .. tint(filled .. "/3", color.muted)
         for _, offer in ipairs(view.offers) do
             local row = dialog.catalog:add_item()
             row.item_icon.label = offer.item.image .. "~SCALE(34,34)"
             row.item_name.label = offer.item.name
-            row.item_cost.label = tint(gold(offer.net_price), offer.available and color.gold or color.muted)
+            row.item_cost.label = price(offer, view.gold)
         end
         local function preview()
             local offer = view.offers[dialog.catalog.selected_index]
@@ -105,10 +122,11 @@ function shop_ui.choose(view)
                 return
             end
             local item = offer.item
-            dialog.preview_icon.label = item.image
+            dialog.preview_icon.label = item.image .. "~SCALE(48,48)"
             dialog.preview_name.label = '<span size="large" weight="bold">' .. escape(item.name) .. '</span>\n'
                 .. tint(category_names[item.category], color[item.category])
-            dialog.availability.label = offer.available and tint(_ "Available", color.mint)
+            dialog.preview_cost.label = price(offer, view.gold)
+            dialog.availability.label = offer.available and ""
                 or tint(reasons[offer.reason] or _ "Unavailable", color.blocked)
             dialog.details.label = details(offer, items, owned)
             dialog.accept_offer.enabled = offer.available
