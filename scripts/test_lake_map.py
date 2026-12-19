@@ -6,7 +6,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 from check_compact_map import connected, distance, load
-from generate_lake_map import HEIGHT, OUTPUT, WIDTH, generate, markers, mirror, route_distance
+from generate_lake_map import HEIGHT, OUTPUT, WALL, WIDTH, generate, markers, mirror, route_distance, themed
 
 ROOT = Path(__file__).resolve().parents[1]
 SCENARIO = "Crownstone_Pass_Lake"
@@ -15,19 +15,24 @@ SCENARIO = "Crownstone_Pass_Lake"
 def check_geometry():
     assert OUTPUT.read_bytes() == generate().encode(), "Regenerate Crownstone Lake"
     terrain, locations, size = load(OUTPUT)
-    assert size == (WIDTH, HEIGHT) == (25, 15)
-    assert all(tile == terrain.get(mirror(p), "Mm^Xm") for p, tile in terrain.items())
+    assert size == (WIDTH, HEIGHT) == (40, 16)
+    assert all(terrain[mirror(p)] == themed(mirror(p), tile) for p, tile in terrain.items() if p[0] <= WIDTH // 2)
     for p, west, east, tile in markers():
         assert locations[west] == p and locations[east] == mirror(p) and terrain[p] == tile
+    assert all(terrain[p] == "Mm^Xm" and terrain[mirror(p)] == "Md^Xm" for p in WALL)
+    # No inland route can cross the escarpment without going around an end.
+    for orient in (lambda p: p, mirror):
+        middle = {p for p, tile in terrain.items() if 5 <= orient(p)[1] <= 11 and not tile.endswith("^Xm")}
+        assert orient((9, 8)) not in connected(orient((4, 8)), middle)
     _, standard, _ = load(ROOT / "maps/Crownstone_Pass.map")
     assert locations.keys() == {name for name in standard if not name.endswith("_outer_tower")}
-    water = {p for p, tile in terrain.items() if tile in {"Wo", "Ww"}}
-    assert len(water) >= 20 and connected((13, 8), water) == water
-    road = {p for p, tile in terrain.items() if tile in {"Rrc", "Rr", "Re"}}
+    water = {p for p, tile in terrain.items() if tile in {"Wo", "Ww", "Wog", "Wwg"}}
+    assert len(water) >= 55 and connected((20, 8), water) == water
+    road = {p for p, tile in terrain.items() if tile in {"Rrc", "Rr", "Re", "Urb", "Rb", "Rd"}}
     structures = {p for name, p in locations.items() if name.endswith(("tower", "crownstone", "barracks", "fountain"))}
-    west_connector = {p for p in road if 6 <= p[0] <= 9} - structures
+    west_connector = {p for p in road if 10 <= p[0] <= 13} - structures
     # Both ends contain lane towers. Check the road between them, not through them.
-    assert (8, 11) in connected((8, 4), west_connector)
+    assert (12, 13) in connected((12, 4), west_connector)
     for team, foe, slots in (("sw", "ne", "135"), ("ne", "sw", "246")):
         for slot in slots:
             start = locations[slot]

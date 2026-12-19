@@ -39,6 +39,34 @@ local function check_progression()
     end
 end
 
+local function check_terrain_parity()
+    local map, probes = wesnoth.current.map, {}
+    for _, kind in ipairs { "CP_Hero_Vanguard", "CP_Hero_Rider", "CP_SW_Ranged_0", "CP_NE_Creep_0" } do
+        probes[#probes + 1] = units.create { type = kind, random_traits = false }
+    end
+    local pairs_seen = {}
+    for y = 1, 16 do
+        for x = 1, 20 do
+            local west, east = { x, y }, { 41 - x, 17 - y }
+            local day, ash = wesnoth.schedule.get_time_of_day(west), wesnoth.schedule.get_time_of_day(east)
+            assert(day.id == ash.id and day.lawful_bonus == ash.lawful_bonus, "East-bank lighting changed combat")
+            assert(ash.red < day.red, "Light/dark boundary is not at the middle")
+            local a, b = map[west], map[east]
+            local key = a .. ":" .. b
+            if not pairs_seen[key] then
+                pairs_seen[key] = true
+                for _, unit in ipairs(probes) do
+                    assert(unit:movement_on(a) == unit:movement_on(b) and unit:defense_on(a) == unit:defense_on(b)
+                        and unit:vision_on(a) == unit:vision_on(b), "Themed terrain changed gameplay: " .. key)
+                    if a:find("^Xm", 1, true) then
+                        assert(unit:movement_on(a) > unit.max_moves, "Base cliffs must be impassable")
+                    end
+                end
+            end
+        end
+    end
+end
+
 function actions.cp_lake_verify_refresh(cfg)
     local side, turn = wesnoth.current.side, wesnoth.current.turn
     if side <= 6 then
@@ -50,6 +78,7 @@ function actions.cp_lake_verify_refresh(cfg)
         end
         hero.moves, hero.attacks_left = 0, 0
     elseif turn == 1 and side == 8 then
+        check_terrain_parity()
         local enabled = tonumber(cfg.team_size) * 2
         for i = 1, 6 do
             local hero = units.find_on_map { side = i, canrecruit = true }[1]
