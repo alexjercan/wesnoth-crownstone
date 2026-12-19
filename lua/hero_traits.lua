@@ -154,6 +154,9 @@ function traits.rework_effects(id, rank)
     elseif id == "aimed_shot" then
         return { special("chance_to_hit", { id = "cp_rework_aim", active_on = "offense",
             value = string.format("(max(base_value, min(90, base_value + %d)))", 10 * rank) }) }
+    elseif id == "riposte" then
+        return { special("damage", { id = "cp_rework_riposte",
+            add = "(if(wml_vars.cp_riposte_damage, wml_vars.cp_riposte_damage, 0))" }) }
     elseif id == "steady_aim" then
         return { special("damage", { id = "cp_rework_steady_aim", active_on = "offense",
             add = string.format("(min(%d, if(wml_vars.cp_steady_hits, wml_vars.cp_steady_hits, 0)))", rank + 1) }) }

@@ -102,16 +102,24 @@ function auras.damage_formula()
         field("cp_opp", "cp_opp_src", "frost_ward")), "defender")
 end
 
+local function guiding_bonus()
+    return "if(cp_opp.wml_vars.cp_guiding_side, if(cp_me.wml_vars.cp_hero "
+        .. "and cp_me.id != cp_opp.wml_vars.cp_guiding_source "
+        .. "and (not enemy_of(cp_me.side_number, cp_opp.wml_vars.cp_guiding_side)), "
+        .. "cp_opp.wml_vars.cp_guiding_bonus, 0), 0)"
+end
+
 -- Add the difference between the aura-adjusted and the unadjusted hit chance.
--- Steady Aim (Archer) already sets the unadjusted value on offense.
+-- Aimed Shot already sets the unadjusted value on offense.
 local function offense_accuracy(result)
     local aimed = string.format("if(cp_me.type = 'CP_Hero_Archer', max(if(cp_me.wml_vars.cp_hero_rework, base_value, 50), min(90, base_value + 10 * %s)), base_value)",
         rank("cp_me", "aimed_shot"))
     local adjusted = "(if(cp_opp, " .. result .. ", 0) "
         .. "where cp_y = if(cp_p > 0, max(20, cp_x - cp_p), cp_x) "
         .. "where cp_x = if(cp_f > 0, max(cp_v, min(90, cp_v + cp_f)), cp_v))"
-    return bind(string.format("%s where cp_v = %s, cp_f = %s, cp_p = max(%s, %s)", adjusted, aimed,
-        field("cp_me", "cp_me_src", "fortune"), field("cp_opp", "cp_opp_src", "sanctuary"),
+    local pinpoint = "if(cp_me.wml_vars.cp_pinpoint_ready, 5 * " .. rank("cp_me", "pinpoint_throw") .. ", 0)"
+    return bind(string.format("%s where cp_v = %s, cp_f = %s + %s + %s, cp_p = max(%s, %s)", adjusted, aimed,
+        field("cp_me", "cp_me_src", "fortune"), pinpoint, guiding_bonus(), field("cp_opp", "cp_opp_src", "sanctuary"),
         field("cp_me", "cp_me_src", "blind")), "defender")
 end
 
@@ -128,8 +136,8 @@ end
 
 function auras.defense_accuracy_formula()
     return bind(string.format("if(cp_opp, if(cp_p > 0, max(20, cp_v - cp_p), cp_v) - base_value, 0) "
-        .. "where cp_v = max(base_value, min(90, base_value + %s)), cp_p = max(%s, %s)",
-        field("cp_me", "cp_me_src", "defense_fortune"), field("cp_opp", "cp_opp_src", "sanctuary"),
+        .. "where cp_v = max(base_value, min(90, base_value + %s + %s)), cp_p = max(%s, %s)",
+        field("cp_me", "cp_me_src", "defense_fortune"), guiding_bonus(), field("cp_opp", "cp_opp_src", "sanctuary"),
         field("cp_me", "cp_me_src", "defense_blind")), "attacker")
 end
 

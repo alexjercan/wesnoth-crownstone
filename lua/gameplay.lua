@@ -508,12 +508,13 @@ end
 
 function actions.cp_combat_damage(cfg)
     local amount = tonumber(state.damage_inflicted)
-    if amount == 0 then return end
     local ctx = wesnoth.current.event_context
     local attacker = wesnoth.units.get(ctx.x1, ctx.y1)
     local defender = wesnoth.units.get(ctx.x2, ctx.y2)
     local source, victim = attacker, defender
     if not cfg.defender then source, victim = defender, attacker end
+    if amount ~= nil then hero_combat.rework_strike(source, victim, true, cfg.defender) end
+    if amount == 0 then return end
     mark_damage(victim, amount)
     scoreboard.damage(source, victim, amount)
     hero_combat.direct_rework_hit(source, victim, amount, cfg.defender)

@@ -26,6 +26,10 @@ function combat.clear_combat_state(unit)
     auras.clear_snapshot(unit)
     unit.variables.cp_shock_chain = nil
     unit.variables.cp_steady_hits = nil
+    unit.variables.cp_riposte_pending = nil
+    unit.variables.cp_riposte_damage = nil
+    unit.variables.cp_riposte_strikes_left = nil
+    unit.variables.cp_guiding_used = nil
     unit.variables.cp_ember_brand_used = nil
     unit.variables.cp_backdraft_used = nil
     unit.variables.cp_cinder_hit = nil
@@ -77,6 +81,26 @@ function actions.cp_record_combat_xp()
     local attacker, defender = pair()
     if attacker and defender then
         native_combat = { attacker.id, defender.id, attacker.level, defender.level }
+        if (attacker.variables.cp_hero_rework and rank(attacker, "riposte") > 0)
+            or (defender.variables.cp_hero_rework and rank(defender, "riposte") > 0) then
+            local ctx = wesnoth.current.event_context
+            local function index(unit, tag)
+                local weapon = wml.get_child(ctx, tag)
+                if not weapon then return nil end
+                for i, attack in ipairs(unit.attacks) do
+                    if tostring(attack.name) == tostring(weapon.name) then return i end
+                end
+                for i, attack in ipairs(unit.attacks) do
+                    if attack.range == weapon.range and attack.type == weapon.type then return i end
+                end
+            end
+            local a, d = index(attacker, "weapon"), index(defender, "second_weapon")
+            if a then
+                local _, _, aw, dw = wesnoth.simulate_combat(attacker, a, defender, d)
+                attacker.variables.cp_riposte_strikes_left = aw.num_blows
+                defender.variables.cp_riposte_strikes_left = d and dw.num_blows or 0
+            end
+        end
     end
 end
 
@@ -132,6 +156,8 @@ function actions.cp_attack_end()
     if not attacker then return end
     local saved = attacker.variables.cp_before_attack_moves
     local combat_kill = attacker.variables.cp_shop_combat_kill
+    if defender then defender.variables.cp_pinpoint_ready = nil end
+    attacker.variables.cp_pinpoint_ready = nil
     if attacker.variables.cp_hero_rework and attacker.hitpoints > 0 then leave_cinderfield(attacker, defender) end
     combat.clear_combat_state(attacker)
     if not saved or attacker.hitpoints <= 0 then return end
@@ -319,9 +345,16 @@ function actions.cp_consume_cinderfield()
     harm(unit, amount, units.get(field.source), true)
 end
 
+local function clear_guiding(unit)
+    unit.variables.cp_guiding_source = nil
+    unit.variables.cp_guiding_side = nil
+    unit.variables.cp_guiding_bonus = nil
+end
+
 function combat.clear_rework_debuffs(unit)
     unit.variables.cp_frozen_crossing = nil
     unit.variables.cp_cold_snap = nil
+    clear_guiding(unit)
 end
 
 function combat.refresh_rework_control(side)
@@ -332,6 +365,14 @@ function combat.refresh_rework_control(side)
     for _, unit in ipairs(units.find_on_map {}) do
         local mark = unit.variables.cp_cold_snap
         if mark and mark.side == side then unit.variables.cp_cold_snap = nil end
+        if unit.variables.cp_guiding_side == side then clear_guiding(unit) end
+        if unit.side == side and unit.variables.cp_hero_rework and rank(unit, "pinpoint_throw") > 0 then
+            local threatened = false
+            for _, nearby in ipairs(units.find_on_map { tags.filter_adjacent { id = unit.id } }) do
+                if wesnoth.sides.is_enemy(side, nearby.side) then threatened = true; break end
+            end
+            unit.variables.cp_pinpoint_ready = not threatened or nil
+        end
     end
 end
 
@@ -343,7 +384,47 @@ function combat.apply_frozen_moves(side)
 end
 
 function combat.end_rework_control(side)
-    for _, unit in ipairs(units.find_on_map { side = side }) do unit.variables.cp_frozen_crossing = nil end
+    for _, unit in ipairs(units.find_on_map { side = side }) do
+        unit.variables.cp_frozen_crossing = nil
+        unit.variables.cp_pinpoint_ready = nil
+    end
+end
+
+function combat.rework_strike(source, victim, hit, initiating)
+    if not source or not victim then return end
+    if initiating then source.variables.cp_pinpoint_ready = nil end
+    local guiding_side = victim.variables.cp_guiding_side
+    if guiding_side and source.variables.cp_hero and source.id ~= victim.variables.cp_guiding_source
+        and not wesnoth.sides.is_enemy(source.side, guiding_side) then clear_guiding(victim) end
+    if hit and initiating and source.variables.cp_hero_rework and mobile(victim)
+        and victim.hitpoints > 0 and not source.variables.cp_guiding_used then
+        local guiding = rank(source, "guiding_light")
+        if guiding > 0 then
+            source.variables.cp_guiding_used = true
+            if guiding * 5 >= (victim.variables.cp_guiding_bonus or 0) then
+                victim.variables.cp_guiding_side = source.side
+                victim.variables.cp_guiding_source = source.id
+                victim.variables.cp_guiding_bonus = guiding * 5
+            end
+        end
+    end
+    local function earn(unit)
+        unit.variables.cp_riposte_damage = (unit.variables.cp_riposte_damage or 0) + rank(unit, "riposte")
+    end
+    local left = source.variables.cp_riposte_strikes_left
+    if left == nil then return end
+    source.variables.cp_riposte_strikes_left = math.max(0, left - 1)
+    if victim.variables.cp_riposte_pending then
+        if not hit then earn(victim) end
+        victim.variables.cp_riposte_pending = nil
+    end
+    if hit and source.variables.cp_hero_rework and rank(source, "riposte") > 0 then
+        if (victim.variables.cp_riposte_strikes_left or 0) == 0 then
+            earn(source)
+        else
+            source.variables.cp_riposte_pending = true
+        end
+    end
 end
 
 function combat.direct_rework_hit(source, victim, damage, initiating)
@@ -599,11 +680,17 @@ local function fan(source, target, damage, level)
 end
 
 function actions.cp_offensive_miss()
-    local attacker = pair()
+    local attacker, defender = pair()
+    combat.rework_strike(attacker, defender, false, true)
     if attacker then
         shock_effect(attacker, 0)
         attacker.variables.cp_steady_hits = nil
     end
+end
+
+function actions.cp_defensive_miss()
+    local attacker, defender = pair()
+    combat.rework_strike(defender, attacker, false, false)
 end
 
 local function critical_hit(source, target, damage, initiating)

@@ -772,6 +772,38 @@ local function check_secondary_damage()
     clear()
 end
 
+local function check_revised_strike_effects()
+    local a = spawn("Duelist", 1, at())
+    local d = spawn("Vanguard", 2, at("s"))
+    progression.initialize(a, true)
+    a.experience = 10
+    assert(progression.purchase(a, "riposte"))
+    local light = spawn("Lightkeeper", 1, at("n"), { guiding_light = 4 })
+    light.variables.cp_hero_rework = true
+    local revised = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_combat.lua")
+    local base = forecast(a, d).a_cth
+    revised.rework_strike(light, d, true, true)
+    assert(forecast(a, d).a_cth == math.min(90, base + 20))
+    revised.rework_strike(a, d, false, true)
+    assert(forecast(a, d).a_cth == base and not d.variables.cp_guiding_side)
+    force(a, true)
+    force(d, false)
+    toughen(a)
+    toughen(d)
+    local initial = forecast(a, d).a_dmg
+    local result = attack(a, d, function(side, i)
+        if side == "attacker" and i == 1 then assert(a.variables.cp_riposte_pending, "Riposte did not register a pending reply") end
+        if side == "attacker" and i == 2 then assert(a.variables.cp_riposte_damage, "Riposte did not record the missed reply") end
+    end)
+    assert(#result.attacker >= 3, "Riposte fixture needs at least three strikes")
+    for i, dealt in ipairs(result.attacker) do
+        assert(dealt == initial + i - 1, string.format("Riposte strike %d: base %d, strikes %s", i, initial,
+            table.concat(result.attacker, ",")))
+    end
+    assert(not a.variables.cp_riposte_damage)
+    clear()
+end
+
 return function()
     center = free_center(6)
     record_events()
@@ -787,5 +819,6 @@ return function()
     check_item_critical_and_drain()
     check_conditional_specials()
     check_secondary_damage()
+    check_revised_strike_effects()
     for _, id in ipairs(EVENTS) do wesnoth.game_events.remove(id) end
 end
