@@ -28,6 +28,8 @@ function combat.clear_combat_state(unit)
     unit.variables.cp_steady_hits = nil
     unit.variables.cp_ember_brand_used = nil
     unit.variables.cp_backdraft_used = nil
+    unit.variables.cp_cinder_hit = nil
+    unit.variables.cp_crossing_hit = nil
     unit.variables.cp_before_attack_moves = nil
     unit.variables.cp_shop_combat_kill = nil
     unit.variables.cp_shop_refund_target = nil
@@ -100,6 +102,21 @@ local function show_native_awards(attacker, defender)
     show(defender, attacker, started[3])
 end
 
+local CINDERFIELDS = "cp_cinderfields"
+
+local function leave_cinderfield(attacker, defender)
+    local cinder = rank(attacker, "cinderfield")
+    if cinder == 0 or not attacker.variables.cp_cinder_hit
+        or attacker.variables.cp_cinder_turn == wesnoth.current.turn then return end
+    local ctx = wesnoth.current.event_context
+    local x, y = defender and defender.x or ctx.x2, defender and defender.y or ctx.y2
+    if not x or not y then return end
+    local fields = wml.array_access.get(CINDERFIELDS)
+    fields[#fields + 1] = { side = attacker.side, source = attacker.id, damage = 2 * cinder, x = x, y = y }
+    wml.array_access.set(CINDERFIELDS, fields)
+    attacker.variables.cp_cinder_turn = wesnoth.current.turn
+end
+
 function actions.cp_attack_end()
     local attacker, defender = pair()
     control.finish(attacker, defender)
@@ -115,6 +132,7 @@ function actions.cp_attack_end()
     if not attacker then return end
     local saved = attacker.variables.cp_before_attack_moves
     local combat_kill = attacker.variables.cp_shop_combat_kill
+    if attacker.variables.cp_hero_rework and attacker.hitpoints > 0 then leave_cinderfield(attacker, defender) end
     combat.clear_combat_state(attacker)
     if not saved or attacker.hitpoints <= 0 then return end
     local primary_kill = defender and defender.hitpoints <= 0
@@ -280,6 +298,77 @@ local function harm(unit, amount, source, burn)
         actions.kill(cfg)
         -- When a combat is active, its native advancement check runs after all strikes.
         if hero_source and not native_combat and units.get(source.id) then progression.advance(source) end
+    end
+end
+
+function actions.cp_consume_cinderfield()
+    local ctx = wesnoth.current.event_context
+    local unit = units.get(ctx.x1, ctx.y1)
+    if not unit or not mobile(unit) or unit.status.invulnerable then actions.allow_undo {}; return end
+    local fields = wml.array_access.get(CINDERFIELDS)
+    local index
+    for i, field in ipairs(fields) do
+        if unit.x == field.x and unit.y == field.y and wesnoth.sides.is_enemy(unit.side, field.side)
+            and (not index or field.damage > fields[index].damage) then index = i end
+    end
+    if not index then actions.allow_undo {}; return end
+    local field = table.remove(fields, index)
+    wml.array_access.set(CINDERFIELDS, fields)
+    actions.disallow_undo {}
+    local amount = rounded(field.damage * (100 - unit:resistance_against("fire", false)) / 100)
+    harm(unit, amount, units.get(field.source), true)
+end
+
+function combat.clear_rework_debuffs(unit)
+    unit.variables.cp_frozen_crossing = nil
+    unit.variables.cp_cold_snap = nil
+end
+
+function combat.refresh_rework_control(side)
+    local fields = wml.array_access.get(CINDERFIELDS)
+    local remaining = {}
+    for _, field in ipairs(fields) do if field.side ~= side then remaining[#remaining + 1] = field end end
+    if #remaining ~= #fields then wml.array_access.set(CINDERFIELDS, remaining) end
+    for _, unit in ipairs(units.find_on_map {}) do
+        local mark = unit.variables.cp_cold_snap
+        if mark and mark.side == side then unit.variables.cp_cold_snap = nil end
+    end
+end
+
+function combat.apply_frozen_moves(side)
+    for _, unit in ipairs(units.find_on_map { side = side }) do
+        local frozen = unit.variables.cp_frozen_crossing
+        if frozen and unit.moves > 0 then unit.moves = math.max(1, unit.moves - frozen) end
+    end
+end
+
+function combat.end_rework_control(side)
+    for _, unit in ipairs(units.find_on_map { side = side }) do unit.variables.cp_frozen_crossing = nil end
+end
+
+function combat.direct_rework_hit(source, victim, damage, initiating)
+    if not source or not victim or not damage then return end
+    if source.variables.cp_hero_rework and initiating and rank(source, "cinderfield") > 0 then
+        source.variables.cp_cinder_hit = true
+    end
+    if not mobile(victim) or victim.hitpoints <= 0 then return end
+    local existing = victim.variables.cp_cold_snap
+    if existing and source.id ~= existing.source and not wesnoth.sides.is_enemy(source.side, existing.side) then
+        local amount = rounded(existing.damage * (100 - victim:resistance_against("cold", not initiating)) / 100)
+        harm(victim, amount, units.get(existing.source))
+        if not victim.valid or victim.hitpoints <= 0 then return end
+    end
+    if not source.variables.cp_hero_rework then return end
+    if initiating then
+        local crossing = rank(source, "frozen_crossing")
+        if crossing > 0 and not source.variables.cp_crossing_hit then
+            source.variables.cp_crossing_hit = true
+            if not victim.variables.cp_frozen_crossing then victim.variables.cp_frozen_crossing = crossing end
+        end
+    end
+    local cold = rank(source, "cold_snap")
+    if cold > 0 and (not existing or existing.damage <= cold) then
+        victim.variables.cp_cold_snap = { source = source.id, side = source.side, damage = cold }
     end
 end
 

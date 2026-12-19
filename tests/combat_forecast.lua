@@ -244,6 +244,19 @@ local function check_aura_parity()
     frost.variables.cp_upgrade_frost_mend = 0
     amount, cleanse = traits.restoration(target, 1)
     assert(amount == 6 and not cleanse)
+    local revised_combat = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_combat.lua")
+    frost.variables.cp_upgrade_cold_snap = 4
+    frost.variables.cp_upgrade_frozen_crossing = 3
+    revised_combat.direct_rework_hit(frost, enemy, 1, true)
+    assert(enemy.variables.cp_cold_snap.damage == 4 and enemy.variables.cp_frozen_crossing == 3)
+    local hp = enemy.hitpoints
+    revised_combat.direct_rework_hit(guard, enemy, 1, false)
+    assert(enemy.hitpoints == hp - math.floor(4 * (100 - enemy:resistance_against("cold", true)) / 100 + .5))
+    enemy.moves = 2
+    revised_combat.apply_frozen_moves(enemy.side)
+    assert(enemy.moves == 1)
+    revised_combat.clear_rework_debuffs(enemy)
+    assert(not enemy.variables.cp_cold_snap and not enemy.variables.cp_frozen_crossing)
     clear()
 end
 

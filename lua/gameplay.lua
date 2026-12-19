@@ -398,6 +398,7 @@ local function respawn_hero(side, turn)
     rework_support.clear(hero)
     hero.variables.cp_rescue_moves = nil
     shop_control.clear(hero)
+    hero_combat.clear_rework_debuffs(hero)
     combat_auras.attach(hero)
     update_night_vision(hero)
     hero.hitpoints = hero.max_hitpoints
@@ -515,12 +516,14 @@ function actions.cp_combat_damage(cfg)
     if not cfg.defender then source, victim = defender, attacker end
     mark_damage(victim, amount)
     scoreboard.damage(source, victim, amount)
-    if not cfg.defender then hero_combat.retaliation_hit(source, victim, amount) end
+    hero_combat.direct_rework_hit(source, victim, amount, cfg.defender)
+    if not cfg.defender and victim and victim.valid then hero_combat.retaliation_hit(source, victim, amount) end
 end
 
 function actions.cp_end_turn()
     local side = wesnoth.current.side
     shop_control.end_turn(side)
+    hero_combat.end_rework_control(side)
     for _, unit in ipairs(wesnoth.units.find_on_map { side = side }) do
         if unit.variables.cp_hero or tower_pulses[unit.type] then unit.resting = false end
     end
@@ -602,6 +605,7 @@ local function apply_pulses(side)
                 shop_control.cleanse(unit)
             end
             if cleanse then
+                hero_combat.clear_rework_debuffs(unit)
                 unit.status.poisoned = false
                 unit.status.slowed = false
                 unit.status.petrified = false
@@ -646,6 +650,7 @@ function actions.cp_refresh()
         draft_hero(side)
     end
     hero_combat.expire_stains(turn)
+    hero_combat.refresh_rework_control(side)
     rework_support.expire(side)
     rework_support.start(side)
     -- Burn ticks on the recipient's turn before recovery, unless a healer on that side cleanses it.
@@ -661,6 +666,7 @@ function actions.cp_refresh()
         progression.refresh(side)
     end
     rework_support.moves(side)
+    hero_combat.apply_frozen_moves(side)
     shop_control.refresh(side)
 end
 
