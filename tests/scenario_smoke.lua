@@ -1050,6 +1050,8 @@ function actions.cp_test_refresh()
         local unit = hero(side)
         if side == 1 then check_day_night(turn) end
         local night = (turn - 1) % #phases >= 4
+        local rework = unit.variables.cp_hero_rework == true
+        local branch = rework and "aimed_shot" or "mobility"
         local mobility = unit.variables.cp_upgrade_mobility or 0
         assert(unit.vision == 5 + mobility - (night and 2 or 0), "Wrong hero vision on turn " .. turn)
         if side == 1 and turn == 5 then
@@ -1059,11 +1061,15 @@ function actions.cp_test_refresh()
         elseif side == 2 and turn == 5 then
             local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
             unit.experience = 28
-            assert(progression.purchase(unit, "mobility") and unit.vision == 4, "First night Mobility upgrade lost sight")
-            assert(progression.purchase(unit, "mobility") and unit.vision == 5, "Second night Mobility upgrade lost sight")
+            assert(progression.purchase(unit, branch) and unit.vision == (rework and 3 or 4),
+                "First night upgrade changed sight incorrectly")
+            assert(progression.purchase(unit, branch) and unit.vision == (rework and 3 or 5),
+                "Second night upgrade changed sight incorrectly")
         elseif side == 2 and turn == 6 then
-            assert(unit.id == defeated_hero and mobility == 2 and unit.experience == 6 and unit.max_experience == 14,
-                "Night respawn did not preserve the upgraded hero")
+            local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
+            assert(unit.id == defeated_hero and progression.rank(unit, branch) == 2
+                and unit.experience == 6 and unit.max_experience == 14, "Night respawn did not preserve the upgraded hero")
+            if rework then assert(unit.variation == "cp_rework_0", "Respawn lost the revised hero variation") end
             check_inventory(unit, { "cp254-bastion-shield", "cp254-bulwark-shield" })
             check_equipment_overlay(unit, { "cp254-bastion-shield", "cp254-bulwark-shield" })
             assert(unit.max_hitpoints == equipped_hero_hp

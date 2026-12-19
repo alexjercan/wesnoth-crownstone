@@ -8,9 +8,11 @@ Each player must install the same checkout as `wesnoth_moba` in their Wesnoth 1.
 2. Leave the fixed **Crownstone Heroes** faction and its placeholder leader selected in the lobby.
 3. Play 1v1, 2v2, or 3v3. Leave at least one player on each team and set unused hero slots to **Nobody**. Southwest uses slots 1, 3, and 5; northeast uses 2, 4, and 6. The scenario runs the army sides.
 
+New standard matches use the [reworked hero catalog](game-design.html#hero-rework). This change does not convert existing saves. For an older replay or if an older save does not load, use the add-on revision that created it.
+
 ## Run a compact 1v1 test
 
-The 25 x 15 test map places bases at the west and east ends. Two creep lanes flank the central dueling area.
+The 25 x 15 test map places bases at the west and east ends. Two creep lanes flank the central dueling area. This test scenario still uses the legacy hero catalog.
 
 1. Open **Multiplayer**, select **Local Game**, and click **OK**.
 2. In **Create Game**, search for `Crownstone` and select **Crownstone Pass (1v1 Test)**. Use the **Crownstone Pass** era. If Wesnoth prompts you to change the era, accept it. Click **Create Game**.
@@ -21,7 +23,7 @@ Each use adds only the XP needed for one rank and keeps any excess XP. The stand
 
 ## Hero pool
 
-Choose a hero in **Hero Selection** on turn 1. The preview shows the hero's role. Open **Unit Description** for the hero's profile, resistances, inherited perk, and upgrade ranks. A pick removes that hero from the pool for both teams. End your turn after picking. Movement, combat, and the shop open on turn 2. Each hero has one weapon and one inherited perk.
+Choose a hero in **Hero Selection** on turn 1. The preview shows the hero's role. Open **Unit Description** for the hero's profile, resistances, and upgrade ranks. A pick removes that hero from the pool for both teams. End your turn after picking. Movement, combat, and the shop open on turn 2. In standard matches, each hero starts with one weapon and no inherited perk. Each hero has five upgrade branches.
 
 | Hero | Weapon | Watch out for |
 | --- | --- | --- |
@@ -30,7 +32,7 @@ Choose a hero in **Hero Selection** on turn 1. The preview shows the hero's role
 | Pyromancer | Fireball | Cold |
 | Shieldbearer | Mace | Fire |
 | Duelist | Saber | Pierce |
-| Rider | Mounted saber | Pierce |
+| Rider | Lance | Pierce |
 | Javelineer | Javelin | Impact |
 | General | Sword | Impact |
 | Frostcaller | Frost | Fire |
@@ -44,7 +46,7 @@ The first upgrade costs 10 XP, the second 12, and each later upgrade costs 2 XP 
 
 An orange glow and a **Burning** icon mark units that will take burn damage. Hover over the icon to see the remaining ticks. A Duelist critical hit shows **Critical x2!** and leaves a temporary stain on human targets. Sweeping Spear, Chain Arrow, and Javelin Fan show where their extra hits land.
 
-[Game design reference](game-design.html): [Hero rework](game-design.html#hero-rework), [Items](game-design.html#items), and [Economy](game-design.html#economy). The hero rework is in testing; standard matches still use the hero rules in this guide.
+[Game design reference](game-design.html): [Hero branches and rank demos](game-design.html#hero-rework), [Items](game-design.html#items), and [Economy](game-design.html#economy).
 
 ## Match rules
 

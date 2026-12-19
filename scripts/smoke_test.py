@@ -37,13 +37,6 @@ REWORK_EVENTS = """
         code=<<wesnoth.dofile("~add-ons/wesnoth_moba/tests/hero_rework_match.lua")>>
     [/lua]
     [event]
-        name=prestart
-        [set_variable]
-            name=cp_hero_rework
-            value=yes
-        [/set_variable]
-    [/event]
-    [event]
         name=turn refresh
         first_time_only=no
         [cp_test_hero_rework]
@@ -51,7 +44,7 @@ REWORK_EVENTS = """
     [/event]
 """
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("--hero-rework", action="store_true", help="exercise the staged hero design in an isolated match")
+parser.add_argument("--hero-rework", action="store_true", help="run only the standard hero draft and progression acceptance test")
 args = parser.parse_args()
 
 with TemporaryDirectory(prefix="crownstone-smoke-") as temp_dir:
