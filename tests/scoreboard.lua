@@ -102,6 +102,51 @@ local function check_shop_replay()
     side.gold = gold
 end
 
+local function check_chain_replay()
+    local center
+    for _, hex in ipairs(wesnoth.map.find {}) do
+        if hex.x > 3 and hex.y > 3 and hex.x < 38 and hex.y < 38
+            and #units.find_on_map { x = hex.x, y = hex.y, radius = 3 } == 0 then
+            center = hex
+            break
+        end
+    end
+    assert(center, "No clear hex for Chain Arrow replay")
+    local archer = units.create { type = "CP_Hero_Archer", side = 1, random_traits = false }
+    archer.variables.cp_hero = true
+    progression.initialize(archer, true)
+    for i = 1, 11 do
+        archer.experience = progression.cost(progression.hero_rank(archer))
+        local branch = (i <= 4 or i == 11) and "chain_arrow" or (i <= 8 and "aimed_shot" or "steady_aim")
+        assert(progression.purchase(archer, branch), "Cannot purchase " .. branch .. " at step " .. i)
+    end
+    force_weapon(archer, true)
+    units.to_map(archer, center.x, center.y)
+    local targets = {}
+    for i, direction in ipairs { "s", "se", "sw" } do
+        local target = creep(8)
+        target:add_modification("object", { tag.effect { apply_to = "hitpoints", increase_total = 100, heal_full = true } })
+        local loc = wesnoth.map.get_direction(center.x, center.y, direction)
+        units.to_map(target, loc.x, loc.y)
+        targets[i] = target
+    end
+    local primary = targets[1]
+    local _, _, weapon = wesnoth.simulate_combat(archer, 1, primary, nil)
+    attack(archer, primary)
+    local bounce = math.floor(weapon.damage / 2 + 0.5)
+    local losses, total = {}, 0
+    for i, target in ipairs(targets) do
+        local loss = target.max_hitpoints - target.hitpoints - (i == 1 and weapon.damage or 0)
+        assert(loss >= 0 and loss % bounce == 0, "Unexpected damage from Chain Arrow")
+        losses[i] = loss / bounce
+        total = total + losses[i]
+        target:erase()
+    end
+    assert(total == 10 and math.max(table.unpack(losses)) > 1, "Chain Arrow did not revisit targets for ten bounces")
+    wesnoth.log("warn", "Crownstone Chain Arrow replay bounces: " .. table.concat(losses, ","))
+    archer:erase()
+end
+
 function actions.cp_test_scoreboard()
     local turn, side = wesnoth.current.turn, wesnoth.current.side
     assert(wesnoth.current.synced_state == "synced")
@@ -171,6 +216,7 @@ function actions.cp_test_scoreboard()
             "A nonlethal burn tick did not record the hero who applied it")
     elseif turn == 2 and side == 1 then
         check_shop_replay()
+        check_chain_replay()
     elseif turn == 2 and side == 3 then
         local a, d = hero(1), hero(2)
         state.cp_scoreboard_test_hero = d.id
