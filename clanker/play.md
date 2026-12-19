@@ -12,7 +12,7 @@ New standard matches use the [reworked hero catalog](game-design.html#hero-rewor
 
 ## Run a compact 1v1 test
 
-The 25 x 15 test map places bases at the west and east ends. Two creep lanes flank the central dueling area. This test scenario still uses the legacy hero catalog.
+The 25 x 15 test map places bases at the west and east ends. Two creep lanes flank the central dueling area. New compact matches use the same hero catalog and upgrade branches as standard matches.
 
 1. Open **Multiplayer**, select **Local Game**, and click **OK**.
 2. In **Create Game**, search for `Crownstone` and select **Crownstone Pass (1v1 Test)**. Use the **Crownstone Pass** era. If Wesnoth prompts you to change the era, accept it. Click **Create Game**.
