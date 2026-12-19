@@ -88,23 +88,23 @@
         {
           "id": "intercept",
           "title": "Intercept",
-          "description": "Adjacent allied heroes and creeps block damage from each enemy weapon hit while defending. No HP threshold. Use the strongest Intercept aura and apply the block after resistance.",
+          "description": "Adjacent allied heroes and creeps take less weapon damage while defending. Use the strongest Intercept aura.",
           "icon": "attacks/heater-shield.png",
           "ranks": [
             {
-              "description": "Block up to 1 damage per hit",
+              "description": "5% less weapon damage",
               "min_rank": 0
             },
             {
-              "description": "Block up to 2",
+              "description": "10% less weapon damage",
               "min_rank": 0
             },
             {
-              "description": "Block up to 3",
+              "description": "15% less weapon damage",
               "min_rank": 0
             },
             {
-              "description": "Block up to 4",
+              "description": "20% less weapon damage",
               "min_rank": 0
             }
           ]
@@ -517,23 +517,23 @@
         {
           "id": "heavy_footing",
           "title": "Heavy Footing",
-          "description": "While defending, block a fixed amount of the first physical weapon hit in each combat; a hit that would deal damage still deals at least 1.",
+          "description": "While defending, take less damage from the first physical weapon hit in each combat.",
           "icon": "icons/armor-chain.png",
           "ranks": [
             {
-              "description": "Block 1 damage",
+              "description": "5% less damage",
               "min_rank": 0
             },
             {
-              "description": "Block 2 damage",
+              "description": "10% less damage",
               "min_rank": 0
             },
             {
-              "description": "Block 3 damage",
+              "description": "15% less damage",
               "min_rank": 0
             },
             {
-              "description": "Block 4 damage",
+              "description": "20% less damage",
               "min_rank": 0
             }
           ]

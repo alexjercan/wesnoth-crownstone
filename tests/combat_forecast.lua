@@ -772,6 +772,32 @@ local function check_secondary_damage()
     clear()
 end
 
+local function check_revised_damage_reduction()
+    local a = spawn("Duelist", 1, at())
+    local d = spawn("Shieldbearer", 2, at("s"))
+    local ally = spawn("Vanguard", 2, at("s", "s"), { intercept = 4 })
+    progression.initialize(d, true)
+    object(a, "cp_test_strong_physical_hit", { tag.effect { apply_to = "attack", set_damage = 20 } })
+    force(a, true)
+    force(d, false)
+    toughen(d)
+    local raw = forecast(a, d).a_dmg
+    ally.variables.cp_hero_rework = true
+    local protected = forecast(a, d).a_dmg
+    assert(protected < raw, "Intercept did not reduce the attack forecast")
+    d.variables.cp_upgrade_heavy_footing = 4
+    local first = forecast(a, d).a_dmg
+    assert(first < protected, string.format("Heavy Footing forecast: raw %d, Intercept %d, both %d", raw, protected, first))
+    local result = attack(a, d)
+    assert(#result.attacker >= 2)
+    assert(result.attacker[1] == first, "Heavy Footing forecast disagreed with the first strike")
+    for i = 2, #result.attacker do
+        assert(result.attacker[i] == protected, "Heavy Footing reduced more than one weapon hit")
+    end
+    assert(not d.variables.cp_heavy_footing_used)
+    clear()
+end
+
 local function check_revised_strike_effects()
     local a = spawn("Duelist", 1, at())
     local d = spawn("Vanguard", 2, at("s"))
@@ -820,5 +846,6 @@ return function()
     check_conditional_specials()
     check_secondary_damage()
     check_revised_strike_effects()
+    check_revised_damage_reduction()
     for _, id in ipairs(EVENTS) do wesnoth.game_events.remove(id) end
 end

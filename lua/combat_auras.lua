@@ -18,7 +18,7 @@ local tags = wml.tag
 local auras = {}
 local OBJECT = "cp_combat_auras"
 local FIELDS = { "leadership", "resistance", "fortune", "sanctuary", "frost_ward", "blind", "dread",
-    "formation", "guard", "rime", "beacon", "defense_leadership", "defense_fortune", "defense_blind", "defense_dread" }
+    "formation", "guard", "rime", "beacon", "defense_leadership", "defense_fortune", "defense_blind", "defense_dread", "intercept" }
 local SNAPSHOT = "cp_combat_snapshot"
 auras.OBJECT, auras.FIELDS = OBJECT, FIELDS
 
@@ -31,7 +31,7 @@ local function sources(who)
     return string.format("filter(filter(map(locations_in_radius(%s.loc, 5), 'cp_l', unit_at(cp_l)), 'cp_u', "
         .. "cp_u != null()), 'cp_s', distance_between(%s.loc, cp_s.loc) > 0 and (cp_s.type = 'CP_Hero_General' "
         .. "or cp_s.type = 'CP_Hero_Shieldbearer' or cp_s.type = 'CP_Hero_Frostcaller' "
-        .. "or cp_s.type = 'CP_Hero_Lightkeeper'))", who, who)
+        .. "or cp_s.type = 'CP_Hero_Lightkeeper' or cp_s.type = 'CP_Hero_Vanguard'))", who, who)
 end
 
 -- Live value of one field. Mirrors traits.auras(); `list` names the bound sources().
@@ -52,6 +52,9 @@ local function live(who, list, field)
         cond = ally .. " and " .. new_general
         local skill = ({ defense_leadership = "leadership", defense_fortune = "good_fortune", formation = "formation" })[field]
         value = "5 * " .. rank("cp_s", skill)
+    elseif field == "intercept" then
+        cond = string.format("%s and %s and cp_s.type = 'CP_Hero_Vanguard' and %s = 1", ally, revised, d)
+        value = "5 * " .. rank("cp_s", "intercept")
     elseif field == "guard" or field == "rime" or field == "beacon" then
         local source = ({ guard = "Shieldbearer", rime = "Frostcaller", beacon = "Lightkeeper" })[field]
         local skill = ({ guard = "guard_aura", rime = "rime_armor", beacon = "beacon" })[field]
@@ -97,9 +100,9 @@ end
 -- Leadership raises and Winter Dread or Frost Ward lowers damage dealt when
 -- initiating combat. Integer percentages keep the multiplier exact.
 function auras.damage_formula()
-    return bind(string.format("if(cp_opp, ((100 + %s) * (100 - max(%s, %s))) / 10000.0, 1.0)",
+    return bind(string.format("if(cp_opp, ((100 + %s) * (100 - max(%s, %s)) * (100 - %s)) / 1000000.0, 1.0)",
         field("cp_me", "cp_me_src", "leadership"), field("cp_me", "cp_me_src", "dread"),
-        field("cp_opp", "cp_opp_src", "frost_ward")), "defender")
+        field("cp_opp", "cp_opp_src", "frost_ward"), field("cp_opp", "cp_opp_src", "intercept")), "defender")
 end
 
 local function guiding_bonus()
@@ -162,6 +165,11 @@ function auras.object(unit_type, revised)
                 add = auras.offense_accuracy_formula() },
             tags.chance_to_hit { id = "cp_aura_accuracy_defense", active_on = "defense",
                 add = auras.defense_accuracy_formula() },
+        } },
+        tags.effect { apply_to = "attack", type = "blade,pierce,impact", tags.set_specials { mode = "append",
+            tags.damage { id = "cp_heavy_footing_reduction", active_on = "offense",
+                multiply = "(if(defender.wml_vars.cp_hero_rework and (not defender.wml_vars.cp_heavy_footing_used), "
+                    .. "(100 - 5 * " .. rank("defender", "heavy_footing") .. ") / 100.0, 1.0))" },
         } },
         tags.effect { apply_to = "new_ability", tags.abilities { tags.resistance {
             id = "cp_aura_resistance", affect_self = true, add = auras.resistance_formula(),

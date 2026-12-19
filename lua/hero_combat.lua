@@ -26,6 +26,7 @@ function combat.clear_combat_state(unit)
     auras.clear_snapshot(unit)
     unit.variables.cp_shock_chain = nil
     unit.variables.cp_steady_hits = nil
+    unit.variables.cp_heavy_footing_used = nil
     unit.variables.cp_riposte_pending = nil
     unit.variables.cp_riposte_damage = nil
     unit.variables.cp_riposte_strikes_left = nil
@@ -401,7 +402,15 @@ end
 
 function combat.rework_strike(source, victim, hit, initiating)
     if not source or not victim then return end
-    if initiating then source.variables.cp_pinpoint_ready = nil end
+    if initiating then
+        source.variables.cp_pinpoint_ready = nil
+        if hit and victim.variables.cp_hero_rework and rank(victim, "heavy_footing") > 0 then
+            local weapon = wml.get_child(wesnoth.current.event_context, "weapon")
+            if weapon and (weapon.type == "blade" or weapon.type == "pierce" or weapon.type == "impact") then
+                victim.variables.cp_heavy_footing_used = true
+            end
+        end
+    end
     local guiding_side = victim.variables.cp_guiding_side
     if guiding_side and source.variables.cp_hero and source.id ~= victim.variables.cp_guiding_source
         and not wesnoth.sides.is_enemy(source.side, guiding_side) then clear_guiding(victim) end
