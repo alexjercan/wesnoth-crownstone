@@ -34,7 +34,7 @@ Audit baseline: `a87281d`, staged opt-in rework on Wesnoth 1.18.8. The catalog g
 | --- | --- |
 | Fireburst | Check target-centered ring, exact ranks and resistances, no recursion, and structure scope. |
 | Ember Brand | Check rank-0 absence, first direct offensive hit, each rank's ticks, refresh without stacking, and no trigger from retaliation or splash. |
-| Cinderfield | Fixed: a landed hit arms the field even if the caster dies. Native combat covers caster death and expiry on the caster's side. Check misses, repeat combat, and first enemy entry. |
+| Cinderfield | Fixed: a landed hit arms the field even if the caster dies. Native combat covers caster death and expiry on the caster's side. Native combat verifies no field on all misses and one field per turn. Hex-entry events verify allies leave it armed and the first enemy consumes it for fire damage. |
 | Backdraft | Check first landed retaliation hit, fire resistance, and no extra burn or splash. |
 | Spellshield | On-map engine checks cover fire, cold, and arcane resistance at every rank in both roles, including the base cold weakness and unchanged physical resistance. |
 

@@ -1032,6 +1032,37 @@ local function check_revised_cinderfield()
     combat.refresh_rework_control(1)
     assert(#wml.array_access.get(field_key) == 0, "Cinderfield did not expire on the caster's side")
     clear()
+
+    pyromancer = spawn("Pyromancer", 1, at(), nil, "rework")
+    target = spawn("CP_NE_Creep_0", 8, at("s"), nil, "creep")
+    buy(pyromancer, "cinderfield", 4)
+    force(pyromancer, false)
+    toughen(target)
+    attack(pyromancer, target)
+    assert(#wml.array_access.get(field_key) == 0, "An all-miss attack armed Cinderfield")
+    pyromancer:remove_modifications { id = "cp_test_force" }
+    force(pyromancer, true)
+    attack(pyromancer, target)
+    local other = spawn("CP_NE_Creep_0", 8, at("se"), nil, "creep")
+    toughen(other)
+    attack(pyromancer, other)
+    fields = wml.array_access.get(field_key)
+    assert(#fields == 1 and fields[1].x == x and fields[1].y == y, "Cinderfield armed twice in one turn")
+    target:erase()
+    local ally = spawn("CP_SW_Creep_0", 7, at("s"), nil, "creep")
+    local hp = ally.hitpoints
+    wesnoth.game_events.fire("enter hex", x, y)
+    assert(ally.hitpoints == hp and #wml.array_access.get(field_key) == 1, "Ally triggered Cinderfield")
+    ally:erase()
+    local enemy = spawn("CP_NE_Creep_0", 8, at("s"), nil, "creep")
+    hp = enemy.hitpoints
+    local expected = math.floor(8 * (100 - enemy:resistance_against("fire", false)) / 100 + 0.5)
+    wesnoth.game_events.fire("enter hex", x, y)
+    assert(enemy.hitpoints == hp - expected and #wml.array_access.get(field_key) == 0,
+        "First enemy entry did not consume Cinderfield for the expected damage")
+    wesnoth.game_events.fire("enter hex", x, y)
+    assert(enemy.hitpoints == hp - expected, "Consumed Cinderfield damaged the enemy twice")
+    clear()
 end
 
 local function check_revised_set_javelin()
