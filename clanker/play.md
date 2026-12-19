@@ -12,7 +12,7 @@ New standard matches use the [reworked hero catalog](game-design.html#hero-rewor
 
 ## Crownstone Lake
 
-Crownstone Lake is a 40 x 16 multiplayer map. The living west and dark east meet at the center. Two roads run around the lake, with a north-south path on each bank. Impassable cliffs shield the raised bases from the lake. Enter a base from either lane.
+Crownstone Lake is a 40 x 16 multiplayer map. The living west and dark east meet at the center. Two roads run around the lake. A wooden bridge on each bank connects the lanes across a marshy inlet. Woods and rocky outcrops flank the roads. Impassable cliffs shield the raised bases from the lake. Enter a base from either lane.
 
 Each team has one exposed tier-2 tower and one protected barracks per lane on the low ground. The two protected base guards, fountain, and Crownstone sit behind the cliffs. Destroy either lane tower to expose both guards and that lane's barracks. Destroy both guards to expose the Crownstone. Barracks are optional.
 

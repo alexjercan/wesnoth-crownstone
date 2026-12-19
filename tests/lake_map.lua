@@ -60,6 +60,8 @@ local function check_terrain_parity()
                         and unit:vision_on(a) == unit:vision_on(b), "Themed terrain changed gameplay: " .. key)
                     if a:find("^Xm", 1, true) then
                         assert(unit:movement_on(a) > unit.max_moves, "Base cliffs must be impassable")
+                    elseif a:find("^Bw|", 1, true) then
+                        assert(unit:movement_on(a) <= unit:movement_on("Gg"), "Bank bridge must offer dry passage")
                     end
                 end
             end

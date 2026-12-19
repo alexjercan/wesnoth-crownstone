@@ -6,7 +6,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 from check_compact_map import connected, distance, load
-from generate_lake_map import HEIGHT, OUTPUT, WALL, WIDTH, generate, markers, mirror, route_distance, themed
+from generate_lake_map import BRIDGE, HEIGHT, OUTPUT, WALL, WIDTH, generate, markers, mirror, route_distance, themed
 
 ROOT = Path(__file__).resolve().parents[1]
 SCENARIO = "Crownstone_Pass_Lake"
@@ -26,13 +26,19 @@ def check_geometry():
         assert orient((9, 8)) not in connected(orient((4, 8)), middle)
     _, standard, _ = load(ROOT / "maps/Crownstone_Pass.map")
     assert locations.keys() == {name for name in standard if not name.endswith("_outer_tower")}
-    water = {p for p, tile in terrain.items() if tile in {"Wo", "Ww", "Wog", "Wwg"}}
+    bridges = {BRIDGE, mirror(BRIDGE)}
+    assert terrain[BRIDGE] == "Ww^Bw|" and terrain[mirror(BRIDGE)] == "Wwg^Bw|"
+    water = {p for p, tile in terrain.items() if tile in {"Wo", "Ww", "Wog", "Wwg"}} | bridges
     assert len(water) >= 55 and connected((20, 8), water) == water
-    road = {p for p, tile in terrain.items() if tile in {"Rrc", "Rr", "Re", "Urb", "Rb", "Rd"}}
+    assert sum(tile == "Ss" for tile in terrain.values()) >= 20
+    assert sum(tile == "Mm" for tile in terrain.values()) >= 10
+    assert sum("^Fd" in tile for tile in terrain.values()) >= 36
+    road = {p for p, tile in terrain.items() if tile in {"Rrc", "Rr", "Re", "Urb", "Rb", "Rd"}} | bridges
     structures = {p for name, p in locations.items() if name.endswith(("tower", "crownstone", "barracks", "fountain"))}
     west_connector = {p for p in road if 10 <= p[0] <= 13} - structures
     # Both ends contain lane towers. Check the road between them, not through them.
     assert (12, 13) in connected((12, 4), west_connector)
+    assert (12, 13) not in connected((12, 4), west_connector - bridges)
     for team, foe, slots in (("sw", "ne", "135"), ("ne", "sw", "246")):
         for slot in slots:
             start = locations[slot]

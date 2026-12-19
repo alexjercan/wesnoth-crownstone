@@ -26,9 +26,14 @@ BASE_ROAD = [NORTH["wave"], (7, 3), (5, 4), (3, 5), (3, 11), (5, 13), (7, 14), S
 PLAZA = [(3, 5), (3, 11)]
 CONNECTOR = [(12, 3), (12, 6), (11, 8), (12, 11), (12, 14)]
 WALL = {(6, y) for y in range(5, 12)} | {(7, 5), (7, 11), (7, 8)}
+BRIDGE = (12, 7)
+# A short lake inlet crosses the bank path. It stops before the base cliffs.
+INLET = {(x, 7): "Ww" for x in range(10, 15)} | {
+    BRIDGE: "Ww^Bw|", (12, 8): "Re", (9, 7): "Ss", (10, 8): "Ss", (13, 8): "Ss",
+}
 ASHEN = {"Gg": "Gll", "Gs": "Gd", "Rrc": "Urb", "Rr": "Rb", "Re": "Rd",
          "Gg^Fds": "Gll^Fdw", "Gs^Fds": "Gll^Fdw", "Hh": "Hd", "Mm^Xm": "Md^Xm",
-         "Ww": "Wwg", "Wo": "Wog"}
+         "Ww": "Wwg", "Ww^Bw|": "Wwg^Bw|", "Wo": "Wog"}
 
 
 def themed(point, tile):
@@ -53,13 +58,24 @@ def markers():
 
 def generate():
     cover = {
-        (8, 6): "Hh", (8, 7): "Hh", (9, 7): "Gs^Fds", (10, 7): "Gg^Fds",
-        (8, 10): "Gg^Fds", (9, 10): "Gg^Fds", (9, 11): "Gs^Fds", (10, 11): "Hh",
+        # Rock spurs at the foot of the walls, with woods on the lower slopes.
+        (8, 5): "Mm", (8, 6): "Mm", (8, 7): "Hh", (9, 5): "Hh", (9, 6): "Gg^Fds", (10, 6): "Gs^Fds",
+        (8, 9): "Hh", (8, 10): "Mm", (8, 11): "Mm", (9, 9): "Gs^Fds", (9, 10): "Gg^Fds",
+        (9, 11): "Gs^Fds", (10, 11): "Gg^Fds", (9, 12): "Hh", (10, 12): "Gg^Fds",
+        # Lake-edge woods and rocky headlands.
         (13, 5): "Gs^Fds", (14, 5): "Gg^Fds", (15, 5): "Gg^Fds", (13, 6): "Hh",
-        (13, 11): "Gs^Fds", (14, 11): "Gg^Fds", (15, 12): "Hh", (16, 12): "Hh",
-        (17, 5): "Ss", (16, 6): "Ss", (18, 12): "Ss", (19, 12): "Ss",
-        (8, 2): "Hh", (9, 2): "Hh", (15, 2): "Hh", (16, 2): "Hh", (17, 2): "Hh",
-        (14, 15): "Hh", (15, 15): "Hh", (17, 15): "Gs^Fds", (18, 15): "Gg^Fds",
+        (13, 10): "Gs^Fds", (13, 11): "Gs^Fds", (14, 11): "Gg^Fds", (13, 12): "Gg^Fds",
+        (14, 12): "Hh", (15, 12): "Mm", (16, 12): "Hh", (14, 13): "Gg^Fds",
+        # Wider reed beds replace part of the beach, not the shore road.
+        (16, 5): "Ss", (17, 5): "Ss", (17, 6): "Ss", (18, 5): "Ss",
+        (14, 9): "Ss", (14, 10): "Ss", (15, 10): "Ss", (15, 11): "Ss", (16, 11): "Ss",
+        (18, 12): "Ss", (19, 12): "Ss",
+        # Treelines and outcrops on the outside shoulders of both lanes.
+        (3, 2): "Gg^Fds", (4, 2): "Gg^Fds", (5, 2): "Gs^Fds",
+        (9, 2): "Mm", (11, 2): "Gs^Fds", (12, 2): "Gg^Fds", (13, 2): "Gg^Fds",
+        (15, 2): "Hh", (16, 2): "Mm", (17, 2): "Hh", (18, 2): "Gg^Fds", (19, 2): "Gs^Fds",
+        (3, 15): "Gs^Fds", (4, 15): "Gg^Fds", (5, 15): "Gg^Fds", (7, 15): "Hh", (8, 15): "Mm",
+        (14, 15): "Hh", (15, 15): "Mm", (17, 15): "Gs^Fds", (18, 15): "Gg^Fds", (20, 15): "Gs^Fds",
     }
     mx, my = center((20, 8))
     mx += (center((21, 9))[0] - mx) / 2
@@ -83,8 +99,12 @@ def generate():
                 tile = "Rrc"
             elif near(NORTH_ROAD, 0.85) or near(BASE_ROAD, 1.2):
                 tile = "Rr"
+            elif p in INLET or q in INLET:
+                tile = INLET.get(p) or INLET[q]
             elif near(CONNECTOR, 0.65):
                 tile = "Re"
+            elif p in cover or q in cover:
+                tile = cover.get(p) or cover[q]
             elif lake <= 0.65:
                 tile = "Wo"
             elif lake <= 1.0:
@@ -92,7 +112,7 @@ def generate():
             elif lake <= 1.35:
                 tile = "Ds"
             else:
-                tile = cover.get(p) or cover.get(q) or ("Gs" if (x + 2 * y) % 7 == 0 else "Gg")
+                tile = "Gs" if (x + 2 * y) % 7 == 0 else "Gg"
             terrain[p] = terrain[q] = tile
 
     for point, tile in terrain.items():
