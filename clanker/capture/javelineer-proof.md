@@ -1,5 +1,7 @@
 # Javelineer native proofs (#326)
 
+The current Pinpoint Throw media were [recaptured for #368](martial-feedback-368.md) with the sidebar tooltip. The original capture record follows.
+
 Wesnoth **1.18.8**, Crownstone Pass revision `cbe274aa83f16ed7ae176159af6fb3fe5ac00a9e`. Four distinct Rank 4 proofs from [the #324 plan](proof-plan-324.md). Fan is off in all eight takes. Each clip starts with its control, then cuts to a fresh result board. The two video formats contain the same comparison. The poster shows the result.
 
 | Proof | Offline files | Suggested caption |

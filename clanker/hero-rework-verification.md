@@ -78,7 +78,7 @@ The tier-matched Fireball fix from #294 now uses stock Red Mage casting frames a
 
 ## Duelist
 
-For scripted revised Critical Strike (#295), the custom number is the full critical damage, capped at the target's HP before the strike. Wesnoth 1.18 renders the native number before Lua runs and does not expose a handle to replace it. The later number is labeled `total` to distinguish it from the original number. A Wesnoth 1.18.8 GUI run verified the native `6`, `Critical x2!`, `-12 total`, flash, and blood stain. Native Killing Frenzy offense already displays the doubled damage without a second number.
+Wesnoth 1.18 renders the native strike number before Lua runs and does not expose a handle to replace it. Scripted revised Critical Strike now shows only the additional HP removed, labeled `extra` (#368). The bonus number is capped at the HP left after the native strike. If the native strike kills, it shows no second number. Native Killing Frenzy offense already displays the doubled damage without a second number. See the [martial feedback proofs](capture/martial-feedback-368.md).
 
 | Branch | Finding or remaining check |
 | --- | --- |

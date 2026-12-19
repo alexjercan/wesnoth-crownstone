@@ -20,10 +20,10 @@ def event(name, code):
     return f"\n[event]\n    name={name}\n    first_time_only=no\n{code}\n[/event]\n"
 
 
-def stage(out, case, take):
+def stage(out, case, take, ref):
     addon = out / "userdata/data/add-ons/wesnoth_moba"
     addon.mkdir(parents=True)
-    archive = sp.check_output(["git", "archive", PIN, *record.INPUTS], cwd=record.ROOT)
+    archive = sp.check_output(["git", "archive", ref, *record.INPUTS], cwd=record.ROOT)
     sp.run(["tar", "-xf", "-", "-C", str(addon)], input=archive, check=True)
     (addon / "capture").mkdir()
     copyfile(record.FIXTURE / "javelineer-proof.lua", addon / "capture/javelineer-proof.lua")
@@ -53,9 +53,9 @@ def stage(out, case, take):
     (out / "config/preferences").write_text(
         "animate_map=yes\ngrid=yes\nturbo=no\nidle_anim=no\nshow_ai_moves=no\nfullscreen=no\n"
         "xresolution=1280\nyresolution=800\nmaximized=no\nconfirm_no_moves=no\nconfirm_end_turn=no\n"
-        "skip_mp_side_init=yes\n", encoding="utf-8",
+        "skip_mp_side_init=yes\nscroll_threshold=1\n", encoding="utf-8",
     )
-    (out / "capture-inputs.txt").write_text(f"{PIN}\nWesnoth 1.18.8; seed 10\n{case} {take}\n", encoding="utf-8")
+    (out / "capture-inputs.txt").write_text(f"{ref}\nWesnoth 1.18.8; seed 10\n{case} {take}\n", encoding="utf-8")
 
 
 def capture(out, ff, case, take):
@@ -140,6 +140,10 @@ def capture(out, ff, case, take):
             mouse(firing, True)
             wait("FORECAST")
             time.sleep(1)
+            if take == "result":
+                mouse((1272, 354))
+                time.sleep(1.7)
+                frame("pinpoint-tooltip")
         if case != "kite":
             mouse(aim if case == "set-javelin" else firing)
             time.sleep(1.2)  # Keep the native sidebar rank and stats readable.
@@ -206,6 +210,7 @@ def main():
     parser.add_argument("out", type=Path, help="empty directory for two isolated takes and offline media")
     parser.add_argument("--case", choices=CASES, required=True)
     parser.add_argument("--ffmpeg", default="ffmpeg", help="FFmpeg with x11grab, libx264, libvpx-vp9 and libwebp")
+    parser.add_argument("--ref", default=PIN, help="Git revision or tree to record")
     args = parser.parse_args()
     if "Battle for Wesnoth 1.18.8\n" not in sp.check_output(["wesnoth", "--version"], text=True):
         parser.error("The fixture targets Battle for Wesnoth 1.18.8")
@@ -213,8 +218,9 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     if any(out.iterdir()):
         parser.error("The output directory must be empty")
+    ref = sp.check_output(["git", "rev-parse", "--verify", args.ref], cwd=record.ROOT, text=True).strip()
     for take in ("control", "result"):
-        stage(out / take, args.case, take)
+        stage(out / take, args.case, take, ref)
         capture(out / take, args.ffmpeg, args.case, take)
     encode(out, args.ffmpeg, args.case)
 

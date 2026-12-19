@@ -1,6 +1,6 @@
 # Duelist capture proofs (#326)
 
-These five clips cover the missing Duelist rows in [proof plan #324](proof-plan-324.md). Critical Strike is not recaptured. Each clip shows the control first, then the result on a fresh board. Use the same stem for the silent H.264 MP4, silent VP9 WebM and WebP poster in [`clanker/media/`](../media/). No page, network connection or script is needed to play the video files.
+These five clips cover the missing Duelist rows in [proof plan #324](proof-plan-324.md). For the new Critical Strike R4 proof and recaptured Riposte R4 proof, see [#368](martial-feedback-368.md). Each clip shows the control first, then the result on a fresh board. Use the same stem for the silent H.264 MP4, silent VP9 WebM and WebP poster in [`clanker/media/`](../media/). No page, network connection or script is needed to play the video files.
 
 | Media stem | Ranks and order | Suggested caption |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ python3 -B clanker/capture/duelist-proof.py --ffmpeg $ff $run
 python3 -B clanker/capture/duelist-proof.py --capture-only --ffmpeg $ff $repeat
 ```
 
-Use `--case STEM_WITHOUT_DUELIST_PREFIX` to record one pair. `--capture-only` keeps raw recordings and skips the final encodes. The [driver](duelist-proof.py) uses `git archive`. Ghost Step uses the private compact scenario from `HEAD` by default; pass `--ghost-step-ref` to select another revision or tree with the #332 rules. The other three pairs still use `cbe274aa83f16ed7ae176159af6fb3fe5ac00a9e`. Each take gets its own profile, cache, Xvfb display, `capture-inputs.txt`, raw video, GUI stills and `wesnoth.log`. It saves none of these to the working tree. Only files in `$run/media/` are candidates for `clanker/media/`.
+Use `--case STEM_WITHOUT_DUELIST_PREFIX` to record one pair. `--capture-only` keeps raw recordings and skips the final encodes. The [driver](duelist-proof.py) uses `git archive`. Ghost Step uses the private compact scenario from `HEAD` by default; pass `--ghost-step-ref` to select another revision or tree with the #332 rules. Critical Strike R4 uses `HEAD` by default. Flurry, Evasion and the original Riposte capture use `cbe274aa83f16ed7ae176159af6fb3fe5ac00a9e` by default. Pass `--ref` to select the non-Ghost Step gameplay revision. Each take gets its own profile, cache, Xvfb display, `capture-inputs.txt`, raw video, GUI stills and `wesnoth.log`. It saves none of these to the working tree. Only files in `$run/media/` are candidates for `clanker/media/`.
 
 The [fixture](duelist-proof.lua) adds capture events only to the staged 1v1 scenario. It removes the initial units, starts at turn 2 (morning) and uses the normal scenario refresh and combat events with two local human sides. There are no waves, AI turns, towers or other units on the board. The Duelist starts at `(14,7)` and buys the specified rank with the normal progression cost and purchase function. Other branches stay at rank 0. The video keeps the 1280x800 GUI, native hex grid and sidebar. The only edits are a short trim at the start of each take, the cut from control to result and 80% playback speed for Riposte.
 

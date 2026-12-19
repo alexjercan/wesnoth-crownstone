@@ -19,10 +19,10 @@ POSTER_SEC = {"hold_ground": "4.55", "iron_constitution": "12.6",
               "anchor_stance": "3.3", "intercept": "18.5"}
 
 
-def stage(out, case, rank):
+def stage(out, case, rank, ref):
     addon = out / "userdata/data/add-ons/wesnoth_moba"
     (addon / "capture").mkdir(parents=True)
-    archive = subprocess.check_output(["git", "archive", REF, *INPUTS], cwd=ROOT)
+    archive = subprocess.check_output(["git", "archive", ref, *INPUTS], cwd=ROOT)
     subprocess.run(["tar", "-xf", "-", "-C", str(addon)], input=archive, check=True)
     copyfile(Path(__file__).with_suffix(".lua"), addon / "capture/vanguard-325.lua")
     path = addon / "scenarios/Crownstone_Pass.cfg"
@@ -82,7 +82,7 @@ def stage(out, case, rank):
         "animate_map=yes\ngrid=yes\nturbo=no\nidle_anim=no\nshow_ai_moves=no\nfullscreen=no\n"
         "xresolution=1280\nyresolution=800\nmaximized=no\nconfirm_end_turn=no\n"
     )
-    (out / "capture-inputs.txt").write_text(f"{REF}\n{case} R{rank}\nseed=10\n")
+    (out / "capture-inputs.txt").write_text(f"{ref}\n{case} R{rank}\nseed=10\n")
 
 
 def capture(out, ffmpeg, case, rank):
@@ -212,6 +212,7 @@ def main():
     parser.add_argument("out", type=Path)
     parser.add_argument("--case", choices=sorted({case for case, _ in CASES}))
     parser.add_argument("--ffmpeg", default="ffmpeg")
+    parser.add_argument("--ref", default=REF, help="Git revision or tree to record")
     parser.add_argument("--no-encode", action="store_true", help="Keep raw takes only")
     args = parser.parse_args()
     version = subprocess.check_output(["wesnoth", "--version"], text=True)
@@ -220,7 +221,8 @@ def main():
     for case, rank in CASES:
         if args.case is None or case == args.case:
             out = args.out.resolve() / f"{case}-r{rank}"
-            stage(out, case, rank)
+            ref = subprocess.check_output(["git", "rev-parse", "--verify", args.ref], cwd=ROOT, text=True).strip()
+            stage(out, case, rank, ref)
             capture(out, args.ffmpeg, case, rank)
             recordings.setdefault(case, []).append(out / "capture.mp4")
     if not args.no_encode:

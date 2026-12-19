@@ -13,6 +13,7 @@ from record import FIXTURE, INPUTS, ROOT, SIZE, process, wait_for
 
 REF = "cbe274aa83f16ed7ae176159af6fb3fe5ac00a9e"
 CASES = {
+    "critical-strike-rank-4": [("critical_strike", 4, "no-proc"), ("critical_strike", 4, "proc")],
     "ghost-step-rank-3-zoc": [("ghost_step", 2, "path"), ("ghost_step", 3, "path")],
     "ghost-step-rank-4-concealment": [("ghost_step", 3, "fog"), ("ghost_step", 4, "fog")],
     "riposte-rank-4": [("riposte", 4, "reply-hit"), ("riposte", 4, "reply-miss")],
@@ -39,15 +40,17 @@ def event(name, action, attrs=""):
 def stage(out, branch, rank, take, ref):
     addon = out / "userdata/data/add-ons/wesnoth_moba"
     addon.mkdir(parents=True)
-    inputs = (*INPUTS, "dev") if branch == "ghost_step" else INPUTS
+    compact = "dev/scenarios/Crownstone_Pass_1v1.cfg"
+    has_compact = subprocess.check_output(["git", "ls-tree", ref, compact], cwd=ROOT)
+    inputs = (*INPUTS, "dev") if has_compact else INPUTS
     archive = subprocess.check_output(["git", "archive", ref, *inputs], cwd=ROOT)
     subprocess.run(["tar", "-xf", "-", "-C", str(addon)], input=archive, check=True)
     (addon / "capture").mkdir()
     copyfile(FIXTURE / "duelist-proof.lua", addon / "capture/duelist-proof.lua")
     (out / "capture-inputs.txt").write_text(f"{ref}\n{branch} R{rank} {take}\n", encoding="utf-8")
     scenario = addon / "scenarios/Crownstone_Pass_1v1.cfg"
-    if branch == "ghost_step":
-        copyfile(addon / "dev/scenarios/Crownstone_Pass_1v1.cfg", scenario)
+    if has_compact:
+        copyfile(addon / compact, scenario)
     text = scenario.read_text(encoding="utf-8")
     events = """
     [lua]
@@ -199,7 +202,7 @@ def capture(out, ffmpeg, branch, rank, take):
 
 
 def encode(ffmpeg, control, result, destination, case):
-    timing = ",setpts=1.25*PTS,fps=24" if case == "riposte-rank-4" else ",fps=30"
+    timing = ",setpts=1.25*PTS,fps=24" if case in ("riposte-rank-4", "critical-strike-rank-4") else ",fps=30"
     common = [ffmpeg, "-v", "error", "-nostdin", "-ss", "0.4", "-i", str(control),
               "-ss", "0.4", "-i", str(result), "-filter_complex",
               f"[0:v]setpts=PTS-STARTPTS[a];[1:v]setpts=PTS-STARTPTS[b];[a][b]concat=n=2:v=1:a=0{timing}[v]",
@@ -218,6 +221,7 @@ def main():
     parser.add_argument("out", type=Path, help="empty output directory for private profiles, logs, and media")
     parser.add_argument("--case", choices=CASES, action="append", help="record just the named proof pair(s)")
     parser.add_argument("--ffmpeg", default="ffmpeg", help="FFmpeg with x11grab, H.264, VP9, and WebP")
+    parser.add_argument("--ref", help="Git revision or tree for non-Ghost Step pairs")
     parser.add_argument("--ghost-step-ref", default="HEAD", help="Git revision or tree for the Ghost Step pairs")
     parser.add_argument("--capture-only", action="store_true", help="skip final encoding for an assertion repeat")
     args = parser.parse_args()
@@ -234,7 +238,10 @@ def main():
         paths = []
         for role, (branch, rank, take) in zip(("control", "result"), CASES[case]):
             path = out / case / role
-            ref = args.ghost_step_ref if branch == "ghost_step" else REF
+            if branch == "ghost_step":
+                ref = args.ghost_step_ref
+            else:
+                ref = args.ref or ("HEAD" if branch == "critical_strike" else REF)
             revision = subprocess.check_output(["git", "rev-parse", "--verify", ref], cwd=ROOT, text=True).strip()
             stage(path, branch, rank, take, revision)
             capture(path, args.ffmpeg, branch, rank, take)

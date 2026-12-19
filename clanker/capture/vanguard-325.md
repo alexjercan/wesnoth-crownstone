@@ -1,6 +1,6 @@
 # Vanguard capture proofs (#325)
 
-These clips cover the four Vanguard R4 rows in the [proof plan](proof-plan-324.md). The R0 takes are controls. Sweeping Spear is not part of this batch.
+These clips cover the four Vanguard R4 rows in the [proof plan](proof-plan-324.md). The R0 takes are controls. Sweeping Spear is not part of this batch. The current Hold Ground media were [recaptured for #368](martial-feedback-368.md) with the temporary HP feedback. The original capture record follows.
 
 | Media stem in `clanker/media/` | Caption | Engine evidence |
 | --- | --- | --- |

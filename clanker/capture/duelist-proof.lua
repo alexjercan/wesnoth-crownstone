@@ -8,6 +8,7 @@ local gate, goal = south(1), south(3)
 local flank = wesnoth.map.get_direction(gate, "se")
 local hero, witness, branch, rank, take
 local strikes = {}
+local original_roll, rolls
 
 local function log(message) std_print("DUELIST " .. message) end
 
@@ -68,10 +69,10 @@ local function forecast()
     end
 end
 
-local function force_two_strikes(unit, hit)
+local function force_strikes(unit, hit, count)
     local chance = { id = "cp_duelist_capture_chance", value = hit and 100 or 0 }
     unit:add_modification("object", { id = "cp_duelist_capture_two_exchanges",
-        tag.effect { apply_to = "attack", set_attacks = 2,
+        tag.effect { apply_to = "attack", set_attacks = count,
             tag.set_specials { mode = "append", tag.chance_to_hit(chance) } },
     })
 end
@@ -134,9 +135,19 @@ function actions.cp_duelist_capture_setup(cfg)
         log(string.format("native reach: gate %s moves; goal %s moves", native_reach(hero, gate),
             tostring(native_reach(hero, goal))))
     elseif branch == "riposte" then
-        force_two_strikes(hero, true)
-        force_two_strikes(witness, take == "reply-hit")
+        force_strikes(hero, true, 2)
+        force_strikes(witness, take == "reply-hit", 2)
         assert(hero.attacks[1].damage == 6 and hero.attacks[1].number == 2 and witness.attacks[1].number == 2)
+    elseif branch == "critical_strike" then
+        force_strikes(hero, true, 1)
+        force_strikes(witness, false, 1)
+        -- Isolate both sides of the R4 proc threshold; this is not a frequency proof.
+        original_roll, rolls = mathx.random, 0
+        mathx.random = function(limit, ...)
+            if limit ~= 100 then return original_roll(limit, ...) end
+            rolls = rolls + 1
+            return take == "proc" and 40 or 41
+        end
     elseif take == "forecast" then
         forecast()
     end
@@ -192,7 +203,7 @@ function actions.cp_duelist_capture_move()
 end
 
 function actions.cp_duelist_capture_strike(cfg)
-    if branch ~= "riposte" then return end
+    if branch ~= "riposte" and branch ~= "critical_strike" then return end
     local ctx = wesnoth.current.event_context
     assert(units.get(ctx.x1, ctx.y1).id == hero.id and units.get(ctx.x2, ctx.y2).id == witness.id)
     local amount = cfg.hit and tonumber(wml.variables.damage_inflicted) or 0
@@ -201,6 +212,17 @@ function actions.cp_duelist_capture_strike(cfg)
 end
 
 function actions.cp_duelist_capture_combat_end()
+    if branch == "critical_strike" then
+        mathx.random = original_roll
+        local native = strikes[1]
+        local extra = take == "proc" and native or 0
+        assert(rolls == 1 and native > 0 and table.concat(strikes, ",") == native .. ",0")
+        assert(witness.hitpoints == witness.max_hitpoints - native - extra and hero.hitpoints == hero.max_hitpoints)
+        log(string.format("roll=%d; native=%d; extra=%d", take == "proc" and 40 or 41, native, extra))
+        report_position(witness)
+        log("PASS")
+        return
+    end
     if branch ~= "riposte" then return end
     local expected = take == "reply-hit" and "6,6,6,6" or "6,0,10,0"
     assert(table.concat(strikes, ",") == expected, "Wrong exchanges: " .. table.concat(strikes, ","))
