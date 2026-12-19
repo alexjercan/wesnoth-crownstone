@@ -1114,6 +1114,47 @@ local function check_ember_brand()
         assert(target.hitpoints == hp and not target.variables.cp_burn_turns and not target.variables.cp_burn_damage
             and not target.variables.cp_burn_source and target.halo == halo, "Ember Brand lingered or stacked")
     end
+    local frost = spawn("Frostcaller", 2, at("se"), { frost_mend = 4 }, "rework")
+    toughen(target)
+    attack(pyromancer, target)
+    local hp = target.hitpoints
+    combat.burn_turn(2)
+    assert(target.hitpoints == hp and not target.variables.cp_burn_turns and target.halo == halo,
+        "Frost Mend did not clear Ember Brand before its tick")
+    frost:erase()
+
+    for _, fog in ipairs { false, true } do
+        toughen(target)
+        attack(pyromancer, target)
+        target.hitpoints = fog and 10 or 3
+        local get_viewer, animator = wesnoth.interface.get_viewing_side, wesnoth.units.create_animator
+        if fog then
+            for _, side in ipairs(wesnoth.sides.find {}) do
+                if not wesnoth.sides.is_enemy(1, side.side) then side:place_fog({}, true) end
+            end
+            assert(wesnoth.sides[1]:is_fogged(target.loc)
+                and not target:matches { tag.filter_vision { side = 1, visible = true } }, "Brand fog fixture was visible")
+        end
+        local label
+        wesnoth.interface.get_viewing_side = function() return 1, not fog end
+        wesnoth.units.create_animator = function()
+            return { add = function(_, _, flag, _, options)
+                if flag == "cp_burn_pulse" then
+                    label = options.text
+                    assert(options.color[1] == 255 and options.color[2] == 104 and options.color[3] == 79)
+                end
+            end, run = function() end }
+        end
+        combat.burn_turn(2)
+        wesnoth.interface.get_viewing_side, wesnoth.units.create_animator = get_viewer, animator
+        if fog then
+            assert(not label and target.hitpoints == 5, "Fog leaked the brand tick or changed its damage")
+        else
+            assert(label == "-3" and not target.valid, "Lethal Brand did not show actual HP loss")
+            target = spawn("Pyromancer", 2, at("s"), nil, "rework")
+            force(target, false)
+        end
+    end
     clear()
 end
 
@@ -1175,7 +1216,16 @@ local function check_backdraft()
     force(defender, true)
     attacker.hitpoints = forecast(attacker, defender).d_dmg + 1
     local xp = progression.kill_xp(attacker.level)
+    local animator = wesnoth.units.create_animator
+    local label
+    wesnoth.units.create_animator = function()
+        return { add = function(_, _, flag, _, options)
+            if flag == "cp_backdraft_hit" then label = options.text end
+        end, run = function() end }
+    end
     attack(attacker, defender)
+    wesnoth.units.create_animator = animator
+    assert(label == "-1", "Lethal Backdraft did not show actual HP loss")
     assert(not attacker.valid and defender.experience == xp, "Lethal Backdraft did not award kill XP once")
     clear()
 end
