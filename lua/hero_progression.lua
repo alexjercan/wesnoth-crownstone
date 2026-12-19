@@ -112,6 +112,7 @@ local function choose_upgrade(unit, options)
             end
             dialog.upgrades.on_modified = preview
             dialog.upgrades.selected_index = 1
+            dialog.upgrades:focus()
             preview()
         end
         repeat

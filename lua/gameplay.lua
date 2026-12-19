@@ -251,8 +251,16 @@ function actions.cp_setup()
         tags.filter_location { lua_function = "cp_can_inspect_unit" },
         tags.command { tags.cp_inspect_unit {} },
     }
-    -- Make the public roster available in Help, even before a hero is drafted.
+    -- Make the public roster, structures, and creeps available in Help.
     for _, id in ipairs(HERO_ROSTER) do wesnoth.add_known_unit(id) end
+    for _, id in ipairs {
+        "CP_Outer_Tower", "CP_Inner_Tower", "CP_Base_Tower", "CP_Barracks", "CP_Crownstone", "CP_Fountain",
+    } do wesnoth.add_known_unit(id) end
+    for _, team in ipairs { "SW", "NE" } do
+        for _, role in ipairs { "Creep", "Ranged" } do
+            for tier = 0, 2 do wesnoth.add_known_unit("CP_" .. team .. "_" .. role .. "_" .. tier) end
+        end
+    end
     for side = 1, HERO_SLOTS do
         local player = wesnoth.sides[side]
         if player.controller ~= "null" then
