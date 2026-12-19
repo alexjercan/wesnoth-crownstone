@@ -74,7 +74,7 @@ Audit baseline: `a87281d`, staged opt-in rework on Wesnoth 1.18.8. The catalog g
 | --- | --- |
 | Javelin Fan | All ranks and facings covered. A native regression verifies Javelin Fan resolves before lethal Cold Snap. Check multistrike attacks. |
 | Kite | Nonlethal recovery probe passed. Check interaction with item refunds and no added attacks. |
-| Javelin Quiver | Native forecasts and strikes verify damage and strike counts at ranks 0 to 4 in both roles. Item strike and Fan interactions still need coverage. |
+| Javelin Quiver | Native forecasts and strikes verify damage and strike counts at ranks 0 to 4 in both roles. Twinfang adds its strike in both roles. Each landed initiating throw produces one Fan, with no recursion or Fan on retaliation. |
 | Set Javelin | Fixed melee pierce resistance leak. Native forecast and strikes now test each rank against melee pierce, ranged pierce, and ranged fire. |
 | Pinpoint Throw | Native combat checks all four forecast bonuses, start-of-turn adjacency, hit and miss consumption, no retaliation bonus, defensive combat consumption, and turn-end expiry. The 90% cap applies at every rank without lowering an already higher chance. |
 

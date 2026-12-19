@@ -1126,6 +1126,40 @@ local function check_cold_snap_fan_order()
     clear()
 end
 
+local function check_quiver_item_fan()
+    local jav = spawn("Javelineer", 1, at(), nil, "rework")
+    local primary = spawn("Javelineer", 2, at("s"), nil, "rework")
+    local flank = spawn("CP_NE_Creep_0", 8, at("se"), nil, "creep")
+    local behind_flank = spawn("CP_NE_Creep_0", 8, at("se", "se"), nil, "creep")
+    local base_blows = jav.attacks[1].number
+    buy(jav, "javelin_fan", 4)
+    buy(jav, "javelin_quiver", 4)
+    equip(jav, "twinfang-blade")
+    for _, target in ipairs { primary, flank } do
+        object(target, "cp_test_fan_pierce", {
+            tag.effect { apply_to = "resistance", replace = true, tag.resistance { pierce = 100 } },
+        })
+    end
+    force(jav, true)
+    force(primary, false)
+    toughen(jav)
+    toughen(primary)
+    toughen(flank)
+    toughen(behind_flank)
+    local live = forecast(jav, primary)
+    assert(live.a_blows == base_blows + 3, "Twinfang did not stack with Javelin Quiver")
+    local hits = attack(jav, primary).attacker
+    expect_strikes(hits, live.a_dmg, live.a_blows, "Quiver and Twinfang attack")
+    assert(flank.hitpoints == 400 - live.a_dmg * live.a_blows, "Expected one full-damage fan per landed throw")
+    assert(behind_flank.hitpoints == 400, "Javelin Fan recursed to a second ring at rank 4")
+    local hp = flank.hitpoints
+    live = forecast(primary, jav)
+    assert(live.d_blows == base_blows + 3, "Twinfang and Quiver did not stack on retaliation")
+    expect_strikes(attack(primary, jav).defender, live.d_dmg, live.d_blows, "Quiver and Twinfang retaliation")
+    assert(flank.hitpoints == hp and behind_flank.hitpoints == 400, "Retaliation triggered Javelin Fan")
+    clear()
+end
+
 local function check_revised_javelin_fan()
     local directions = { "n", "ne", "se", "s", "sw", "nw" }
     local function key(hex) return hex.x .. ":" .. hex.y end
@@ -1439,6 +1473,7 @@ return function()
     check_revised_killing_frenzy()
     check_revised_damage_reduction()
     check_revised_javelin_fan()
+    check_quiver_item_fan()
     check_cold_snap_fan_order()
     check_frozen_crossing_refunds()
     check_revised_set_javelin()
