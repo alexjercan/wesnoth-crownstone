@@ -288,16 +288,20 @@ end
 
 local DAMAGE_COLOR = { 255, 104, 79 }
 
-local function show_burn(unit, amount, color)
-    if not sees(viewer(), unit) then return end
-    local animator = units.create_animator()
-    animator:add(unit, "cp_burn_pulse", "hit", { text = "-" .. amount, color = color or { 255, 125, 45 }, with_bars = true })
-    animator:run()
+local function damage_feedback(flag, color)
+    return function(unit, amount)
+        if not sees(viewer(), unit) then return end
+        local animator = units.create_animator()
+        animator:add(unit, flag, "hit", { text = "-" .. amount, color = color, with_bars = true })
+        animator:run()
+    end
 end
 
-local function show_cinderfield_hit(unit, amount)
-    show_burn(unit, amount, DAMAGE_COLOR)
-end
+local show_burn = damage_feedback("cp_burn_pulse", { 255, 125, 45 })
+local show_ember_brand = damage_feedback("cp_burn_pulse", DAMAGE_COLOR)
+local show_cinderfield_hit = show_ember_brand
+local show_backdraft = damage_feedback("cp_backdraft_hit", DAMAGE_COLOR)
+local show_cold_snap = damage_feedback("cp_cold_snap_hit", DAMAGE_COLOR)
 
 local STAIN = "effects/critical-stain.png"
 local STAIN_KEY = "cp_critical_stains"
@@ -352,18 +356,10 @@ local function show_critical(target, number, is_total)
     end
 end
 
-local function show_cold_snap(unit, amount)
-    if not sees(viewer(), unit) then return end
-    local animator = units.create_animator()
-    animator:add(unit, "cp_cold_snap_hit", "hit", { text = "-" .. amount, color = DAMAGE_COLOR, with_bars = true })
-    animator:run()
-end
-
-local function harm(unit, amount, source, burn, absent_source_id, show_hit)
+local function harm(unit, amount, source, absent_source_id, show_hit)
     if not unit or unit.hitpoints <= 0 or amount <= 0 or unit.status.invulnerable then return end
     local actual = math.min(unit.hitpoints, amount)
     scoreboard.damage(source, unit, actual, absent_source_id)
-    if burn then show_burn(unit, actual) end
     -- Keep the target on the map while the number plays, even on a kill.
     if show_hit then show_hit(unit, actual) end
     if unit.variables.cp_hero then unit.variables.cp_took_damage = true end
@@ -405,7 +401,7 @@ function actions.cp_consume_cinderfield()
     update_cinderfield_marker(fields, field.x, field.y)
     actions.disallow_undo {}
     local amount = rounded(field.damage * (100 - unit:resistance_against("fire", false)) / 100)
-    harm(unit, amount, units.get(field.source), false, field.source, show_cinderfield_hit)
+    harm(unit, amount, units.get(field.source), field.source, show_cinderfield_hit)
 end
 
 local function cold_marks(unit)
@@ -557,7 +553,7 @@ function combat.direct_rework_hit(source, victim, damage, initiating, weapon_typ
     end
     if strongest then
         local amount = rounded(strongest.damage * (100 - victim:resistance_against("cold", not initiating)) / 100)
-        harm(victim, amount, source, false, nil, show_cold_snap)
+        harm(victim, amount, source, nil, show_cold_snap)
         if not victim.valid or victim.hitpoints <= 0 then return end
     end
     if not source.variables.cp_hero_rework or weapon_type ~= "cold" then return end
@@ -587,9 +583,10 @@ function combat.burn_turn(side)
             if cleanse then duration = 0 else duration = duration - 1 end
             local source_id = unit.variables.cp_burn_source
             local source = source_id and units.get(source_id)
-            local damage = unit.variables.cp_burn_damage or 2
+            -- Only Ember Brand stores explicit damage; legacy burns use 2.
+            local brand_damage = unit.variables.cp_burn_damage
             if duration > 0 then unit.variables.cp_burn_turns = duration else combat.clear_burn(unit) end
-            if not cleanse then harm(unit, damage, source, true, source_id) end
+            if not cleanse then harm(unit, brand_damage or 2, source, source_id, brand_damage and show_ember_brand or show_burn) end
         end
     end
 end
@@ -900,7 +897,7 @@ function combat.retaliation_hit(source, target, damage, range, pre_hit_hp)
         if backdraft > 0 then
             source.variables.cp_backdraft_used = true
             local amount = rounded(2 * backdraft * (100 - target:resistance_against("fire", true)) / 100)
-            harm(target, amount, source, true)
+            harm(target, amount, source, nil, show_backdraft)
         end
     end
     if target and target.valid then critical_hit(source, target, damage, false, pre_hit_hp) end

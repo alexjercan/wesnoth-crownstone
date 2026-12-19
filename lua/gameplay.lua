@@ -524,10 +524,13 @@ function wesnoth.interface.game_display.unit_status()
 
     local burn = unit.variables.cp_burn_turns or 0
     if burn > 0 then
+        local brand_damage = unit.variables.cp_burn_damage
+        local tooltip = brand_damage
+            and _ "Ember Brand: Takes $damage damage at the start of each of its affected turns. Ticks remaining: $ticks. Reapplying refreshes the brand. Does not stack."
+            or _ "Burning: Takes $damage damage at the start of its next turn unless cleansed. Ticks remaining: $ticks."
         status[#status + 1] = tags.element {
-            image = "attacks/fireball.png~SCALE(16,16)",
-            tooltip = stringx.vformat(_ "Burning: Takes $damage damage at the start of its next turn unless cleansed. Ticks remaining: $ticks.",
-                { damage = unit.variables.cp_burn_damage or 2, ticks = burn }),
+            image = brand_damage and "attacks/sword-flaming.png~SCALE(16,16)" or "attacks/fireball.png~SCALE(16,16)",
+            tooltip = stringx.vformat(tooltip, { damage = brand_damage or 2, ticks = burn }),
         }
     end
     local damage = 0
