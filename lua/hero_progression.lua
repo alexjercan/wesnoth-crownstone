@@ -30,11 +30,7 @@ end
 
 local function apply_rework_sprite(unit, tier)
     if unit.type == "CP_Hero_Javelineer" then return end
-    local sprite = rework_catalog[unit.type].sprites[tier]
-    unit:remove_modifications({ id = "cp_hero_sprite" }, "object")
-    unit:add_modification("object", { id = "cp_hero_sprite", silent = true,
-        tags.effect { apply_to = "image_mod", add = "~O(0)~BLIT(" .. sprite .. ")" },
-    })
+    unit:transform(unit.type, "cp_rework_" .. tier)
 end
 
 function progression.hero_rank(unit)
@@ -60,6 +56,7 @@ function progression.initialize(unit, use_rework)
         end
         apply_rework_sprite(unit, 0)
         auras.attach(unit)
+        unit.max_experience = progression.cost(0)
         return
     end
     local hero = assert(catalog[unit.type])

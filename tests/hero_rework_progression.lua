@@ -34,9 +34,12 @@ return function()
             assert(hero.experience == xp - progression.cost(target_rank - 1))
             assert(hero.level == 1 + target_rank // 10)
             if target_rank == 10 or target_rank == 20 then
-                local sprite = spec.sprites[target_rank]
-                local has_sprite = hero.image_mods:find(sprite, 1, true) ~= nil
-                assert(has_sprite == (id ~= "CP_Hero_Javelineer"), id .. " missing sprite tier " .. target_rank)
+                assert(hero.type == id, "Sprite tier changed the hero's type")
+                local tier = id == "CP_Hero_Javelineer" and "" or "cp_rework_" .. target_rank
+                assert(hero.variation == tier, id .. " missing sprite tier " .. target_rank)
+                local copy = wesnoth.units.create(hero.__cfg)
+                assert(copy.variation == tier and copy.level == hero.level,
+                    "Sprite tier or combat level did not survive serialization")
             end
         end
         assert(#progression.options(hero) == 0)
