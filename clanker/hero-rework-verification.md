@@ -92,7 +92,7 @@ Audit baseline: `a87281d`, staged opt-in rework on Wesnoth 1.18.8. The catalog g
 
 | Branch | Finding or remaining check |
 | --- | --- |
-| Winter Dread | Blue frost ring missing. Check native damage and radius, with fog-safe aura art. |
+| Winter Dread | Blue frost ring shows radius 1 or 3 at Whiteout. Wesnoth 1.18.8 GUI checks covered movement, save/load, and enemy visibility. Native damage at each distance still needs coverage. |
 | Frost Mend | Scenario refresh checks rank-4 healing and full-HP cleanse on another allied side, and verifies rank 3 does not cleanse. |
 | Rime Armor | Aura field covered. Check physical resistance in both roles and no magical or out-of-range bonus. |
 | Frozen Crossing | Fixed movement refunds bypassing the penalty. Native combat checks Kite and Momentum under the cap, preserves the Momentum attack refund, and checks expiry. A native cold attack applies the mark and movement penalty. A non-cold hit does neither. Check unchanged weapon damage separately. |
@@ -102,7 +102,7 @@ Audit baseline: `a87281d`, staged opt-in rework on Wesnoth 1.18.8. The catalog g
 
 | Branch | Finding or remaining check |
 | --- | --- |
-| Blinding Light | Fixed the combined Daybreak and Woodcraft floor; native forecasts check both combat roles. Warm halo is still missing. |
+| Blinding Light | Fixed the combined Daybreak and Woodcraft floor; native forecasts check both combat roles. Warm halo renders without changing time of day. GUI checks covered movement, save/load, visibility, and overlap with burn and equipment. Both healer visuals survived respawn in a separate fixture. |
 | Radiant Mend | Rank-1 cross-side heal and rank-4 full-HP cleanse are covered in scenario refresh, including shop and rework debuffs. Check no cleanse at ranks 1 to 3. |
 | Guiding Light | Helper and forecast covered. Check native hit, miss, mark consumption and expiry; confirm structure scope. |
 | Beacon | Aura field covered. Check actual magical defensive resistance, with creep, self, and out-of-range controls. |
