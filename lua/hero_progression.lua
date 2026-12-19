@@ -29,7 +29,6 @@ local function active_catalog(unit)
 end
 
 local function apply_rework_sprite(unit, tier)
-    if unit.type == "CP_Hero_Javelineer" then return end
     unit:transform(unit.type, "cp_rework_" .. tier)
 end
 

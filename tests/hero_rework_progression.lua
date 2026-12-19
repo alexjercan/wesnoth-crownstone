@@ -13,6 +13,16 @@ return function()
         local hero = wesnoth.units.create { type = id, side = 1 }
         progression.initialize(hero, true)
         assert(progression.hero_rank(hero) == 0 and hero.level == 1)
+        local base_type = wesnoth.unit_types[id]
+        for _, rank in ipairs { 0, 10, 20 } do
+            local variation = base_type.variations["cp_rework_" .. rank]
+            local description = tostring(variation.__cfg.description)
+            for _, branch in ipairs(spec.branches) do
+                assert(description:find(tostring(branch.title), 1, true), id .. " help lacks " .. branch.id)
+            end
+            assert(not description:find("Inherited", 1, true), id .. " help includes a legacy perk")
+            if id == "CP_Hero_Javelineer" then assert(variation.image == base_type.image) end
+        end
         hero.experience = 1000
         assert(#progression.options(hero) == 5)
         local capstone
@@ -35,7 +45,7 @@ return function()
             assert(hero.level == 1 + target_rank // 10)
             if target_rank == 10 or target_rank == 20 then
                 assert(hero.type == id, "Sprite tier changed the hero's type")
-                local tier = id == "CP_Hero_Javelineer" and "" or "cp_rework_" .. target_rank
+                local tier = "cp_rework_" .. target_rank
                 assert(hero.variation == tier, id .. " missing sprite tier " .. target_rank)
                 local copy = wesnoth.units.create(hero.__cfg)
                 assert(copy.variation == tier and copy.level == hero.level,

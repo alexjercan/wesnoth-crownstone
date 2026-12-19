@@ -33,6 +33,7 @@ return function(available, side, catalog)
                 local hero_type = wesnoth.unit_types[id]
                 local attack = hero_type.attacks[1]
                 local lance = id == "CP_Hero_Rider" and entry.sprites[0]
+                local bow = id == "CP_Hero_Archer" and entry.sprites[0]
                 dialog.preview.label = sprite(id) .. "~XBRZ(2)"
                 dialog.hero_title.label = hero_type.name
                 dialog.hero_role.label = roles[entry.role] or entry.role
@@ -42,7 +43,7 @@ return function(available, side, catalog)
                 })
                 dialog.weapon_icon.label = lance and "attacks/lance.png" or attack.icon
                 dialog.weapon.label = stringx.vformat(_ "$weapon: $damage x $strikes", {
-                    weapon = lance and _ "lance" or attack.description, damage = lance and 11 or attack.damage,
+                    weapon = lance and _ "lance" or attack.description, damage = lance and 11 or (bow and 8 or attack.damage),
                     strikes = attack.number,
                 })
                 dialog.weapon_type.label = stringx.vformat(_ "$range | $type", {

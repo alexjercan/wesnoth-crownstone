@@ -4,7 +4,7 @@ Audit baseline: `a87281d`, staged opt-in rework on Wesnoth 1.18.8. The catalog g
 
 ## Release blockers
 
-- Rework variations inherit legacy descriptions from `units/01_hero_profiles.cfg`. Native Help advertises removed starter perks and old rank effects. Replace those descriptions for rework units and check both preview and drafted-unit Help.
+- Rework variations now have generated descriptions listing the revised branches and no inherited perks. Tests check all ten heroes at all three tiers, including unchanged Javelineer art. Verify that native Help opens the variation rather than the legacy base page in the GUI.
 - Fix the reproduced gameplay discrepancies below. Use actual combat events for regressions; helper-only tests can miss event order and engine forecast differences.
 - Verify combat, shop transactions, and mandatory offensive and defensive rank-up choices across two clients and replay before switching standard matches to the new catalog.
 
