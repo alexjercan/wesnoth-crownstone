@@ -189,7 +189,8 @@ end
 function actions.cp_capture_frost_attack_end()
     if not frost or (branch ~= "frozen_crossing" and branch ~= "cold_snap") then return end
     local ctx = wesnoth.current.event_context
-    eq(units.get(ctx.x2, ctx.y2).id, target.id, "combat target")
+    local defender = units.get(ctx.x2, ctx.y2)
+    if not (capture_lethal and attacks == 1) then eq(defender.id, target.id, "combat target") end
     attacks = attacks + 1
     if attacks == 1 then
         eq(units.get(ctx.x1, ctx.y1).id, frost.id, "cold opener")
@@ -201,13 +202,19 @@ function actions.cp_capture_frost_attack_end()
             eq(mark and mark.damage or 0, capture_rank, "Cold Snap mark")
         end
         log("opener frost 39 -> %d HP", target.hitpoints)
+        if capture_lethal then target.hitpoints = 12 end
     else
         eq(attacks, 2, "exactly two native attacks")
         eq(branch, "cold_snap", "follow-up case")
         eq(units.get(ctx.x1, ctx.y1).id, ally.id, "different allied attacker")
-        eq(target:resistance_against("cold", false), 0, "victim cold resistance")
-        eq(target.hitpoints, 28 - 10 - capture_rank, "HP after follow-up")
-        log("follow-up bow 28 -> %d HP (10 direct + %d cold)", target.hitpoints, capture_rank)
+        if capture_lethal then
+            eq(defender, nil, "Cold Snap removed the target after a nonlethal bow hit")
+            log("follow-up bow 12 -> 0 HP (10 direct + 2 actual cold)")
+        else
+            eq(target:resistance_against("cold", false), 0, "victim cold resistance")
+            eq(target.hitpoints, 28 - 10 - capture_rank, "HP after follow-up")
+            log("follow-up bow 28 -> %d HP (10 direct + %d cold)", target.hitpoints, capture_rank)
+        end
         log("PASS")
     end
 end

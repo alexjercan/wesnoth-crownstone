@@ -17,23 +17,25 @@ PREFIX = "FROSTCALLER "
 EVENTS = """
     [lua]
         code=<<
-            capture_case, capture_rank = "{case}", {rank}
+            capture_case, capture_rank, capture_lethal = "{case}", {rank}, {lethal}
             wesnoth.dofile("~add-ons/wesnoth_moba/capture/frostcaller.lua")
         >>
     [/lua]
 """
 
 
-def stage(out, case, rank):
+def stage(out, case, rank, revision, lethal):
     addon = out / "userdata/data/add-ons/wesnoth_moba"
     addon.mkdir(parents=True)
-    archive = subprocess.check_output(["git", "archive", REVISION, *INPUTS], cwd=ROOT)
+    dev = ("dev",) if subprocess.run(["git", "cat-file", "-e", f"{revision}:dev"], cwd=ROOT).returncode == 0 else ()
+    archive = subprocess.check_output(["git", "archive", revision, *INPUTS, *dev], cwd=ROOT)
     subprocess.run(["tar", "-xf", "-", "-C", str(addon)], input=archive, check=True)
     (addon / "capture").mkdir()
     (addon / "capture/frostcaller.lua").write_bytes((FIXTURE / "frostcaller.lua").read_bytes())
     path = addon / "scenarios/Crownstone_Pass_1v1.cfg"
-    text = path.read_text(encoding="utf-8")
-    events = EVENTS.format(case=case, rank=rank)
+    source = addon / "dev" / path.relative_to(addon) if dev else path
+    text = source.read_text(encoding="utf-8")
+    events = EVENTS.format(case=case, rank=rank, lethal=str(lethal).lower())
     for event, action in (("prestart", "prestart"), ("turn refresh", "refresh"),
                           ("side 2 turn 2", "before_second_rider_refresh"),
                           ("attack end", "attack_end"), ("moveto", "moveto")):
@@ -55,11 +57,11 @@ def stage(out, case, rank):
     config = out / "config"
     config.mkdir()
     (config / "preferences").write_text(
-        "animate_map=yes\ngrid=yes\nturbo=no\nidle_anim=no\nfullscreen=no\n"
+        "animate_map=yes\ngrid=yes\nturbo=no\nidle_anim=no\nfullscreen=no\nmouse_scrolling=no\n"
         "xresolution=1280\nyresolution=800\nmaximized=no\nshow_turn_dialog=no\n",
         encoding="utf-8",
     )
-    (out / "capture-inputs.txt").write_text(f"{REVISION}\n{case} rank {rank}\n", encoding="utf-8")
+    (out / "capture-inputs.txt").write_text(f"{revision}\n{case} rank {rank}; lethal={lethal}\n", encoding="utf-8")
 
 
 class Board:
@@ -129,6 +131,9 @@ def drive(board, case, rank):
             board.wait("Rider refresh t1")
             board.hover(13, 8)
             board.hold(1.6)
+            if rank == 4:
+                board.input("mousemove", 1271, 355)
+                board.hold(2.0)
             board.click(13, 8)
             board.hover(17, 8)
             board.hold(1.3)
@@ -184,7 +189,7 @@ def drive(board, case, rank):
         board.hold(2.7)
 
 
-def capture(out, ffmpeg, case, rank):
+def capture(out, ffmpeg, case, rank, save):
     log = out / "wesnoth.log"
     with ExitStack() as stack:
         xlog = stack.enter_context((out / "xvfb.log").open("w"))
@@ -223,6 +228,13 @@ def capture(out, ffmpeg, case, rank):
             recorder.communicate("q\n", timeout=10)
         if recorder.returncode:
             raise SystemExit("FFmpeg capture failed. Use an FFmpeg build with x11grab and libx264.")
+        if save:
+            board.key("colon")
+            board.input("type", "save FrostcallerProof")
+            board.key("Return")
+            board.hold(1.5)
+            if not list((out / "userdata/saves").glob("*FrostcallerProof*")):
+                raise SystemExit(f"Save not found. See {log}")
     entries = [line for line in log.read_text(encoding="utf-8").splitlines() if line.startswith(PREFIX)]
     if entries.count(PREFIX + "PASS") != 1:
         raise SystemExit(f"Expected exactly one PASS. See {log}")
@@ -233,11 +245,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--case", choices=RANKS, required=True)
     parser.add_argument("--rank", type=int, required=True)
+    parser.add_argument("--revision", default=REVISION, help="committed add-on revision to stage")
+    parser.add_argument("--lethal", action="store_true", help="Cold Snap rank 4 with only 2 HP left after the bow hit")
+    parser.add_argument("--save", action="store_true", help="save the completed take for replay verification")
     parser.add_argument("--ffmpeg", required=True, help="FFmpeg executable with x11grab and libx264")
     parser.add_argument("out", type=Path, help="an empty directory for the profile, logs, and raw recording")
     args = parser.parse_args()
     if args.rank not in RANKS[args.case]:
         parser.error(f"Ranks for {args.case}: {RANKS[args.case]}")
+    if args.lethal and (args.case, args.rank) != ("cold-snap", 4):
+        parser.error("--lethal requires Cold Snap rank 4")
     version = subprocess.run(["wesnoth", "--version"], capture_output=True, text=True, check=True)
     if "Battle for Wesnoth 1.18.8\n" not in version.stdout:
         parser.error("The fixture targets Battle for Wesnoth 1.18.8")
@@ -245,8 +262,9 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     if any(out.iterdir()):
         parser.error("The output directory must be empty")
-    stage(out, args.case, args.rank)
-    capture(out, args.ffmpeg, args.case, args.rank)
+    revision = subprocess.check_output(["git", "rev-parse", args.revision], cwd=ROOT, text=True).strip()
+    stage(out, args.case, args.rank, revision, args.lethal)
+    capture(out, args.ffmpeg, args.case, args.rank, args.save)
 
 
 if __name__ == "__main__":

@@ -1,13 +1,13 @@
 # Frostcaller native proofs (#327)
 
-These captures use stock Wesnoth 1.18.8 and the committed add-on at `cbe274aa83f16ed7ae176159af6fb3fe5ac00a9e`. Each row is a separate take with its own MP4, WebM, and WebP under [`../media/`](../media/). The rank-0 and lower-rank rows are controls, not proofs of the higher rank. Compare the rows in the order shown.
+These captures use stock Wesnoth 1.18.8. The Frozen Crossing and Cold Snap rank-4 takes use the gameplay from `8cb291f`; the other takes use `cbe274aa83f16ed7ae176159af6fb3fe5ac00a9e`. Each row is a separate take with its own MP4, WebM, and WebP under [`../media/`](../media/). The rank-0 and lower-rank rows are controls, not proofs of the higher rank. Compare the rows in the order shown.
 
 | Media stem | Rank | Caption |
 | --- | ---: | --- |
 | `frostcaller-frozen-crossing-rank-0` | 0 | Without Frozen Crossing, the Rider has 8 moves on both turns after the frost hit. |
-| `frostcaller-frozen-crossing-rank-4` | 4 | On its next turn after the frost hit, the Rider has 4 of 8 moves. On the following turn, it has 8 moves and rides to the six-hex destination in one turn. |
+| `frostcaller-frozen-crossing-rank-4` | 4 | The frost icon's tooltip shows 4 movement points lost for this turn. On the next turn the icon is gone and the Rider moves six hexes with 2 of 8 moves left. |
 | `frostcaller-cold-snap-rank-0` | 0 | Without Cold Snap, the Rider has 28 HP after the frost hit and 18 HP after the Archer's hit. |
-| `frostcaller-cold-snap-rank-4` | 4 | The Archer's 10-damage hit adds 4 cold damage after the Frostcaller marks the Rider, leaving 14 HP instead of 18. |
+| `frostcaller-cold-snap-rank-4` | 4 | After the Archer's native 10 rises, Cold Snap shows a separate red `-4` above the Rider. The Rider ends at 14 HP instead of 18. |
 | `frostcaller-winter-dread-rank-4` | 4 | The forecast shows 10 damage per Shieldbearer strike at both three and four hexes from the Frostcaller, outside the rank-4 ring. |
 | `frostcaller-winter-dread-rank-5` | 5 | Whiteout cuts the Shieldbearer's forecast from 10 to 7 damage per strike at three hexes. At four hexes, it returns to 10. |
 | `frostcaller-frost-mend-rank-3` | 3 | The adjacent Vanguard gains 6 HP. The full-health Shieldbearer stays petrified, and the distant Vanguard gains nothing. |
@@ -31,6 +31,8 @@ for take in 1 2
     end
 end
 ```
+
+For the two updated rank-4 takes, pass `--revision 8cb291f`. Use `--save` to retain a replayable save and `--lethal` with Cold Snap R4 to check overkill. The accepted refreshes and replay logs are under `/tmp/frost-proof-362/take4/`.
 
 Each take archives only committed add-on files. It adds `frostcaller.lua` and the capture events to the staged 1v1 scenario. The events set up the board, observe refreshes, combat, and moves, and suppress the Rider's passive recovery. It does not import working-tree gameplay. Its private directory contains `capture-inputs.txt`, `wesnoth.log`, `xvfb.log`, the profile, and `capture.mp4`. The driver uses the native hex grid, stock theme, two local human sides, fixed dawn, and no creep armies, structures, shops, or AI. It suppresses scenario objective popups and turn confirmation only in the stage. It grants the XP cost and calls normal progression purchase for each rank. All forecast and move inputs go through the GUI. The driver opens combat with the native attack dialog, uses the native End Turn button, and does not call a refresh helper directly.
 
@@ -76,10 +78,10 @@ Reviewed native frames from both fresh takes, then checked WebM sequences, MP4 s
 
 | Clip pair | Sample times in the published clips |
 | --- | --- |
-| Frozen Crossing | At 6.5 s, the Rider sidebar shows 8/8 at R0 and 4/8 at R4. At 9.5 s, only the R4 path marks the six-hex endpoint as turn 2. At 19 s the Rider is at the endpoint in both takes, with 2/8 moves left. |
-| Cold Snap | At about 4.5 s the Rider is at 28/39 HP. At 8.6 s the sidebar shows 18/39 at R0 and 14/39 at R4. The red bow number is the direct hit; the separate bonus is verified by HP, not a second damage label. |
+| Frozen Crossing | R4 at 8.2 s (poster): icon, 4/8 MP and the tooltip. The first path preview marks the six-hex endpoint as turn 2; the second refresh restores 8/8 and clears the icon. The Rider reaches the endpoint with 2/8 left. |
+| Cold Snap | R4 at 7.6 s (poster): the native `10` is already high above the Rider when the red `-4` appears below it. The sidebar settles at 14/39 HP (R0: 18/39). |
 | Winter Dread | At 0.65 s the blue ring covers one hex at R4 and three at R5. At 4.8 s the dialogs show 10 and 7 damage per strike, respectively. At 12.5 s both show 10. |
 | Frost Mend | At about 3.5 s the native heal shows `+6` or `+8`. At 4.9 s the Shieldbearer remains grey with the petrification icon at R3, but shows team color with no such icon at R4. Both sidebars read 46/46 HP. |
 | Rime Armor | At 4.8 s the forecast shows `10 x 2`; at 12.5 s it shows `8 x 2`. Between the panels only the Frostcaller moves. |
 
-All 18 silent video files decoded end to end with FFmpeg `-xerror`, and all nine single-frame WebP posters decoded. The files are distinct. The clips run about 9.3 s (Cold Snap), 9.7-9.8 s (Frost Mend), 14.3 s (Winter Dread and Rime Armor), and 20.3 s (Frozen Crossing).
+The original 18 silent video files and nine WebP posters decoded with FFmpeg `-xerror`. For #362, both refreshed MP4/WebM pairs and both new WebP posters decoded with the same check. Wesnoth 1.18.8 replay reproduced all fixture checkpoints for both R4 clips and the lethal test. The lethal test starts the follow-up at 12 HP: the bow deals 10 and Cold Snap shows `-2` before the Rider is removed. Smoke checks cover the one-move floor, cleanse, expiry, lethal kill credit and unchanged damage under fog. The fog test uses real side fog and observes whether the cue is queued; this was not a network match.
