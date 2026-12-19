@@ -738,12 +738,12 @@ function actions.cp_refresh()
     shop_control.refresh(side)
 end
 
-function actions.cp_show_match_result(cfg)
+function actions.cp_show_match_result()
     local context = wesnoth.current.synced_state
     if context ~= "unsynced" and context ~= "local_choice" then return end
     local result = state.cp_match_result
     if not result then return end
-    scoreboard_ui.show_result(wesnoth.sides[result.winner_side].user_team_name, result.turn, cfg.victory)
+    scoreboard_ui.show_result(result)
 end
 
 local function conclude(loser)
@@ -752,7 +752,6 @@ local function conclude(loser)
     local results = {
         linger_mode = false,
         carryover_report = false,
-        end_text = loser == "sw" and _ "Northeast wins!" or _ "Southwest wins!",
     }
     for side = 1, 8 do
         local lost = armies[army_for(side)] == loser

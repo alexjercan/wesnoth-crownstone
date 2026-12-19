@@ -46,29 +46,102 @@ local function label(text, style, wrap_at)
 end
 
 local function cell(widget, alignment, gap)
-    return tags.column { horizontal_alignment = alignment or "center", border = "bottom,left,right",
-        border_size = gap or 5, widget }
+    return tags.column { horizontal_alignment = alignment or "center", border = "top,bottom,left,right",
+        border_size = gap or 4, widget }
 end
 
-local function stat(value)
-    return cell(label(tostring(value), "default_bold"))
+local function block(widget)
+    return tags.row { tags.column { horizontal_grow = true, widget } }
+end
+
+local function hero_name(row)
+    return hero_names[row.hero_type] or wesnoth.unit_types[row.hero_type].name
 end
 
 local function hero_cell(row, side)
-    local hero_type = wesnoth.unit_types[row.hero_type]
     local live = wesnoth.units.find_on_map { side = row.side, type = row.hero_type, canrecruit = true }[1]
     local hero = live and live.__cfg or wml.variables["cp_respawn_" .. row.side .. ".unit"]
-    local image = hero and hero.image or hero_type.image
+    local image = hero and hero.image or wesnoth.unit_types[row.hero_type].image
     return cell(tags.grid { tags.row {
-        cell(tags.image { label = image .. "~RC(magenta>" .. side.color .. ")~SCALE(32,32)" }),
-        cell(label(hero_names[row.hero_type] or hero_type.name, nil, 18), "left"),
-    } }, "left")
+        cell(tags.image { label = image .. "~RC(magenta>" .. side.color .. ")~SCALE(24,24)" }, nil, 0),
+        cell(label(hero_name(row), nil, 14), "left"),
+    } }, "left", 2)
 end
 
 local function player_name(player)
     local name = player.__cfg.current_player
     if name and name ~= "" then return name end
     return player.controller == "ai" and _ "AI" or "-"
+end
+
+local metrics = {
+    { field = "last_hits", heading = _ "Last hits" },
+    { field = "gold_earned", heading = _ "Gold earned" },
+    { field = "hero_damage_dealt", heading = _ "Hero damage" },
+    { field = "damage_taken", heading = _ "Damage taken" },
+    { field = "healing_done", heading = _ "Healing done" },
+}
+
+local function team_totals(rows)
+    local total = { kills = 0, deaths = 0, assists = 0 }
+    for _, metric in ipairs(metrics) do total[metric.field] = 0 end
+    for _, row in ipairs(rows) do
+        for field in pairs(total) do total[field] = total[field] + (row[field] or 0) end
+    end
+    return total
+end
+
+local function append_score(cells, row, style)
+    cells[#cells + 1] = cell(label(string.format("%d/%d/%d", row.kills, row.deaths, row.assists), style))
+    for _, metric in ipairs(metrics) do
+        cells[#cells + 1] = cell(label(tostring(row[metric.field] or 0), style), "right")
+    end
+end
+
+local function team_table(name, rows, totals)
+    local headings = {
+        cell(label(_ "Side", "default_bold")),
+        cell(label(_ "Player", "default_bold"), "left"),
+        cell(label(_ "Hero", "default_bold"), "left"),
+        cell(label(_ "Rank", "default_bold")),
+        cell(label(_ "K/D/A", "default_bold")),
+    }
+    for _, metric in ipairs(metrics) do
+        headings[#headings + 1] = cell(label(metric.heading, "default_bold", 8), "right")
+    end
+    local table_rows = { tags.row(headings) }
+    for _, row in ipairs(rows) do
+        local player = wesnoth.sides[row.side]
+        local cells = {
+            cell(label(tostring(row.side))), cell(label(player_name(player), nil, 14), "left"),
+            hero_cell(row, player), cell(label(tostring(row.rank or 0))),
+        }
+        append_score(cells, row)
+        table_rows[#table_rows + 1] = tags.row(cells)
+    end
+    local footer = { cell(tags.spacer {}), cell(label(_ "Team total", "default_bold"), "left"),
+        cell(tags.spacer {}), cell(tags.spacer {}) }
+    append_score(footer, totals, "default_bold")
+    table_rows[#table_rows + 1] = tags.row(footer)
+    return block(tags.panel { tags.grid {
+        tags.row { cell(label(name, "default_bold", 44), "left") },
+        block(tags.grid(table_rows)),
+    } })
+end
+
+local function show_tables(title, header, sections)
+    local layout = { tags.row { cell(label(title, "title"), "left") } }
+    if header then layout[#layout + 1] = header end
+    layout[#layout + 1] = block(tags.scrollbar_panel {
+        vertical_scrollbar_mode = "initial_auto", horizontal_scrollbar_mode = "initial_auto",
+        tags.definition(sections),
+    })
+    layout[#layout + 1] = tags.row { cell(tags.button { id = "ok", label = _ "Close" }, "right") }
+    gui.show_dialog {
+        maximum_width = "(screen_width - 24)", maximum_height = "(screen_height - 24)",
+        tags.tooltip { id = "tooltip_large" }, tags.helptip { id = "tooltip_large" },
+        tags.grid(layout),
+    }
 end
 
 function ui.open()
@@ -78,76 +151,53 @@ function ui.open()
     if not can_use_live_menu() then return end
     local team, rows = local_team()
     if not rows then return end
-
-    local columns = { tags.row {
-        cell(label(_ "Side", "default_bold")),
-        cell(label(_ "Player", "default_bold"), "left"),
-        cell(label(_ "Hero", "default_bold"), "left"),
-        cell(label(_ "KDA", "default_bold")), cell(label(_ "Last Hits", "default_bold")),
-    } }
-    for i, row in ipairs(rows) do
-        local player = wesnoth.sides[row.side]
-        columns[i + 1] = tags.row {
-            cell(label(tostring(row.side))), cell(label(player_name(player), nil, 20), "left"),
-            hero_cell(row, player),
-            stat(string.format("%d/%d/%d", row.kills, row.deaths, row.assists)), stat(row.last_hits),
-        }
-    end
-
-    gui.show_dialog {
-        maximum_width = 580, maximum_height = 360,
-        tags.tooltip { id = "tooltip_large" }, tags.helptip { id = "tooltip_large" },
-        tags.grid {
-            tags.row { cell(label(_ "Team Scoreboard", "title"), "left") },
-            tags.row { cell(label(team, "default_bold"), "left") },
-            tags.row { cell(tags.grid(columns), "left") },
-            tags.row { cell(tags.button { id = "ok", label = _ "Close" }, "right") },
-        },
-    }
+    show_tables(_ "Team Scoreboard", nil, { team_table(team, rows, team_totals(rows)) })
 end
 
-local function result_player()
-    local _, full_view = wesnoth.interface.get_viewing_side()
-    if full_view or wesnoth.interface.is_skipping_messages() then return end
-    -- Use control, not the current camera view. A replay can mark both teams local.
-    local player, side
-    for slot = 1, 6 do
-        local candidate = wesnoth.sides[slot]
-        if candidate and candidate.is_local and candidate.controller == "human" then
-            if side and wesnoth.sides.is_enemy(side, slot) then return end
-            if not side then player, side = candidate, slot end
-        end
-    end
-    return player, side
+local awards = {
+    { field = "kills", format = _ "Most kills: $player ($value)" },
+    { field = "assists", format = _ "Most assists: $player ($value)" },
+    { field = "last_hits", format = _ "Most creep last hits: $player ($value)" },
+}
+
+local function hero_player(row)
+    return stringx.vformat(_ "$player ($hero, side $side)", {
+        side = row.side, player = player_name(wesnoth.sides[row.side]), hero = hero_name(row),
+    })
 end
 
-function ui.show_result(winner, turn, victory)
-    local player, side = result_player()
-    local title = _ "Match Result"
-    local lines = {
-        stringx.vformat(_ "Winning team: $team", { team = winner }),
-        stringx.vformat(_ "Final turn: $turn", { turn = turn }),
-    }
-    if player then
-        title = victory and _ "Victory" or _ "Defeat"
-        local rows = scoreboard.team_rows(side)
-        if #rows > 0 then
-            lines[#lines + 1] = ""
-            lines[#lines + 1] = player.user_team_name
-        end
-        local format = _ "$side. $player ($hero): $kda KDA, $last_hits Last Hits"
-        for _, row in ipairs(rows) do
-            lines[#lines + 1] = stringx.vformat(format, {
-                side = row.side, player = player_name(wesnoth.sides[row.side]),
-                hero = hero_names[row.hero_type] or wesnoth.unit_types[row.hero_type].name,
-                kda = string.format("%d/%d/%d", row.kills, row.deaths, row.assists), last_hits = row.last_hits,
-            })
-        end
+function ui.show_result(result)
+    local teams, highlights = scoreboard.match_summary()
+    if not teams then return end
+    local winner = stringx.vformat(_ "Winning team: $team", { team = wesnoth.sides[result.winner_side].user_team_name })
+    local turn = stringx.vformat(_ "Final turn: $turn", { turn = result.turn })
+    local sections, names, totals = {}, {}, {}
+    for i, team in ipairs(teams) do
+        names[i] = wesnoth.sides[team.side].user_team_name
+        totals[i] = team_totals(team.rows)
+        sections[#sections + 1] = team_table(names[i], team.rows, totals[i])
     end
-    local message = lines[1]
-    for i = 2, #lines do message = message .. "\n" .. lines[i] end
-    -- The stock prompt is safe in headless runs. Do not interpret names as markup.
-    gui.show_prompt(title, message, "close", false)
+    local score = stringx.vformat(_ "Hero kills: $first $kills1 : $kills2 $second", {
+        first = names[1], kills1 = totals[1].kills, kills2 = totals[2].kills, second = names[2],
+    })
+    if next(highlights) then
+        local lines = { tags.row { cell(label(_ "Highlights", "default_bold"), "left") } }
+        for _, award in ipairs(awards) do
+            local row = highlights[award.field]
+            if row then
+                local text = stringx.vformat(award.format, { player = hero_player(row), value = row[award.field] })
+                lines[#lines + 1] = tags.row { cell(label(text, nil, 60), "left", 2) }
+            end
+        end
+        sections[#sections + 1] = block(tags.panel { tags.grid(lines) })
+    end
+    local banner = block(tags.panel { tags.grid {
+        tags.row { cell(label(winner, "default_bold", 44), "left"), cell(label(turn), "right") },
+        tags.row { cell(label(score, nil, 48), "left"), cell(tags.spacer {}) },
+    } })
+    -- Replay can restore the recording client's local controller flags.
+    -- Use the recorded winner, not a local Victory or Defeat heading.
+    show_tables(_ "Match Result", banner, sections)
 end
 
 return ui

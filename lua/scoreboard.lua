@@ -153,4 +153,23 @@ function scoreboard.team_rows(viewing_side)
     return rows
 end
 
+function scoreboard.match_summary()
+    if not state.cp_match_result then return end
+    local teams = { { side = 7, rows = {} }, { side = 8, rows = {} } }
+    local highlights = {}
+    for side = 1, HERO_SLOTS do
+        local row = scoreboard.player_row(side)
+        if row then
+            local team = wesnoth.sides.is_enemy(7, side) and teams[2] or teams[1]
+            team.rows[#team.rows + 1] = row
+            -- Scan in slot order and keep the first positive maximum on ties.
+            for _, field in ipairs({ "kills", "assists", "last_hits" }) do
+                local leader = highlights[field]
+                if row[field] > (leader and leader[field] or 0) then highlights[field] = row end
+            end
+        end
+    end
+    return teams, highlights
+end
+
 return scoreboard

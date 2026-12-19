@@ -74,7 +74,9 @@ The six-turn day/night cycle starts at dawn. Lightkeeper deals 25% more damage i
 
 ## Team scoreboard
 
-After you pick a hero, right-click a map hex and select **Team Scoreboard**. The compact table shows each drafted teammate's side, player name, hero, kills (K), deaths (D), assists (A), and creep last hits (LH). It does not show enemy rows and is not available to observers. Reopen it to get the latest totals. You can also assign **Team Scoreboard** a key in Wesnoth's hotkey settings.
+After you pick a hero, right-click a map hex and select **Team Scoreboard**. The table shows your team's hero ranks, kills, deaths, assists, creep last hits, gold earned, hero damage, damage taken, and healing done. It includes a team total. It does not show enemy rows and is not available to observers. Reopen it for the latest totals. You can also assign **Team Scoreboard** a key in Wesnoth's hotkey settings.
+
+After a Crownstone falls, **Match Result** shows the winner, final turn, hero kill score, and the final rows and totals for both teams. Highlights show the leaders for kills, assists, and creep last hits. Ties go to the lowest side number. A stat with no positive score has no highlight.
 
 A hero earns a kill or creep last hit only for dealing the lethal damage. Other heroes on the killer's team earn an assist if they damaged that enemy hero in the last full round. Tower, creep, and other non-hero finishes count as a death only. Totals stay with the side through respawn. See [match statistics](match-stats.md) for cumulative gold, damage, and healing rules.
 

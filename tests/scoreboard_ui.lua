@@ -1,6 +1,7 @@
 local child, children = wml.get_child, wml.child_array
 local test = {}
-local scoreboard_ui = wesnoth.dofile("~add-ons/wesnoth_moba/lua/scoreboard_ui.lua")
+local scoreboard = wesnoth.dofile("~add-ons/wesnoth_moba/lua/scoreboard.lua")
+local metrics = { "last_hits", "gold_earned", "hero_damage_dealt", "damage_taken", "healing_done" }
 
 local function text(column)
     local label = assert(child(column, "label"))
@@ -8,17 +9,31 @@ local function text(column)
     return tostring(label.label)
 end
 
-local function check_table(cfg, expected, viewing_side, missing_names)
+local function section_rows(section)
+    return children(child(child(child(section, "column"), "panel"), "grid"), "row")
+end
+
+local function inspect_dialog(cfg, result)
     local dialog = children(child(cfg, "grid"), "row")
-    assert(#dialog == 4 and child(child(dialog[4], "column"), "button").id == "ok",
-        "Scoreboard should end with Close, with no acronym legend")
-    local rows = children(child(child(dialog[3], "column"), "grid"), "row")
-    assert(#rows == #expected + 1, "Scoreboard shows unexpected rows")
+    local close = #dialog
+    assert(close == (result and 4 or 3) and child(child(dialog[close], "column"), "button").id == "ok",
+        "Missing dialog Close button")
+    local scroller = child(child(dialog[close - 1], "column"), "scrollbar_panel")
+    return text(child(dialog[1], "column")), children(child(scroller, "definition"), "row"), dialog[2]
+end
+
+local function check_table(section, expected, viewing_side, missing_names)
+    local rows = children(child(child(section_rows(section)[2], "column"), "grid"), "row")
+    assert(#rows == #expected + 2, "Scoreboard shows unexpected rows")
     local headers = children(rows[1], "column")
-    assert(#headers == 5, "Wrong number of scoreboard columns")
-    for i, heading in ipairs({ "Side", "Player", "Hero", "KDA", "Last Hits" }) do
+    local headings = { "Side", "Player", "Hero", "Rank", "K/D/A", "Last hits", "Gold earned", "Hero damage",
+        "Damage taken", "Healing done" }
+    assert(#headers == #headings, "Wrong number of scoreboard columns")
+    for i, heading in ipairs(headings) do
         assert(text(headers[i]) == heading, "Wrong scoreboard heading or order")
     end
+    local kills, deaths, assists = 0, 0, 0
+    local totals = { 0, 0, 0, 0, 0 }
     for i, want in ipairs(expected) do
         local fields = children(rows[i + 1], "column")
         assert(#fields == #headers, "Wrong number of fields in the scoreboard row")
@@ -31,11 +46,30 @@ local function check_table(cfg, expected, viewing_side, missing_names)
         local cfg = unit and unit.__cfg or wml.variables["cp_respawn_" .. slot .. ".unit"]
         local icon = assert(child(hero[1], "image")).label
         assert(cfg and cfg.type == want[2] and filesystem.image_size(cfg.image), "Missing hero art")
-        assert(icon == cfg.image .. "~RC(magenta>" .. wesnoth.sides[slot].color .. ")~SCALE(32,32)",
+        assert(icon == cfg.image .. "~RC(magenta>" .. wesnoth.sides[slot].color .. ")~SCALE(24,24)",
             "Wrong hero icon or team color")
-        assert(text(fields[4]) == ("%d/%d/%d"):format(want[3], want[4], want[5]), "Wrong KDA")
-        assert(text(fields[5]) == tostring(want[6]), "Wrong last hits")
+        local row = scoreboard.player_row(slot)
+        assert(text(fields[4]) == tostring(row.rank), "Wrong rank")
+        assert(text(fields[5]) == ("%d/%d/%d"):format(want[3], want[4], want[5]), "Wrong KDA")
+        assert(text(fields[6]) == tostring(want[6]), "Wrong last hits")
+        kills, deaths, assists = kills + want[3], deaths + want[4], assists + want[5]
+        for j, field in ipairs(metrics) do
+            assert(text(fields[j + 5]) == tostring(row[field]), "Wrong field: " .. field)
+            totals[j] = totals[j] + row[field]
+        end
     end
+    local footer = children(rows[#rows], "column")
+    assert(text(footer[2]) == "Team total" and text(footer[5]) == ("%d/%d/%d"):format(kills, deaths, assists),
+        "Wrong KDA totals")
+    for i, value in ipairs(totals) do
+        assert(text(footer[i + 5]) == tostring(value), "Wrong total: " .. metrics[i])
+    end
+end
+
+local function check_live(cfg, expected, viewing_side, missing_names)
+    local title, sections = inspect_dialog(cfg, false)
+    assert(title == "Team Scoreboard" and #sections == 1, "Unexpected live scoreboard sections")
+    check_table(sections[1], expected, viewing_side, missing_names)
 end
 
 -- Exercise the real [set_menu_item] entry and rendering with local display inputs
@@ -64,10 +98,10 @@ function test.check(viewing_side, expected)
         assert(not shown, "A synced action opened a local dialog")
         local hex = wesnoth.current.map.special_locations["1"]
         assert(unit_test.fire_wml_menu_item("cp_scoreboard", hex.x, hex.y), "Missing scoreboard menu item")
-        check_table(assert(shown, "Menu item did not open a dialog"), expected)
+        check_live(assert(shown, "Menu item did not open a dialog"), expected)
         shown, missing_names = nil, true
         assert(unit_test.fire_wml_menu_item("cp_scoreboard", hex.x, hex.y))
-        check_table(assert(shown, "Missing dialog for unnamed players"), expected, viewing_side, missing_names)
+        check_live(assert(shown, "Missing dialog for unnamed players"), expected, viewing_side, missing_names)
         shown, missing_names = nil, false
 
         wesnoth.sync.run_unsynced(function()
@@ -93,65 +127,78 @@ function test.check(viewing_side, expected)
 end
 
 function test.check_result()
-    local interface, state = wesnoth.interface, wml.variables
-    local get_viewing_side, skipping = interface.get_viewing_side, interface.is_skipping_messages
-    local sides, show_prompt = wesnoth.sides, gui.show_prompt
-    local view, controlled = 1, 1
-    local full_view, no_control, ambiguous, fast_forward = false, false, false, false
+    local state = wml.variables
+    local sides, show_dialog = wesnoth.sides, gui.show_dialog
+    local controlled = 1
     local shown
-    local before = wml.tostring(state.cp_scoreboard)
-    assert(not state.cp_match_result)
+    local original = state.cp_scoreboard
+    local before = wml.tostring(original)
+    assert(not state.cp_match_result and not scoreboard.match_summary())
     local ok, err = pcall(function()
-        interface.get_viewing_side = function() return view, full_view end
-        interface.is_skipping_messages = function() return fast_forward end
         wesnoth.sides = setmetatable({}, { __index = function(_, key)
             if type(key) ~= "number" or key > 4 then return sides[key] end
             return setmetatable({ __cfg = { current_player = "Player <" .. key .. ">" },
-                is_local = not no_control and (key == controlled or ambiguous), controller = "human" },
+                is_local = key == controlled, controller = "human" },
                 { __index = function(_, field) return sides[key][field] end })
         end })
-        gui.show_prompt = function(title, message, button, markup)
-            assert(wesnoth.current.synced_state == "local_choice" and not shown, "Invalid result prompt context or count")
-            assert(button == "close" and markup == false, "Wrong result prompt controls")
-            shown = { title = tostring(title), message = tostring(message) }
+        gui.show_dialog = function(cfg)
+            assert(wesnoth.current.synced_state == "local_choice" and not shown, "Invalid result dialog context or count")
+            shown = cfg
         end
         local show = wesnoth.wml_actions.cp_show_match_result
-        wesnoth.sync.run_unsynced(function() show { victory = true } end)
+        wesnoth.sync.run_unsynced(show)
         assert(not shown, "Result shown before Crownstone death")
         state.cp_match_result = { winner_side = 7, turn = 12 }
-        show { victory = true }
+        show()
         assert(not shown, "Synced action showed the result")
 
-        local function check(title, own, hidden)
+        local sw, ne = tostring(sides[7].user_team_name), tostring(sides[8].user_team_name)
+        local function check()
             shown = nil
-            wesnoth.sync.run_unsynced(function() show { victory = controlled == 1 } end)
-            assert(shown and shown.title == title,
-                "Expected " .. title .. ", got " .. tostring(shown and shown.title))
-            local summary = "Winning team: " .. tostring(sides[7].user_team_name) .. "\nFinal turn: 12"
-            assert(shown.message:sub(1, #summary) == summary, "Wrong winner or final turn")
-            if own then
-                assert(shown.message:find(own, 1, true), "Missing own roster or totals")
-                assert(not shown.message:find(hidden, 1, true), "Opposing roster leaked into the result")
-            else
-                assert(shown.message == summary, "Neutral result showed a roster")
-            end
+            wesnoth.sync.run_unsynced(show)
+            local actual, sections, banner = inspect_dialog(assert(shown, "Missing match result"), true)
+            assert(actual == "Match Result", "Result did not use a neutral title")
+            local banner_rows = section_rows(banner)
+            local banner_top = children(banner_rows[1], "column")
+            assert(text(banner_top[1]) == "Winning team: " .. sw and text(banner_top[2]) == "Final turn: 12")
+            assert(text(child(banner_rows[2], "column")) == "Hero kills: " .. sw .. " 1 : 0 " .. ne)
+            assert(#sections == 3 and text(child(section_rows(sections[1])[1], "column")) == sw
+                and text(child(section_rows(sections[2])[1], "column")) == ne, "Wrong result teams")
+            check_table(sections[1], { { 1, "CP_Hero_Vanguard", 1, 0, 0, 0 }, { 3, "CP_Hero_Pyromancer", 0, 0, 1, 3 } })
+            check_table(sections[2], { { 2, "CP_Hero_Archer", 0, 1, 0, 0 }, { 4, "CP_Hero_Shieldbearer", 0, 0, 0, 0 } })
+            local awards = section_rows(sections[3])
+            local expected = { "Highlights", "Most kills: Player <1> (Vanguard, side 1) (1)",
+                "Most assists: Player <3> (Pyromancer, side 3) (1)",
+                "Most creep last hits: Player <3> (Pyromancer, side 3) (3)" }
+            assert(#awards == #expected, "Wrong award count")
+            for i, line in ipairs(expected) do assert(text(child(awards[i], "column")) == line) end
         end
-        check("Victory", "Player <1> (Vanguard): 1/0/0 KDA, 0 Last Hits", "Player <2>")
+        check() -- Winning client, or its saved replay with the same controller flags.
         controlled = 2
-        -- The losing client's camera can still be on the winning side.
-        check("Defeat", "Player <2> (Archer): 0/1/0 KDA, 0 Last Hits", "Player <1>")
-        full_view = true
-        check("Match Result")
-        full_view, no_control = false, true
-        check("Match Result")
-        no_control, ambiguous = false, true
-        check("Match Result")
-        ambiguous, fast_forward = false, true
-        check("Match Result")
+        check() -- Losing client.
+        controlled = nil
+        check() -- Observer.
         assert(wml.tostring(state.cp_scoreboard) == before, "Showing result mutated match stats")
+
+        for _, field in ipairs({ "kills", "assists", "last_hits" }) do
+            state["cp_scoreboard.slot_1." .. field] = 9
+            state["cp_scoreboard.slot_2." .. field] = 9
+        end
+        local _, highlights = scoreboard.match_summary()
+        for _, field in ipairs({ "kills", "assists", "last_hits" }) do
+            assert(highlights[field].side == 1, "A tied award did not go to the lowest slot")
+            highlights[field][field] = -1
+            assert(state["cp_scoreboard.slot_1." .. field] == 9, "Summary row is not detached")
+            for slot = 1, 4 do state[("cp_scoreboard.slot_%d.%s"):format(slot, field)] = 0 end
+        end
+        shown = nil
+        wesnoth.sync.run_unsynced(show)
+        local _, sections = inspect_dialog(assert(shown), true)
+        assert(#sections == 2, "All-zero awards should be omitted")
+        wesnoth.log("warn", "Crownstone match result UI checks passed")
     end)
-    interface.get_viewing_side, interface.is_skipping_messages = get_viewing_side, skipping
-    wesnoth.sides, gui.show_prompt, state.cp_match_result = sides, show_prompt, nil
+    wesnoth.sides, gui.show_dialog, state.cp_match_result = sides, show_dialog, nil
+    state.cp_scoreboard = original
     assert(ok, err)
 end
 

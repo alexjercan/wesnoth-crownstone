@@ -17,7 +17,17 @@ BEFORE_REFRESH = """
 """
 TEST_EVENTS = """
     [lua]
-        code=<<wesnoth.dofile("~add-ons/wesnoth_moba/tests/scenario_smoke.lua")>>
+        code=<<
+            wesnoth.dofile("~add-ons/wesnoth_moba/tests/scenario_smoke.lua")
+            -- --nogui cannot close a native Lua dialog. Check that the engine
+            -- dispatches the real match result action, without opening a window.
+            gui.show_dialog = function(cfg)
+                local child = wml.get_child
+                local title = child(child(child(child(cfg, "grid"), "row"), "column"), "label")
+                assert(tostring(title.label) == "Match Result" and wml.variables.cp_match_result)
+                wesnoth.log("warn", "Crownstone match result dispatched")
+            end
+        >>
     [/lua]
     [event]
         name=turn refresh
@@ -113,6 +123,7 @@ with TemporaryDirectory(prefix="crownstone-smoke-") as temp_dir:
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=60,
     )
     message = "Crownstone hero rework match test passed" if acceptance else "Crownstone Pass smoke test passed"
-    if result.returncode or message not in result.stdout or " error " in result.stdout:
+    if (result.returncode or message not in result.stdout or " error " in result.stdout
+            or (not acceptance and result.stdout.count("Crownstone match result dispatched") != 1)):
         raise SystemExit(result.stdout)
     print(message)
