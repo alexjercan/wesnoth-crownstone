@@ -65,24 +65,32 @@ local function check_attack_animations()
     assert(custom_anims(type_cfg("CP_Hero_Javelineer"), "cp_fan_release")[1], "No Javelin Fan release")
 end
 
--- The Archer's bow style comes from upgrade variables. Exactly one styled
--- animation must match each upgrade mix, and none without upgrades.
+-- Each upgrade mix selects exactly one bow animation for the current sprite.
 local function check_bow_styles()
-    local formulas = {}
-    for _, anim in ipairs(attack_anims(type_cfg("CP_Hero_Archer"), "name", "bow")) do
-        local filter = wml.get_child(anim, "filter")
-        if filter then formulas[#formulas + 1] = filter.formula end
-    end
-    assert(#formulas == 3, "Expected three styled bow animations")
-    local archer = units.create { type = "CP_Hero_Archer", random_traits = false }
-    for _, mix in ipairs { { 0, 0, 0 }, { 2, 0, 1 }, { 0, 1, 1 }, { 4, 5, 1 } } do
-        archer.variables.cp_upgrade_aimed_shot = mix[1] > 0 and mix[1] or nil
-        archer.variables.cp_upgrade_chain_arrow = mix[2] > 0 and mix[2] or nil
-        local matched = 0
-        for _, formula in ipairs(formulas) do
-            if archer:matches { formula = formula } then matched = matched + 1 end
+    local base = wesnoth.unit_types.CP_Hero_Archer
+    local function check(variation, sprite)
+        local archer = units.create { type = base.id, variation = variation, random_traits = false }
+        archer.variables.cp_hero_rework = variation and true or nil
+        local cfg = (variation and base.variations[variation] or base).__cfg
+        for _, mix in ipairs { { 0, 0 }, { 2, 0 }, { 0, 1 }, { 4, 5 } } do
+            archer.variables.cp_upgrade_aimed_shot = mix[1] > 0 and mix[1] or nil
+            archer.variables.cp_upgrade_chain_arrow = mix[2] > 0 and mix[2] or nil
+            local matched = 0
+            for _, anim in ipairs(attack_anims(cfg, "name", "bow")) do
+                if archer:matches(assert(wml.get_child(anim, "filter"))) then
+                    matched = matched + 1
+                    if sprite then
+                        local frame = assert(wml.get_child(anim, "frame"), "Expected an elven bow frame")
+                        assert(frame.image:find("units/elves-wood/" .. sprite .. "-bow.png", 1, true))
+                    end
+                end
+            end
+            assert(matched == 1, string.format("Bow style mismatch for Aimed Shot %d and Chain Arrow %d", mix[1], mix[2]))
         end
-        assert(matched == mix[3], string.format("Bow style mismatch for Aimed Shot %d and Chain Arrow %d", mix[1], mix[2]))
+    end
+    check()
+    for rank, sprite in pairs { [0] = "archer", [10] = "marksman", [20] = "sharpshooter" } do
+        check("cp_rework_" .. rank, sprite)
     end
 end
 

@@ -64,6 +64,8 @@ def sprite_variations(data):
                     f"        description=_ {description}", f"        image={string(image)}"]
             if name in visuals:
                 wml.append(f"        {{{visuals[name]}}}")
+            if name == "ARCHER":
+                wml.append(f"        {{CP_ANIM_ELVEN_BOW {Path(image).stem}}}")
             wml.append("    [/variation]")
         wml.append("#enddef")
     return "\n".join(wml) + "\n"
