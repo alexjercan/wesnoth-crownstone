@@ -1,12 +1,10 @@
 #!/usr/bin/env python3
-"""Generate the Wesnoth and HTML upgrade reference from one roster."""
+"""Generate the legacy Wesnoth upgrade catalog and help text."""
 
 import argparse
 import json
 from pathlib import Path
 import re
-
-import generate_design_heroes
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -59,15 +57,9 @@ def generate(data):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="fail if generated files are stale")
-    parser.add_argument("--html-only", action="store_true", help="leave gameplay files untouched")
-    parser.add_argument("--core-images", type=Path, help="refresh or verify icons from Wesnoth 1.18.8 data/core/images")
     args = parser.parse_args()
     data = json.loads((ROOT / "data/hero-upgrades.json").read_text())
-    html = ROOT / "clanker/game-design.html"
-    icons = (ROOT / "lua/hero_upgrade_icons.lua").read_text()
-    files = {} if args.html_only else generate(data)
-    files[html] = generate_design_heroes.render(html.read_text(), data, icons, branch_id, args.core_images)
-    for path, content in files.items():
+    for path, content in generate(data).items():
         if args.check:
             if not path.exists() or path.read_text() != content:
                 raise SystemExit(f"Stale: {path.relative_to(ROOT)}")
