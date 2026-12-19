@@ -1,25 +1,23 @@
 """Check the generated compact map against the main map and lane rules."""
 
 from collections import deque
-from pathlib import Path
-
-from generate_compact_map import OUTPUT, SIZE, generate, mirror, route_distance
+from generate_compact_map import ARENA, HEIGHT, OUTPUT, WIDTH, generate, mirror, route_distance
 
 
 def load(path):
     rows = path.read_text(encoding="utf-8").splitlines()
-    size = len(rows) - 2
+    width, height = len(rows[0].split(", ")) - 2, len(rows) - 2
     terrain, markers = {}, {}
     for y, row in enumerate(rows):
         cells = row.split(", ")
-        assert len(cells) == size + 2, (path, y)
+        assert len(cells) == width + 2, (path, y)
         for x, cell in enumerate(cells):
             marker, _, tile = cell.rpartition(" ")
             terrain[x, y] = tile
             if marker:
-                assert marker not in markers and 1 <= x <= size and 1 <= y <= size, marker
+                assert marker not in markers and 1 <= x <= width and 1 <= y <= height, marker
                 markers[marker] = x, y
-    return terrain, markers, size
+    return terrain, markers, (width, height)
 
 
 def adjacent(p):
@@ -49,15 +47,15 @@ def connected(start, allowed):
 
 def check():
     assert OUTPUT.read_bytes() == generate().encode("utf-8"), "Regenerate the compact map"
-    terrain, markers, size = load(OUTPUT)
-    assert size == SIZE == 26
+    terrain, markers, dimensions = load(OUTPUT)
+    assert dimensions == (WIDTH, HEIGHT) == (25, 15)
     for p, tile in terrain.items():
-        assert tile == terrain[mirror(p)], (p, tile)
-    _, main_markers, main_size = load(OUTPUT.with_name("Crownstone_Pass.map"))
+        assert tile == terrain.get(mirror(p), "Mm^Xm"), (p, tile)
+    _, main_markers, (main_width, main_height) = load(OUTPUT.with_name("Crownstone_Pass.map"))
     assert markers.keys() == main_markers.keys(), "Marker schema differs from the main map"
     main_names = {p: name for name, p in main_markers.items()}
     for name, (x, y) in main_markers.items():
-        other = main_names[main_size + 1 - x, main_size + 1 - y]
+        other = main_names[main_width + 1 - x, main_height + 1 - y]
         assert markers[other] == mirror(markers[name]), (name, other)
 
     road = {p for p, tile in terrain.items() if tile in {"Rr", "Rrc"}}
@@ -90,15 +88,14 @@ def check():
                 assert target in road & corridor and target in connected(spawn, clear | {target}), (own, goal)
                 clear.add(target)
 
-    anchors = ((13, 13), (14, 14))
     meadow = {p for p, tile in terrain.items() if tile in {"Gg", "Gs", "Re"}
-              and min(distance(p, c) for c in anchors) <= 3
+              and distance(p, ARENA) <= 3
               and all(distance(p, t) > 3 for t in towers)} - corridors
-    room = connected(anchors[0], meadow)
-    assert anchors[1] in room and len(room) >= 20, len(room)
+    room = connected(ARENA, meadow)
+    assert len(room) >= 15, len(room)
     flat = {p for p, tile in terrain.items() if tile in {"Gg", "Gs", "Rr", "Rrc", "Re"}} - structures
-    for slot, anchor in zip("12", anchors):
-        assert anchor in connected(markers[slot], flat), slot
+    for slot in "12":
+        assert ARENA in connected(markers[slot], flat), slot
     print(f"Compact map geometry passed: {len(markers)} markers, four clear wave routes, {len(room)} neutral arena hexes.")
 
 

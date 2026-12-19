@@ -1,29 +1,31 @@
-"""Generate the 26 x 26 Crownstone Pass test map."""
+"""Generate the 25 x 15 Crownstone Pass test map."""
 
 import argparse
 from math import hypot, sqrt
 from pathlib import Path
 
-SIZE = 26
+WIDTH, HEIGHT = 25, 15
 OUTPUT = Path(__file__).resolve().parents[1] / "maps" / "Crownstone_Pass_1v1.map"
 
-# Entries are ordered from the southwest base toward each lane's midpoint.
+# Entries are ordered from the west base toward each lane's midpoint.
 NORTH = {
-    "base_tower": (5, 20), "barracks": (6, 18), "wave": (6, 17),
-    "inner_tower": (7, 14), "outer_tower": (6, 9),
+    "base_tower": (5, 6), "barracks": (5, 5), "wave": (6, 4),
+    "inner_tower": (8, 3), "outer_tower": (10, 3),
 }
 SOUTH = {
-    "base_tower": (8, 22), "barracks": (9, 21), "wave": (10, 21),
-    "inner_tower": (13, 23), "outer_tower": (17, 22),
+    "base_tower": (5, 10), "barracks": (5, 11), "wave": (6, 11),
+    "inner_tower": (8, 12), "outer_tower": (10, 12),
 }
-CROWN = (6, 21)
-FOUNTAIN = (4, 23)
-NORTH_BEND = (7, 5)
+CROWN = (5, 8)
+FOUNTAIN = (3, 8)
+NORTH_BEND = (13, 3)
+ARENA = (13, 8)
 
 
 def mirror(point):
     x, y = point
-    return SIZE + 1 - x, SIZE + 1 - y
+    # Odd width preserves column parity, so rotation offsets even columns.
+    return WIDTH + 1 - x, HEIGHT + 1 - y - (x % 2 == 0)
 
 
 def center(point):
@@ -47,11 +49,11 @@ def markers():
     pairs = [
         (CROWN, "sw_crownstone", "ne_crownstone", "Rrc"),
         (FOUNTAIN, "sw_fountain", "ne_fountain", "Rrc"),
-        ((3, 22), "sw_fountain_spire_a", "ne_fountain_spire_a", "Rrc"),
-        ((5, 23), "sw_fountain_spire_b", "ne_fountain_spire_b", "Rrc"),
-        ((3, 24), "1", "2", "Rrc"),
-        ((4, 24), "3", "4", "Rrc"),
-        ((5, 24), "5", "6", "Rrc"),
+        ((2, 6), "sw_fountain_spire_a", "ne_fountain_spire_a", "Rrc"),
+        ((2, 9), "sw_fountain_spire_b", "ne_fountain_spire_b", "Rrc"),
+        ((3, 9), "1", "2", "Rrc"),
+        ((3, 7), "3", "4", "Rrc"),
+        ((2, 8), "5", "6", "Rrc"),
         (NORTH_BEND, "north_bend", "south_bend", "Rr"),
     ]
     for lane, opposite, sites in (("north", "south", NORTH), ("south", "north", SOUTH)):
@@ -65,27 +67,25 @@ def generate():
     north_road = [CROWN, *NORTH.values(), NORTH_BEND]
     north_road += [mirror(p) for p in [*reversed(SOUTH.values()), CROWN]]
     base_road = [FOUNTAIN, CROWN]
-    footpath = [CROWN, (9, 18), (11, 16), (13, 13)]
+    footpath = [CROWN, ARENA]
     # Sparse cover flanks the approaches. Leave the central meadow open and
     # keep the lane shoulders clear for full waves and occupied waypoints.
     cover = {
-        (9, 8): "Gg^Fds", (10, 8): "Gg^Fds", (10, 9): "Gg^Fds",
-        (3, 12): "Hh", (3, 13): "Hh", (8, 11): "Hh", (9, 11): "Hh",
-        (11, 18): "Gg^Fds", (12, 18): "Gg^Fds", (12, 19): "Gg^Fds",
-        (14, 19): "Hh", (15, 19): "Hh", (16, 20): "Hh",
+        (7, 6): "Gg^Fds", (8, 5): "Gg^Fds", (9, 5): "Gg^Fds",
+        (7, 9): "Hh", (8, 9): "Hh", (8, 10): "Hh",
     }
     terrain = {}
-    for y in range(SIZE + 2):
-        for x in range(SIZE + 2):
+    for y in range(HEIGHT + 2):
+        for x in range(WIDTH + 2):
             p = x, y
             if p in terrain:
                 continue
             q = mirror(p)
-            if min(x, y, SIZE + 1 - x, SIZE + 1 - y) <= 1:
+            if min(x, y, q[0], q[1]) <= 1:
                 tile = "Mm^Xm"
-            elif min(route_distance(p, base_road), route_distance(q, base_road)) <= 2.15:
+            elif min(route_distance(p, base_road), route_distance(q, base_road)) <= 1.6:
                 tile = "Rrc"
-            elif min(route_distance(p, north_road), route_distance(q, north_road)) <= 1.65:
+            elif min(route_distance(p, north_road), route_distance(q, north_road)) <= 1.4:
                 tile = "Rr"
             elif min(route_distance(p, footpath), route_distance(q, footpath)) <= 0.7:
                 tile = "Re"
@@ -97,7 +97,7 @@ def generate():
         terrain[p] = f"{name} {tile}"
         terrain[mirror(p)] = f"{opposite} {tile}"
     return "\n".join(
-        ", ".join(terrain[x, y] for x in range(SIZE + 2)) for y in range(SIZE + 2)
+        ", ".join(terrain[x, y] for x in range(WIDTH + 2)) for y in range(HEIGHT + 2)
     ) + "\n"
 
 

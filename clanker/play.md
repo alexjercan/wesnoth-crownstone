@@ -10,6 +10,8 @@ Each player must install the same checkout as `wesnoth_moba` in their Wesnoth 1.
 
 ## Run a compact 1v1 test
 
+The 25 x 15 test map places bases at the west and east ends. Two creep lanes flank the central dueling area.
+
 1. Open **Multiplayer**, select **Local Game**, and click **OK**.
 2. In **Create Game**, search for `Crownstone` and select **Crownstone Pass (1v1 Test)**. Use the **Crownstone Pass** era. If Wesnoth prompts you to change the era, accept it. Click **Create Game**.
 3. The lobby shows two slots, one per team. Leave both on **Local Player** to take turns on the same computer, or set slot 2 to **Computer Player** for a solo test. Leave **Undrafted Hero** selected. Click **I'm Ready**.
