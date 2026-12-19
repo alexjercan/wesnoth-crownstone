@@ -963,6 +963,45 @@ local function check_revised_set_javelin()
     end
 end
 
+local function check_frozen_crossing_refunds()
+    local combat = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_combat.lua")
+    local gold = wesnoth.sides[1].gold
+    for _, name in ipairs { "Javelineer", "Rider" } do
+        local hero = spawn(name, 1, at(), nil, "rework")
+        local enemy = spawn("CP_NE_Creep_0", 8, at("s"), nil, "creep")
+        if name == "Javelineer" then
+            buy(hero, "kite", 4)
+            toughen(enemy)
+        else
+            buy(hero, "momentum", 4)
+            buy(hero, "trailblazer", 4)
+            buy(hero, "recon", 2)
+            buy(hero, "momentum", 1)
+            enemy.hitpoints = 1
+        end
+        force(hero, true)
+        force(enemy, false)
+        local full = hero.max_moves
+        hero.moves = full
+        hero.variables.cp_frozen_crossing = 3
+        combat.apply_frozen_moves(1)
+        combat.apply_frozen_moves(1)
+        assert(hero.moves == full - 3, "Frozen Crossing was not applied exactly once")
+        local result = attack(hero, enemy)
+        assert(#result.attacker > 0 and hero.moves == full - 3,
+            "Frozen Crossing movement cap did not survive the " .. name .. " refund")
+        if name == "Rider" then
+            assert(not enemy.valid and hero.attacks_left == 1, "Frozen Crossing interfered with the attack refund")
+        end
+        combat.end_rework_control(1)
+        hero.moves = full
+        combat.cap_frozen_moves(hero)
+        assert(hero.moves == full, "Frozen Crossing limited movement after expiry")
+        clear()
+    end
+    wesnoth.sides[1].gold = gold
+end
+
 local function check_cold_snap_fan_order()
     local jav = spawn("Javelineer", 1, at(), nil, "rework")
     local frost = spawn("Frostcaller", 1, at("s"), nil, "rework")
@@ -1105,6 +1144,7 @@ return function()
     check_revised_damage_reduction()
     check_revised_javelin_fan()
     check_cold_snap_fan_order()
+    check_frozen_crossing_refunds()
     check_revised_set_javelin()
     check_revised_cinderfield()
     check_revised_streaks()

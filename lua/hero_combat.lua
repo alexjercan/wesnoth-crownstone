@@ -178,6 +178,7 @@ function actions.cp_attack_end()
             attacker.moves = revised and math.max(attacker.moves, saved + refund) or attacker.moves + refund
         end
     end
+    combat.cap_frozen_moves(attacker)
     control.cap_pin_moves(attacker, saved)
 end
 
@@ -371,6 +372,7 @@ end
 
 function combat.clear_rework_debuffs(unit)
     unit.variables.cp_frozen_crossing = nil
+    unit.variables.cp_frozen_move_limit = nil
     unit.variables.cp_cold_snap = nil
     clear_guiding(unit)
 end
@@ -402,13 +404,23 @@ end
 function combat.apply_frozen_moves(side)
     for _, unit in ipairs(units.find_on_map { side = side }) do
         local frozen = unit.variables.cp_frozen_crossing
-        if frozen and unit.moves > 0 then unit.moves = math.max(1, unit.moves - frozen) end
+        if frozen and not unit.variables.cp_frozen_move_limit then
+            local limit = math.max(1, unit.moves - frozen)
+            unit.variables.cp_frozen_move_limit = limit
+            unit.moves = math.min(unit.moves, limit)
+        end
     end
+end
+
+function combat.cap_frozen_moves(unit)
+    local limit = unit.variables.cp_frozen_move_limit
+    if limit then unit.moves = math.min(unit.moves, limit) end
 end
 
 function combat.end_rework_control(side)
     for _, unit in ipairs(units.find_on_map { side = side }) do
         unit.variables.cp_frozen_crossing = nil
+        unit.variables.cp_frozen_move_limit = nil
         unit.variables.cp_pinpoint_ready = nil
     end
 end

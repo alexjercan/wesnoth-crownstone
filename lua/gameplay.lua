@@ -711,6 +711,7 @@ function actions.cp_death()
         local moves_before_kill = killer.moves
         hero_combat.momentum(killer, victim)
         hero_combat.shop_kill(killer, victim)
+        hero_combat.cap_frozen_moves(killer)
         shop_control.cap_pin_moves(killer, moves_before_kill)
         local bounty = victim.variables.cp_hero and (20 + 2 * progression.hero_rank(victim)) or structure_gold[victim.type]
         if victim.variables.cp_lane then bounty = creep_gold[victim.level] end

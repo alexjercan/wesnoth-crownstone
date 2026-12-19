@@ -95,7 +95,7 @@ Audit baseline: `a87281d`, staged opt-in rework on Wesnoth 1.18.8. The catalog g
 | Winter Dread | Blue frost ring missing. Check native damage and radius, with fog-safe aura art. |
 | Frost Mend | Rank-4 amount and cleanse flag covered. Check actual refresh, full HP, cross-side targets, and no cleanse at ranks 1 to 3. |
 | Rime Armor | Aura field covered. Check physical resistance in both roles and no magical or out-of-range bonus. |
-| Frozen Crossing | Movement refunds can bypass the refresh-only penalty. Check first cold hit, next-turn movement including refunds, damage, and expiry. |
+| Frozen Crossing | Fixed movement refunds bypassing the penalty. Native combat checks Kite and Momentum under the cap, preserves the Momentum attack refund, and checks expiry. Check first cold hit and unchanged weapon damage separately. |
 | Cold Snap | Direct initiating hero effects resolve before Cold Snap can remove the target. Marks are tracked by source and expire on that source's side turn. Tests check serialization, strongest-only damage, and fallback to a weaker mark after expiry. Lethal bonus damage still credits the marker; confirm kill credit and structure scope. |
 
 ## Lightkeeper
