@@ -1546,6 +1546,30 @@ local function check_combat_buffers()
     assert(not shield.variables.cp_temporary_hp, "Shield Lock triggered twice in one round")
     clear()
 
+    jav = spawn("Javelineer", 1, at(), nil, "rework")
+    shield = spawn("Shieldbearer", 2, at("s"), nil, "rework")
+    buy(shield, "shield_lock", 4)
+    -- Keep the Shield Lock mechanic but skip match-level hero respawn in this fixture.
+    shield.variables.cp_hero = nil
+    force(jav, true)
+    shield.hitpoints = 1
+    result = attack(jav, shield, nil, -1)
+    assert(#result.attacker == 1 and not shield.valid, "Shield Lock rescued a defender that did not survive")
+    clear()
+
+    local foe = spawn("Vanguard", 1, at(), nil, "neutral")
+    shield = spawn("Shieldbearer", 2, at("s"), nil, "rework")
+    buy(shield, "shield_lock", 4)
+    force(foe, false)
+    force(shield, true)
+    foe.hitpoints = 1
+    hp = shield.hitpoints
+    result = attack(foe, shield)
+    assert(#result.defender == 1 and not foe.valid, "Shield Lock fixture did not kill the attacker on retaliation")
+    assert(shield.variables.cp_temporary_hp == 8 and shield.hitpoints == hp + 8,
+        "Shield Lock did not trigger after lethal retaliation")
+    clear()
+
     local vanguard = spawn("Vanguard", 1, at(), nil, "rework")
     local enemy = spawn("Duelist", 2, at("s"), nil, "rework")
     buy(vanguard, "hold_ground", 4)
@@ -1636,20 +1660,137 @@ local function check_pinpoint_throw()
     end
 end
 
-local function check_revised_strike_effects()
+local function check_aftershock()
+    local shield = spawn("Shieldbearer", 1, at(), nil, "rework")
+    local target = spawn("Pyromancer", 2, at("s"), nil, "rework")
+    local overlap = spawn("Pyromancer", 2, at("se"), nil, "rework")
+    local near_source = spawn("Pyromancer", 2, at("n"), nil, "rework")
+    local near_target = spawn("Pyromancer", 2, at("s", "s"), nil, "rework")
+    local ring_two = spawn("Pyromancer", 2, at("s", "s", "s"), nil, "rework")
+    local ring_three = spawn("Pyromancer", 2, at("s", "s", "s", "s"), nil, "rework")
+    local outside = spawn("Pyromancer", 2, at("s", "s", "s", "s", "s"), nil, "rework")
+    local tower = spawn("CP_Outer_Tower", 8, at("sw"), nil, "neutral")
+    buy(shield, "guard_aura", 4)
+    buy(shield, "heavy_footing", 2)
+    object(shield, "cp_test_wave_damage", { tag.effect { apply_to = "attack", set_damage = 24, set_attacks = 1 } })
+    force(shield, true)
+    local ranks = { { 0, 0, 0 }, { 6, 0, 0 }, { 12, 0, 0 }, { 12, 6, 0 }, { 12, 6, 3 }, { 24, 12, 6 } }
+    for i, losses in ipairs(ranks) do
+        if i > 1 then buy(shield, "aftershock", 1) end
+        for _, unit in ipairs(placed) do toughen(unit) end
+        expect_strikes(attack(shield, target, nil, -1).attacker, 24, 1, "Aftershock launch")
+        assert(target.hitpoints == 376 and overlap.hitpoints == 400 - losses[1],
+            "Aftershock hit the primary twice or stacked the two waves")
+        assert(near_source.hitpoints == 400 - losses[1] and near_target.hitpoints == 400 - losses[1],
+            "Aftershock did not launch from both hexes")
+        assert(ring_two.hitpoints == 400 - losses[2] and ring_three.hitpoints == 400 - losses[3]
+            and outside.hitpoints == 400, "Aftershock used the wrong radius or falloff")
+        assert(tower.hitpoints == 400, "Aftershock changed its current structure exclusion")
+    end
+    clear()
+end
+
+local function check_revised_critical_strike()
+    for _, initiating in ipairs { true, false } do
+        local duelist = spawn("Duelist", initiating and 1 or 2, at(), nil, "rework")
+        local target = spawn("Vanguard", initiating and 2 or 1, at("s"), nil, "neutral")
+        local a, d = duelist, target
+        if not initiating then a, d = d, a end
+        object(duelist, "cp_test_one_critical_strike", { tag.effect { apply_to = "attack", set_attacks = 1 } })
+        force(duelist, true)
+        force(target, false)
+        local damage = forecast(a, d)[initiating and "a_dmg" or "d_dmg"]
+        local function strike(roll)
+            local random, rolls = mathx.random, 0
+            mathx.random = function(limit)
+                assert(limit == 100, "Unexpected random call in Critical Strike fixture")
+                rolls = rolls + 1
+                return roll
+            end
+            local ok, result = pcall(attack, a, d)
+            mathx.random = random
+            assert(ok, result)
+            assert(rolls == 1, "A successful saber strike did not roll exactly once")
+            assert(#(initiating and result.attacker or result.defender) == 1, "Critical Strike fixture did not land one hit")
+        end
+        for rank = 1, 4 do
+            buy(duelist, "critical_strike", 1)
+            toughen(target)
+            strike(10 * rank + 1)
+            assert(target.hitpoints == 400 - damage, "Critical Strike triggered above its rank chance")
+            toughen(target)
+            strike(10 * rank)
+            assert(target.hitpoints == 400 - 2 * damage, "Critical Strike did not double damage at its rank chance")
+        end
+        duelist.experience = 0
+        target.hitpoints = damage
+        local xp = progression.kill_xp(target.level)
+        strike(1)
+        assert(not target.valid and duelist.experience == xp, "Native lethal Critical Strike did not award kill XP once")
+        clear()
+    end
+end
+
+local function check_guiding_light()
+    local combat = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_combat.lua")
+    for _, hits in ipairs { true, false } do
+        local light = spawn("Lightkeeper", 1, at("n"), nil, "rework")
+        local ally = spawn("Archer", 1, at("s"), nil, "rework")
+        local target = hits and spawn("Pyromancer", 2, at(), nil, "rework")
+            or spawn("CP_NE_Creep_0", 8, at(), nil, "creep")
+        buy(light, "guiding_light", 4)
+        force(target, false)
+        force(light, false)
+        toughen(target)
+        assert(#attack(light, target).attacker == 0 and not target.variables.cp_guiding_side,
+            "Lightkeeper marked the target without a hit")
+        light:remove_modifications { id = "cp_test_force" }
+        force(light, true)
+        local base = forecast(ally, target).a_cth
+        local function mark()
+            local result = attack(light, target, function(role, strike)
+                if role == "attacker" and strike == 1 then
+                    assert(target.variables.cp_guiding_source == light.id and target.variables.cp_guiding_bonus == 20,
+                        "First native Lightkeeper hit did not apply Guiding Light")
+                end
+            end)
+            assert(#result.attacker > 0 and target.variables.cp_guiding_side == 1)
+        end
+        mark()
+        assert(forecast(ally, target).a_cth == math.max(base, math.min(90, base + 20)),
+            "Guiding Light gave the wrong accuracy bonus")
+        if hits then
+            -- Only the first strike should hit: consuming the mark removes this test bonus.
+            specials(ally, "cp_test_guiding_hit", { tag.chance_to_hit {
+                id = "cp_test_guiding_hit", value = "(if(defender.wml_vars.cp_guiding_side, 100, 0))",
+            } })
+        else
+            force(ally, false)
+        end
+        local result = attack(ally, target, function(role)
+            if role == "attacker" then
+                assert(not target.variables.cp_guiding_side, "A hit did not consume Guiding Light before the next strike")
+            end
+        end)
+        assert(#result.attacker == (hits and 1 or 0) and not target.variables.cp_guiding_side,
+            "Guiding Light did not expire after the first allied strike")
+
+        mark()
+        combat.refresh_rework_control(target.side)
+        assert(target.variables.cp_guiding_side == 1, "Guiding Light expired on the recipient's side")
+        combat.refresh_rework_control(light.side)
+        assert(not target.variables.cp_guiding_source and not target.variables.cp_guiding_side
+            and not target.variables.cp_guiding_bonus, "Guiding Light did not expire on the caster's side")
+        clear()
+    end
+end
+
+local function check_riposte()
     local a = spawn("Duelist", 1, at())
     local d = spawn("Vanguard", 2, at("s"))
     progression.initialize(a, true)
     a.experience = 10
     assert(progression.purchase(a, "riposte"))
-    local light = spawn("Lightkeeper", 1, at("n"), { guiding_light = 4 })
-    light.variables.cp_hero_rework = true
-    local revised = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_combat.lua")
-    local base = forecast(a, d).a_cth
-    revised.rework_strike(light, d, true, true)
-    assert(forecast(a, d).a_cth == math.min(90, base + 20))
-    revised.rework_strike(a, d, false, true)
-    assert(forecast(a, d).a_cth == base and not d.variables.cp_guiding_side)
     force(a, true)
     force(d, false)
     toughen(a)
@@ -1689,7 +1830,10 @@ return function()
     check_combat_buffers()
     check_winter_dread_radius()
     check_pinpoint_throw()
-    check_revised_strike_effects()
+    check_guiding_light()
+    check_riposte()
+    check_aftershock()
+    check_revised_critical_strike()
     check_revised_killing_frenzy()
     check_revised_damage_reduction()
     check_revised_javelin_fan()

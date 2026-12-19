@@ -780,9 +780,12 @@ local function critical_hit(source, target, damage, initiating)
         if initiating then show_critical(target) end
         return
     end
-    if target.hitpoints <= 0 then return end
+    local native_lethal = target.hitpoints <= 0
+    -- Revised Critical Strike rolls even when the native strike already kills.
+    -- Keep native kill handling and do not apply or credit the damage again.
+    if native_lethal and not (rework and level > 0) then return end
     local chance = shop_effects.crit_chance(source) + ((rework or initiating) and 10 * level or 0)
-    if chance == 0 or mathx.random(100) > chance then return end
+    if chance == 0 or mathx.random(100) > chance or native_lethal then return end
     if target.hitpoints <= damage then
         local retreat = initiating and rank(source, "fleet_footwork") or 0
         if retreat > 0 then source.moves = retreat end

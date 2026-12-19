@@ -8,6 +8,13 @@ Audit baseline: `a87281d`, staged opt-in rework on Wesnoth 1.18.8. The catalog g
 - Fix the reproduced gameplay discrepancies below. Use actual combat events for regressions; helper-only tests can miss event order and engine forecast differences.
 - Verify combat, shop transactions, and mandatory offensive and defensive rank-up choices across two clients and replay before switching standard matches to the new catalog.
 
+## Gameplay decisions for #277
+
+- Secondary damage against structures: Sweeping Spear, Fireburst, and Aftershock currently exclude structures through the shared splash target filter. Confirm whether each branch should keep that exclusion, or should damage eligible enemy structures. The catalog does not name structures for these branches.
+- Shock with Aftershock: the implementation scales the Shock-boosted primary strike and also adds the flat wave rider. Confirm whether the direct bonus should increase the scaled part, or whether the flat rider should be Shock's only contribution to a wave.
+
+The other open branch checks below are verification work, not pending rules decisions. Ghost Step's inaccurate path preview is a separate UI acceptance question. Two-client verification and standard-match enablement are separate from #277.
+
 ## Vanguard
 
 | Branch | Finding or remaining check |
@@ -42,17 +49,17 @@ Audit baseline: `a87281d`, staged opt-in rework on Wesnoth 1.18.8. The catalog g
 
 | Branch | Finding or remaining check |
 | --- | --- |
-| Aftershock | Check rings around both origins, one hit per overlap, rank scales, structure scope, and Shock contribution. |
+| Aftershock | Native strikes check ranks 0 to 5, falloff from both origins, one hit in overlap, and no extra damage to the primary target. A tower inside the first ring takes no splash under the current rule. Verify the Shock interaction once its damage rule is confirmed. |
 | Guard Aura | Aura field covered. Check native weapon and splash damage on heroes and creeps, with physical and magical attacks. |
 | Shock | Fixed retaliation streaks. Native strikes check all ranks in both roles and resets on miss or combat end. Confirm whether Aftershock should use the Shock-boosted primary damage as well as the separate flat rider. |
-| Shield Lock | Native combat checks survival with no reply and all misses, damage spending the buffer, expiry only on the owner's side, and no second grant in the same round. Lethal combat still needs coverage. |
+| Shield Lock | Native combat checks survival with no reply and all misses, damage spending the buffer, expiry only on the owner's side, and no second grant in the same round. A lethal incoming strike still kills the defender; a defender that kills the attacker on retaliation still gets the buffer. |
 | Heavy Footing | Rank-4 forecast and later strikes covered. Check lower ranks, miss before hit, magic bypass, and repeat combat. |
 
 ## Duelist
 
 | Branch | Finding or remaining check |
 | --- | --- |
-| Critical Strike | Killing Frenzy and item stacking covered. Check ranks 1 to 4, both roles, and kill credit. Native-lethal hits currently skip the roll. |
+| Critical Strike | Fixed: native-lethal revised Critical Strike rolls without applying or crediting damage twice. Native strikes check ranks 1 to 4 at each chance boundary, double damage on success, and one roll and one kill XP award on a native-lethal strike in both roles. Killing Frenzy and item stacking remain covered. |
 | Flurry | Native forecasts and strikes verify damage and strike counts at ranks 0 to 4, both initiating and retaliating. |
 | Ghost Step | Native path preview does not show the scripted movement loss. Check multiple controlled hexes, rounding, impassable terrain, and concealment after combat. |
 | Evasion | Check all floors, terrains already above the floor, composite terrain, and unchanged passability. |
@@ -104,6 +111,6 @@ Audit baseline: `a87281d`, staged opt-in rework on Wesnoth 1.18.8. The catalog g
 | --- | --- |
 | Blinding Light | Fixed the combined Daybreak and Woodcraft floor; native forecasts check both combat roles. Warm halo renders without changing time of day. GUI checks covered movement, save/load, visibility, and overlap with burn and equipment. Both healer visuals survived respawn in a separate fixture. |
 | Radiant Mend | Rank-1 cross-side heal and rank-4 full-HP cleanse are covered in scenario refresh, including shop and rework debuffs. Check no cleanse at ranks 1 to 3. |
-| Guiding Light | Helper and forecast covered. Marks apply to heroes and creeps. Check native hit, miss, mark consumption and expiry. |
+| Guiding Light | Native combat checks an all-miss attack does not mark, the first hit marks a hero or creep, and the next allied hero's strike consumes the mark on a hit or miss. The marked forecast includes the accuracy bonus. Refresh checks expiry on the caster's side, not the recipient's. |
 | Beacon | Aura field covered. Check actual magical defensive resistance, with creep, self, and out-of-range controls. |
 | Rescue Beacon | Correct Mend source and one movement grant covered. Item healing also qualifies; an active-side Banner Buckler test verifies a movement grant without Radiant Mend. Check ties, exactly half HP, and next-turn application after reload. |
