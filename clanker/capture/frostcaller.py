@@ -189,7 +189,12 @@ def drive(board, case, rank):
         board.hold(2.7)
 
 
-def capture(out, ffmpeg, case, rank, save):
+def capture(out, ffmpeg, case, rank, save, audio=False):
+    if audio:
+        try:
+            from native_audio import game_audio, start_recorder
+        except ModuleNotFoundError as error:
+            raise SystemExit("--audio needs the #369 native_audio module on PYTHONPATH.") from error
     log = out / "wesnoth.log"
     with ExitStack() as stack:
         xlog = stack.enter_context((out / "xvfb.log").open("w"))
@@ -201,26 +206,31 @@ def capture(out, ffmpeg, case, rank, save):
             raise SystemExit(f"Xvfb did not start. See {out / 'xvfb.log'}")
         display = f":{number}"
         engine_log = stack.enter_context(log.open("w"))
-        command = ["wesnoth", "--nocache", "--no-log-to-file", "--nosound", "--windowed", "--resolution", SIZE,
+        env = {**os.environ, "DISPLAY": display, "SDL_VIDEODRIVER": "x11", "LC_ALL": "C.UTF-8"}
+        sound_args, env = game_audio(stack, process, out, env, audio) if audio else (["--nosound"], env)
+        command = ["wesnoth", "--nocache", "--no-log-to-file", *sound_args, "--windowed", "--resolution", SIZE,
                    "--userdata-dir", str(out / "userdata"), "--userconfig-dir", str(out / "config"),
                    "--usercache-dir", str(out / "cache"), "--multiplayer", "--scenario", "Crownstone_Pass_1v1",
                    "--era", "Crownstone_Pass_Era", "--turns", "6", "--rng-seed", "10"]
         for side in range(1, 9):
             command.extend(("--controller", f"{side}:{'human' if side <= 2 else 'null'}"))
         engine = stack.enter_context(process(
-            command, env={**os.environ, "DISPLAY": display, "SDL_VIDEODRIVER": "x11", "LC_ALL": "C.UTF-8"},
+            command, env=env,
             stdout=engine_log, stderr=subprocess.STDOUT,
         ))
         wait_for(PREFIX + "READY", engine, log, 60)
         board = Board(display, engine, log, case)
         board.hold(1.0)
         board.input("search", "--onlyvisible", "--name", "Battle for Wesnoth", "windowfocus", "%1")
-        recorder = stack.enter_context(process(
-            [ffmpeg, "-loglevel", "error", "-f", "x11grab", "-draw_mouse", "0", "-framerate", "30",
-             "-video_size", SIZE, "-i", display, "-an", "-c:v", "libx264", "-threads", "2", "-preset", "ultrafast",
-             "-crf", "12", "-pix_fmt", "yuv420p", str(out / "capture.mp4")],
-            stdin=subprocess.PIPE, text=True,
-        ))
+        if audio:
+            recorder = start_recorder(stack, process, out, ffmpeg, display, SIZE, env, audio)
+        else:
+            recorder = stack.enter_context(process(
+                [ffmpeg, "-loglevel", "error", "-f", "x11grab", "-draw_mouse", "0", "-framerate", "30",
+                 "-video_size", SIZE, "-i", display, "-an", "-c:v", "libx264", "-threads", "2", "-preset", "ultrafast",
+                 "-crf", "12", "-pix_fmt", "yuv420p", str(out / "capture.mp4")],
+                stdin=subprocess.PIPE, text=True,
+            ))
         try:
             board.hold(0.4)
             drive(board, case, rank)
@@ -248,6 +258,7 @@ def main():
     parser.add_argument("--revision", default=REVISION, help="committed add-on revision to stage")
     parser.add_argument("--lethal", action="store_true", help="Cold Snap rank 4 with only 2 HP left after the bow hit")
     parser.add_argument("--save", action="store_true", help="save the completed take for replay verification")
+    parser.add_argument("--audio", action="store_true", help="reuse the #369 native audio recorder")
     parser.add_argument("--ffmpeg", required=True, help="FFmpeg executable with x11grab and libx264")
     parser.add_argument("out", type=Path, help="an empty directory for the profile, logs, and raw recording")
     args = parser.parse_args()
@@ -264,7 +275,7 @@ def main():
         parser.error("The output directory must be empty")
     revision = subprocess.check_output(["git", "rev-parse", args.revision], cwd=ROOT, text=True).strip()
     stage(out, args.case, args.rank, revision, args.lethal)
-    capture(out, args.ffmpeg, args.case, args.rank, args.save)
+    capture(out, args.ffmpeg, args.case, args.rank, args.save, args.audio)
 
 
 if __name__ == "__main__":

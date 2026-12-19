@@ -11,7 +11,7 @@ These captures use stock Wesnoth 1.18.8. The Frozen Crossing and Cold Snap rank-
 | `frostcaller-winter-dread-rank-4` | 4 | The forecast shows 10 damage per Shieldbearer strike at both three and four hexes from the Frostcaller, outside the rank-4 ring. |
 | `frostcaller-winter-dread-rank-5` | 5 | Whiteout cuts the Shieldbearer's forecast from 10 to 7 damage per strike at three hexes. At four hexes, it returns to 10. |
 | `frostcaller-frost-mend-rank-3` | 3 | The adjacent Vanguard gains 6 HP. The full-health Shieldbearer stays petrified, and the distant Vanguard gains nothing. |
-| `frostcaller-frost-mend-rank-4` | 4 | The adjacent Vanguard gains 8 HP. The adjacent Shieldbearer is no longer petrified, despite being at full health. The distant Vanguard gains nothing. |
+| `frostcaller-frost-mend-rank-4` | 4 | The adjacent Vanguard shows a green `+8` with one stock heal sound. The full-health Shieldbearer loses petrification without a heal number or sound. The distant Vanguard gains nothing. |
 | `frostcaller-rime-armor-rank-4` | 4 | When the Frostcaller moves adjacent to the Duelist, the forecast drops from 10 to 8 incoming impact damage per strike. |
 
 ## Reproduce
@@ -85,3 +85,17 @@ Reviewed native frames from both fresh takes, then checked WebM sequences, MP4 s
 | Rime Armor | At 4.8 s the forecast shows `10 x 2`; at 12.5 s it shows `8 x 2`. Between the panels only the Frostcaller moves. |
 
 The original 18 silent video files and nine WebP posters decoded with FFmpeg `-xerror`. For #362, both refreshed MP4/WebM pairs and both new WebP posters decoded with the same check. Wesnoth 1.18.8 replay reproduced all fixture checkpoints for both R4 clips and the lethal test. The lethal test starts the follow-up at 12 HP: the bow deals 10 and Cold Snap shows `-2` before the Rider is removed. Smoke checks cover the one-move floor, cleanse, expiry, lethal kill credit and unchanged damage under fog. The fog test uses real side fog and observes whether the cue is queued; this was not a network match.
+
+## Frost Mend R4 with native audio (#367)
+
+Reuse `native_audio.py` and `count-heal-cues.py` from #369 (`f5ee824` or later). Keep `pulseaudio` and `pactl` on `PATH`. If #369 is in a separate worktree, add that worktree's `clanker/capture` to `PYTHONPATH`. The Frostcaller driver only uses the shared recorder when given `--audio`.
+
+```fish
+set -lx PYTHONPATH /tmp/wesnoth-rider-lightkeeper-369/clanker/capture
+set ff ffmpeg
+set run (mktemp -d /tmp/cp367-mend.XXXXXX)
+python3 -B clanker/capture/frostcaller.py --case frost-mend --rank 4 --revision a202476 \
+    --audio --save --ffmpeg $ff $run
+```
+
+Encode the raw `capture.mp4` with `crop=964:698:205:70`, without trimming. Use H.264/AAC for MP4 and VP9/Opus for WebM, as in #369. Take the WebP at 4.25 s. Both formats show the green `+8` and match the stock `heal.wav` exactly once at 3.764 s in the #369 waveform check. The replay matches the live HP and cleanse checkpoints: 24 to 32 HP for the adjacent Vanguard, the Shieldbearer stays at 46 HP and loses petrification, and the distant Vanguard stays at 24 HP. No sound was added in post. The R3 control is unchanged and silent. Raw evidence: `/tmp/elemental-proof-367/mend/`.

@@ -1,6 +1,6 @@
 # Elemental feedback audit (#367)
 
-Scope: all five rework branches for Frostcaller and Pyromancer, plus their base attacks. This is a follow-up plan, not a balance proposal. It includes the #362 and #363 changes. All existing elemental proof videos are silent.
+Scope: all five rework branches for Frostcaller and Pyromancer, plus their base attacks. This is a follow-up plan, not a balance proposal. It includes the #362 and #363 changes. At the time of the audit, the elemental proof videos were silent. The follow-up below records what changed.
 
 | Hero and effect | Current feedback | Gap and next step |
 | --- | --- | --- |
@@ -17,7 +17,12 @@ Scope: all five rework branches for Frostcaller and Pyromancer, plus their base 
 | Pyromancer: Backdraft | Separate burn-style flash and orange `-actual` on the first ranged retaliation hit. R0/R4 proof matches hit count and neighboring HP. | It looks like a burn tick and can start while the native hit number is still rising. Reuse #362 timing and red actual numbers with a distinct short fire flash. Show native hit, bonus, then no bonus on the second reply; do not add a persistent status. |
 | Pyromancer: Spellshield | Native resistance details and forecast show the revised magic resistance. R4 compares fire and pierce. | No in-world cue for passive armor. Verify all three magic resistances are legible in Inspect Unit, and include a tooltip only if Inspect Unit does not explain the purchase. |
 
-## Follow-up order
+## Implemented follow-up
+
+- Ember Brand and Backdraft: see the [Pyromancer proofs](capture/pyromancer-325.md). Both show red actual bonus damage. Ember Brand keeps the flame halo and has a named turn counter; Backdraft has a delayed flash and does not apply a lasting status. Smoke covers mechanics not shown in the clips, including lethal damage and Brand refresh and cleanse.
+- Frost Mend: see the [audible R4 proof](capture/frostcaller.md#frost-mend-r4-with-native-audio-367). Both formats show the green `+8` and contain one stock heal cue. There is no separate sound or heal number for the full-HP cleanse. No Frost Mend gameplay changes were needed.
+
+## Original follow-up order
 
 1. Ember Brand and Backdraft: reuse the existing damage path and stock effects. Keep brand flames in-world; keep duration details in the sidebar. Check brand reapplication, expiry, cleanse before the tick, fog, and lethal actual amount. Check Backdraft with two landed replies, a bystander, and resistance or overkill. Refresh these two R4 proofs with cue-first posters.
 2. Frost Mend: verify native `heal.wav` in an audio-capable Wesnoth session before adding any sound. Capture actual game audio for the healing proof in both containers. If a separate cleanse cue is needed, trigger it only on an actual cleanse, including a full-HP recipient. Never show healing unless HP increases, and do not play two heal sounds for one animation.
