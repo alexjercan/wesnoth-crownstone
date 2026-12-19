@@ -351,6 +351,22 @@ function actions.cp_test_before_refresh()
             local guard = units.get("ne_" .. lane .. "_base_tower")
             assert(wesnoth.map.distance_between(34, 7, guard.x, guard.y) <= 3, "Invalid overlap fixture")
         end
+        -- This weaker tower sorts before both guards in the pulse scan.
+        local inner = units.create { type = "CP_Inner_Tower", id = "aura_overlap_inner", side = 8 }
+        assert(not units.get(35, 8) and wesnoth.map.distance_between(34, 7, 35, 8) <= 3,
+            "Invalid mixed-tier overlap fixture")
+        units.to_map(inner, 35, 8)
+        local duelist = units.create {
+            type = "CP_Hero_Duelist", id = "guard_pulse_duelist", side = 1, random_traits = false,
+        }
+        duelist.variables.cp_hero = true
+        assert(not units.get(32, 5), "Duelist fixture hex is occupied")
+        units.to_map(duelist, 32, 5)
+        assert(duelist.max_hitpoints == 34 and duelist.hitpoints == 34, "Duelist must start at full 34 HP")
+        local nearby = units.find_on_map { side = 8, ability = "cp_tower_aura", tag.filter_location {
+            x = duelist.x, y = duelist.y, radius = 3,
+        } }
+        assert(#nearby == 1 and nearby[1].type == "CP_Base_Tower", "Duelist must face one guard pulse")
         assert(units.get("enemy_overlap").hitpoints == 48, "Damage fired on the target's turn")
         aura_creep("enemy_lethal", 33, 6, 8)
         aura_creep("enemy_outer", 35, 29, 16)
@@ -1232,7 +1248,7 @@ function actions.cp_test_refresh()
             end
             assert(units.get("enemy_overlap").hitpoints == 48, "Damage fired on the target's turn")
             local burned = units.get("burn_target")
-            assert(burned.hitpoints == 4 and not burned.status.poisoned and not burned.status.slowed,
+            assert(burned.hitpoints == 8 and not burned.status.poisoned and not burned.status.slowed,
                 "Burn should deal only the outer tower pulse, with no lingering status")
             burned:erase()
             units.get("enemy_overlap").moves = 0
@@ -1241,13 +1257,16 @@ function actions.cp_test_refresh()
                 units.get(id):erase()
             end
         else
-            assert(units.get("enemy_overlap").hitpoints == 12, "Overlapping base towers should deal a single 36 HP pulse")
+            assert(units.get("enemy_overlap").hitpoints == 24, "Overlapping towers should deal only the 24 HP guard pulse")
+            local duelist = units.get("guard_pulse_duelist")
+            assert(duelist and duelist.hitpoints == 10, "A full-health Duelist must survive one guard pulse at 10 HP")
             assert(not units.get("enemy_lethal"), "Tower pulse was not lethal to a second enemy")
-            assert(units.get("enemy_protected").hitpoints == 6, "A protected enemy inner tower did not pulse")
+            assert(units.get("enemy_protected").hitpoints == 14, "A protected enemy inner tower did not deal 16 damage")
             local poisoned = units.get("enemy_outer")
-            assert(poisoned.hitpoints == 4 and not poisoned.status.poisoned and not poisoned.status.slowed,
+            assert(poisoned.hitpoints == 8 and not poisoned.status.poisoned and not poisoned.status.slowed,
                 "Poison should deal only the outer tower pulse, with no lingering status")
-            for _, id in ipairs { "enemy_overlap", "enemy_protected", "enemy_outer" } do
+            for _, id in ipairs { "enemy_overlap", "enemy_protected", "enemy_outer", "guard_pulse_duelist",
+                "aura_overlap_inner" } do
                 units.get(id):erase()
             end
             local killer = hero(1)

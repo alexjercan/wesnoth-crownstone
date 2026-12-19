@@ -90,9 +90,9 @@ At the start of your turn, your hero recovers 1, 2, 3, 5, then at most 8 HP for 
 
 | Tower | Aura | Damage |
 | --- | --- | ---: |
-| Outer | Tower Aura 1 | 12 HP |
-| Inner lane | Tower Aura 2 | 24 HP |
-| Crownstone guard | Tower Aura 3 | 36 HP |
+| Outer | Tower Aura 1 | 8 HP |
+| Inner lane | Tower Aura 2 | 16 HP |
+| Crownstone guard | Tower Aura 3 | 24 HP |
 
 At the start of the tower army's turn, towers damage enemy heroes and creeps within three hexes. Only the strongest applicable aura counts. A tower restores 2 of its own HP if it took no damage since its army's previous turn began. It does not heal other units. Healing plays the standard Wesnoth animation and shows a green `+HP` number. Southwest damage flashes orange with flames; Northeast damage flashes green like poison. The number shows HP lost. Neither effect applies a lingering status. Protected towers still use their auras, but no tower attacks or retaliates in combat.
 

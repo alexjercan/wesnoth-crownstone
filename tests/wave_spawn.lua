@@ -64,7 +64,7 @@ function actions.cp_wave_test_snapshot()
     local expected = test.hero
     local hero = wesnoth.units.get(expected.x, expected.y)
     assert(hero and hero.id == expected.id, "Hero must survive refresh work before the wave")
-    assert(hero.hitpoints == expected.hp - 36, "Expected the base tower pulse before spawning")
+    assert(hero.hitpoints == expected.hp - 24, "Expected the base tower pulse before spawning")
     evidence("before call: army=%d hero=%s HP=%d -> %d from the base tower pulse",
         test.army, hero.id, expected.hp, hero.hitpoints)
     test.hero = snapshot(hero)

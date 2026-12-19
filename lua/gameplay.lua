@@ -27,9 +27,9 @@ local RANGED_PER_WAVE = 2
 local HERO_REGEN = { 1, 2, 3, 5, 8 }
 local TOWER_RADIUS = 3
 local tower_pulses = {
-    CP_Outer_Tower = 12,
-    CP_Inner_Tower = 24,
-    CP_Base_Tower = 36,
+    CP_Outer_Tower = 8,
+    CP_Inner_Tower = 16,
+    CP_Base_Tower = 24,
 }
 local FOUNTAIN_RADIUS = 2
 local FOUNTAIN_HEAL = 10
