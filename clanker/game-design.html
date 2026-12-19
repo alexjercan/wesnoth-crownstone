@@ -130,43 +130,40 @@ footer { color: var(--muted); font-size: .92rem; }
 #hero-rework summary:hover, #hero-rework details[open] > summary { background: #294640; }
 #hero-rework .skill-ranks ol { padding-inline-start: 1.6rem; margin-block: .65rem; }
 #hero-rework .skill-ranks ol > li + li { margin-block-start: .25rem; }
-#hero-rework .rank-jumps {
+#hero-rework .rank-jumps { display: none; }
+#hero-rework .rank-navigation {
   display: flex;
+  align-items: center;
+  justify-content: center;
   flex-wrap: wrap;
-  gap: .25rem;
+  gap: .45rem;
   margin-block: .6rem .35rem;
 }
-#hero-rework .rank-jumps a {
-  display: inline-flex;
-  align-items: center;
+#hero-rework .rank-navigation button {
   min-height: 2.75rem;
   padding: .3rem .6rem;
   border: 1px solid var(--line);
   border-radius: .25rem;
+  color: var(--mint);
   background: var(--tag);
-  font-size: .9rem;
+  font: inherit;
+  cursor: pointer;
 }
-#hero-rework .rank-reel {
-  overflow-x: auto;
-  overscroll-behavior-inline: contain;
-  scroll-snap-type: x mandatory;
-  scroll-padding-inline: .35rem;
-}
+#hero-rework .rank-navigation button[aria-disabled="true"] { opacity: .55; cursor: default; }
 #hero-rework .rank-reel ul {
-  display: flex;
+  display: grid;
   gap: .6rem;
   list-style: none;
-  margin: 0;
-  padding: .35rem .35rem .6rem;
+  width: min(100%, 24rem);
+  margin: auto;
+  padding: .35rem 0 .6rem;
 }
 #hero-rework .rank-card {
-  flex: 0 0 min(87%, 20rem);
   min-width: 0;
   padding: .65rem;
   border: 1px solid var(--line);
   border-radius: .35rem;
   background: var(--bg);
-  scroll-snap-align: start;
 }
 #hero-rework .rank-card p { margin: 0 0 .35rem; }
 #hero-rework .rank-label { color: var(--mint); }
@@ -509,7 +506,7 @@ footer { color: var(--muted); font-size: .92rem; }
   <section id="hero-rework">
     <h2 id="heroes">Heroes</h2>
     <p>Choose from ten heroes in standard Crownstone Pass. Each has five skill branches with rank descriptions and available demos.</p>
-    <p class="meta" id="rank-reel-help">Use the rank links to jump to a card. Swipe the reel, or Tab to it and press Left or Right to scroll.</p>
+    <p class="meta" id="rank-reel-help">Use Previous and Next to browse ranks. Without JavaScript, all ranks are listed in order.</p>
     <nav aria-label="Hero handbook"><a href="#rework-progression">Progression</a>
 <a href="#rework-vanguard">Vanguard</a>
 <a href="#rework-archer">Archer</a>
@@ -3680,5 +3677,57 @@ footer { color: var(--muted); font-size: .92rem; }
   <p><a href="#top">Back to top</a> / <a href="play.md">Play guide</a></p>
   <p>Hero icons: unmodified stock art by Battle for Wesnoth contributors, embedded from <a href="https://github.com/wesnoth/wesnoth/tree/1.18.8/data/core/images">Wesnoth 1.18.8 core images</a> and distributed under the <a href="https://github.com/wesnoth/wesnoth/blob/1.18.8/README.md#license">upstream art license terms</a> (GPL v2+ for most art; CC BY-SA 4.0 for newer contributions). Item icons are the original Crownstone Pass 16&times;16 sprites.</p>
 </footer>
+<script>
+(() => {
+  const reels = new Map();
+  const make = (tag, text) => {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    return node;
+  };
+  for (const reel of document.querySelectorAll('#hero-rework .rank-reel')) {
+    const cards = [...reel.querySelectorAll('.rank-card')];
+    if (cards.length < 2) continue;
+    const nav = make('div', '');
+    const previous = make('button', 'Previous');
+    const next = make('button', 'Next');
+    const position = make('span', '');
+    const skill = document.getElementById(reel.getAttribute('aria-labelledby')).textContent;
+    nav.className = 'rank-navigation';
+    nav.setAttribute('role', 'group');
+    nav.setAttribute('aria-label', skill + ' rank navigation');
+    position.setAttribute('aria-live', 'polite');
+    previous.type = next.type = 'button';
+    nav.append(previous, position, next);
+    reel.before(nav);
+    reel.removeAttribute('tabindex');
+    let index = 0;
+    function select(i) {
+      if (i < 0 || i >= cards.length) return;
+      if (i !== index) cards[index].querySelectorAll('video').forEach(video => video.pause());
+      index = i;
+      cards.forEach((card, n) => { card.hidden = n !== i; });
+      position.textContent = `${i + 1} / ${cards.length}`;
+      previous.setAttribute('aria-disabled', i === 0);
+      next.setAttribute('aria-disabled', i === cards.length - 1);
+    }
+    previous.addEventListener('click', () => select(index - 1));
+    next.addEventListener('click', () => select(index + 1));
+    reels.set(reel, card => select(cards.indexOf(card)));
+    select(0);
+  }
+  function revealFragment() {
+    let id;
+    try { id = decodeURIComponent(location.hash.slice(1)); } catch { return; }
+    const target = document.getElementById(id);
+    const card = target?.closest('.rank-card');
+    if (!card) return;
+    reels.get(card.closest('.rank-reel'))?.(card);
+    target.scrollIntoView({block: 'start'});
+  }
+  window.addEventListener('hashchange', revealFragment);
+  revealFragment();
+})();
+</script>
 </body>
 </html>
