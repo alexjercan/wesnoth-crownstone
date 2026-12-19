@@ -56,9 +56,6 @@ tbody tr:nth-child(even) { background: #142124; }
 .card h3 { margin: .4em 0; color: var(--role); }
 .card p { margin: .65em 0; }
 .item-head { display: flex; gap: .75rem; align-items: center; }
-.item-head .icon { flex: 0 0 60px; width: 60px; height: 60px; background: var(--bg); box-shadow: inset 0 0 0 1px var(--line); image-rendering: pixelated; shape-rendering: crispEdges; }
-/* At 4x, crop two pixels of transparent margin on each side to fit the 60px tile. */
-.icon > use { x: -2px; y: -2px; width: 64px; height: 64px; }
 .meta { color: var(--muted); font-size: .9rem; }
 .price { color: var(--role-attack); font-variant-numeric: tabular-nums; }
 .flow { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .5rem; }
@@ -67,8 +64,6 @@ tbody tr:nth-child(even) { background: #142124; }
 .slots li { border: 1px solid var(--line); padding: .25em .6em; margin: .3em 0; border-radius: .3rem; }
 .slots .empty { border-style: dashed; color: var(--muted); }
 .result { border: 1px solid var(--line); border-left: 3px solid var(--mint); border-radius: .4rem; padding: .65rem .85rem; background: var(--surface); }
-.builds { padding-inline-start: 1.3rem; }
-.builds li { margin-block: .6rem; }
 .card h4, .card h5 { margin: .4em 0; color: var(--role); font-size: 1.04rem; line-height: 1.2; }
 .role { font-size: .82rem; vertical-align: middle; }
 .tank > h4 .role { color: var(--role-tank); }
@@ -82,135 +77,287 @@ tbody tr:nth-child(even) { background: #142124; }
 .stock-icon { flex: 0 0 48px; width: 48px; height: 48px; background: var(--bg); border: 1px solid var(--line); image-rendering: pixelated; }
 :target { scroll-margin-block-start: 1rem; }
 footer { color: var(--muted); font-size: .92rem; }
+#items h4.group-title { margin: 1.4rem 0 .65rem; font-size: 1.15rem; color: var(--mint); }
+#items .card-head { display: flex; align-items: center; gap: .65rem; margin-bottom: .45rem; }
+#items .card-head h4, #items .card-head h5 { margin: 0; color: var(--role); font-size: 1.08rem; line-height: 1.2; }
+#items .notes-list { padding-inline-start: 1.3rem; }
+#items .notes-list li { margin-block: .5rem; }
+.sprite-sheet { position: absolute; width: 0; height: 0; overflow: hidden; }
+#items .item-icon { width: 2.5rem; height: 2.5rem; flex: 0 0 auto; background: #10191c; border: 1px solid var(--line); border-radius: .35rem; padding: .2rem; image-rendering: pixelated; }
+#items .table-item { display: inline-flex; align-items: center; gap: .45rem; }
+#items .table-icon { width: 1.35rem; height: 1.35rem; flex: 0 0 auto; image-rendering: pixelated; vertical-align: middle; }
 </style>
 </head>
 <body>
-<svg width="0" height="0" aria-hidden="true" style="position:absolute" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <!-- Original 16x16 sprites. Filled horizontal and vertical steps stay on the pixel grid. -->
-    <symbol id="icon-rivet" viewBox="0 0 16 16">
-      <path fill="#38363f" d="M4 3H10V4H12V6H13V9H12V12H11V14H7V12H6V10H4V9H3V5H4Z"/>
-      <path fill="#6b7079" d="M6 8H12V11H11V13H8V11H7V10H6Z"/>
-      <path fill="#959fa6" d="M5 4H10V5H11V8H9V9H5V8H4V6H5Z"/>
-      <path fill="#d5d9cd" d="M5 5H9V6H6V7H5Z"/>
-      <path fill="#aeb7bc" d="M8 10H9V12H8Z"/>
-    </symbol>
-    <symbol id="icon-shield" viewBox="0 0 16 16">
-      <path fill="#35252a" d="M5 2H11V3H13V4H14V10H13V12H11V13H10V14H6V13H5V12H3V10H2V4H3V3H5Z"/>
-      <path fill="#b88a55" d="M5 3H11V4H13V10H12V11H11V12H9V13H7V12H5V11H4V10H3V4H5Z"/>
-      <path fill="#895638" d="M6 4H10V5H12V9H11V11H9V12H7V11H5V9H4V5H6Z"/>
-      <path fill="#ad7547" d="M5 5H7V11H6V10H5ZM8 4H9V12H8Z"/>
-      <path fill="#53332d" d="M10 5H11V10H10Z"/>
-      <path fill="#e3bd7b" d="M3 4H5V5H4V8H3ZM6 3H10V4H6Z"/>
-      <path fill="#c1b292" d="M7 7H9V9H7Z"/>
-    </symbol>
-    <symbol id="icon-bead" viewBox="0 0 16 16">
-      <path fill="#664138" d="M4 2H5V4H7V5H9V4H11V2H12V5H11V6H9V7H7V6H5V5H4Z"/>
-      <path fill="#c99a59" d="M4 2H5V4H6V5H5V4H4ZM11 2H12V4H11ZM7 5H9V6H7Z"/>
-      <path fill="#302541" d="M7 6H9V7H10V8H11V9H12V12H11V13H10V14H6V13H5V12H4V9H5V8H6V7H7Z"/>
-      <path fill="#785593" d="M7 7H9V8H10V9H11V12H10V13H6V12H5V9H6V8H7Z"/>
-      <path fill="#b589c4" d="M7 8H8V9H9V11H7V12H6V9H7Z"/>
-      <path fill="#f2d5db" d="M7 9H8V10H7Z"/>
-    </symbol>
-    <symbol id="icon-stone" viewBox="0 0 16 16">
-      <path fill="#31363e" d="M2 9H4V8H6V7H8V6H10V5H13V6H14V10H13V11H10V12H8V13H5V14H2V13H1V10H2Z"/>
-      <path fill="#596265" d="M2 11H5V10H8V9H10V8H13V10H10V11H8V12H5V13H2Z"/>
-      <path fill="#919487" d="M2 10H4V9H6V8H8V7H10V6H13V8H10V9H8V10H5V11H2Z"/>
-      <path fill="#c0baa5" d="M4 9H6V10H4ZM7 8H8V9H7ZM10 6H12V7H10Z"/>
-      <path fill="#454e55" d="M4 11H5V12H4ZM8 10H10V11H8ZM12 8H13V9H12Z"/>
-    </symbol>
-    <symbol id="icon-cord" viewBox="0 0 16 16">
-      <path fill="#3c2829" d="M4 3H9V4H11V6H12V9H11V10H13V11H14V14H11V13H10V12H8V13H5V14H2V11H3V10H2V9H1V6H2V4H4ZM5 6V7H4V8H5V9H8V8H9V7H8V6Z"/>
-      <path fill="#947044" d="M4 4H9V5H10V6H11V9H10V11H12V12H13V13H12V12H10V11H8V12H5V13H3V12H4V11H5V10H3V9H2V6H3V5H4ZM5 5V6H4V7H3V8H4V9H5V10H8V9H9V8H10V7H9V6H8V5Z"/>
-      <path fill="#ddaf66" d="M4 4H6V5H4ZM8 4H9V5H8ZM3 5H4V6H3ZM2 7H3V8H2ZM4 9H5V10H4ZM9 9H10V10H9ZM6 11H8V12H6ZM11 11H12V12H11Z"/>
-    </symbol>
-    <symbol id="icon-dressing" viewBox="0 0 16 16">
-      <path fill="#42352e" d="M4 4H12V5H14V6H15V11H14V12H12V13H4V12H2V11H1V7H2V5H4Z"/>
-      <path fill="#ae9b7b" d="M4 5H12V6H14V11H12V12H4V11H2V7H3V6H4Z"/>
-      <path fill="#e0d2ac" d="M4 5H12V6H13V9H12V10H4V9H3V7H4Z"/>
-      <path fill="#f2e7cb" d="M5 5H7V6H5ZM4 7H5V9H4ZM10 5H12V6H10Z"/>
-      <path fill="#9a4840" d="M7 6H9V7H10V9H9V10H7V9H6V7H7Z"/>
-      <path fill="#71624d" d="M3 10H4V11H3ZM5 11H7V12H5ZM10 11H12V12H10Z"/>
-    </symbol>
-    <symbol id="icon-lens" viewBox="0 0 16 16">
-      <path fill="#392b2c" d="M4 1H9V2H11V4H12V9H11V10H12V11H13V12H14V13H15V15H12V14H11V13H10V12H9V11H4V10H2V8H1V4H2V2H4Z"/>
-      <path fill="#926c41" d="M4 2H9V3H10V4H11V9H10V10H11V11H12V12H13V13H14V14H12V13H11V12H10V11H9V10H4V9H3V8H2V4H3V3H4Z"/>
-      <path fill="#e0b36b" d="M4 2H8V3H4ZM3 3H4V4H3ZM2 4H3V7H2ZM10 10H11V11H10Z"/>
-      <path fill="#3f6b77" d="M4 4H9V5H10V8H9V9H4V8H3V5H4Z"/>
-      <path fill="#75afb5" d="M4 4H8V5H7V6H6V7H4Z"/>
-      <path fill="#d9e8d1" d="M4 5H6V6H5V7H4Z"/>
-    </symbol>
-    <symbol id="icon-reinforced" viewBox="0 0 16 16">
-      <path fill="#2a2833" d="M3 2H13V3H14V10H13V12H12V13H10V14H9V15H7V14H6V13H4V12H3V10H2V3H3Z"/>
-      <path fill="#6c7d8c" d="M3 3H13V10H12V12H10V13H9V14H7V13H6V12H4V10H3Z"/>
-      <path fill="#b9955e" d="M4 4H12V9H11V11H9V12H7V11H5V9H4Z"/>
-      <path fill="#875937" d="M5 5H11V9H10V10H9V11H7V10H6V9H5Z"/>
-      <path fill="#d2d7cd" d="M3 3H12V4H4V7H3ZM5 11H6V12H5ZM7 6H9V7H10V9H9V10H7V9H6V7H7Z"/>
-      <path fill="#6c7d8c" d="M8 8H10V9H9V10H8Z"/>
-    </symbol>
-    <symbol id="icon-spellguard" viewBox="0 0 16 16">
-      <path fill="#292538" d="M7 1H9V2H11V3H13V4H14V9H13V11H12V12H11V13H10V14H9V15H7V14H6V13H5V12H4V11H3V9H2V4H3V3H5V2H7Z"/>
-      <path fill="#a293b1" d="M7 2H9V3H11V4H13V9H12V11H11V12H10V13H9V14H7V13H6V12H5V11H4V9H3V4H5V3H7Z"/>
-      <path fill="#4c426a" d="M7 3H9V4H11V5H12V9H11V11H10V12H9V13H7V12H6V11H5V9H4V5H5V4H7Z"/>
-      <path fill="#6eb1a6" d="M7 5H9V7H10V8H11V9H10V10H9V12H7V10H6V9H5V8H6V7H7Z"/>
-      <path fill="#d2eed3" d="M7 7H8V8H9V9H8V10H7V9H6V8H7Z"/>
-      <path fill="#d6c6d6" d="M7 2H9V3H7ZM5 3H7V4H5ZM3 5H4V8H3Z"/>
-    </symbol>
-    <symbol id="icon-bastion" viewBox="0 0 16 16">
-      <path fill="#34282b" d="M1 2H5V3H6V2H10V3H11V2H15V11H14V13H12V14H10V15H6V14H4V13H2V11H1Z"/>
-      <path fill="#a27e4b" d="M2 3H4V4H7V3H9V4H12V3H14V11H13V12H12V13H10V14H6V13H4V12H3V11H2Z"/>
-      <path fill="#4e6072" d="M3 5H13V10H12V12H10V13H6V12H4V10H3Z"/>
-      <path fill="#8597a1" d="M4 6H12V7H5V10H4ZM6 11H10V12H6Z"/>
-      <path fill="#f3cf86" d="M2 3H4V4H3V7H2ZM7 3H9V4H7ZM12 3H14V4H12ZM6 7H7V8H9V7H10V10H9V9H7V10H6Z"/>
-      <path fill="#d99c57" d="M2 8H3V9H2ZM13 8H14V9H13Z"/>
-    </symbol>
-    <symbol id="icon-militia" viewBox="0 0 16 16">
-      <path fill="#33282f" d="M12 1H15V6H14V7H13V8H12V9H11V10H10V13H8V12H7V13H6V14H5V15H2V12H3V11H4V10H5V9H4V7H7V8H8V7H9V6H10V4H11V2H12Z"/>
-      <path fill="#88959d" d="M12 2H14V6H13V7H12V8H11V9H10V10H8V8H9V7H10V6H11V4H12Z"/>
-      <path fill="#d5dcd3" d="M13 2H14V4H13V6H12V7H11V8H10V9H9V8H10V7H11V6H12V4H13Z"/>
-      <path fill="#a87144" d="M4 11H5V10H7V12H6V13H5V14H3V12H4Z"/>
-      <path fill="#d6a559" d="M5 8H7V9H8V10H9V12H8V11H7V10H6V9H5ZM3 13H4V14H3Z"/>
-    </symbol>
-    <symbol id="icon-dueling" viewBox="0 0 16 16">
-      <path fill="#332933" d="M13 1H15V4H14V5H13V6H12V7H11V8H10V9H9V10H10V13H9V14H6V15H3V14H2V12H3V10H4V9H5V8H8V7H9V6H10V5H11V4H12V2H13Z"/>
-      <path fill="#8ea2ac" d="M13 2H14V4H13V5H12V6H11V7H10V8H9V9H8V7H9V6H10V5H11V4H12V3H13Z"/>
-      <path fill="#e4e6cf" d="M13 2H14V3H13ZM12 3H13V5H12ZM11 4H12V6H11ZM10 5H11V7H10ZM9 6H10V8H9Z"/>
-      <path fill="#cc9b58" d="M5 9H8V10H9V13H6V14H4V13H3V12H4V10H5ZM5 10V11H4V12H5V13H7V12H8V11H7V10Z"/>
-      <path fill="#864558" d="M6 11H7V12H6ZM4 13H5V14H4Z"/>
-      <path fill="#f0c780" d="M5 9H7V10H5ZM4 10H5V11H4ZM8 11H9V12H8Z"/>
-    </symbol>
-    <symbol id="icon-field" viewBox="0 0 16 16">
-      <path fill="#36282b" d="M5 3H11V4H12V6H14V7H15V12H14V14H2V12H1V7H2V6H4V4H5ZM6 5V6H10V5Z"/>
-      <path fill="#8f5a3f" d="M2 7H5V5H6V4H10V5H11V7H14V12H13V13H3V12H2ZM6 5V7H10V5Z"/>
-      <path fill="#c48e57" d="M3 7H13V9H12V11H4V10H3Z"/>
-      <path fill="#e2b875" d="M3 7H12V8H4V9H3ZM6 4H10V5H6Z"/>
-      <path fill="#6e4137" d="M4 11H6V13H4ZM10 11H12V13H10Z"/>
-      <path fill="#e4d7b4" d="M7 8H9V9H10V10H9V11H7V10H6V9H7Z"/>
-    </symbol>
-    <symbol id="icon-scout" viewBox="0 0 16 16">
-      <path fill="#302a31" d="M4 2H9V3H11V4H12V5H14V6H15V9H14V12H13V13H11V14H3V13H2V11H1V7H2V4H3V3H4Z"/>
-      <path fill="#4a6863" d="M4 3H9V4H11V7H12V12H11V13H3V11H2V7H3V4H4Z"/>
-      <path fill="#799184" d="M4 3H8V4H10V7H9V8H3V5H4Z"/>
-      <path fill="#b5b79a" d="M4 4H8V5H4ZM3 5H4V7H3Z"/>
-      <path fill="#664d37" d="M6 6H8V12H6ZM11 7H14V11H13V12H11Z"/>
-      <path fill="#b69355" d="M11 5H14V6H15V8H14V9H13V12H12V9H11Z"/>
-      <path fill="#4c8f99" d="M12 6H14V8H12Z"/>
-      <path fill="#e0bc79" d="M6 8H8V9H6ZM12 6H13V7H12Z"/>
-    </symbol>
-    <symbol id="icon-wayfinder" viewBox="0 0 16 16">
-      <path fill="#332b2c" d="M2 2H12V3H14V5H15V8H14V12H13V14H11V15H4V14H2V12H1V8H2V6H1V4H2Z"/>
-      <path fill="#516044" d="M3 5H12V6H14V8H13V12H12V13H11V14H4V13H3V12H2V8H3Z"/>
-      <path fill="#86915a" d="M4 6H11V7H12V10H11V12H4V10H3V8H4Z"/>
-      <path fill="#a48a59" d="M2 4H3V3H12V4H13V6H11V5H2Z"/>
-      <path fill="#e0c58a" d="M3 3H11V4H10V5H3Z"/>
-      <path fill="#6d5039" d="M5 3H6V6H5ZM10 3H11V6H10ZM3 10H4V12H3ZM11 11H12V13H11Z"/>
-      <path fill="#704f38" d="M6 7H10V8H11V12H10V13H6V12H5V8H6Z"/>
-      <path fill="#d8af64" d="M7 7H9V8H10V9H11V11H10V12H9V13H7V12H6V11H5V9H6V8H7Z"/>
-      <path fill="#416b69" d="M7 8H9V9H10V11H9V12H7V11H6V9H7Z"/>
-      <path fill="#f4deb2" d="M9 9H10V10H9V11H8V10H9Z"/>
-      <path fill="#bf6549" d="M7 11H8V12H7Z"/>
-    </symbol>
-  </defs>
+<svg class="sprite-sheet" aria-hidden="true" focusable="false">
+  <!-- Starter Bases (5) -->
+  <symbol id="ico-marching-boots" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <rect x="4" y="2" width="4" height="7" fill="#8b5a34"/>
+    <rect x="4" y="2" width="4" height="2" fill="#b37a4c"/>
+    <rect x="3" y="9" width="8" height="3" fill="#6f4324"/>
+    <rect x="9" y="10" width="4" height="2" fill="#8b5a34"/>
+    <rect x="3" y="12" width="10" height="2" fill="#3a2518"/>
+    <rect x="5" y="5" width="2" height="1" fill="#d8b56c"/>
+  </symbol>
+  <symbol id="ico-wooden-shield" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <rect x="3" y="2" width="10" height="8" fill="#8c5a32"/>
+    <rect x="4" y="10" width="8" height="2" fill="#744726"/>
+    <rect x="6" y="12" width="4" height="2" fill="#5e381d"/>
+    <rect x="3" y="2" width="10" height="1" fill="#aab9b5"/>
+    <rect x="3" y="3" width="1" height="7" fill="#aab9b5"/>
+    <rect x="12" y="3" width="1" height="7" fill="#7d8c89"/>
+    <rect x="7" y="5" width="2" height="3" fill="#c9d4d0"/>
+    <rect x="5" y="3" width="1" height="7" fill="#6f4324"/>
+    <rect x="10" y="3" width="1" height="7" fill="#6f4324"/>
+  </symbol>
+  <symbol id="ico-blade" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <rect x="12" y="2" width="2" height="2" fill="#e8efeb"/>
+    <rect x="10" y="4" width="2" height="2" fill="#cfd9d5"/>
+    <rect x="8" y="6" width="2" height="2" fill="#b7c5c0"/>
+    <rect x="6" y="8" width="2" height="2" fill="#9fb0aa"/>
+    <rect x="4" y="8" width="2" height="2" fill="#e8bc78"/>
+    <rect x="6" y="10" width="2" height="2" fill="#c7954c"/>
+    <rect x="3" y="11" width="3" height="2" fill="#7a4c28"/>
+    <rect x="2" y="12" width="2" height="2" fill="#e8bc78"/>
+  </symbol>
+  <symbol id="ico-hunters-bow" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <rect x="5" y="2" width="3" height="1" fill="#a86d3b"/>
+    <rect x="8" y="3" width="2" height="2" fill="#a86d3b"/>
+    <rect x="10" y="5" width="1" height="6" fill="#8b5a34"/>
+    <rect x="8" y="11" width="2" height="2" fill="#a86d3b"/>
+    <rect x="5" y="13" width="3" height="1" fill="#a86d3b"/>
+    <rect x="5" y="3" width="1" height="10" fill="#cfd9d5"/>
+    <rect x="4" y="7" width="9" height="1" fill="#e8bc78"/>
+    <rect x="12" y="6" width="2" height="3" fill="#e8efeb"/>
+    <rect x="3" y="6" width="2" height="1" fill="#9ce7c9"/>
+    <rect x="3" y="8" width="2" height="1" fill="#9ce7c9"/>
+  </symbol>
+  <symbol id="ico-oak-staff" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <rect x="10" y="2" width="3" height="3" fill="#a4e7cd"/>
+    <rect x="11" y="3" width="1" height="1" fill="#e8efeb"/>
+    <rect x="9" y="5" width="2" height="2" fill="#8b5a34"/>
+    <rect x="7" y="7" width="2" height="2" fill="#754927"/>
+    <rect x="5" y="9" width="2" height="2" fill="#8b5a34"/>
+    <rect x="3" y="11" width="2" height="3" fill="#633c1f"/>
+    <rect x="9" y="2" width="1" height="3" fill="#6f4324"/>
+    <rect x="10" y="5" width="3" height="1" fill="#6f4324"/>
+  </symbol>
+
+  <!-- Small Components (6) -->
+  <symbol id="ico-iron-rivet" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <rect x="4" y="4" width="8" height="3" fill="#b7c5c0"/>
+    <rect x="5" y="3" width="6" height="1" fill="#e8efeb"/>
+    <rect x="6" y="7" width="4" height="6" fill="#7d8c89"/>
+    <rect x="7" y="7" width="1" height="6" fill="#b7c5c0"/>
+    <rect x="5" y="12" width="6" height="1" fill="#536964"/>
+  </symbol>
+  <symbol id="ico-padded-vest" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <rect x="4" y="2" width="3" height="2" fill="#9a6b42"/>
+    <rect x="9" y="2" width="3" height="2" fill="#9a6b42"/>
+    <rect x="3" y="4" width="10" height="9" fill="#855833"/>
+    <rect x="5" y="4" width="6" height="9" fill="#a37247"/>
+    <rect x="7" y="4" width="2" height="9" fill="#5e3a1e"/>
+    <rect x="5" y="6" width="2" height="1" fill="#d8b56c"/>
+    <rect x="9" y="6" width="2" height="1" fill="#d8b56c"/>
+    <rect x="5" y="9" width="2" height="1" fill="#d8b56c"/>
+    <rect x="9" y="9" width="2" height="1" fill="#d8b56c"/>
+  </symbol>
+  <symbol id="ico-ward-bead" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <rect x="5" y="3" width="6" height="10" fill="#5f86d6"/>
+    <rect x="3" y="5" width="10" height="6" fill="#5f86d6"/>
+    <rect x="5" y="5" width="6" height="6" fill="#9bc6fa"/>
+    <rect x="6" y="5" width="2" height="2" fill="#e8efeb"/>
+    <rect x="8" y="8" width="2" height="2" fill="#a4e7cd"/>
+    <rect x="7" y="1" width="2" height="2" fill="#e8bc78"/>
+  </symbol>
+  <symbol id="ico-keen-fang" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <rect x="4" y="3" width="4" height="3" fill="#e8efeb"/>
+    <rect x="5" y="6" width="4" height="3" fill="#cfd9d5"/>
+    <rect x="7" y="9" width="4" height="2" fill="#e8bc78"/>
+    <rect x="9" y="11" width="3" height="2" fill="#e8bc78"/>
+    <rect x="11" y="13" width="2" height="1" fill="#ffc0a8"/>
+    <rect x="3" y="2" width="4" height="2" fill="#9a6b42"/>
+  </symbol>
+  <symbol id="ico-siphon-vial" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <rect x="6" y="2" width="4" height="2" fill="#b37a4c"/>
+    <rect x="7" y="4" width="2" height="2" fill="#aab9b5"/>
+    <rect x="4" y="6" width="8" height="7" fill="#536964"/>
+    <rect x="5" y="7" width="6" height="5" fill="#c74343"/>
+    <rect x="5" y="9" width="6" height="3" fill="#942626"/>
+    <rect x="6" y="7" width="2" height="2" fill="#ffc0a8"/>
+  </symbol>
+  <symbol id="ico-field-dressing" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <rect x="3" y="4" width="10" height="8" fill="#dbe6e1"/>
+    <rect x="4" y="5" width="8" height="6" fill="#f0f5f2"/>
+    <rect x="7" y="5" width="2" height="6" fill="#3a9d73"/>
+    <rect x="5" y="7" width="6" height="2" fill="#3a9d73"/>
+    <rect x="3" y="11" width="10" height="1" fill="#9fb0aa"/>
+  </symbol>
+
+  <!-- Boots Upgrades (2) -->
+  <symbol id="ico-wayfinder-boots" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <rect x="4" y="2" width="4" height="7" fill="#3a7d62"/>
+    <rect x="4" y="2" width="4" height="2" fill="#9ce7c9"/>
+    <rect x="3" y="9" width="8" height="3" fill="#2d614d"/>
+    <rect x="9" y="10" width="4" height="2" fill="#3a7d62"/>
+    <rect x="3" y="12" width="10" height="2" fill="#1e3d32"/>
+    <rect x="10" y="3" width="3" height="3" fill="#e8bc78"/>
+    <rect x="11" y="4" width="1" height="1" fill="#10191c"/>
+  </symbol>
+  <symbol id="ico-ironclad-greaves" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <rect x="4" y="2" width="4" height="7" fill="#7d95b5"/>
+    <rect x="4" y="2" width="4" height="2" fill="#9bc6fa"/>
+    <rect x="3" y="9" width="8" height="3" fill="#5e7696"/>
+    <rect x="9" y="10" width="4" height="2" fill="#7d95b5"/>
+    <rect x="3" y="12" width="10" height="2" fill="#384a61"/>
+    <rect x="5" y="5" width="2" height="2" fill="#e8efeb"/>
+  </symbol>
+
+  <!-- Shield Upgrades (4) -->
+  <symbol id="ico-bulwark-shield" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <rect x="3" y="2" width="10" height="8" fill="#6f89ab"/>
+    <rect x="4" y="10" width="8" height="2" fill="#566e8f"/>
+    <rect x="6" y="12" width="4" height="2" fill="#3e5370"/>
+    <rect x="3" y="2" width="10" height="1" fill="#e8efeb"/>
+    <rect x="7" y="3" width="2" height="9" fill="#9bc6fa"/>
+    <rect x="4" y="6" width="8" height="2" fill="#9bc6fa"/>
+  </symbol>
+  <symbol id="ico-spellguard-shield" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <rect x="3" y="2" width="10" height="8" fill="#475c94"/>
+    <rect x="4" y="10" width="8" height="2" fill="#364775"/>
+    <rect x="6" y="12" width="4" height="2" fill="#283559"/>
+    <rect x="3" y="2" width="10" height="1" fill="#a4e7cd"/>
+    <rect x="6" y="4" width="4" height="5" fill="#9bc6fa"/>
+    <rect x="7" y="5" width="2" height="3" fill="#e8efeb"/>
+  </symbol>
+  <symbol id="ico-bastion-shield" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <rect x="2" y="2" width="12" height="10" fill="#7d8c89"/>
+    <rect x="3" y="3" width="10" height="8" fill="#536964"/>
+    <rect x="4" y="12" width="8" height="2" fill="#3d4f4b"/>
+    <rect x="2" y="2" width="12" height="1" fill="#e8bc78"/>
+    <rect x="4" y="4" width="2" height="2" fill="#9bc6fa"/>
+    <rect x="10" y="4" width="2" height="2" fill="#9bc6fa"/>
+    <rect x="6" y="6" width="4" height="4" fill="#e8bc78"/>
+  </symbol>
+  <symbol id="ico-banner-buckler" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <rect x="3" y="2" width="10" height="9" fill="#32755b"/>
+    <rect x="4" y="11" width="8" height="2" fill="#255945"/>
+    <rect x="3" y="2" width="10" height="1" fill="#e8bc78"/>
+    <rect x="7" y="4" width="2" height="6" fill="#a4e7cd"/>
+    <rect x="5" y="6" width="6" height="2" fill="#a4e7cd"/>
+  </symbol>
+
+  <!-- Blade Upgrades (5) -->
+  <symbol id="ico-breaker-blade" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <rect x="10" y="2" width="4" height="3" fill="#cfd9d5"/>
+    <rect x="8" y="4" width="4" height="3" fill="#b7c5c0"/>
+    <rect x="6" y="6" width="4" height="3" fill="#9fb0aa"/>
+    <rect x="10" y="5" width="2" height="1" fill="#e8bc78"/>
+    <rect x="4" y="8" width="4" height="2" fill="#e8bc78"/>
+    <rect x="3" y="10" width="3" height="3" fill="#7a4c28"/>
+    <rect x="2" y="12" width="2" height="2" fill="#e8bc78"/>
+  </symbol>
+  <symbol id="ico-duelists-edge" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <rect x="13" y="1" width="2" height="2" fill="#e8efeb"/>
+    <rect x="11" y="3" width="2" height="2" fill="#e8efeb"/>
+    <rect x="9" y="5" width="2" height="2" fill="#e8bc78"/>
+    <rect x="7" y="7" width="2" height="2" fill="#e8efeb"/>
+    <rect x="5" y="9" width="2" height="2" fill="#e8bc78"/>
+    <rect x="3" y="9" width="3" height="4" fill="#d9a14a"/>
+    <rect x="2" y="12" width="2" height="2" fill="#ffc0a8"/>
+  </symbol>
+  <symbol id="ico-crimson-blade" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <rect x="12" y="2" width="2" height="2" fill="#ff7d7d"/>
+    <rect x="10" y="4" width="2" height="2" fill="#d94848"/>
+    <rect x="8" y="6" width="2" height="2" fill="#b53333"/>
+    <rect x="6" y="8" width="2" height="2" fill="#942626"/>
+    <rect x="4" y="8" width="2" height="2" fill="#e8bc78"/>
+    <rect x="6" y="10" width="2" height="2" fill="#e8bc78"/>
+    <rect x="3" y="11" width="3" height="2" fill="#592020"/>
+    <rect x="2" y="12" width="2" height="2" fill="#ffc0a8"/>
+  </symbol>
+  <symbol id="ico-twinfang-blade" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <rect x="2" y="2" width="2" height="2" fill="#e8efeb"/>
+    <rect x="4" y="4" width="2" height="2" fill="#cfd9d5"/>
+    <rect x="6" y="6" width="4" height="4" fill="#e8bc78"/>
+    <rect x="10" y="10" width="2" height="2" fill="#cfd9d5"/>
+    <rect x="12" y="12" width="2" height="2" fill="#7a4c28"/>
+    <rect x="12" y="2" width="2" height="2" fill="#e8efeb"/>
+    <rect x="10" y="4" width="2" height="2" fill="#cfd9d5"/>
+    <rect x="4" y="10" width="2" height="2" fill="#cfd9d5"/>
+    <rect x="2" y="12" width="2" height="2" fill="#7a4c28"/>
+  </symbol>
+  <symbol id="ico-crownbreaker" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <rect x="12" y="1" width="3" height="3" fill="#ffcf70"/>
+    <rect x="10" y="3" width="3" height="3" fill="#e8efeb"/>
+    <rect x="8" y="5" width="3" height="3" fill="#ffcf70"/>
+    <rect x="6" y="7" width="3" height="3" fill="#e8efeb"/>
+    <rect x="11" y="2" width="2" height="2" fill="#e04f4f"/>
+    <rect x="3" y="8" width="5" height="2" fill="#e8bc78"/>
+    <rect x="6" y="10" width="2" height="3" fill="#e8bc78"/>
+    <rect x="2" y="11" width="3" height="2" fill="#8f2424"/>
+    <rect x="1" y="13" width="2" height="2" fill="#ffcf70"/>
+  </symbol>
+
+  <!-- Bow Upgrades (3) -->
+  <symbol id="ico-siege-bow" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <rect x="4" y="2" width="4" height="2" fill="#8b5a34"/>
+    <rect x="8" y="4" width="3" height="8" fill="#6f4324"/>
+    <rect x="4" y="12" width="4" height="2" fill="#8b5a34"/>
+    <rect x="5" y="4" width="1" height="8" fill="#cfd9d5"/>
+    <rect x="3" y="7" width="10" height="2" fill="#e8bc78"/>
+    <rect x="12" y="6" width="3" height="4" fill="#9bc6fa"/>
+  </symbol>
+  <symbol id="ico-harrier-bow" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <rect x="5" y="2" width="3" height="1" fill="#e8bc78"/>
+    <rect x="8" y="3" width="2" height="2" fill="#c7954c"/>
+    <rect x="10" y="5" width="1" height="6" fill="#e8bc78"/>
+    <rect x="8" y="11" width="2" height="2" fill="#c7954c"/>
+    <rect x="5" y="13" width="3" height="1" fill="#e8bc78"/>
+    <rect x="5" y="3" width="1" height="10" fill="#e8efeb"/>
+    <rect x="2" y="7" width="11" height="1" fill="#a4e7cd"/>
+    <rect x="12" y="6" width="2" height="3" fill="#e8efeb"/>
+    <rect x="2" y="5" width="2" height="1" fill="#ffc0a8"/>
+    <rect x="2" y="9" width="2" height="1" fill="#ffc0a8"/>
+  </symbol>
+  <symbol id="ico-frostbite-bow" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <rect x="5" y="2" width="3" height="1" fill="#7aaef0"/>
+    <rect x="8" y="3" width="2" height="2" fill="#5f86d6"/>
+    <rect x="10" y="5" width="1" height="6" fill="#9bc6fa"/>
+    <rect x="8" y="11" width="2" height="2" fill="#5f86d6"/>
+    <rect x="5" y="13" width="3" height="1" fill="#7aaef0"/>
+    <rect x="5" y="3" width="1" height="10" fill="#e8efeb"/>
+    <rect x="4" y="7" width="9" height="1" fill="#9bc6fa"/>
+    <rect x="12" y="6" width="2" height="3" fill="#e8efeb"/>
+    <rect x="13" y="5" width="1" height="5" fill="#9bc6fa"/>
+  </symbol>
+
+  <!-- Staff Upgrades (3) -->
+  <symbol id="ico-menders-staff" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <rect x="9" y="2" width="5" height="5" fill="#3a9d73"/>
+    <rect x="11" y="3" width="1" height="3" fill="#e8efeb"/>
+    <rect x="10" y="4" width="3" height="1" fill="#e8efeb"/>
+    <rect x="8" y="7" width="2" height="2" fill="#e8bc78"/>
+    <rect x="6" y="9" width="2" height="2" fill="#8b5a34"/>
+    <rect x="4" y="11" width="2" height="3" fill="#6f4324"/>
+  </symbol>
+  <symbol id="ico-soulleech-staff" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <rect x="9" y="2" width="5" height="5" fill="#b53333"/>
+    <rect x="10" y="3" width="3" height="3" fill="#ff7d7d"/>
+    <rect x="11" y="3" width="1" height="1" fill="#e8efeb"/>
+    <rect x="8" y="7" width="2" height="2" fill="#536964"/>
+    <rect x="6" y="9" width="2" height="2" fill="#475c57"/>
+    <rect x="4" y="11" width="2" height="3" fill="#303d3a"/>
+  </symbol>
+  <symbol id="ico-snare-staff" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <rect x="9" y="2" width="5" height="5" fill="#6b5cc4"/>
+    <rect x="10" y="3" width="3" height="3" fill="#9bc6fa"/>
+    <rect x="11" y="4" width="1" height="1" fill="#e8efeb"/>
+    <rect x="8" y="7" width="2" height="2" fill="#3a9d73"/>
+    <rect x="6" y="9" width="2" height="2" fill="#8b5a34"/>
+    <rect x="5" y="10" width="4" height="1" fill="#a4e7cd"/>
+    <rect x="4" y="11" width="2" height="3" fill="#6f4324"/>
+  </symbol>
 </svg>
 <header id="top">
   <p class="eyebrow">Crownstone Pass / Game reference</p>
@@ -853,157 +1000,632 @@ footer { color: var(--muted); font-size: .92rem; }
   </section>
   </section>
   <section id="items">
-    <p class="eyebrow">Approved shop catalog</p>
+    <p class="eyebrow">Approved / Implementation pending</p>
     <h2>Items</h2>
-    <p>The approved Fountain Shop catalog has 15 items for any hero: 7 components and 8 upgrades.</p>
-    <nav aria-label="Item sections">
-      <a href="#crafting">Three slots</a>
-      <a href="#components">Components</a>
-      <a href="#upgrades">Upgrades and recipes</a>
-      <a href="#builds">Example builds</a>
-      <a href="#price-targets">Bounty equivalents</a>
+    <p>The approved Fountain Shop design replaces the live catalog with 28 items: 5 starter bases, 6 small components, and 17 upgrades. The prices and effects below are the initial playtest values. They are not yet live.</p>
+    <p>Buy and sell items at your own fountain from turn 2. Items persist through death and respawn.</p>
+    <nav aria-label="Items sections">
+      <a href="#rules">Core rules</a>
+      <a href="#bases">Starter bases (5)</a>
+      <a href="#components">Components (6)</a>
+      <a href="#upgrades">Upgrades (17)</a>
+      <a href="#summary-table">Price &amp; recipe table</a>
+      <a href="#builds">Economy &amp; builds</a>
+      <a href="#mechanics">Mechanics &amp; forecast</a>
+      <a href="#review">Playtest checks</a>
     </nav>
-  <section id="crafting">
-    <h3>Three slots and a shield upgrade</h3>
-    <p>Each hero has exactly <strong>three item slots total</strong>. Buy any item directly at its full catalog price minus the catalog value of owned matching direct ingredients, up to the recipe's required count. The shop shows the selected item, net cost, and ingredient slots to be consumed. Select <strong>Buy</strong> to purchase the item and consume those ingredients. The bought item fills the first consumed slot, or the first empty slot if none are consumed. A full inventory permits a purchase only when an ingredient is consumed. <strong>Cancel</strong> leaves gold and inventory unchanged.</p>
-    <p>To sell, the active player's live hero must be within two hexes of their own fountain, as for Buy. Each occupied slot shows its own <strong>Sell</strong> button and payout. Select it to sell that copy immediately, with no confirmation. The payout is half the full catalog price, rounded down, even if ingredients reduced the purchase cost. For example, a Reinforced Shield sells for 17 gold even when its ingredients reduced the purchase cost to 5 gold. Other slots, including duplicate copies, stay in place.</p>
-    <p class="flow"><a class="chip" href="#wooden-shield">Wooden Shield</a> + <a class="chip" href="#iron-rivet">Iron Rivet</a> + <span class="chip">5 gold difference</span> &rarr; <a class="chip" href="#reinforced-shield">Reinforced Shield</a></p>
-    <div class="cards">
-      <article class="card tank">
-        <h4>Before: 3 of 3 occupied</h4>
-        <ol class="slots">
-          <li>Wooden Shield</li>
-          <li>Iron Rivet</li>
-          <li>Whetstone</li>
-        </ol>
-        <p>Gold available: <strong>15</strong>.</p>
-      </article>
-      <article class="card tank">
-        <h4>After: 2 of 3 occupied</h4>
-        <ol class="slots">
-          <li>Reinforced Shield</li>
-          <li class="empty">Empty</li>
-          <li>Whetstone</li>
-        </ol>
-        <p>Gold left: <strong>10</strong>.</p>
-      </article>
+  <section id="rules">
+    <h3>Core rules and economy</h3>
+    <p>Every Tier-1 upgrade combines <strong>1 Starter Base + 1 Small Component + a combine fee</strong>; one late-game sword (<a href="#crownbreaker">Crownbreaker</a>) builds from substantial Blade intermediates. All weapon bases and upgrades apply universally to any hero's weapon regardless of weapon type or range. Effects written as <strong>per strike</strong> apply universally unless initiation or retaliation is explicitly stated.</p>
+    <div class="result">
+      <p>Resistance bonuses are additive percentage points and apply to <strong>combat damage only</strong>, never tower aura damage. Positive values mean less damage taken; negative values mean more damage taken (for example, <code>-15%</code> impact with <code>+8%</code> physical becomes <code>-7%</code>).</p>
     </div>
-    <p class="result">The shield and rivet are both gone, and their effects are replaced by the advanced shield's effect. Whetstone stays in its slot. One slot is now free. The full catalog price is 20 + 10 + 5 = <strong>35 gold</strong>. With the Wooden Shield and Iron Rivet owned, the net cost in this example is <strong>5 gold</strong>.</p>
-  </section>
-  <section id="components">
-    <h3>Components (7)</h3>
-    <p>Buy components for their own effects or use them in recipes. Resistance bonuses add to the listed combat resistance percentages, not against tower aura damage. Safe recovery means the normal out-of-combat recovery streak, not fountain or allied healing.</p>
-    <div class="cards">
-      <article class="card tank" id="wooden-shield">
-        <div class="item-head"><svg class="icon" aria-hidden="true"><use href="#icon-shield"/></svg><h4>Wooden Shield</h4></div>
-        <p class="meta">Defense / <strong class="price">20 gold</strong></p>
-        <p>+6% blade and pierce resistance.</p>
-      </article>
-      <article class="card tank" id="iron-rivet">
-        <div class="item-head"><svg class="icon" aria-hidden="true"><use href="#icon-rivet"/></svg><h4>Iron Rivet</h4></div>
-        <p class="meta">Defense / <strong class="price">10 gold</strong></p>
-        <p>+3 maximum HP.</p>
-      </article>
-      <article class="card tank" id="ward-bead">
-        <div class="item-head"><svg class="icon" aria-hidden="true"><use href="#icon-bead"/></svg><h4>Ward Bead</h4></div>
-        <p class="meta">Defense / <strong class="price">15 gold</strong></p>
-        <p>+5% fire and cold resistance.</p>
-      </article>
-      <article class="card attack" id="whetstone">
-        <div class="item-head"><svg class="icon" aria-hidden="true"><use href="#icon-stone"/></svg><h4>Whetstone</h4></div>
-        <p class="meta">Attack / <strong class="price">20 gold</strong></p>
-        <p>+1 weapon damage per strike when you initiate combat.</p>
-        <p class="meta">Bonuses from duplicate copies do not stack.</p>
-      </article>
-      <article class="card attack" id="hunters-cord">
-        <div class="item-head"><svg class="icon" aria-hidden="true"><use href="#icon-cord"/></svg><h4>Hunter's Cord</h4></div>
-        <p class="meta">Attack / <strong class="price">15 gold</strong></p>
-        <p>+1 weapon damage per strike when you initiate combat against an enemy creep.</p>
-        <p class="meta">Bonuses from duplicate copies do not stack.</p>
-      </article>
-      <article class="card support" id="field-dressing">
-        <div class="item-head"><svg class="icon" aria-hidden="true"><use href="#icon-dressing"/></svg><h4>Field Dressing</h4></div>
-        <p class="meta">Utility / <strong class="price">15 gold</strong></p>
-        <p>Recover +1 HP each turn that safe recovery applies.</p>
-      </article>
-      <article class="card support" id="scout-lens">
-        <div class="item-head"><svg class="icon" aria-hidden="true"><use href="#icon-lens"/></svg><h4>Scout Lens</h4></div>
-        <p class="meta">Utility / <strong class="price">20 gold</strong></p>
-        <p>+1 vision hex.</p>
-        <p class="meta">Bonuses from duplicate copies do not stack.</p>
-      </article>
-    </div>
-  </section>
-  <section id="upgrades">
-    <h3>Upgrades and recipes (8)</h3>
-    <p>Each recipe lists the matching items and the resulting item's full catalog price. Any owned matching direct ingredients reduce that price at their catalog value, up to the required count. The new item's effect replaces the effects of consumed items.</p>
-    <div class="cards">
-      <article class="card tank" id="reinforced-shield">
-        <div class="item-head"><svg class="icon" aria-hidden="true"><use href="#icon-reinforced"/></svg><h4>Reinforced Shield</h4></div>
-        <p class="meta">Defense / <strong class="price">35 gold total</strong></p>
-        <p>+10% blade and pierce resistance; +4 maximum HP.</p>
-        <p class="meta">Bonuses from duplicate copies do not stack.</p>
-        <p class="flow"><a class="chip" href="#wooden-shield">Wooden Shield</a> + <a class="chip" href="#iron-rivet">Iron Rivet</a> + <span class="chip">5 gold if both owned</span></p>
-      </article>
-      <article class="card tank" id="spellguard-shield">
-        <div class="item-head"><svg class="icon" aria-hidden="true"><use href="#icon-spellguard"/></svg><h4>Spellguard Shield</h4></div>
-        <p class="meta">Defense / <strong class="price">45 gold total</strong></p>
-        <p>+6% blade and pierce resistance; +12% fire and cold resistance.</p>
-        <p class="meta">Bonuses from duplicate copies do not stack.</p>
-        <p class="flow"><a class="chip" href="#wooden-shield">Wooden Shield</a> + <a class="chip" href="#ward-bead">Ward Bead</a> + <span class="chip">10 gold if both owned</span></p>
-      </article>
-      <article class="card tank" id="bastion-shield">
-        <div class="item-head"><svg class="icon" aria-hidden="true"><use href="#icon-bastion"/></svg><h4>Bastion Shield</h4></div>
-        <p class="meta">Defense / <strong class="price">65 gold total</strong></p>
-        <p>+12% blade and pierce resistance; +6% fire and cold resistance; +6 maximum HP.</p>
-        <p class="meta">Bonuses from duplicate copies do not stack.</p>
-        <p class="flow"><a class="chip" href="#reinforced-shield">Reinforced Shield</a> + <a class="chip" href="#ward-bead">Ward Bead</a> + <span class="chip">15 gold if both owned</span></p>
-      </article>
-      <article class="card attack" id="militia-edge">
-        <div class="item-head"><svg class="icon" aria-hidden="true"><use href="#icon-militia"/></svg><h4>Militia Edge</h4></div>
-        <p class="meta">Attack / <strong class="price">45 gold total</strong></p>
-        <p>When you initiate combat, gain +2 weapon damage per strike, or +3 against enemy creeps.</p>
-        <p class="meta">Bonuses from duplicate copies do not stack.</p>
-        <p class="flow"><a class="chip" href="#whetstone">Whetstone</a> + <a class="chip" href="#hunters-cord">Hunter's Cord</a> + <span class="chip">10 gold if both owned</span></p>
-      </article>
-      <article class="card attack" id="dueling-edge">
-        <div class="item-head"><svg class="icon" aria-hidden="true"><use href="#icon-dueling"/></svg><h4>Dueling Edge</h4></div>
-        <p class="meta">Attack / <strong class="price">50 gold total</strong></p>
-        <p>+1 vision hex. When you initiate combat, gain +1 weapon damage per strike, or +3 against enemy heroes.</p>
-        <p class="meta">Bonuses from duplicate copies do not stack.</p>
-        <p class="flow"><a class="chip" href="#whetstone">Whetstone</a> + <a class="chip" href="#scout-lens">Scout Lens</a> + <span class="chip">10 gold if both owned</span></p>
-      </article>
-      <article class="card support" id="field-satchel">
-        <div class="item-head"><svg class="icon" aria-hidden="true"><use href="#icon-field"/></svg><h4>Field Satchel</h4></div>
-        <p class="meta">Utility / <strong class="price">35 gold total</strong></p>
-        <p>+5 maximum HP. Recover +2 HP each turn that safe recovery applies.</p>
-        <p class="meta">Bonuses from duplicate copies do not stack.</p>
-        <p class="flow"><a class="chip" href="#field-dressing">Field Dressing</a> + <a class="chip" href="#iron-rivet">Iron Rivet</a> + <span class="chip">10 gold if both owned</span></p>
-      </article>
-      <article class="card support" id="scout-kit">
-        <div class="item-head"><svg class="icon" aria-hidden="true"><use href="#icon-scout"/></svg><h4>Scout Kit</h4></div>
-        <p class="meta">Utility / <strong class="price">45 gold total</strong></p>
-        <p>+2 vision hexes. Recover +1 HP each turn that safe recovery applies.</p>
-        <p class="meta">Bonuses from duplicate copies do not stack.</p>
-        <p class="flow"><a class="chip" href="#scout-lens">Scout Lens</a> + <a class="chip" href="#field-dressing">Field Dressing</a> + <span class="chip">10 gold if both owned</span></p>
-      </article>
-      <article class="card support" id="wayfinder-kit">
-        <div class="item-head"><svg class="icon" aria-hidden="true"><use href="#icon-wayfinder"/></svg><h4>Wayfinder Kit</h4></div>
-        <p class="meta">Utility / <strong class="price">65 gold total</strong></p>
-        <p>+2 vision hexes, +1 movement point, and +5 maximum HP. Recover +1 HP each turn that safe recovery applies.</p>
-        <p class="meta">Bonuses from duplicate copies do not stack.</p>
-        <p class="flow"><a class="chip" href="#scout-kit">Scout Kit</a> + <a class="chip" href="#iron-rivet">Iron Rivet</a> + <span class="chip">10 gold if both owned</span></p>
-      </article>
-    </div>
-  </section>
-  <section id="builds">
-    <h3>Example builds</h3>
-    <p>Builds are choices about what to carry. Gold spent here does not grant ranks, buy traits, or change a hero's inherited perk. The same hero can choose a different loadout to meet a different need.</p>
-    <ul class="builds">
-      <li><strong>Hold a lane (90 gold):</strong> <a href="#bastion-shield">Bastion Shield</a>, <a href="#field-dressing">Field Dressing</a>, and <a href="#iron-rivet">Iron Rivet</a>. Favor durability and recovery between fights.</li>
-      <li><strong>Pressure enemy heroes (85 gold):</strong> <a href="#dueling-edge">Dueling Edge</a>, <a href="#wooden-shield">Wooden Shield</a>, and <a href="#ward-bead">Ward Bead</a>. Favor hero fights over creep clearing.</li>
-      <li><strong>Scout the crossing (105 gold):</strong> <a href="#wayfinder-kit">Wayfinder Kit</a>, <a href="#wooden-shield">Wooden Shield</a>, and <a href="#whetstone">Whetstone</a>. Trade a specialized attack slot for more sight and reach.</li>
+    <ul class="notes-list">
+      <li><strong>Economy &amp; resale:</strong> Heroes start turn 2 with <strong>30 gold</strong> and <strong>0 passive income</strong> (gold comes from creeps 5/3/1g, hero kills 20+2&times;rank, towers 25g, barracks 35g). Heroes hold <strong>3 inventory slots</strong>. Buying an upgrade credits the full catalog price of owned direct ingredients and replaces the first consumed slot in place at 3/3 slots. Selling at your fountain refunds <strong>50% rounded down</strong> (<code>full_price // 2</code>, which trims odd prices by 0.5 gold); every playtest price below is even for exact 50% resale.</li>
+      <li><strong>Max movement vs. post-combat movement refunds:</strong> Any item that raises <strong>max movement</strong> (<a href="#marching-boots">Marching Boots</a> and its upgrades) also grants <strong>+1 vision</strong> and shares a provisional <strong>+1 item max-movement cap</strong> across the Boots family. By contrast, <strong>post-combat movement refunds</strong> (<a href="#harrier-bow">Harrier Bow</a>) restore moves after combat without changing max movement or vision.</li>
+      <li><strong>Uncapped critical hit chance:</strong> Critical hits deal double damage. Critical hit chance stacks additively per strike across items and hero critical upgrades with <strong>no 50% global cap</strong> (natural ceiling 100%). Crit rolls are skipped when Duelist has rank-5 <code>Killing Frenzy</code> (no 4&times; double proc).</li>
+      <li><strong>Vampirism:</strong> Non-stacking across items (only the highest vampirism percentage applies). Applies per strike against heroes and creeps.</li>
     </ul>
+  </section>
+
+  <section id="bases">
+    <h3>Starter Bases (5)</h3>
+    <p>Five chassis items anchor every upgrade line. None stack with duplicate copies. Four bases cost <strong>20 gold</strong> so a 30-gold turn-2 hero can open with <code>Base (20g) + 10g Component</code>; <strong>Blade</strong> costs <strong>24 gold</strong> because unconditional <code>+2</code> damage per strike is strong on turn 2.</p>
+    <div class="cards">
+      <article class="card support" id="marching-boots">
+        <div class="card-head">
+          <svg class="item-icon" aria-hidden="true"><use href="#ico-marching-boots"/></svg>
+          <div>
+            <span class="tag">Starter Base / Utility</span>
+            <h4>Marching Boots</h4>
+          </div>
+        </div>
+        <p class="meta"><strong class="price">20 gold</strong> &middot; Sells for 10 gold &middot; Does not stack</p>
+        <p>+1 max movement point and +1 vision hex.</p>
+        <p class="meta">Upgrades: <a href="#wayfinder-boots">Wayfinder Boots</a>, <a href="#ironclad-greaves">Ironclad Greaves</a>.</p>
+      </article>
+
+      <article class="card tank" id="wooden-shield">
+        <div class="card-head">
+          <svg class="item-icon" aria-hidden="true"><use href="#ico-wooden-shield"/></svg>
+          <div>
+            <span class="tag">Starter Base / Defense</span>
+            <h4>Wooden Shield</h4>
+          </div>
+        </div>
+        <p class="meta"><strong class="price">20 gold</strong> &middot; Sells for 10 gold &middot; Does not stack</p>
+        <p>+10% physical resistance; +3 maximum HP.</p>
+        <p class="meta">Upgrades: <a href="#bulwark-shield">Bulwark Shield</a>, <a href="#spellguard-shield">Spellguard Shield</a>, <a href="#bastion-shield">Bastion Shield</a>, <a href="#banner-buckler">Banner Buckler</a>.</p>
+      </article>
+
+      <article class="card attack" id="blade">
+        <div class="card-head">
+          <svg class="item-icon" aria-hidden="true"><use href="#ico-blade"/></svg>
+          <div>
+            <span class="tag">Starter Base / Attack</span>
+            <h4>Blade</h4>
+          </div>
+        </div>
+        <p class="meta"><strong class="price">24 gold</strong> &middot; Sells for 12 gold &middot; Does not stack</p>
+        <p>+2 weapon damage per strike.</p>
+        <p class="meta">Upgrades: <a href="#breaker-blade">Breaker Blade</a>, <a href="#duelists-edge">Duelist's Edge</a>, <a href="#crimson-blade">Crimson Blade</a>, <a href="#twinfang-blade">Twinfang Blade</a>, <a href="#crownbreaker">Crownbreaker</a>.</p>
+      </article>
+
+      <article class="card attack" id="hunters-bow">
+        <div class="card-head">
+          <svg class="item-icon" aria-hidden="true"><use href="#ico-hunters-bow"/></svg>
+          <div>
+            <span class="tag">Starter Base / Attack</span>
+            <h4>Hunter's Bow</h4>
+          </div>
+        </div>
+        <p class="meta"><strong class="price">20 gold</strong> &middot; Sells for 10 gold &middot; Does not stack</p>
+        <p>+1 vision hex. When initiating combat, +2 weapon damage per strike against enemy creeps.</p>
+        <p class="meta">Upgrades: <a href="#siege-bow">Siege Bow</a>, <a href="#harrier-bow">Harrier Bow</a>, <a href="#frostbite-bow">Frostbite Bow</a>.</p>
+      </article>
+
+      <article class="card support" id="oak-staff">
+        <div class="card-head">
+          <svg class="item-icon" aria-hidden="true"><use href="#ico-oak-staff"/></svg>
+          <div>
+            <span class="tag">Starter Base / Utility</span>
+            <h4>Oak Staff</h4>
+          </div>
+        </div>
+        <p class="meta"><strong class="price">20 gold</strong> &middot; Sells for 10 gold &middot; Does not stack</p>
+        <p>+6% magical resistance; +3 maximum HP. Recover +1 HP each turn that safe recovery applies.</p>
+        <p class="meta">Upgrades: <a href="#menders-staff">Mender's Staff</a>, <a href="#soulleech-staff">Soulleech Staff</a>, <a href="#snare-staff">Snare Staff</a>.</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="components">
+    <h3>Small Components (6)</h3>
+    <p>Stat and perk components stand on their own early or combine with a starter base. Cheap stat pieces cost <strong>10 gold</strong>; <strong>Padded Vest</strong> costs <strong>16 gold</strong> (+24 pp physical total); high-impact perk components (<strong>Keen Fang</strong> and <strong>Siphon Vial</strong>) are priced at <strong>22 gold</strong> above the cheap tier.</p>
+    <div class="cards">
+      <article class="card tank" id="iron-rivet">
+        <div class="card-head">
+          <svg class="item-icon" aria-hidden="true"><use href="#ico-iron-rivet"/></svg>
+          <div>
+            <span class="tag">Component / Defense</span>
+            <h4>Iron Rivet</h4>
+          </div>
+        </div>
+        <p class="meta"><strong class="price">10 gold</strong> &middot; Sells for 5 gold</p>
+        <p>+3 maximum HP.</p>
+        <p class="meta">Feeds: <a href="#bulwark-shield">Bulwark Shield</a>, <a href="#twinfang-blade">Twinfang Blade</a>, <a href="#siege-bow">Siege Bow</a>.</p>
+      </article>
+
+      <article class="card tank" id="padded-vest">
+        <div class="card-head">
+          <svg class="item-icon" aria-hidden="true"><use href="#ico-padded-vest"/></svg>
+          <div>
+            <span class="tag">Component / Defense</span>
+            <h4>Padded Vest</h4>
+          </div>
+        </div>
+        <p class="meta"><strong class="price">16 gold</strong> &middot; Sells for 8 gold</p>
+        <p>+8% physical resistance.</p>
+        <p class="meta">Feeds: <a href="#ironclad-greaves">Ironclad Greaves</a>, <a href="#bastion-shield">Bastion Shield</a>, <a href="#breaker-blade">Breaker Blade</a>.</p>
+      </article>
+
+      <article class="card tank" id="ward-bead">
+        <div class="card-head">
+          <svg class="item-icon" aria-hidden="true"><use href="#ico-ward-bead"/></svg>
+          <div>
+            <span class="tag">Component / Defense</span>
+            <h4>Ward Bead</h4>
+          </div>
+        </div>
+        <p class="meta"><strong class="price">10 gold</strong> &middot; Sells for 5 gold</p>
+        <p>+6% magical resistance.</p>
+        <p class="meta">Feeds: <a href="#spellguard-shield">Spellguard Shield</a>, <a href="#frostbite-bow">Frostbite Bow</a>, <a href="#snare-staff">Snare Staff</a>.</p>
+      </article>
+
+      <article class="card attack" id="keen-fang">
+        <div class="card-head">
+          <svg class="item-icon" aria-hidden="true"><use href="#ico-keen-fang"/></svg>
+          <div>
+            <span class="tag">Component / Attack</span>
+            <h4>Keen Fang</h4>
+          </div>
+        </div>
+        <p class="meta"><strong class="price">22 gold</strong> &middot; Sells for 11 gold</p>
+        <p>+10% critical hit chance per strike.</p>
+        <p class="meta">Feeds: <a href="#duelists-edge">Duelist's Edge</a>, <a href="#harrier-bow">Harrier Bow</a>.</p>
+      </article>
+
+      <article class="card support" id="siphon-vial">
+        <div class="card-head">
+          <svg class="item-icon" aria-hidden="true"><use href="#ico-siphon-vial"/></svg>
+          <div>
+            <span class="tag">Component / Utility</span>
+            <h4>Siphon Vial</h4>
+          </div>
+        </div>
+        <p class="meta"><strong class="price">22 gold</strong> &middot; Sells for 11 gold &middot; Does not stack</p>
+        <p>15% vampirism per strike against heroes and creeps. Does not stack; only the highest vampirism applies.</p>
+        <p class="meta">Feeds: <a href="#crimson-blade">Crimson Blade</a>, <a href="#soulleech-staff">Soulleech Staff</a>.</p>
+      </article>
+
+      <article class="card support" id="field-dressing">
+        <div class="card-head">
+          <svg class="item-icon" aria-hidden="true"><use href="#ico-field-dressing"/></svg>
+          <div>
+            <span class="tag">Component / Utility</span>
+            <h4>Field Dressing</h4>
+          </div>
+        </div>
+        <p class="meta"><strong class="price">10 gold</strong> &middot; Sells for 5 gold</p>
+        <p>Recover +1 HP each turn that safe recovery applies.</p>
+        <p class="meta">Feeds: <a href="#wayfinder-boots">Wayfinder Boots</a>, <a href="#banner-buckler">Banner Buckler</a>, <a href="#menders-staff">Mender's Staff</a>.</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="upgrades">
+    <h3>Finished Upgrades (17)</h3>
+    <p>Every upgrade consumes its listed direct ingredients, credits their full catalog price, and replaces their effects. None stack with duplicate copies of the same item.</p>
+
+    <h4 class="group-title">Boots Upgrades (from Marching Boots)</h4>
+    <div class="cards">
+      <article class="card support" id="wayfinder-boots">
+        <div class="card-head">
+          <svg class="item-icon" aria-hidden="true"><use href="#ico-wayfinder-boots"/></svg>
+          <div>
+            <span class="tag">Upgrade / Utility</span>
+            <h5>Wayfinder Boots</h5>
+          </div>
+        </div>
+        <p class="meta"><strong class="price">46 gold</strong> &middot; Sells for 23 gold</p>
+        <p>+1 max movement point and +2 vision hexes. Recover +2 HP each turn that safe recovery applies.</p>
+        <p class="flow"><a class="chip" href="#marching-boots">Marching Boots (20g)</a> + <a class="chip" href="#field-dressing">Field Dressing (10g)</a> + <span class="chip">16g fee</span></p>
+      </article>
+
+      <article class="card tank" id="ironclad-greaves">
+        <div class="card-head">
+          <svg class="item-icon" aria-hidden="true"><use href="#ico-ironclad-greaves"/></svg>
+          <div>
+            <span class="tag">Upgrade / Defense</span>
+            <h5>Ironclad Greaves</h5>
+          </div>
+        </div>
+        <p class="meta"><strong class="price">52 gold</strong> &middot; Sells for 26 gold</p>
+        <p>+1 max movement point and +1 vision hex; +10% physical resistance.</p>
+        <p class="flow"><a class="chip" href="#marching-boots">Marching Boots (20g)</a> + <a class="chip" href="#padded-vest">Padded Vest (16g)</a> + <span class="chip">16g fee</span></p>
+      </article>
+    </div>
+
+    <h4 class="group-title">Shield Upgrades (from Wooden Shield)</h4>
+    <div class="cards">
+      <article class="card tank" id="bulwark-shield">
+        <div class="card-head">
+          <svg class="item-icon" aria-hidden="true"><use href="#ico-bulwark-shield"/></svg>
+          <div>
+            <span class="tag">Upgrade / Defense</span>
+            <h5>Bulwark Shield</h5>
+          </div>
+        </div>
+        <p class="meta"><strong class="price">42 gold</strong> &middot; Sells for 21 gold</p>
+        <p>+12% physical resistance; +7 maximum HP.</p>
+        <p class="flow"><a class="chip" href="#wooden-shield">Wooden Shield (20g)</a> + <a class="chip" href="#iron-rivet">Iron Rivet (10g)</a> + <span class="chip">12g fee</span></p>
+      </article>
+
+      <article class="card tank" id="spellguard-shield">
+        <div class="card-head">
+          <svg class="item-icon" aria-hidden="true"><use href="#ico-spellguard-shield"/></svg>
+          <div>
+            <span class="tag">Upgrade / Defense</span>
+            <h5>Spellguard Shield</h5>
+          </div>
+        </div>
+        <p class="meta"><strong class="price">48 gold</strong> &middot; Sells for 24 gold</p>
+        <p>+10% physical resistance; +14% magical resistance; +3 maximum HP.</p>
+        <p class="flow"><a class="chip" href="#wooden-shield">Wooden Shield (20g)</a> + <a class="chip" href="#ward-bead">Ward Bead (10g)</a> + <span class="chip">18g fee</span></p>
+      </article>
+
+      <article class="card tank" id="bastion-shield">
+        <div class="card-head">
+          <svg class="item-icon" aria-hidden="true"><use href="#ico-bastion-shield"/></svg>
+          <div>
+            <span class="tag">Upgrade / Defense</span>
+            <h5>Bastion Shield</h5>
+          </div>
+        </div>
+        <p class="meta"><strong class="price">56 gold</strong> &middot; Sells for 28 gold</p>
+        <p>+16% physical resistance; +5 maximum HP. Recover +2 HP at the start of your turn when outside your fountain.</p>
+        <p class="flow"><a class="chip" href="#wooden-shield">Wooden Shield (20g)</a> + <a class="chip" href="#padded-vest">Padded Vest (16g)</a> + <span class="chip">20g fee</span></p>
+      </article>
+
+      <article class="card support" id="banner-buckler">
+        <div class="card-head">
+          <svg class="item-icon" aria-hidden="true"><use href="#ico-banner-buckler"/></svg>
+          <div>
+            <span class="tag">Upgrade / Utility</span>
+            <h5>Banner Buckler</h5>
+          </div>
+        </div>
+        <p class="meta"><strong class="price">50 gold</strong> &middot; Sells for 25 gold</p>
+        <p>+10% physical resistance; +4 maximum HP. <strong>Ally Healing:</strong> adjacent allies recover +3 HP at the start of your turn.</p>
+        <p class="flow"><a class="chip" href="#wooden-shield">Wooden Shield (20g)</a> + <a class="chip" href="#field-dressing">Field Dressing (10g)</a> + <span class="chip">20g fee</span></p>
+      </article>
+    </div>
+
+    <h4 class="group-title">Blade Upgrades (from Blade)</h4>
+    <div class="cards">
+      <article class="card attack" id="breaker-blade">
+        <div class="card-head">
+          <svg class="item-icon" aria-hidden="true"><use href="#ico-breaker-blade"/></svg>
+          <div>
+            <span class="tag">Upgrade / Attack</span>
+            <h5>Breaker Blade</h5>
+          </div>
+        </div>
+        <p class="meta"><strong class="price">56 gold</strong> &middot; Sells for 28 gold</p>
+        <p>+2 weapon damage per strike; +8% physical resistance. <strong>Daze:</strong> when initiating combat against an enemy hero or creep, landing a hit removes one attack action from the target's next turn. Repeat hits before that turn do not remove more attacks. Retaliation and strikes per combat are unchanged.</p>
+        <p class="flow"><a class="chip" href="#blade">Blade (24g)</a> + <a class="chip" href="#padded-vest">Padded Vest (16g)</a> + <span class="chip">16g fee</span></p>
+      </article>
+
+      <article class="card attack" id="duelists-edge">
+        <div class="card-head">
+          <svg class="item-icon" aria-hidden="true"><use href="#ico-duelists-edge"/></svg>
+          <div>
+            <span class="tag">Upgrade / Attack</span>
+            <h5>Duelist's Edge</h5>
+          </div>
+        </div>
+        <p class="meta"><strong class="price">66 gold</strong> &middot; Sells for 33 gold</p>
+        <p>+2 weapon damage per strike, or +3 when initiating against enemy heroes; +20% critical hit chance per strike.</p>
+        <p class="flow"><a class="chip" href="#blade">Blade (24g)</a> + <a class="chip" href="#keen-fang">Keen Fang (22g)</a> + <span class="chip">20g fee</span></p>
+        <p class="meta">Upgrades into: <a href="#crownbreaker">Crownbreaker</a>.</p>
+      </article>
+
+      <article class="card attack" id="crimson-blade">
+        <div class="card-head">
+          <svg class="item-icon" aria-hidden="true"><use href="#ico-crimson-blade"/></svg>
+          <div>
+            <span class="tag">Upgrade / Attack</span>
+            <h5>Crimson Blade</h5>
+          </div>
+        </div>
+        <p class="meta"><strong class="price">66 gold</strong> &middot; Sells for 33 gold</p>
+        <p>+2 weapon damage per strike; <strong>25% vampirism per strike</strong> against heroes and creeps. Does not stack; only the highest vampirism applies.</p>
+        <p class="flow"><a class="chip" href="#blade">Blade (24g)</a> + <a class="chip" href="#siphon-vial">Siphon Vial (22g)</a> + <span class="chip">20g fee</span></p>
+      </article>
+
+      <article class="card attack" id="twinfang-blade">
+        <div class="card-head">
+          <svg class="item-icon" aria-hidden="true"><use href="#ico-twinfang-blade"/></svg>
+          <div>
+            <span class="tag">Upgrade / Attack</span>
+            <h5>Twinfang Blade</h5>
+          </div>
+        </div>
+        <p class="meta"><strong class="price">72 gold</strong> &middot; Sells for 36 gold</p>
+        <p>+1 weapon damage per strike; <strong>+1 strike per combat</strong>; +3 maximum HP.</p>
+        <p class="flow"><a class="chip" href="#blade">Blade (24g)</a> + <a class="chip" href="#iron-rivet">Iron Rivet (10g)</a> + <span class="chip">38g fee</span></p>
+      </article>
+
+      <article class="card attack" id="crownbreaker">
+        <div class="card-head">
+          <svg class="item-icon" aria-hidden="true"><use href="#ico-crownbreaker"/></svg>
+          <div>
+            <span class="tag">Tier-2 Capstone / Attack</span>
+            <h5>Crownbreaker</h5>
+          </div>
+        </div>
+        <p class="meta"><strong class="price">120 gold</strong> &middot; Sells for 60 gold</p>
+        <p>+4 weapon damage per strike, or +5 when initiating against enemy heroes; <strong>+35% critical hit chance per strike</strong>.</p>
+        <p class="flow"><a class="chip" href="#duelists-edge">Duelist's Edge (66g)</a> + <a class="chip" href="#blade">Blade (24g)</a> + <span class="chip">30g fee</span></p>
+      </article>
+    </div>
+
+    <h4 class="group-title">Bow Upgrades (from Hunter's Bow)</h4>
+    <div class="cards">
+      <article class="card attack" id="siege-bow">
+        <div class="card-head">
+          <svg class="item-icon" aria-hidden="true"><use href="#ico-siege-bow"/></svg>
+          <div>
+            <span class="tag">Upgrade / Attack</span>
+            <h5>Siege Bow</h5>
+          </div>
+        </div>
+        <p class="meta"><strong class="price">50 gold</strong> &middot; Sells for 25 gold</p>
+        <p>+1 vision hex; +4 maximum HP; +1 weapon damage per strike, or +3 when initiating against enemy creeps.</p>
+        <p class="flow"><a class="chip" href="#hunters-bow">Hunter's Bow (20g)</a> + <a class="chip" href="#iron-rivet">Iron Rivet (10g)</a> + <span class="chip">20g fee</span></p>
+      </article>
+
+      <article class="card attack" id="harrier-bow">
+        <div class="card-head">
+          <svg class="item-icon" aria-hidden="true"><use href="#ico-harrier-bow"/></svg>
+          <div>
+            <span class="tag">Upgrade / Attack</span>
+            <h5>Harrier Bow</h5>
+          </div>
+        </div>
+        <p class="meta"><strong class="price">60 gold</strong> &middot; Sells for 30 gold</p>
+        <p>+1 vision hex; +15% critical hit chance per strike. When initiating combat, +5% hit chance up to a 90% ceiling (never lowers higher hit chance). On kill, gain <strong>+2 post-combat moves</strong> (movement refund, not max movement).</p>
+        <p class="flow"><a class="chip" href="#hunters-bow">Hunter's Bow (20g)</a> + <a class="chip" href="#keen-fang">Keen Fang (22g)</a> + <span class="chip">18g fee</span></p>
+      </article>
+
+      <article class="card support" id="frostbite-bow">
+        <div class="card-head">
+          <svg class="item-icon" aria-hidden="true"><use href="#ico-frostbite-bow"/></svg>
+          <div>
+            <span class="tag">Upgrade / Utility</span>
+            <h5>Frostbite Bow</h5>
+          </div>
+        </div>
+        <p class="meta"><strong class="price">58 gold</strong> &middot; Sells for 29 gold</p>
+        <p>+1 vision hex; +6% magical resistance. <strong>Slow:</strong> when initiating combat against an enemy hero or creep, hits apply native Slow (halves target movement and weapon damage until end of its next turn; 1-turn Slow immunity after expiry or cleanse).</p>
+        <p class="flow"><a class="chip" href="#hunters-bow">Hunter's Bow (20g)</a> + <a class="chip" href="#ward-bead">Ward Bead (10g)</a> + <span class="chip">28g fee</span></p>
+      </article>
+    </div>
+
+    <h4 class="group-title">Staff Upgrades (from Oak Staff)</h4>
+    <div class="cards">
+      <article class="card support" id="menders-staff">
+        <div class="card-head">
+          <svg class="item-icon" aria-hidden="true"><use href="#ico-menders-staff"/></svg>
+          <div>
+            <span class="tag">Upgrade / Utility</span>
+            <h5>Mender's Staff</h5>
+          </div>
+        </div>
+        <p class="meta"><strong class="price">50 gold</strong> &middot; Sells for 25 gold</p>
+        <p>+6% magical resistance; +4 maximum HP; +2 safe recovery HP/turn. <strong>Ally Healing:</strong> adjacent allies recover +4 HP and cleanse Burn at the start of your turn.</p>
+        <p class="flow"><a class="chip" href="#oak-staff">Oak Staff (20g)</a> + <a class="chip" href="#field-dressing">Field Dressing (10g)</a> + <span class="chip">20g fee</span></p>
+      </article>
+
+      <article class="card support" id="soulleech-staff">
+        <div class="card-head">
+          <svg class="item-icon" aria-hidden="true"><use href="#ico-soulleech-staff"/></svg>
+          <div>
+            <span class="tag">Upgrade / Utility</span>
+            <h5>Soulleech Staff</h5>
+          </div>
+        </div>
+        <p class="meta"><strong class="price">64 gold</strong> &middot; Sells for 32 gold</p>
+        <p>+6% magical resistance; +3 maximum HP; +1 weapon damage per strike; <strong>30% vampirism per strike</strong> against heroes and creeps. Does not stack; only the highest vampirism applies.</p>
+        <p class="flow"><a class="chip" href="#oak-staff">Oak Staff (20g)</a> + <a class="chip" href="#siphon-vial">Siphon Vial (22g)</a> + <span class="chip">22g fee</span></p>
+      </article>
+
+      <article class="card support" id="snare-staff">
+        <div class="card-head">
+          <svg class="item-icon" aria-hidden="true"><use href="#ico-snare-staff"/></svg>
+          <div>
+            <span class="tag">Upgrade / Utility</span>
+            <h5>Snare Staff</h5>
+          </div>
+        </div>
+        <p class="meta"><strong class="price">54 gold</strong> &middot; Sells for 27 gold</p>
+        <p>+12% magical resistance; +3 maximum HP. <strong>Pin:</strong> when initiating combat against an enemy hero or creep, landing a hit clamps target movement on its next turn to 1 hex without disabling attacks, abilities, or shop (1-turn Pin immunity after expiry or cleanse).</p>
+        <p class="flow"><a class="chip" href="#oak-staff">Oak Staff (20g)</a> + <a class="chip" href="#ward-bead">Ward Bead (10g)</a> + <span class="chip">24g fee</span></p>
+      </article>
+    </div>
+  </section>
+
+  <section id="summary-table">
+    <h3>Complete price, recipe, and resale table (28 items)</h3>
+    <div class="scroll" tabindex="0" role="region" aria-labelledby="catalog-caption">
+      <table>
+        <caption id="catalog-caption">Replacement 28-item catalog (playtest prices): direct ingredients, combine fees, full prices, and exact 50% resale</caption>
+        <thead>
+          <tr>
+            <th scope="col">Item</th>
+            <th scope="col">Category</th>
+            <th scope="col">Tier</th>
+            <th scope="col">Direct ingredients</th>
+            <th scope="col" class="number">Fee</th>
+            <th scope="col" class="number">Full price</th>
+            <th scope="col" class="number">Resale</th>
+            <th scope="col">Duplicate restriction</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row"><a class="table-item" href="#marching-boots"><svg class="table-icon" aria-hidden="true"><use href="#ico-marching-boots"/></svg>Marching Boots</a></th><td>Utility</td><td>Base</td><td>None</td><td class="number">&mdash;</td><td class="number">20 gold</td><td class="number">10 gold</td><td>Does not stack</td></tr>
+          <tr><th scope="row"><a class="table-item" href="#wooden-shield"><svg class="table-icon" aria-hidden="true"><use href="#ico-wooden-shield"/></svg>Wooden Shield</a></th><td>Defense</td><td>Base</td><td>None</td><td class="number">&mdash;</td><td class="number">20 gold</td><td class="number">10 gold</td><td>Does not stack</td></tr>
+          <tr><th scope="row"><a class="table-item" href="#blade"><svg class="table-icon" aria-hidden="true"><use href="#ico-blade"/></svg>Blade</a></th><td>Attack</td><td>Base</td><td>None</td><td class="number">&mdash;</td><td class="number">24 gold</td><td class="number">12 gold</td><td>Does not stack</td></tr>
+          <tr><th scope="row"><a class="table-item" href="#hunters-bow"><svg class="table-icon" aria-hidden="true"><use href="#ico-hunters-bow"/></svg>Hunter's Bow</a></th><td>Attack</td><td>Base</td><td>None</td><td class="number">&mdash;</td><td class="number">20 gold</td><td class="number">10 gold</td><td>Does not stack</td></tr>
+          <tr><th scope="row"><a class="table-item" href="#oak-staff"><svg class="table-icon" aria-hidden="true"><use href="#ico-oak-staff"/></svg>Oak Staff</a></th><td>Utility</td><td>Base</td><td>None</td><td class="number">&mdash;</td><td class="number">20 gold</td><td class="number">10 gold</td><td>Does not stack</td></tr>
+
+          <tr><th scope="row"><a class="table-item" href="#iron-rivet"><svg class="table-icon" aria-hidden="true"><use href="#ico-iron-rivet"/></svg>Iron Rivet</a></th><td>Defense</td><td>Component</td><td>None</td><td class="number">&mdash;</td><td class="number">10 gold</td><td class="number">5 gold</td><td>&mdash;</td></tr>
+          <tr><th scope="row"><a class="table-item" href="#padded-vest"><svg class="table-icon" aria-hidden="true"><use href="#ico-padded-vest"/></svg>Padded Vest</a></th><td>Defense</td><td>Component</td><td>None</td><td class="number">&mdash;</td><td class="number">16 gold</td><td class="number">8 gold</td><td>&mdash;</td></tr>
+          <tr><th scope="row"><a class="table-item" href="#ward-bead"><svg class="table-icon" aria-hidden="true"><use href="#ico-ward-bead"/></svg>Ward Bead</a></th><td>Defense</td><td>Component</td><td>None</td><td class="number">&mdash;</td><td class="number">10 gold</td><td class="number">5 gold</td><td>&mdash;</td></tr>
+          <tr><th scope="row"><a class="table-item" href="#keen-fang"><svg class="table-icon" aria-hidden="true"><use href="#ico-keen-fang"/></svg>Keen Fang</a></th><td>Attack</td><td>Component</td><td>None</td><td class="number">&mdash;</td><td class="number">22 gold</td><td class="number">11 gold</td><td>&mdash;</td></tr>
+          <tr><th scope="row"><a class="table-item" href="#siphon-vial"><svg class="table-icon" aria-hidden="true"><use href="#ico-siphon-vial"/></svg>Siphon Vial</a></th><td>Utility</td><td>Component</td><td>None</td><td class="number">&mdash;</td><td class="number">22 gold</td><td class="number">11 gold</td><td>Does not stack</td></tr>
+          <tr><th scope="row"><a class="table-item" href="#field-dressing"><svg class="table-icon" aria-hidden="true"><use href="#ico-field-dressing"/></svg>Field Dressing</a></th><td>Utility</td><td>Component</td><td>None</td><td class="number">&mdash;</td><td class="number">10 gold</td><td class="number">5 gold</td><td>&mdash;</td></tr>
+
+          <tr><th scope="row"><a class="table-item" href="#wayfinder-boots"><svg class="table-icon" aria-hidden="true"><use href="#ico-wayfinder-boots"/></svg>Wayfinder Boots</a></th><td>Utility</td><td>Upgrade</td><td>Marching Boots (20) + Field Dressing (10)</td><td class="number">16 gold</td><td class="number">46 gold</td><td class="number">23 gold</td><td>Does not stack</td></tr>
+          <tr><th scope="row"><a class="table-item" href="#ironclad-greaves"><svg class="table-icon" aria-hidden="true"><use href="#ico-ironclad-greaves"/></svg>Ironclad Greaves</a></th><td>Defense</td><td>Upgrade</td><td>Marching Boots (20) + Padded Vest (16)</td><td class="number">16 gold</td><td class="number">52 gold</td><td class="number">26 gold</td><td>Does not stack</td></tr>
+
+          <tr><th scope="row"><a class="table-item" href="#bulwark-shield"><svg class="table-icon" aria-hidden="true"><use href="#ico-bulwark-shield"/></svg>Bulwark Shield</a></th><td>Defense</td><td>Upgrade</td><td>Wooden Shield (20) + Iron Rivet (10)</td><td class="number">12 gold</td><td class="number">42 gold</td><td class="number">21 gold</td><td>Does not stack</td></tr>
+          <tr><th scope="row"><a class="table-item" href="#spellguard-shield"><svg class="table-icon" aria-hidden="true"><use href="#ico-spellguard-shield"/></svg>Spellguard Shield</a></th><td>Defense</td><td>Upgrade</td><td>Wooden Shield (20) + Ward Bead (10)</td><td class="number">18 gold</td><td class="number">48 gold</td><td class="number">24 gold</td><td>Does not stack</td></tr>
+          <tr><th scope="row"><a class="table-item" href="#bastion-shield"><svg class="table-icon" aria-hidden="true"><use href="#ico-bastion-shield"/></svg>Bastion Shield</a></th><td>Defense</td><td>Upgrade</td><td>Wooden Shield (20) + Padded Vest (16)</td><td class="number">20 gold</td><td class="number">56 gold</td><td class="number">28 gold</td><td>Does not stack</td></tr>
+          <tr><th scope="row"><a class="table-item" href="#banner-buckler"><svg class="table-icon" aria-hidden="true"><use href="#ico-banner-buckler"/></svg>Banner Buckler</a></th><td>Utility</td><td>Upgrade</td><td>Wooden Shield (20) + Field Dressing (10)</td><td class="number">20 gold</td><td class="number">50 gold</td><td class="number">25 gold</td><td>Does not stack</td></tr>
+
+          <tr><th scope="row"><a class="table-item" href="#breaker-blade"><svg class="table-icon" aria-hidden="true"><use href="#ico-breaker-blade"/></svg>Breaker Blade</a></th><td>Attack</td><td>Upgrade</td><td>Blade (24) + Padded Vest (16)</td><td class="number">16 gold</td><td class="number">56 gold</td><td class="number">28 gold</td><td>Does not stack</td></tr>
+          <tr><th scope="row"><a class="table-item" href="#duelists-edge"><svg class="table-icon" aria-hidden="true"><use href="#ico-duelists-edge"/></svg>Duelist's Edge</a></th><td>Attack</td><td>Upgrade</td><td>Blade (24) + Keen Fang (22)</td><td class="number">20 gold</td><td class="number">66 gold</td><td class="number">33 gold</td><td>Does not stack</td></tr>
+          <tr><th scope="row"><a class="table-item" href="#crimson-blade"><svg class="table-icon" aria-hidden="true"><use href="#ico-crimson-blade"/></svg>Crimson Blade</a></th><td>Attack</td><td>Upgrade</td><td>Blade (24) + Siphon Vial (22)</td><td class="number">20 gold</td><td class="number">66 gold</td><td class="number">33 gold</td><td>Does not stack</td></tr>
+          <tr><th scope="row"><a class="table-item" href="#twinfang-blade"><svg class="table-icon" aria-hidden="true"><use href="#ico-twinfang-blade"/></svg>Twinfang Blade</a></th><td>Attack</td><td>Upgrade</td><td>Blade (24) + Iron Rivet (10)</td><td class="number">38 gold</td><td class="number">72 gold</td><td class="number">36 gold</td><td>Does not stack</td></tr>
+          <tr><th scope="row"><a class="table-item" href="#crownbreaker"><svg class="table-icon" aria-hidden="true"><use href="#ico-crownbreaker"/></svg>Crownbreaker</a></th><td>Attack</td><td>Tier-2 Capstone</td><td>Duelist's Edge (66) + Blade (24)</td><td class="number">30 gold</td><td class="number">120 gold</td><td class="number">60 gold</td><td>Does not stack</td></tr>
+
+          <tr><th scope="row"><a class="table-item" href="#siege-bow"><svg class="table-icon" aria-hidden="true"><use href="#ico-siege-bow"/></svg>Siege Bow</a></th><td>Attack</td><td>Upgrade</td><td>Hunter's Bow (20) + Iron Rivet (10)</td><td class="number">20 gold</td><td class="number">50 gold</td><td class="number">25 gold</td><td>Does not stack</td></tr>
+          <tr><th scope="row"><a class="table-item" href="#harrier-bow"><svg class="table-icon" aria-hidden="true"><use href="#ico-harrier-bow"/></svg>Harrier Bow</a></th><td>Attack</td><td>Upgrade</td><td>Hunter's Bow (20) + Keen Fang (22)</td><td class="number">18 gold</td><td class="number">60 gold</td><td class="number">30 gold</td><td>Does not stack</td></tr>
+          <tr><th scope="row"><a class="table-item" href="#frostbite-bow"><svg class="table-icon" aria-hidden="true"><use href="#ico-frostbite-bow"/></svg>Frostbite Bow</a></th><td>Utility</td><td>Upgrade</td><td>Hunter's Bow (20) + Ward Bead (10)</td><td class="number">28 gold</td><td class="number">58 gold</td><td class="number">29 gold</td><td>Does not stack</td></tr>
+
+          <tr><th scope="row"><a class="table-item" href="#menders-staff"><svg class="table-icon" aria-hidden="true"><use href="#ico-menders-staff"/></svg>Mender's Staff</a></th><td>Utility</td><td>Upgrade</td><td>Oak Staff (20) + Field Dressing (10)</td><td class="number">20 gold</td><td class="number">50 gold</td><td class="number">25 gold</td><td>Does not stack</td></tr>
+          <tr><th scope="row"><a class="table-item" href="#soulleech-staff"><svg class="table-icon" aria-hidden="true"><use href="#ico-soulleech-staff"/></svg>Soulleech Staff</a></th><td>Utility</td><td>Upgrade</td><td>Oak Staff (20) + Siphon Vial (22)</td><td class="number">22 gold</td><td class="number">64 gold</td><td class="number">32 gold</td><td>Does not stack</td></tr>
+          <tr><th scope="row"><a class="table-item" href="#snare-staff"><svg class="table-icon" aria-hidden="true"><use href="#ico-snare-staff"/></svg>Snare Staff</a></th><td>Utility</td><td>Upgrade</td><td>Oak Staff (20) + Ward Bead (10)</td><td class="number">24 gold</td><td class="number">54 gold</td><td class="number">27 gold</td><td>Does not stack</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="builds">
+    <span id="crafting"></span>
+    <h3>30-gold openings, 3-slot credit, and example builds</h3>
+    <div class="cards">
+      <article class="card tank">
+        <h4>Turn-2 openings (30 gold)</h4>
+        <ul class="notes-list">
+          <li><strong>Balanced 2-slot:</strong> <code>Wooden Shield (20g) + Iron Rivet (10g)</code> = 30g &rarr; 12g net to finish <a href="#bulwark-shield">Bulwark Shield</a> on first back.</li>
+          <li><strong>Blade start:</strong> <code>Blade (24g)</code> + 6g banked &rarr; cannot also buy a 10g component on turn 2; pairs later with <a href="#keen-fang">Keen Fang</a> (22g) or <a href="#siphon-vial">Siphon Vial</a> (22g).</li>
+          <li><strong>Anti-physical start:</strong> <code>Padded Vest (16g) + Iron Rivet (10g)</code> = 26g (4g banked) &rarr; upgrades into <a href="#ironclad-greaves">Ironclad Greaves</a> or <a href="#bastion-shield">Bastion Shield</a>.</li>
+        </ul>
+      </article>
+
+      <article class="card support">
+        <h4>2 &rarr; 1 compression &amp; Tier-2 credit</h4>
+        <p class="meta">Upgrading <a href="#crownbreaker">Crownbreaker</a> (120g) at 3/3 slots with 34 gold.</p>
+        <ol class="slots">
+          <li>Duelist's Edge (66g) &rarr; Crownbreaker (120g)</li>
+          <li class="empty">Blade (24g) &rarr; Empty</li>
+          <li>Wayfinder Boots (46g) &rarr; Wayfinder Boots</li>
+        </ol>
+        <p>Credit: <strong>90 gold</strong>. Net cost: <strong>30 gold</strong> (4g left). Because credit is direct-ingredient only, <code>Keen Fang</code> only gives credit toward <a href="#duelists-edge">Duelist's Edge</a>; it gives no direct credit toward <a href="#crownbreaker">Crownbreaker</a>.</p>
+      </article>
+
+      <article class="card attack">
+        <h4>Example 3-slot endgames</h4>
+        <ul class="notes-list">
+          <li><strong>Frontline Tank (150g):</strong> <a href="#ironclad-greaves">Ironclad Greaves</a> (52g) + <a href="#spellguard-shield">Spellguard Shield</a> (48g) + <a href="#banner-buckler">Banner Buckler</a> (50g) &rarr; +1 max move/vision, +30% physical, +14% magical, +7 HP, +3 adjacent ally heal.</li>
+          <li><strong>Late-Game Crit Carry (226g):</strong> <a href="#wayfinder-boots">Wayfinder Boots</a> (46g) + <a href="#harrier-bow">Harrier Bow</a> (60g) + <a href="#crownbreaker">Crownbreaker</a> (120g) &rarr; +1 max move, +3 vision, +4 dmg per strike (+5 initiating vs heroes), 50% crit per strike, +5% initiation hit chance, +2 post-combat moves on kill.</li>
+          <li><strong>Brawler Carry (166g):</strong> <a href="#ironclad-greaves">Ironclad Greaves</a> (52g) + <a href="#bulwark-shield">Bulwark Shield</a> (42g) + <a href="#twinfang-blade">Twinfang Blade</a> (72g) &rarr; +1 max move/vision, +22% physical, +10 HP, +1 dmg per strike, +1 strike per combat.</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <section id="mechanics">
+    <h3>Mechanics, hero scaling, and combat forecast</h3>
+    <div class="scroll" tabindex="0" role="region" aria-labelledby="shieldbearer-caption">
+      <table>
+        <caption id="shieldbearer-caption">Shieldbearer resistance check with Steadfast (doubles positive defense up to 80% cap)</caption>
+        <thead>
+          <tr>
+            <th scope="col">State</th>
+            <th scope="col" class="number">Blade</th>
+            <th scope="col" class="number">Pierce</th>
+            <th scope="col" class="number">Impact</th>
+            <th scope="col" class="number">Fire</th>
+            <th scope="col" class="number">Cold</th>
+            <th scope="col" class="number">Arcane</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Base (rank 0, no items)</th>
+            <td class="number strong">+20%</td>
+            <td class="number strong">+20%</td>
+            <td class="number">0%</td>
+            <td class="number weak">-25%</td>
+            <td class="number weak">-10%</td>
+            <td class="number">0%</td>
+          </tr>
+          <tr>
+            <th scope="row">Spellguard Shield (defending + Steadfast)</th>
+            <td class="number strong">+60%</td>
+            <td class="number strong">+60%</td>
+            <td class="number strong">+20%</td>
+            <td class="number weak">-11%</td>
+            <td class="number strong">+8%</td>
+            <td class="number strong">+28%</td>
+          </tr>
+          <tr>
+            <th scope="row">Bastion Shield (defending + Steadfast)</th>
+            <td class="number strong">+72%</td>
+            <td class="number strong">+72%</td>
+            <td class="number strong">+32%</td>
+            <td class="number weak">-25%</td>
+            <td class="number weak">-10%</td>
+            <td class="number">0%</td>
+          </tr>
+          <tr>
+            <th scope="row">Spellguard + max Conditioning (+15%) + Steadfast</th>
+            <td class="number strong">+80%</td>
+            <td class="number strong">+80%</td>
+            <td class="number strong">+50%</td>
+            <td class="number strong">+8%</td>
+            <td class="number strong">+38%</td>
+            <td class="number strong">+58%</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="cards" style="margin-top: .9rem;">
+      <article class="card attack">
+        <h4>Blade (+2), Twinfang Blade (+1 strike) &amp; Crownbreaker</h4>
+        <p><a href="#blade">Blade</a> (24g) raises rank-0 raw output from 20&ndash;22 &rarr; 24&ndash;26 on 2-strike heroes, 21&ndash;24 &rarr; 27&ndash;30 on 3-strike, and 24 &rarr; 32 on 4-strike Duelist per combat. <a href="#twinfang-blade">Twinfang Blade</a> (72g) adds <code>+1</code> damage per strike and <strong>+1 strike per combat</strong> universally (2-strike 20 &rarr; 33, 3-strike 24 &rarr; 36, 4-strike 24 &rarr; 35). <a href="#crownbreaker">Crownbreaker</a> (120g) combines <a href="#duelists-edge">Duelist's Edge</a> (66g) + <a href="#blade">Blade</a> (24g) for +4/+5 damage and +35% uncapped crit per strike.</p>
+      </article>
+
+      <article class="card attack">
+        <h4>Vampirism damage basis</h4>
+        <p>Uses native Wesnoth <code>[drains] value=15/25/30</code> per strike against heroes and creeps. Healing is calculated from <strong>actual damage dealt per strike</strong> after time of day, auras, and resistances, <strong>capped by the target's remaining HP</strong>, rounded down per hit. Does not drain from crit bonus damage or Lua splash. <strong>Does not stack</strong> across items (<code>cumulative=no</code>; only the highest vampirism applies).</p>
+      </article>
+
+      <article class="card support">
+        <h4>Control effects &amp; honest loop limits</h4>
+        <p><a href="#frostbite-bow">Frostbite Bow</a> (initiation Slow) and <a href="#snare-staff">Snare Staff</a> (initiation Pin: 1 move next turn) each use <strong>1-turn post-expiry immunity</strong>, which stops solo/same-effect repeat locks but <strong>does not block a 2v2/3v3 team from alternating different control effects</strong> (for example, Slow &rarr; Pin &rarr; Slow). <a href="#breaker-blade">Breaker Blade</a> (initiation Daze) uses <strong>no immunity</strong>: it removes one attack action from the target's next turn. It does not reduce the number of strikes in combat, and repeat applications before that turn do not stack.</p>
+      </article>
+
+      <article class="card tank">
+        <h4>Forecast vs. conditional effects</h4>
+        <p><strong>Exact in native forecast:</strong> flat damage, extra strikes, resistances, HP, <code>Harrier Bow</code> +5% initiation hit chance (90% ceiling), Vampirism (<code>[drains]</code>), and native Slow (with non-immune opponent filter). Daze affects the next turn's attack allowance, not the combat forecast. <strong>Excluded from forecast:</strong> crit rolls per strike (explicitly noted in the special tooltip). <strong>Post-combat only:</strong> kill movement refund and applying Daze/Pin at <code>attack end</code> do not alter the current combat's math.</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="review">
+    <h3>Playtest baselines and checks</h3>
+    <p>All prices and numbers above are provisional playtest values. Use these baselines for the initial implementation. Check them during playtests.</p>
+    <div class="cards">
+      <article class="card support">
+        <h4>1. Boot max-movement cap</h4>
+        <p><strong>Provisional:</strong> Shared <strong>+1 item max-movement cap</strong> across <a href="#marching-boots">Marching Boots</a>, <a href="#wayfinder-boots">Wayfinder Boots</a>, and <a href="#ironclad-greaves">Ironclad Greaves</a>.</p>
+      </article>
+
+      <article class="card tank">
+        <h4>2. Bulwark Shield &amp; Bastion Shield recovery</h4>
+        <p><strong>Provisional:</strong> <a href="#bulwark-shield">Bulwark Shield</a> (42g) is pure physical resistance + HP (no retaliation damage), while <a href="#bastion-shield">Bastion Shield</a> (56g) recovers +2 HP at turn start outside fountain even after taking damage. <strong>Check:</strong> Verify whether unconditional +2 HP/turn outside fountain feels fair against lane poke or should require taking no combat damage.</p>
+      </article>
+
+      <article class="card support">
+        <h4>3. Control immunity vs. alternating team CC</h4>
+        <p><strong>Provisional:</strong> Per-effect 1-turn immunity on Slow and Pin; no immunity on Daze (at most one attack action lost per turn). <strong>Check:</strong> Decide in 2v2/3v3 playtests whether alternating Slow &rarr; Pin warrants a shared 1-turn control immunity across Slow and Pin.</p>
+      </article>
+
+      <article class="card attack">
+        <h4>4. Uncapped crit &amp; Crownbreaker (120g)</h4>
+        <p><strong>Provisional:</strong> <a href="#keen-fang">Keen Fang</a> (22g), <a href="#harrier-bow">Harrier Bow</a> (60g), <a href="#duelists-edge">Duelist's Edge</a> (66g), and <a href="#crownbreaker">Crownbreaker</a> (120g) stack uncapped per strike. <strong>Check:</strong> Watch Duelist's late-game crit totals (rank-4 hero crit 40% + Crownbreaker 35% = 75% per strike) and verify 120g timing in 0-passive-income matches.</p>
+      </article>
+
+      <article class="card support">
+        <h4>5. Ally healing</h4>
+        <p><strong>Check:</strong> Verify that a high-rank healer with <a href="#menders-staff">Mender's Staff</a> healing adjacent allies for 12 HP per turn does not stall sieges.</p>
+      </article>
+    </div>
   </section>
   </section>
   <section id="economy">
