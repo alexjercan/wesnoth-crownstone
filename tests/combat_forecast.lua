@@ -1222,6 +1222,16 @@ end
 
 local function check_revised_cinderfield()
     local field_key = "cp_cinderfields"
+    local function expect_marker(x, y, expected)
+        local count = 0
+        for _, item in ipairs(wesnoth.interface.get_items(x, y)) do
+            if item.name == "cp_cinderfield_marker" then
+                assert(item.visible_in_fog == false and not item.halo, "Cinderfield marker can leak through fog")
+                count = count + 1
+            end
+        end
+        assert(count == expected, "Cinderfield marker count did not match the armed hex")
+    end
     local pyromancer = spawn("Pyromancer", 1, at(), nil, "rework")
     local target = spawn("Frostcaller", 2, at("s"), nil, "neutral")
     buy(pyromancer, "cinderfield", 4)
@@ -1239,8 +1249,10 @@ local function check_revised_cinderfield()
     local combat = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_combat.lua")
     combat.refresh_rework_control(2)
     assert(#wml.array_access.get(field_key) == 1, "Cinderfield expired on the wrong side")
+    expect_marker(x, y, 1)
     combat.refresh_rework_control(1)
     assert(#wml.array_access.get(field_key) == 0, "Cinderfield did not expire on the caster's side")
+    expect_marker(x, y, 0)
     clear()
 
     pyromancer = spawn("Pyromancer", 1, at(), nil, "rework")
@@ -1250,6 +1262,7 @@ local function check_revised_cinderfield()
     toughen(target)
     attack(pyromancer, target)
     assert(#wml.array_access.get(field_key) == 0, "An all-miss attack armed Cinderfield")
+    expect_marker(x, y, 0)
     pyromancer:remove_modifications { id = "cp_test_force" }
     force(pyromancer, true)
     attack(pyromancer, target)
@@ -1258,6 +1271,7 @@ local function check_revised_cinderfield()
     attack(pyromancer, other)
     fields = wml.array_access.get(field_key)
     assert(#fields == 1 and fields[1].x == x and fields[1].y == y, "Cinderfield armed twice in one turn")
+    expect_marker(x, y, 1)
     target:erase()
     local ally = spawn("CP_SW_Creep_0", 7, at("s"), nil, "creep")
     local hp = ally.hitpoints
@@ -1267,9 +1281,17 @@ local function check_revised_cinderfield()
     local enemy = spawn("CP_NE_Creep_0", 8, at("s"), nil, "creep")
     hp = enemy.hitpoints
     local expected = math.floor(8 * (100 - enemy:resistance_against("fire", false)) / 100 + 0.5)
+    fields[2] = { side = 7, x = x, y = y, damage = 3 }
+    wml.array_access.set(field_key, fields)
+    combat.refresh_rework_control(2)
+    expect_marker(x, y, 1)
     wesnoth.game_events.fire("enter hex", x, y)
-    assert(enemy.hitpoints == hp - expected and #wml.array_access.get(field_key) == 0,
-        "First enemy entry did not consume Cinderfield for the expected damage")
+    local remaining = wml.array_access.get(field_key)
+    assert(enemy.hitpoints == hp - expected and #remaining == 1 and remaining[1].side == 7,
+        "First enemy entry did not consume the strongest Cinderfield for the expected damage")
+    expect_marker(x, y, 1)
+    combat.refresh_rework_control(7)
+    expect_marker(x, y, 0)
     wesnoth.game_events.fire("enter hex", x, y)
     assert(enemy.hitpoints == hp - expected, "Consumed Cinderfield damaged the enemy twice")
     clear()

@@ -133,6 +133,22 @@ local function show_native_awards(attacker, defender)
 end
 
 local CINDERFIELDS = "cp_cinderfields"
+local CINDERFIELD_MARKER = "cp_cinderfield_marker"
+
+local function update_cinderfield_marker(fields, x, y)
+    for _, field in ipairs(fields) do
+        if field.x == x and field.y == y then
+            for _, item in ipairs(wesnoth.interface.get_items(x, y)) do
+                if item.name == CINDERFIELD_MARKER then return end
+            end
+            -- Use an image, not a halo. Wesnoth hides hex item images in viewer fog.
+            actions.item { x = x, y = y, name = CINDERFIELD_MARKER, image = "scenery/fire4.png",
+                visible_in_fog = false, redraw = false }
+            return
+        end
+    end
+    wesnoth.interface.remove_item(x, y, CINDERFIELD_MARKER)
+end
 
 local function leave_cinderfield()
     local field = native_combat and native_combat.cinderfield
@@ -140,6 +156,7 @@ local function leave_cinderfield()
     local fields = wml.array_access.get(CINDERFIELDS)
     fields[#fields + 1] = field
     wml.array_access.set(CINDERFIELDS, fields)
+    update_cinderfield_marker(fields, field.x, field.y)
 end
 
 -- Wesnoth applies native drain after the hit callbacks. Sample it before
@@ -269,11 +286,17 @@ local function apply_burn(target, source, turns, damage)
     target.variables.cp_burn_source = source.id
 end
 
-local function show_burn(unit, amount)
+local DAMAGE_COLOR = { 255, 104, 79 }
+
+local function show_burn(unit, amount, color)
     if not sees(viewer(), unit) then return end
     local animator = units.create_animator()
-    animator:add(unit, "cp_burn_pulse", "hit", { text = "-" .. amount, color = { 255, 125, 45 }, with_bars = true })
+    animator:add(unit, "cp_burn_pulse", "hit", { text = "-" .. amount, color = color or { 255, 125, 45 }, with_bars = true })
     animator:run()
+end
+
+local function show_cinderfield_hit(unit, amount)
+    show_burn(unit, amount, DAMAGE_COLOR)
 end
 
 local STAIN = "effects/critical-stain.png"
@@ -292,8 +315,6 @@ function combat.expire_stains(turn)
     end
     wml.array_access.set(STAIN_KEY, remaining)
 end
-
-local DAMAGE_COLOR = { 255, 104, 79 }
 
 local function show_critical(target, number, is_total)
     if target.race == "human" then
@@ -381,9 +402,10 @@ function actions.cp_consume_cinderfield()
     if not index then actions.allow_undo {}; return end
     local field = table.remove(fields, index)
     wml.array_access.set(CINDERFIELDS, fields)
+    update_cinderfield_marker(fields, field.x, field.y)
     actions.disallow_undo {}
     local amount = rounded(field.damage * (100 - unit:resistance_against("fire", false)) / 100)
-    harm(unit, amount, units.get(field.source), true, field.source)
+    harm(unit, amount, units.get(field.source), false, field.source, show_cinderfield_hit)
 end
 
 local function cold_marks(unit)
@@ -423,6 +445,7 @@ function combat.refresh_rework_control(side)
     local remaining = {}
     for _, field in ipairs(fields) do if field.side ~= side then remaining[#remaining + 1] = field end end
     if #remaining ~= #fields then wml.array_access.set(CINDERFIELDS, remaining) end
+    for _, field in ipairs(fields) do update_cinderfield_marker(remaining, field.x, field.y) end
     for _, unit in ipairs(units.find_on_map {}) do
         if unit.variables.cp_cold_snap then
             local keep = {}
