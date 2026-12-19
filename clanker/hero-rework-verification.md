@@ -53,7 +53,7 @@ Audit baseline: `a87281d`, staged opt-in rework on Wesnoth 1.18.8. The catalog g
 | Branch | Finding or remaining check |
 | --- | --- |
 | Critical Strike | Killing Frenzy and item stacking covered. Check ranks 1 to 4, both roles, and kill credit. Native-lethal hits currently skip the roll. |
-| Flurry | Rank 4 covered. Check earlier damage and strike steps and native retaliation. |
+| Flurry | Native forecasts and strikes verify damage and strike counts at ranks 0 to 4, both initiating and retaliating. |
 | Ghost Step | Native path preview does not show the scripted movement loss. Check multiple controlled hexes, rounding, impassable terrain, and concealment after combat. |
 | Evasion | Check all floors, terrains already above the floor, composite terrain, and unchanged passability. |
 | Riposte | First-rank offense tested. Check mixed hits and misses, absent or exhausted replies, and retaliation. |
@@ -74,7 +74,7 @@ Audit baseline: `a87281d`, staged opt-in rework on Wesnoth 1.18.8. The catalog g
 | --- | --- |
 | Javelin Fan | All ranks and facings covered. A native regression verifies Javelin Fan resolves before lethal Cold Snap. Check multistrike attacks. |
 | Kite | Nonlethal recovery probe passed. Check interaction with item refunds and no added attacks. |
-| Javelin Quiver | Check all steps in both roles and interaction with item strikes and Fan. |
+| Javelin Quiver | Native forecasts and strikes verify damage and strike counts at ranks 0 to 4 in both roles. Item strike and Fan interactions still need coverage. |
 | Set Javelin | Fixed melee pierce resistance leak. Native forecast and strikes now test each rank against melee pierce, ranged pierce, and ranged fire. |
 | Pinpoint Throw | Native combat checks all four forecast bonuses, start-of-turn adjacency, hit and miss consumption, no retaliation bonus, defensive combat consumption, and turn-end expiry. The 90% cap applies at every rank without lowering an already higher chance. |
 

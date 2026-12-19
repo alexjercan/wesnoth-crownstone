@@ -908,6 +908,36 @@ local function check_revised_woodcraft()
     end
 end
 
+local function check_weapon_upgrade_steps()
+    for _, setup in ipairs { { "Duelist", "flurry", "blade" }, { "Javelineer", "javelin_quiver", "pierce" } } do
+        local name, branch, damage_type = table.unpack(setup)
+        for rank = 0, 4 do
+            for _, initiates in ipairs { true, false } do
+                local a = spawn(name, 1, at(), nil, "rework")
+                local d = spawn(name, 2, at("s"), nil, "rework")
+                local hero, other = a, d
+                if not initiates then hero, other = d, a end
+                local baseline = hero.attacks[1]
+                local damage, blows = baseline.damage + (rank + 1) // 2, baseline.number + rank // 2
+                buy(hero, branch, rank)
+                object(other, "cp_test_weapon_steps_resistance", {
+                    tag.effect { apply_to = "resistance", replace = true, tag.resistance { [damage_type] = 100 } },
+                })
+                force(hero, true)
+                force(other, false)
+                toughen(other)
+                local label = string.format("%s rank %d (%s)", branch, rank, initiates and "offense" or "retaliation")
+                local live = forecast(a, d)
+                assert((initiates and live.a_dmg or live.d_dmg) == damage
+                    and (initiates and live.a_blows or live.d_blows) == blows, label .. " forecast mismatch")
+                local result = attack(a, d)
+                expect_strikes(initiates and result.attacker or result.defender, damage, blows, label)
+                clear()
+            end
+        end
+    end
+end
+
 local function check_quiet_draw()
     local foe = spawn("Pyromancer", 1, at(), nil, "rework")
     local archer = spawn("Archer", 2, at("s"), nil, "rework")
@@ -1416,5 +1446,6 @@ return function()
     check_revised_streaks()
     check_revised_woodcraft()
     check_quiet_draw()
+    check_weapon_upgrade_steps()
     for _, id in ipairs(EVENTS) do wesnoth.game_events.remove(id) end
 end
