@@ -50,8 +50,11 @@ local function build_route(map, unit, side, lane, target_id)
     end
 
     local crownstone = locations[opponents[side] .. "_crownstone"]
+    -- Lake's recessed Crownstone leaves the guards behind an escarpment.
+    -- Leave room to go around the cliff ends when switching guards.
+    local base_radius = wml.variables.cp_no_outer_towers and 5 or 3
     local function in_lane(x, y)
-        if wesnoth.map.distance_between(x, y, crownstone.x, crownstone.y) <= 3 then return true end
+        if wesnoth.map.distance_between(x, y, crownstone.x, crownstone.y) <= base_radius then return true end
         local px, py = center(x, y)
         for i = 2, #points do
             local ax, ay = table.unpack(points[i - 1])

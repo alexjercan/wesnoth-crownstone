@@ -15,7 +15,7 @@ def mirror(point):
 
 
 OUTPUT = Path(__file__).resolve().parents[1] / "maps" / "Crownstone_Pass_Lake.map"
-CROWN = (4, 8)
+CROWN = (7, 8)
 FOUNTAIN = (2, 8)
 NORTH = {"base_tower": (5, 6), "barracks": (8, 4), "wave": (10, 3), "inner_tower": (12, 3)}
 SOUTH = {"base_tower": (5, 10), "barracks": (8, 13), "wave": (10, 14), "inner_tower": (12, 14)}
@@ -25,7 +25,8 @@ NORTH_ROAD = [NORTH["wave"], NORTH["inner_tower"], NORTH_BEND,
 BASE_ROAD = [NORTH["wave"], (7, 3), (5, 4), (3, 5), (3, 11), (5, 13), (7, 14), SOUTH["wave"]]
 PLAZA = [(3, 5), (3, 11)]
 CONNECTOR = [(12, 3), (12, 6), (11, 8), (12, 11), (12, 14)]
-WALL = {(6, y) for y in range(5, 12)} | {(7, 5), (7, 11), (7, 8)}
+WALL = {(6, y) for y in range(5, 12)} | {(7, 5), (7, 7), (7, 9), (7, 11)}
+GUARD_PATH = {(8, y) for y in range(4, 14)} | {(7, 4), (7, 12), (7, 13)}
 BRIDGE = (12, 7)
 # A short lake inlet crosses the bank path. It stops before the base cliffs.
 INLET = {(x, 7): "Ww" for x in range(10, 15)} | {
@@ -59,8 +60,8 @@ def markers():
 def generate():
     cover = {
         # Rock spurs at the foot of the walls, with woods on the lower slopes.
-        (8, 5): "Mm", (8, 6): "Mm", (8, 7): "Hh", (9, 5): "Hh", (9, 6): "Gg^Fds", (10, 6): "Gs^Fds",
-        (8, 9): "Hh", (8, 10): "Mm", (8, 11): "Mm", (9, 9): "Gs^Fds", (9, 10): "Gg^Fds",
+        (9, 5): "Mm", (9, 6): "Hh", (10, 6): "Gs^Fds",
+        (9, 9): "Gs^Fds", (9, 10): "Mm",
         (9, 11): "Gs^Fds", (10, 11): "Gg^Fds", (9, 12): "Hh", (10, 12): "Gg^Fds",
         # Lake-edge woods and rocky headlands.
         (13, 5): "Gs^Fds", (14, 5): "Gg^Fds", (15, 5): "Gg^Fds", (13, 6): "Hh",
@@ -99,6 +100,8 @@ def generate():
                 tile = "Rrc"
             elif near(NORTH_ROAD, 0.85) or near(BASE_ROAD, 1.2):
                 tile = "Rr"
+            elif p in GUARD_PATH or q in GUARD_PATH:
+                tile = "Re"
             elif p in INLET or q in INLET:
                 tile = INLET.get(p) or INLET[q]
             elif near(CONNECTOR, 0.65):

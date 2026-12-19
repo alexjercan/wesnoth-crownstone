@@ -6,7 +6,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 from check_compact_map import connected, distance, load
-from generate_lake_map import BRIDGE, HEIGHT, OUTPUT, WALL, WIDTH, generate, markers, mirror, route_distance, themed
+from generate_lake_map import BRIDGE, CROWN, GUARD_PATH, HEIGHT, OUTPUT, WALL, WIDTH, generate, markers, mirror, route_distance, themed
 
 ROOT = Path(__file__).resolve().parents[1]
 SCENARIO = "Crownstone_Pass_Lake"
@@ -20,6 +20,9 @@ def check_geometry():
     for p, west, east, tile in markers():
         assert locations[west] == p and locations[east] == mirror(p) and terrain[p] == tile
     assert all(terrain[p] == "Mm^Xm" and terrain[mirror(p)] == "Md^Xm" for p in WALL)
+    assert locations["sw_crownstone"] == CROWN and locations["ne_crownstone"] == mirror(CROWN)
+    assert sum(distance(CROWN, p) == 1 for p in WALL) == 4
+    assert (8, 12) in connected((8, 5), GUARD_PATH - {CROWN})
     # No inland route can cross the escarpment without going around an end.
     for orient in (lambda p: p, mirror):
         middle = {p for p, tile in terrain.items() if 5 <= orient(p)[1] <= 11 and not tile.endswith("^Xm")}
@@ -52,7 +55,7 @@ def check_geometry():
                 f"{own}_wave", f"{own}_inner_tower", f"{lane}_bend", f"{enemy}_inner_tower",
                 f"{enemy}_wave", f"{enemy}_barracks", f"{foe}_crownstone",
             )]
-            corridor = {p for p in road if distance(p, crown) <= 3 or route_distance(p, route) <= 3}
+            corridor = {p for p in road if distance(p, crown) <= 5 or route_distance(p, route) <= 3}
             clear = corridor - structures
             assert sum(distance(route[0], p) <= 2 for p in connected(route[0], clear)) >= 6
             for name in (f"{enemy}_inner_tower", f"{enemy}_base_tower", f"{foe}_{other}_base_tower", f"{foe}_crownstone"):
@@ -95,13 +98,13 @@ def run(team_size):
             (addon / path).write_text(text, encoding="utf-8")
         command = ["wesnoth", "--nogui", "--userdata-dir", str(profile / "userdata"),
                    "--userconfig-dir", str(profile / "config"), "--usercache-dir", str(profile / "cache"),
-                   "--multiplayer", "--scenario", SCENARIO, "--era", "Crownstone_Pass_Era", "--turns", "5"]
+                   "--multiplayer", "--scenario", SCENARIO, "--era", "Crownstone_Pass_Era", "--turns", "11"]
         for i in range(1, 7):
             command.extend(("--controller", f"{i}:{'ai' if i <= 2 * team_size else 'null'}"))
         result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=60)
     if result.returncode or " error " in result.stdout or "Crownstone Lake checks passed" not in result.stdout:
         raise SystemExit(f"{team_size}v{team_size}:\n{result.stdout}")
-    return f"Crownstone Lake {team_size}v{team_size}: draft, spawns, waves and structure progression passed."
+    return f"Crownstone Lake {team_size}v{team_size}: draft, spawns, waves, structure progression and base routing passed."
 
 
 if __name__ == "__main__":

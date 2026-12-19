@@ -4,39 +4,12 @@ local state = wml.variables
 local locations = wesnoth.current.map.special_locations
 local lanes = { "north", "south" }
 local armies = { [7] = "sw", [8] = "ne" }
-local initial = {}
+local initial, assaults = {}, {}
 
 local function structure(id, kind, protected)
     local unit = assert(units.get(id), "Missing structure " .. id)
     assert(unit.type == "CP_" .. kind and not not unit.status.invulnerable == protected, id)
     return unit
-end
-
-local function check_progression()
-    for side = 7, 8 do
-        local team = armies[side]
-        local north, south = team .. "_north", team .. "_south"
-        local crown = structure(team .. "_crownstone", "Crownstone", true)
-        local tower = structure(north .. "_inner_tower", "Inner_Tower", false)
-        structure(south .. "_inner_tower", "Inner_Tower", false)
-        for _, lane in ipairs(lanes) do
-            local prefix = team .. "_" .. lane
-            assert(not units.get(prefix .. "_outer_tower"), "Unexpected tier-1 tower")
-            structure(prefix .. "_barracks", "Barracks", true)
-            structure(prefix .. "_base_tower", "Base_Tower", true)
-        end
-        actions.kill { id = tower.id, fire_event = true }
-        structure(north .. "_barracks", "Barracks", false)
-        structure(south .. "_barracks", "Barracks", true)
-        structure(south .. "_inner_tower", "Inner_Tower", false)
-        local guard = structure(north .. "_base_tower", "Base_Tower", false)
-        structure(south .. "_base_tower", "Base_Tower", false)
-        assert(crown.status.invulnerable)
-        actions.kill { id = guard.id, fire_event = true }
-        assert(crown.status.invulnerable, "One guard exposed the Crownstone")
-        actions.kill { id = south .. "_base_tower", fire_event = true }
-        assert(not crown.status.invulnerable, "Both guards fell but the Crownstone stayed protected")
-    end
 end
 
 local function check_terrain_parity()
@@ -69,6 +42,56 @@ local function check_terrain_parity()
     end
 end
 
+local function stage_assault(side, turn)
+    if turn % 2 == 1 then return end
+    for _, unit in ipairs(units.find_on_map { side = side }) do
+        if unit.variables.cp_lane and unit ~= assaults[side] then unit:erase() end
+    end
+    local foe = armies[15 - side]
+    local crown = units.get(foe .. "_crownstone")
+    if turn == 6 then
+        local north, south = foe .. "_north", foe .. "_south"
+        structure(foe .. "_crownstone", "Crownstone", true)
+        for _, lane in ipairs(lanes) do
+            local prefix = foe .. "_" .. lane
+            assert(not units.get(prefix .. "_outer_tower"), "Unexpected tier-1 tower")
+            structure(prefix .. "_inner_tower", "Inner_Tower", false)
+            structure(prefix .. "_barracks", "Barracks", true)
+            structure(prefix .. "_base_tower", "Base_Tower", true)
+        end
+        actions.kill { id = north .. "_inner_tower", fire_event = true }
+        structure(north .. "_barracks", "Barracks", false)
+        structure(south .. "_barracks", "Barracks", true)
+        structure(south .. "_inner_tower", "Inner_Tower", false)
+        for _, lane in ipairs(lanes) do structure(foe .. "_" .. lane .. "_base_tower", "Base_Tower", false) end
+        if side == 7 then
+            -- Isolate structure routing from mobile-target pursuit.
+            for _, unit in ipairs(units.find_on_map {}) do
+                if unit.variables.cp_lane then
+                    unit:erase()
+                elseif unit.variables.cp_hero then
+                    units.to_map(unit, 17 + unit.side, 3)
+                end
+            end
+        end
+        for _, lane in ipairs(lanes) do
+            local guard = units.get(foe .. "_" .. lane .. "_base_tower")
+            guard.max_hitpoints, guard.hitpoints = 1000, 1000
+        end
+    else
+        local lane = turn == 8 and "north" or "south"
+        actions.kill { id = foe .. "_" .. lane .. "_base_tower", fire_event = true }
+    end
+    assert(not not crown.status.invulnerable == (turn < 10))
+    if assaults[side] then assaults[side]:erase() end
+    local creep = units.create { type = side == 7 and "CP_SW_Ranged_0" or "CP_NE_Creep_0", side = side }
+    creep.variables.cp_lane = "north"
+    creep.max_hitpoints, creep.hitpoints = 1000, 1000
+    creep.max_moves, creep.moves = 12, 12
+    units.to_map(creep, side == 7 and 33 or 8, side == 7 and 9 or 8)
+    assaults[side] = creep
+end
+
 function actions.cp_lake_verify_refresh(cfg)
     local side, turn = wesnoth.current.side, wesnoth.current.turn
     if side <= 6 then
@@ -98,12 +121,25 @@ function actions.cp_lake_verify_refresh(cfg)
             for _, creep in ipairs(creeps) do lane_record[creep.id] = wesnoth.map.distance_between(creep.loc, target) end
             initial[side][lane] = lane_record
         end
+    elseif turn >= 6 then
+        stage_assault(side, turn)
     end
 end
 
 function actions.cp_lake_verify_end()
     local side, turn = wesnoth.current.side, wesnoth.current.turn
-    if side < 7 or turn ~= 5 then return end
+    if side < 7 or turn < 5 then return end
+    if turn >= 6 then
+        if turn % 2 == 0 then return end
+        local foe = armies[15 - side]
+        local goal = locations[foe .. ({ "_north_base_tower", "_south_base_tower", "_crownstone" })[(turn - 5) / 2]]
+        local creep = assaults[side]
+        assert(wesnoth.map.distance_between(creep.loc, goal) == 1,
+            string.format("Side %d creep stopped at (%d,%d) on turn %d; target at (%d,%d)",
+                side, creep.x, creep.y, turn, goal.x, goal.y))
+        if side == 8 and turn == 11 then wesnoth.log("warn", "Crownstone Lake checks passed") end
+        return
+    end
     for lane, record in pairs(initial[side]) do
         local advanced = false
         for id, distance in pairs(record) do
@@ -111,9 +147,5 @@ function actions.cp_lake_verify_end()
             if creep and wesnoth.map.distance_between(creep.loc, record.goal) < distance then advanced = true end
         end
         assert(advanced, "Wave did not advance toward tier-2 tower: " .. side .. ":" .. lane)
-    end
-    if side == 8 then
-        check_progression()
-        wesnoth.log("warn", "Crownstone Lake checks passed")
     end
 end
