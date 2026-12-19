@@ -55,19 +55,13 @@ local function spawn(name, side, hex, ranks, kind)
     return unit
 end
 
+local stage_pick = wesnoth.require("~add-ons/wesnoth_moba/tests/stage_hero_pick.lua")
 local function buy(unit, id, ranks)
-    -- Stage isolated ability effects without adding unrelated upgrade traits.
-    if unit.variables.cp_hero_rework and ranks > 0 then
-        for _, branch in ipairs(progression.rework_catalog[unit.type].branches) do
-            if branch.id == id then
-                local first = branch.ranks[progression.rank(unit, id) + 1]
-                unit.variables.cp_hero_rank = math.max(progression.hero_rank(unit), first.min_rank)
-                break
-            end
-        end
-    end
     unit.experience = 700
-    for _ = 1, ranks do assert(progression.purchase(unit, id), "Cannot purchase " .. id) end
+    for _ = 1, ranks do
+        stage_pick(progression, unit, id)
+        assert(progression.purchase(unit, id), "Cannot purchase " .. id)
+    end
     unit.experience = 0
 end
 
@@ -1434,8 +1428,11 @@ local function check_revised_fireburst()
     local caster_only = spawn("CP_NE_Creep_0", 8, at("n"), nil, "creep")
     local second_ring = spawn("CP_NE_Creep_0", 8, at("s", "s", "s"), nil, "creep")
     local tower = spawn("CP_Outer_Tower", 8, at("sw"), nil, "neutral")
-    buy(pyromancer, "ember_brand", 4)
-    buy(pyromancer, "spellshield", 2)
+    buy(pyromancer, "ember_brand", 2)
+    for _ = 1, 2 do
+        buy(pyromancer, "spellshield", 1)
+        buy(pyromancer, "ember_brand", 1)
+    end
     object(pyromancer, "cp_test_fireburst_strike", { tag.effect { apply_to = "attack", set_damage = 20, set_attacks = 1 } })
     force(pyromancer, true)
     force(target, false)
@@ -2208,8 +2205,11 @@ local function check_aftershock()
     local ring_three = spawn("Pyromancer", 2, at("s", "s", "s", "s"), nil, "rework")
     local outside = spawn("Pyromancer", 2, at("s", "s", "s", "s", "s"), nil, "rework")
     local tower = spawn("CP_Outer_Tower", 8, at("sw"), nil, "neutral")
-    buy(shield, "guard_aura", 4)
-    buy(shield, "heavy_footing", 2)
+    buy(shield, "guard_aura", 2)
+    for _ = 1, 2 do
+        buy(shield, "heavy_footing", 1)
+        buy(shield, "guard_aura", 1)
+    end
     object(shield, "cp_test_wave_damage", { tag.effect { apply_to = "attack", set_damage = 24, set_attacks = 1 } })
     force(shield, true)
     local ranks = { { 0, 0, 0 }, { 6, 0, 0 }, { 12, 0, 0 }, { 12, 6, 0 }, { 12, 6, 3 }, { 24, 12, 6 } }
@@ -2233,8 +2233,11 @@ local function check_aftershock_shock()
     local primary = spawn("Pyromancer", 2, at("s"), nil, "neutral")
     local inner = spawn("Pyromancer", 2, at("n"), nil, "rework")
     local outer = spawn("Pyromancer", 2, at("s", "s", "s"), nil, "rework")
-    buy(source, "guard_aura", 4)
-    buy(source, "heavy_footing", 2)
+    buy(source, "guard_aura", 2)
+    for _ = 1, 2 do
+        buy(source, "heavy_footing", 1)
+        buy(source, "guard_aura", 1)
+    end
     buy(source, "aftershock", 5)
     object(source, "cp_test_shock_wave_strikes", { tag.effect { apply_to = "attack", set_damage = 24, set_attacks = 2 } })
     object(primary, "cp_test_shock_wave_resistance", {

@@ -42,8 +42,10 @@ def generate(data):
                 signature = len(branch["ranks"]) == 5
                 minimum = 10 if i == 4 else 4 if signature and i == 0 else 0
                 if rank["min_rank"] != minimum:
-                    raise ValueError(f"{branch['id']}: incorrect rank requirement")
-                wml += ["        [rank]", f"            min_rank={rank['min_rank']}",
+                    raise ValueError(f"{branch['id']}: incorrect signature rank requirement")
+                # Skill levels 3 and 4 need at least one and two points outside the skill, respectively.
+                minimum = max(minimum, (0, 0, 3, 5, 0)[i])
+                wml += ["        [rank]", f"            min_rank={minimum}",
                         f"            description=_ {string(rank['description'])}"]
                 if "effect" in rank:
                     wml.append(f"            effect=_ {string(rank['effect'])}")

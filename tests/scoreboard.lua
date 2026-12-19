@@ -116,9 +116,9 @@ local function check_chain_replay()
     local archer = units.create { type = "CP_Hero_Archer", side = 1, random_traits = false }
     archer.variables.cp_hero = true
     progression.initialize(archer, true)
-    for i = 1, 11 do
+    for i, branch in ipairs { "aimed_shot", "aimed_shot", "steady_aim", "aimed_shot", "chain_arrow", "chain_arrow",
+        "chain_arrow", "chain_arrow", "steady_aim", "aimed_shot", "chain_arrow" } do
         archer.experience = progression.cost(progression.hero_rank(archer))
-        local branch = i <= 4 and "aimed_shot" or ((i <= 8 or i == 11) and "chain_arrow" or "steady_aim")
         assert(progression.purchase(archer, branch), "Cannot purchase " .. branch .. " at step " .. i)
     end
     force_weapon(archer, true)

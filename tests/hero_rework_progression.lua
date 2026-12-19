@@ -1,5 +1,7 @@
 local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
 
+local stage_pick = wesnoth.require("~add-ons/wesnoth_moba/tests/stage_hero_pick.lua")
+
 local function offer(hero, id)
     for _, choice in ipairs(progression.options(hero)) do
         if choice.id == id then return choice end
@@ -34,14 +36,24 @@ return function()
             if #branch.ranks == 5 then signature = branch.id else other[#other + 1] = branch.id end
         end
         for pick = 1, 4 do
-            assert(#progression.options(hero) == 4 and not offer(hero, signature), id .. " unlocked signature early")
+            assert(not offer(hero, signature), id .. " unlocked signature early")
             local xp = hero.experience
             assert(not progression.purchase(hero, signature) and hero.experience == xp)
-            assert(progression.purchase(hero, other[pick]))
+            if pick == 3 then
+                assert(not offer(hero, other[1]) and not progression.purchase(hero, other[1])
+                    and hero.experience == xp, id .. " allowed a third point before hero rank 4")
+            end
+            assert(progression.purchase(hero, pick == 3 and other[2] or other[1]))
         end
         for target_rank = 5, 20 do
             local options = progression.options(hero)
             local choice
+            if target_rank == 5 then
+                assert(not offer(hero, other[1]) and not progression.purchase(hero, other[1]),
+                    id .. " allowed a fourth point before hero rank 6")
+            elseif target_rank == 6 then
+                assert(offer(hero, other[1]).rank == 4, id .. " did not unlock the fourth point at hero rank 6")
+            end
             if target_rank <= 8 or target_rank == 11 then
                 choice = assert(offer(hero, signature), id .. " missing signature upgrade at pick " .. target_rank)
                 assert(choice.rank == (target_rank == 11 and 5 or target_rank - 4) and choice.icon)
@@ -84,13 +96,17 @@ return function()
             strikes = hero.attacks[1].number, moves = hero.max_moves }
         progression.initialize(hero, true)
         hero.experience = 1000
-        for _ = 1, ranks do assert(progression.purchase(hero, id)) end
+        for _ = 1, ranks do
+            stage_pick(progression, hero, id)
+            assert(progression.purchase(hero, id))
+        end
         return hero, original
     end
     local rider = wesnoth.units.create { type = "CP_Hero_Rider", side = 1 }
     progression.initialize(rider, true)
     rider.experience = 1000
     for rank = 1, 4 do
+        stage_pick(progression, rider, "trailblazer")
         assert(progression.purchase(rider, "trailblazer"))
         local quick, rough = rank == 1 and 2 or 1, 5 - rank
         local costs = {
@@ -119,6 +135,7 @@ return function()
     end
     assert(base[false].cold < 0, "Spellshield fixture lost its base cold weakness")
     for rank = 1, 4 do
+        stage_pick(progression, mage, "spellshield")
         assert(progression.purchase(mage, "spellshield"))
         for _, offense in ipairs { true, false } do
             for index, damage in ipairs(damage_types) do
@@ -133,6 +150,7 @@ return function()
     local vanguard, original = train("Vanguard", "iron_constitution", 0)
     for rank = 1, 4 do
         vanguard.hitpoints = original.hp - rank
+        stage_pick(progression, vanguard, "iron_constitution")
         assert(progression.purchase(vanguard, "iron_constitution"))
         assert(vanguard.max_hitpoints == original.hp + 4 * rank and vanguard.hitpoints == original.hp - rank,
             "Iron Constitution should raise max HP without healing")
@@ -193,10 +211,11 @@ return function()
     assert(rider.vision == base_vision - 2)
     rider.experience, rider.moves, rider.attacks_left = 1000, 3, 0
     for rank = 1, 4 do
-        local xp = rider.experience
+        stage_pick(progression, rider, "recon")
+        local xp, before = rider.experience, progression.hero_rank(rider)
         assert(progression.purchase(rider, "recon"))
         assert(rider.vision == base_vision + rank - 1 and rider.max_moves == base_moves + rank - 1)
-        assert(rider.experience == xp - progression.cost(rank - 1))
+        assert(rider.experience == xp - progression.cost(before))
         assert(rider.moves == 3 and rider.attacks_left == 0)
         assert(not rider.variables.cp_night_vision)
     end
@@ -209,6 +228,7 @@ return function()
         traits.update_night_vision(ghost)
         local remaining = ghost.max_moves - 1
         ghost.moves = remaining
+        stage_pick(progression, ghost, "ghost_step")
         assert(progression.purchase(ghost, "ghost_step"))
         local bonus = math.min(rank, 2)
         assert(ghost.max_moves == ghost_moves + bonus and ghost.vision == ghost_vision + bonus - 2,

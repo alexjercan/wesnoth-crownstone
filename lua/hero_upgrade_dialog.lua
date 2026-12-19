@@ -70,7 +70,7 @@ function dialog.preview(id, branches)
         for i, step in ipairs(branch.ranks) do
             local text = i .. ". " .. tostring(step.description)
             if step.min_rank > 0 then
-                text = text .. " " .. tostring(stringx.vformat(_ "(Requires hero rank $rank.)", { rank = step.min_rank }))
+                text = text .. " " .. tostring(stringx.vformat(_ "(Available from skill point $pick.)", { pick = step.min_rank + 1 }))
             end
             details[#details + 1] = text
         end

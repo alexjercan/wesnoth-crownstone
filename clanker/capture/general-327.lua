@@ -8,13 +8,23 @@ local function log(message, ...)
     std_print("GENERAL #327 " .. string.format(message, ...))
 end
 
-local function buy(unit, branch, rank)
-    for _ = 1, rank do
+local function buy(unit, branch, count, isolate)
+    local initial = progression.rank(unit, branch)
+    local steps
+    if isolate then
+        for _, spec in ipairs(progression.rework_catalog[unit.type].branches) do
+            if spec.id == branch then steps = spec.ranks; break end
+        end
+    end
+    for i = 1, count do
+        if steps then
+            unit.variables.cp_hero_rank = math.max(progression.hero_rank(unit), steps[initial + i].min_rank)
+        end
         unit.experience = progression.cost(progression.hero_rank(unit))
         assert(progression.purchase(unit, branch), "Cannot purchase " .. branch)
         assert(unit.experience == 0)
     end
-    assert(progression.rank(unit, branch) == rank)
+    assert(progression.rank(unit, branch) == initial + count)
 end
 
 local function hero(id, kind, side, x, y, hp)
@@ -87,8 +97,11 @@ local function setup(case, rank)
     stage.case, stage.rank = case, rank
     if case == "grand-rally" then
         local general = hero("aura_source", "General", 1, 11, 24)
-        buy(general, "leadership", 4)
-        buy(general, "formation", 2) -- Defense-only; no effect in either opening forecast.
+        buy(general, "leadership", 2)
+        for _ = 1, 2 do
+            buy(general, "formation", 1) -- Defense-only; no effect in either opening forecast.
+            buy(general, "leadership", 1)
+        end
         buy(general, "grand_rally", rank)
         assert(progression.hero_rank(general) == 6 + rank)
         local five = hero("five", "Shieldbearer", 1, 16, 23, 32)
@@ -103,7 +116,7 @@ local function setup(case, rank)
         log("ranks Leadership=4 Formation=2 Grand Rally=%d; witnesses at distance 5 and 6", rank)
     elseif case == "reserve-orders" then
         local general = hero("aura_source", "General", 1, 16, 24)
-        buy(general, "reserve_orders", rank)
+        buy(general, "reserve_orders", rank, true)
         local shield = hero("shield", "Shieldbearer", 1, 15, 24, 27)
         local archer = hero("archer", "Archer", 1, 17, 24, 23)
         hero("opponent", "Vanguard", 2, 19, 26)
@@ -116,7 +129,7 @@ local function setup(case, rank)
     else
         local guard = case == "guard-aura"
         local source = hero("aura_source", guard and "Shieldbearer" or "General", 1, 14, 24)
-        buy(source, case:gsub("-", "_"), rank)
+        buy(source, case:gsub("-", "_"), rank, true)
         local ally = hero("ally", case == "leadership" and "Shieldbearer" or "Vanguard", 1, 16, 24)
         local enemy = hero("enemy", case == "formation" and "Frostcaller"
             or guard and "Vanguard" or "Pyromancer", 2, 17, 24)

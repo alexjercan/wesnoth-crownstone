@@ -109,7 +109,10 @@ function actions.cp_duelist_capture_setup(cfg)
     hero = spawn("cp_duelist_capture_hero", "CP_Hero_Duelist", hero_side, start, "s")
     local start_rank = 0
     for _, spec in ipairs(progression.rework_catalog[hero.type].branches) do
-        if spec.id == branch then start_rank = spec.ranks[1].min_rank; break end
+        if spec.id == branch then
+            for pick = 1, rank do start_rank = math.max(start_rank, spec.ranks[pick].min_rank - pick + 1) end
+            break
+        end
     end
     -- Keep this comparison free of unrelated skill effects.
     hero.variables.cp_hero_rank = start_rank

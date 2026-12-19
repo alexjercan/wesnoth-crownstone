@@ -34,7 +34,7 @@ Each use adds only the XP needed for one rank and keeps any excess XP. The stand
 
 ## Hero pool
 
-Choose a hero in **Hero Selection** on turn 1. The preview shows the hero's role. Open **Unit Description** for the hero's profile, resistances, and upgrade ranks. A pick removes that hero from the pool for both teams. After picking, you can shop before ending your turn. Movement and combat start on turn 2. In standard matches, each hero starts with one weapon and no inherited perk. Each hero has five upgrade branches.
+Choose a hero in **Hero Selection** on turn 1. The preview shows the hero's role. Open **Unit Description** for the hero's profile, resistances, and upgrade ranks. A pick removes that hero from the pool for both teams. After picking, you can shop before ending your turn. Movement and combat start on turn 2. In standard matches, each hero starts with one weapon and no inherited perk. Each hero has five upgrade branches. Regular skill levels 3 and 4 unlock on the picks that reach hero ranks 4 and 6. The signature skill starts on pick 5. Its fifth level first becomes available on pick 11.
 
 | Hero | Weapon | Watch out for |
 | --- | --- | --- |
