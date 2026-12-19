@@ -8,7 +8,8 @@ local overlay = wesnoth.require(root .. "aura_overlay.lua")
 local general, guard, frost, enemy, recipient, all
 local installed, updates, writes, guards = {}, 0, 0, 0
 local control = false
-local last_viewer, last_full, last_tooltip, last_hp
+local last_viewer, last_full, last_tooltip, last_hp, last_legend
+local matrix_source, matrix_ally, matrix_enemy, matrix_creep
 local pending_guard, skips, planned_seen = false, 0, 0
 local planned_destination = { x = 12, y = 10 }
 local key = function(loc) return loc.x .. "," .. loc.y end
@@ -63,9 +64,10 @@ function wesnoth.wml_actions.cp_aura_fixture_start()
         else
             assert(before + 1 == updates, "Actual layout did not call overlay update")
         end
-        last_tooltip = nil
+        last_tooltip, last_legend = nil, nil
         for _, tag in ipairs(result) do
             if tag[2].image:find("misc/laurel.png", 1, true) then last_tooltip = tag[2].tooltip end
+            if tag[2].image:find("terrain/color-hex.png", 1, true) then last_legend = tag[2].tooltip end
         end
         return result
     end
@@ -160,6 +162,31 @@ function aura_case(case, serial)
         control = true
     elseif case == "resume" then
         control = false
+    elseif case == "light" or case == "rime" or case == "vanguard" or case == "legacy-light" or case == "legacy-frost" then
+        local light = case == "light" or case == "legacy-light"
+        local legacy = case == "legacy-light" or case == "legacy-frost"
+        local kind = light and "Lightkeeper" or case == "vanguard" and "Vanguard" or "Frostcaller"
+        for _, unit in ipairs({ matrix_source, matrix_ally, matrix_enemy, matrix_creep }) do unit:erase() end
+        matrix_source = put("Matrix source", "CP_Hero_" .. kind, 1, 17, 14, "cp_hero")
+        matrix_ally = put("Matrix ally", "CP_Hero_Archer", 1, 17, 15, "cp_hero")
+        matrix_creep = put("Matrix creep", "Spearman", 1, 17, 13, "cp_lane")
+        matrix_enemy = put("Matrix enemy", "Spearman", 2, 16, 14, "cp_lane")
+        matrix_source.variables.cp_hero_rework = not legacy
+        if case == "vanguard" then
+            matrix_source.variables.cp_upgrade_intercept = 4
+        else
+            matrix_source.variables[legacy and "cp_upgrade_sanctuary"
+                or light and "cp_upgrade_beacon" or "cp_upgrade_rime_armor"] = 4
+            matrix_source.variables[light and "cp_upgrade_blinding_light" or "cp_upgrade_winter_dread"] = legacy and 4 or 5
+        end
+        units.select(matrix_source, false, false)
+    elseif case == "matrix-ally" or case == "matrix-enemy" or case == "matrix-creep" then
+        units.select(({ ["matrix-ally"] = matrix_ally, ["matrix-enemy"] = matrix_enemy,
+            ["matrix-creep"] = matrix_creep })[case], false, false)
+    elseif case == "general-fields" then
+        general.variables.cp_upgrade_formation = 2
+        general.variables.cp_upgrade_good_fortune = 3
+        units.select(recipient, false, false)
     elseif case == "deselect" then
         interface.deselect_hex()
     else
@@ -190,10 +217,13 @@ function aura_check(label, expected, viewer, colors, tooltip)
         label, expected, count, tostring(x), tostring(y), planned_seen))
     local actual = ("%d/%d/%d"):format(kinds["247,211,91"], kinds["195,150,255"], kinds["112,219,255"])
     assert(not colors or actual == colors, label .. ": colors " .. actual)
+    assert((last_legend ~= nil) == (expected > 0), "Coverage legend must follow visible marks")
     if tooltip == "absent" then
         assert(not last_tooltip, "Unexpected laurel: " .. tostring(last_tooltip))
     elseif tooltip then
-        assert(last_tooltip and last_tooltip:find(tooltip, 1, true), "Wrong sidebar: " .. tostring(last_tooltip))
+        for field in tooltip:gmatch("[^|]+") do
+            assert(last_tooltip and last_tooltip:find(field, 1, true), "Wrong sidebar: " .. tostring(last_tooltip))
+        end
     end
     assert(skips == guards and not pending_guard, "A layout marker did not skip report_clock")
     if label == "idle" or label == "planned-idle" then assert(last_writes == writes, "Unexpected engine writes") end

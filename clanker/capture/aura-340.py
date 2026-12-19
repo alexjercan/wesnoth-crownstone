@@ -176,6 +176,20 @@ def run(out, env, engine, log, reports_only):
     case("frost-low")
     check("frost-low", 6, colors="0/0/6")
     compare_without_overlay("frost-low", True)
+    case("general-fields")
+    check("general-fields", 0, tooltip="Leadership|Formation|Good Fortune|Guard Aura")
+    for name, count, colors, ally, creep, enemy in (
+        ("light", 36, "0/30/6", "Beacon", "absent", "Blinding Light"),
+        ("rime", 36, "0/30/6", "Rime Armor", "Rime Armor", "Winter Dread"),
+        ("vanguard", 6, "6/0/0", "Intercept", "Intercept", "absent"),
+        ("legacy-light", 18, "0/12/6", "Sanctuary", "Sanctuary", "Blinding Light"),
+        ("legacy-frost", 18, "0/12/6", "Frost Ward", "Frost Ward", "Winter Dread"),
+    ):
+        case(name)
+        check(name, count, colors=colors, tooltip="absent")
+        for target, tooltip in (("ally", ally), ("creep", creep), ("enemy", enemy)):
+            case(f"matrix-{target}")
+            check(f"{name}-{target}", 0, tooltip=tooltip)
     case("enemy")
     check("enemy", 0)
     compare_without_overlay("enemy", False)
