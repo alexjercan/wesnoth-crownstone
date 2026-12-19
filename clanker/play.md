@@ -34,7 +34,7 @@ Each use adds only the XP needed for one rank and keeps any excess XP. The stand
 
 ## Hero pool
 
-Choose a hero in **Hero Selection** on turn 1. The preview shows the hero's role. Open **Unit Description** for the hero's profile, resistances, and upgrade ranks. A pick removes that hero from the pool for both teams. End your turn after picking. Movement, combat, and the shop open on turn 2. In standard matches, each hero starts with one weapon and no inherited perk. Each hero has five upgrade branches.
+Choose a hero in **Hero Selection** on turn 1. The preview shows the hero's role. Open **Unit Description** for the hero's profile, resistances, and upgrade ranks. A pick removes that hero from the pool for both teams. After picking, you can shop before ending your turn. Movement and combat start on turn 2. In standard matches, each hero starts with one weapon and no inherited perk. Each hero has five upgrade branches.
 
 | Hero | Weapon | Watch out for |
 | --- | --- | --- |
@@ -110,7 +110,7 @@ Select a tower or barracks and hover over its ability in the unit panel for the 
 
 ## Fountain Shop
 
-The invulnerable fountain and its two spires mark the plaza. The mint outline marks the two-hex fountain area. Starting on turn 2, bring your hero inside it and right-click a hex in the area to open **Fountain Shop**. The shop shows your gold, three inventory slots, and [28 items](game-design.html#items).
+The invulnerable fountain and its two spires mark the plaza. The mint outline marks the two-hex fountain area. After drafting on turn 1, right-click your spawn hex to open **Fountain Shop**. On later turns, keep your hero inside the outline and right-click a hex in the area. The shop shows your gold, three inventory slots, and [28 items](game-design.html#items).
 
 Select an item to see its price and the ingredients it will consume. The shop subtracts the full price of each matching direct ingredient you own. Select **Buy** to pay the difference and consume those ingredients. The item uses the first consumed slot, or the first empty slot if it consumes nothing. A full inventory allows a purchase only if it consumes an ingredient. Select **Cancel** to keep your gold and inventory unchanged. Items stay with you after respawn.
 

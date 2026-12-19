@@ -25,7 +25,6 @@ local function context(hero_id)
     local side = wesnoth.current.side
     local player = side and side >= 1 and side <= 6 and wesnoth.sides[side]
     if not player or player.controller == "null" then return nil, "wrong_side" end
-    if wesnoth.current.turn <= 1 then return nil, "draft_turn" end
     local hero = type(hero_id) == "string" and wesnoth.units.get(hero_id)
     if not hero or hero.valid ~= "map" or hero.hitpoints <= 0 or not hero.canrecruit
         or not hero.variables.cp_hero then

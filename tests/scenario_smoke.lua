@@ -1131,12 +1131,7 @@ function actions.cp_test_refresh()
             assert(unit.max_experience == 14 and unit.upkeep == upgraded_upkeep, "Dawn changed non-vision hero stats")
         end
         if turn == 1 then
-            local gold = wesnoth.sides[side].gold
-            assert(gold == 30, "Active player did not start with 30 gold")
-            local ok, reason = shop.apply(unit.id, "cp254-wooden-shield")
-            assert(not ok and reason == "draft_turn" and wesnoth.sides[side].gold == gold)
-            ok, reason = shop.sell(unit.id, 1, "cp254-wooden-shield")
-            assert(not ok and reason == "draft_turn" and wesnoth.sides[side].gold == gold)
+            wesnoth.require("~add-ons/wesnoth_moba/tests/first_turn_shop.lua")(unit)
             check_inventory(unit, {})
             local expected = side == 1 and "CP_Hero_Vanguard" or "CP_Hero_Archer"
             assert(unit.type == expected and not unit.status.invulnerable, "Selected hero not placed: " .. unit.type)

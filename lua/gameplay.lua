@@ -165,9 +165,9 @@ local function setup_fountain(side, team)
         description = name,
         tags.filter_location { x = fx, y = fy, radius = FOUNTAIN_RADIUS },
         tags.show_if {
-            tags.variable { name = "turn_number", greater_than = 1 },
             tags.have_unit {
                 side = "$side_number", canrecruit = true,
+                tags.filter_wml { tags.variables { cp_hero = true } },
                 tags.filter_side { team_name = team },
                 tags.filter_location { x = fx, y = fy, radius = FOUNTAIN_RADIUS },
             },

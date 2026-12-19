@@ -21,7 +21,7 @@ function actions.cp_test_hero_rework()
             assert(rawget(_G, "cp_can_grant_test_xp") == nil and actions.cp_test_grant_xp == nil,
                 "Standard match loaded the compact XP helper")
         end
-        assert(hero.attacks_left == 0 and hero.moves == 0, "Rework changed draft turn restrictions")
+        wesnoth.require("~add-ons/wesnoth_moba/tests/first_turn_shop.lua")(hero)
         assert(progression.hero_rank(hero) == 0 and hero.max_experience == 10)
         assert(hero.variation == "cp_rework_0")
         for trait in wml.child_range(wml.get_child(hero.__cfg, "modifications"), "trait") do
