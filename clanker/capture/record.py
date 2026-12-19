@@ -15,11 +15,7 @@ SIZE = "1280x800"
 HERO_DEMOS = (
     "vanguard", "archer", "pyromancer", "shieldbearer", "duelist", "rider", "general", "frostcaller", "lightkeeper",
 )
-PINNED_REF = "686426205ae3e072ca5620748ef1642b3ecac02b"
-DEMO_REFS = {
-    "archer": "6debd3a23b835acd43af7111c1487d5a4d2852df",
-    "pyromancer": "2c80966a730b578ba04c7d2202af6511ce1561bc",
-}
+PINNED_REF = "6e2599e5e33c34eb782b2342726da71e361a2a19"
 INPUTS = ("_main.cfg", "scenarios", "data", "eras", "gui", "images", "lua", "maps", "units")
 EVENTS = """
     [event]
@@ -48,13 +44,12 @@ def stage(out, demo, rank):
     addon = out / "userdata/data/add-ons/wesnoth_moba"
     addon.mkdir(parents=True)
     # Archive committed inputs, never link into the work tree being verified in parallel.
-    revision = DEMO_REFS.get(demo, PINNED_REF)
-    archive = subprocess.check_output(["git", "archive", revision, *INPUTS], cwd=ROOT)
+    archive = subprocess.check_output(["git", "archive", PINNED_REF, *INPUTS], cwd=ROOT)
     subprocess.run(["tar", "-xf", "-", "-C", str(addon)], input=archive, check=True)
     (addon / "capture").mkdir()
     copyfile(FIXTURE / f"{fixture}.lua", addon / f"capture/{fixture}.lua")
     description = f"{demo} rank {rank}" if is_fan else demo
-    (out / "capture-inputs.txt").write_text(f"{revision}\n{description}\n", encoding="utf-8")
+    (out / "capture-inputs.txt").write_text(f"{PINNED_REF}\n{description}\n", encoding="utf-8")
     path = addon / "scenarios/Crownstone_Pass.cfg"
     scenario = path.read_text(encoding="utf-8")
     assert scenario.count("[/multiplayer]") == 1

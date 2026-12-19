@@ -9,7 +9,7 @@ set ff ffmpeg # Set this to the full binary path if the default lacks x11grab.
 python3 clanker/capture/javelin-fan.py --rank $rank --ffmpeg $ff $run
 ```
 
-The driver archives the committed add-on inputs for each fixture. Archer uses `6debd3a23b835acd43af7111c1487d5a4d2852df` for adjacent-only Chain Arrow and the 360 ms hop animation. Pyromancer uses `2c80966a730b578ba04c7d2202af6511ce1561bc` for the matching Mage casting frames. All other clips use `686426205ae3e072ca5620748ef1642b3ecac02b`. The driver does not read gameplay from the working tree. It copies the capture Lua into a separate profile on a private display, enables the native Wesnoth hex grid, and inserts events only in the staged scenario. `capture-inputs.txt` records the revision and case. The Wesnoth log must reach `JAVELIN FAN PASS` or `ABILITY DEMO <hero> PASS` after the assertions.
+All 12 published clips use `6e2599e5e33c34eb782b2342726da71e361a2a19`, the fixed level-2 hero art revision. This includes all three Javelin Fan ranks. The driver archives the committed add-on inputs and does not read gameplay from the working tree. It copies the capture Lua into a separate profile on a private display, enables the native Wesnoth hex grid, and inserts events only in the staged scenario. `capture-inputs.txt` records the revision and case. The Wesnoth log must reach `JAVELIN FAN PASS` or `ABILITY DEMO <hero> PASS` after the assertions.
 
 ## Javelin Fan
 
@@ -53,15 +53,15 @@ python3 clanker/capture/record.py --demo $hero --ffmpeg $ff $run
 | `archer` | `chain-arrow` | 2 | `488:474:245:50` | Target loses 8 HP and then 4 HP on the return hop. The adjacent creep loses 4 HP; the two-hex decoy is unchanged. |
 | `pyromancer` | `fireburst` | 4 | `400:610:355:28` | Target loses 8 HP, both neighbors lose 4 HP, creep adjacent only to caster unchanged. |
 | `shieldbearer` | `aftershock` | 3 | `522:480:365:26` | Target loses 10 HP, creep next to both sources loses 5 HP only once, second ring loses 3 HP. |
-| `duelist` | `killing-frenzy` | 5 | `380:436:360:80` | 6 base damage becomes a 12 HP hit; a critical stain is left on the target hex. |
-| `rider` | `lance-charge` | 4 | `352:390:373:120` | 11 lance damage becomes 22 HP, and 10 retaliation damage becomes 20 HP. |
+| `duelist` | `killing-frenzy` | 5 | `380:436:360:30` | 6 base damage becomes a 12 HP hit; a critical stain is left on the target hex. |
+| `rider` | `lance-charge` | 4 | `352:440:373:70` | 11 lance damage becomes 22 HP, and 10 retaliation damage becomes 20 HP. |
 | `general` | `leadership` | 4 | `424:528:458:112` | Same Shieldbearer deals 10 HP outside the aura and 12 HP once the General moves adjacent. |
 | `frostcaller` | `winter-dread` | 4 | `548:538:428:38` | Enemy Javelineer's retaliation drops from 10 HP to 8 HP inside the ring; allied damage remains 7 HP. |
 | `lightkeeper` | `radiant-mend` | 4 | `420:474:335:28` | Adjacent hero and creep gain 8 HP each, the hero loses slow, and the distant creep is unchanged. |
 
 Before recording Archer, the same fixture attacks with just the primary target and the two-hex decoy on the board. The primary target loses 8 HP and the decoy loses none. This checks that the chain stops with no eligible adjacent target.
 
-Fireburst buys four upgrade ranks without reaching the next sprite tier. Check that the level-1 Mage art matches before, during, and after the cast.
+Check that Fireburst uses Red Mage art before, during, and after the cast. For Lance Charge, step through the ready pose, lunge, impact, spear reply, and recovery one frame at a time. Use the Knight sprites as reference and reject any Horseman or Cavalryman frame. Check that the Duelist displays `12` and `Critical x2!`, and that Radiant Mend keeps the White Mage art through both heals.
 
 Leadership and Winter Dread record two native combats. Between attacks, the fixture animates the aura source moving one hex and restores the attacker's action for the matched comparison. Radiant Mend stages wounded allies, then invokes the scenario's own start-of-turn recovery action.
 
@@ -80,3 +80,10 @@ $ff -i $clip.webm -frames:v 1 -c:v libwebp -quality 76 $clip.webp
 For Archer only, use `-vf "crop=$crop,setpts=1.25*PTS,fps=24"` for both formats. This presents the 30 fps recording at 80% speed, using one captured frame per 24 fps output frame. The two flights are shown in sequence at about 450 ms per flight.
 
 Open `game-design.html` from disk and check the posters and both video formats. At phone width, verify that the cards stack, the built-in controls stay inside the page, and playback still works with JavaScript disabled.
+
+## Fixed-art refresh checks (#312 / #311)
+
+- All 12 fixtures reached `PASS` and matched the HP changes above. Both video formats decoded end to end. All 12 first-frame posters decoded.
+- Lance Charge, both formats, zero-based frames 34-73 at 30 fps: Knight ready in 34-35, turns and winds up in 36-43, lunges in 44-46, and lands the 22 HP hit in 47. The Knight resets to its ready pose and takes the 20 HP spear reply in 67. No Horseman or Cavalryman frames appeared. The fixture uses the native combat command without replacing the charge animation.
+- Killing Frenzy showed `12` and `Critical x2!`. Radiant Mend showed White Mage art and two `+8` heals. Chain Arrow kept the two slow adjacent flights and did not hit the decoy. All clips kept the native hex grid.
+- Chromium loaded the design from `file://` offline. At 320, 375, and 1200 px, all 12 videos started paused with named controls and no page overflow. At 320 px, the Javelin Fan cards stacked, all 24 sources played, and Lance Charge played via the native control with page scripts disabled.
