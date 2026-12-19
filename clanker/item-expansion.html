@@ -376,7 +376,7 @@ footer { color: var(--muted); font-size: .92rem; }
       <li><strong>Economy &amp; resale:</strong> Heroes start turn 2 with <strong>30 gold</strong> and <strong>0 passive income</strong> (gold comes from creeps 5/3/1g, hero kills 20+2&times;rank, towers 25g, barracks 35g). Heroes hold <strong>3 inventory slots</strong>. Buying an upgrade credits the full catalog price of owned direct ingredients and replaces the first consumed slot in place at 3/3 slots. Selling at your fountain refunds <strong>50% rounded down</strong> (<code>full_price // 2</code>, which trims odd prices by 0.5 gold); every playtest price below is even for exact 50% resale.</li>
       <li><strong>Max movement vs. post-combat movement refunds:</strong> Any item that raises <strong>max movement</strong> (<a href="#marching-boots">Marching Boots</a> and its upgrades) also grants <strong>+1 vision</strong> and shares a provisional <strong>+1 item max-movement cap</strong> across the Boots family. By contrast, <strong>post-combat movement refunds</strong> (<a href="#harrier-bow">Harrier Bow</a>) restore moves after combat without changing max movement or vision.</li>
       <li><strong>Uncapped critical hit chance:</strong> Critical hit chance stacks additively per strike across items and hero critical upgrades with <strong>no 50% global cap</strong> (natural ceiling 100%). Crit rolls are skipped when Duelist has rank-5 <code>Killing Frenzy</code> (no 4&times; double proc).</li>
-      <li><strong>Vampirism:</strong> Non-stacking across items (only the highest vampirism percentage applies). Applies per strike against heroes and creeps, never structures.</li>
+      <li><strong>Vampirism:</strong> Non-stacking across items (only the highest vampirism percentage applies). Applies per strike against heroes and creeps.</li>
     </ul>
   </section>
 
@@ -516,7 +516,7 @@ footer { color: var(--muted); font-size: .92rem; }
           </div>
         </div>
         <p class="meta"><strong class="price">22 gold</strong> &middot; Sells for 11 gold &middot; Does not stack</p>
-        <p>15% vampirism per strike against heroes and creeps (excludes structures). Does not stack; only the highest vampirism applies.</p>
+        <p>15% vampirism per strike against heroes and creeps. Does not stack; only the highest vampirism applies.</p>
         <p class="meta">Feeds: <a href="#crimson-blade">Crimson Blade</a>, <a href="#soulleech-staff">Soulleech Staff</a>.</p>
       </article>
 
@@ -661,7 +661,7 @@ footer { color: var(--muted); font-size: .92rem; }
           </div>
         </div>
         <p class="meta"><strong class="price">66 gold</strong> &middot; Sells for 33 gold</p>
-        <p>+2 weapon damage per strike; <strong>25% vampirism per strike</strong> against heroes and creeps (excludes structures). Does not stack; only the highest vampirism applies.</p>
+        <p>+2 weapon damage per strike; <strong>25% vampirism per strike</strong> against heroes and creeps. Does not stack; only the highest vampirism applies.</p>
         <p class="flow"><a class="chip" href="#blade">Blade (24g)</a> + <a class="chip" href="#siphon-vial">Siphon Vial (22g)</a> + <span class="chip">20g fee</span></p>
       </article>
 
@@ -758,7 +758,7 @@ footer { color: var(--muted); font-size: .92rem; }
           </div>
         </div>
         <p class="meta"><strong class="price">64 gold</strong> &middot; Sells for 32 gold</p>
-        <p>+6% magical resistance (arcane, fire, cold); +3 maximum HP; +1 weapon damage per strike; <strong>30% vampirism per strike</strong> against heroes and creeps (excludes structures). Does not stack; only the highest vampirism applies.</p>
+        <p>+6% magical resistance (arcane, fire, cold); +3 maximum HP; +1 weapon damage per strike; <strong>30% vampirism per strike</strong> against heroes and creeps. Does not stack; only the highest vampirism applies.</p>
         <p class="flow"><a class="chip" href="#oak-staff">Oak Staff (20g)</a> + <a class="chip" href="#siphon-vial">Siphon Vial (22g)</a> + <span class="chip">22g fee</span></p>
       </article>
 
@@ -933,7 +933,7 @@ footer { color: var(--muted); font-size: .92rem; }
 
       <article class="card attack">
         <h3>Vampirism damage basis</h3>
-        <p>Uses native Wesnoth <code>[drains] value=15/25/30</code> per strike against heroes and creeps (structures excluded). Healing is calculated from <strong>actual damage dealt per strike</strong> after time of day, auras, and resistances, <strong>capped by the target's remaining HP</strong>, rounded down per hit. Does not drain from crit bonus damage or Lua splash. <strong>Does not stack</strong> across items (<code>cumulative=no</code>; only the highest vampirism applies).</p>
+        <p>Uses native Wesnoth <code>[drains] value=15/25/30</code> per strike against heroes and creeps. Healing is calculated from <strong>actual damage dealt per strike</strong> after time of day, auras, and resistances, <strong>capped by the target's remaining HP</strong>, rounded down per hit. Does not drain from crit bonus damage or Lua splash. <strong>Does not stack</strong> across items (<code>cumulative=no</code>; only the highest vampirism applies).</p>
       </article>
 
       <article class="card support">

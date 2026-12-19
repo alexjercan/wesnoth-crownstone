@@ -61,7 +61,7 @@ The six-turn day/night cycle starts at dawn. Lightkeeper deals 25% more damage i
 - Both armies spawn a wave per lane starting on turn 5, then every five turns. Use turns 2 through 4 to position your hero. Creeps pursue visible enemy heroes and creeps within six hexes if they can approach within their lane corridor. They resume their march when the target is out of reach. A wave has three melee creeps and two archers. Northeast archers progress from zombie to skeleton to bone shooter; Southwest archers start as Woodsmen, the level-0 archers from Northern Rebirth.
 - Destroying an enemy barracks upgrades your waves on that lane to level 1. Destroying both enemy barracks upgrades both lanes to level 2.
 - Every fifth wave adds one melee creep of the next level. At level 2, the bonus creep is also level 2.
-- Creep weapons deal 25% of normal damage against heroes, on attack and retaliation. The attack forecast includes this modifier. Damage against other creeps and structures is unchanged.
+- Creep weapons deal 25% of normal damage per strike against heroes. The attack forecast includes this modifier.
 - A hero earns 5, 3, or 1 gold for an enemy creep kill at level 0, 1, or 2. An enemy hero kill pays 20 gold plus 2 per rank of the defeated hero. Any tower pays 25 gold, and a barracks pays 35. The Crownstone ends the match without paying gold. Kills by your army do not pay you.
 - A fallen hero leaves a gray statue at their fountain spawn. The number shows how many turns remain. The hero returns with full health and keeps their experience. The delay grows with hero level and is capped at 10 turns.
 
