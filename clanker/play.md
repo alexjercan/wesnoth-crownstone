@@ -60,6 +60,12 @@ After you pick a hero, right-click a map hex and select **Team Scoreboard**. The
 
 A hero earns a kill or creep last hit only for dealing the lethal damage. Other heroes on the killer's team earn an assist if they damaged that enemy hero in the last full round. Tower, creep, and other non-hero finishes count as a death only. Totals stay with the side through respawn.
 
+## Kill announcements
+
+Match chat shows one line for each credited hero kill, with both player and hero names. A milestone adds its title to that same line: 3 Killing Spree, 4 Dominating, 5 Mega Kill, 6 Unstoppable, 7 Wicked Sick, 8 Monster Kill, 9 Godlike, and 10 Beyond Godlike. Later kills use the normal line. Every death resets the streak. Tower, creep, and other non-hero finishes do not announce a kill.
+
+Verified on `260fdda` with two human Wesnoth 1.18.8 clients on a loopback server. A temporary fixture triggered credited and source-less deaths through the synced death handler. Both chat logs showed one line per credited kill, no extra line at Killing Spree, no line for the source-less death, and a normal line with streak 1 on the next kill after respawn.
+
 ## Recovery and tower auras
 
 At the start of your turn, your hero recovers 1, 2, 3, 5, then at most 8 HP for consecutive turns without taking damage. Taking damage resets the streak. Within two hexes of your fountain, recover 10 HP instead, even after taking damage. This replaces normal hero rest healing; healing from unit abilities still applies.
