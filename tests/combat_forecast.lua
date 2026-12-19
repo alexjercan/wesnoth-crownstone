@@ -466,6 +466,53 @@ local function check_item_damage()
     clear()
 end
 
+local function equip(unit, ...)
+    local slots = {}
+    for i, id in ipairs { ... } do slots["slot" .. i] = "cp254-" .. id end
+    unit.variables.cp_shop_inventory = slots
+    shop_effects.refresh(unit)
+end
+
+local function check_replacement_forecast()
+    local a = spawn("Archer", 1, at())
+    local d = spawn("Archer", 2, at("s"))
+    local map, hex = wesnoth.current.map, at("s")
+    local original = map[hex]
+    map[hex] = "Gg"
+    local base = forecast(a, d)
+    equip(a, "harrier-bow", "twinfang-blade", "soulleech-staff")
+    local equipped = forecast(a, d)
+    assert(equipped.a_cth == math.min(90, base.a_cth + 5), "Harrier accuracy missing")
+    assert(equipped.a_blows == base.a_blows + 1 and a.attacks[1].damage == 9, "Flat strike stats missing")
+    local _, _, weapon = wesnoth.simulate_combat(a, 1, d, 1)
+    assert(weapon.drains and weapon.drain_percent == 30, "Soulleech drain missing")
+    buy(a, "aimed_shot", 4)
+    assert(forecast(a, d).a_cth == 90, "Harrier raised Aimed Shot past 90%")
+    buy(d, "woodcraft", 3)
+    map[hex] = "Gg^Fet"
+    local with_harrier = forecast(a, d).a_cth
+    equip(a)
+    local without_harrier = forecast(a, d).a_cth
+    assert(with_harrier == math.min(90, without_harrier + 5), "Harrier miscounted Woodcraft")
+    map[hex] = original
+
+    equip(a, "frostbite-bow", "snare-staff", "breaker-blade")
+    local _, _, slow = wesnoth.simulate_combat(a, 1, d, 1)
+    assert(slow.slows, "Frostbite absent from forecast")
+    d.variables.cp_shop_slow_immune = 2
+    local _, _, immune = wesnoth.simulate_combat(a, 1, d, 1)
+    assert(not immune.slows, "Forecast ignored Slow immunity")
+    d.variables.cp_shop_slow_immune = nil
+    force(a, true)
+    force(d, true)
+    toughen(d)
+    toughen(a)
+    attack(a, d)
+    assert(d.status.slowed and d.variables.cp_shop_slow_turn and d.variables.cp_shop_pin_turn
+        and d.variables.cp_shop_daze_turn, "Combat did not apply shop control")
+    clear()
+end
+
 -- Shock and critical hits are the strike-dependent exceptions. The forecast
 -- shows the first strike, and each special says so.
 local function check_conditional_specials()
@@ -567,6 +614,7 @@ return function()
     check_snapshot_frozen()
     check_accuracy_limits()
     check_item_damage()
+    check_replacement_forecast()
     check_conditional_specials()
     check_secondary_damage()
     for _, id in ipairs(EVENTS) do wesnoth.game_events.remove(id) end

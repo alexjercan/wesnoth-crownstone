@@ -5,6 +5,7 @@ local units = wesnoth.units
 local traits = {}
 local damage_types = { "blade", "pierce", "impact", "fire", "cold", "arcane" }
 local forest = "*^F*,*^Qhhf,*^Qhuf"
+traits.woodcraft_terrain = forest
 
 function traits.rank(unit, id)
     return unit.variables["cp_upgrade_" .. id] or 0

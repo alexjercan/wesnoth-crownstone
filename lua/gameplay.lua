@@ -9,6 +9,7 @@ local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.l
 local hero_traits = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_traits.lua")
 local hero_combat = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_combat.lua")
 local shop = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop.lua")
+local shop_control = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop_control.lua")
 local shop_effects = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop_effects.lua")
 local shop_ui = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop_ui.lua")
 local combat_auras = wesnoth.dofile("~add-ons/wesnoth_moba/lua/combat_auras.lua")
@@ -393,6 +394,7 @@ local function respawn_hero(side, turn)
     local hero = wesnoth.units.create(cfg)
     -- A hero killed by a WML effect during combat is saved with its combat snapshot.
     hero_combat.clear_combat_state(hero)
+    shop_control.clear(hero)
     combat_auras.attach(hero)
     update_night_vision(hero)
     hero.hitpoints = hero.max_hitpoints
@@ -424,7 +426,7 @@ function wesnoth.interface.game_display.report_clock()
 
     local status, slots = {}, shop.inventory(unit)
     for slot = 1, shop.capacity do
-        local item = shop.catalog.by_id[slots[slot]]
+        local item = shop.item(slots[slot])
         if item then
             local tooltip = item.name .. "\n" .. item.effect_text:gsub(" pp", "%%")
             if not item.stack_duplicates then
@@ -508,10 +510,13 @@ function actions.cp_combat_damage(cfg)
     if not cfg.defender then source, victim = defender, attacker end
     mark_damage(victim)
     scoreboard.damage(source, victim, amount)
+    if not cfg.defender then hero_combat.retaliation_hit(source, victim, amount) end
 end
 
 function actions.cp_end_turn()
-    for _, unit in ipairs(wesnoth.units.find_on_map { side = wesnoth.current.side }) do
+    local side = wesnoth.current.side
+    shop_control.end_turn(side)
+    for _, unit in ipairs(wesnoth.units.find_on_map { side = side }) do
         if unit.variables.cp_hero or tower_pulses[unit.type] then unit.resting = false end
     end
 end
@@ -526,8 +531,33 @@ local function hero_recovery(unit, fx, fy)
     unit.variables.cp_took_damage = nil
     unit.variables.cp_safe_turns = turns
     if at_fountain(unit, fx, fy) then return FOUNTAIN_HEAL end
-    if turns == 0 then return 0 end
-    return HERO_REGEN[turns] + shop_effects.recovery(unit)
+    local heal = shop_effects.outside_recovery(unit)
+    if turns > 0 then heal = heal + HERO_REGEN[turns] + shop_effects.recovery(unit) end
+    return heal
+end
+
+local function item_healing(unit, side)
+    local heal, cleanse_burn = 0, false
+    if wesnoth.sides.is_enemy(unit.side, side) then return heal, cleanse_burn end
+    for x, y in wesnoth.map.iter_adjacent(wesnoth.current.map, unit.x, unit.y) do
+        local source = wesnoth.units.get(x, y)
+        if source and source.side == side and source.variables.cp_hero then
+            local hp, cleanse = shop_effects.ally_healing(source)
+            heal = heal + hp
+            cleanse_burn = cleanse_burn or cleanse
+        end
+    end
+    return heal, cleanse_burn
+end
+
+-- Only the active side can take a Burn tick now. Other allies are cleansed with healing below.
+local function cleanse_item_burn(side)
+    for _, unit in ipairs(wesnoth.units.find_on_map { side = side }) do
+        if (unit.variables.cp_hero or unit.variables.cp_lane) and (unit.variables.cp_burn_turns or 0) > 0 then
+            local _, cleanse = item_healing(unit, side)
+            if cleanse then hero_combat.clear_burn(unit) end
+        end
+    end
 end
 
 local function apply_pulses(side)
@@ -562,14 +592,18 @@ local function apply_pulses(side)
         local hero = unit.variables.cp_hero
         if hero or unit.variables.cp_lane then
             local support, cleanse = hero_traits.restoration(unit, side)
+            local item_heal, cleanse_burn = item_healing(unit, side)
+            if cleanse or (hero and unit.side == side and at_fountain(unit, fx, fy)) then
+                shop_control.cleanse(unit)
+            end
             if cleanse then
                 unit.status.poisoned = false
                 unit.status.slowed = false
                 unit.status.petrified = false
-                hero_combat.clear_burn(unit)
             end
+            if cleanse or cleanse_burn then hero_combat.clear_burn(unit) end
             if hero and unit.side == side then support = support + hero_recovery(unit, fx, fy) end
-            queue_recovery(unit, support)
+            queue_recovery(unit, support + item_heal)
             local attacker, damage = nil, 0
             for _, tower in ipairs(towers) do
                 local pulse = tower_pulses[tower.type]
@@ -608,6 +642,7 @@ function actions.cp_refresh()
     end
     hero_combat.expire_stains(turn)
     -- Burn ticks on the recipient's turn before recovery, unless a healer on that side cleanses it.
+    cleanse_item_burn(side)
     hero_combat.burn_turn(side)
     apply_pulses(side)
     if armies[side] then
@@ -618,6 +653,7 @@ function actions.cp_refresh()
         respawn_hero(side, turn)
         progression.refresh(side)
     end
+    shop_control.refresh(side)
 end
 
 local function conclude(loser)
@@ -640,7 +676,10 @@ function actions.cp_death()
     local killer = ctx.x2 and ctx.y2 and wesnoth.units.get(ctx.x2, ctx.y2)
     local streak = scoreboard.death(victim, killer)
     if killer and killer.variables.cp_hero and army_for(killer.side) ~= army_for(victim.side) then
+        local moves_before_kill = killer.moves
         hero_combat.momentum(killer, victim)
+        hero_combat.shop_kill(killer, victim)
+        shop_control.cap_pin_moves(killer, moves_before_kill)
         local bounty = victim.variables.cp_hero and (20 + 2 * progression.hero_rank(victim)) or structure_gold[victim.type]
         if victim.variables.cp_lane then bounty = creep_gold[victim.level] end
         if bounty then

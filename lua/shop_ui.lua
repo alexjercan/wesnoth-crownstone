@@ -76,7 +76,7 @@ function shop_ui.choose(view)
         local filled = 0
         for i = 1, 3 do
             local id = view.slots[i]
-            local item = items[id]
+            local item = view.slot_items[i]
             if item then
                 filled = filled + 1
                 owned[id] = (owned[id] or 0) + 1
@@ -84,7 +84,7 @@ function shop_ui.choose(view)
             local prefix = "slot_" .. i
             dialog[prefix .. "_icon"].label = (item and item.image or "misc/blank-hex.png") .. "~SCALE(42,42)"
             dialog[prefix .. "_name"].label = vformat(_ "Slot $slot: $item", {
-                slot = i, item = item and item.name or _ "Empty",
+                slot = i, item = item and item.name or (id and _ "Unknown item" or _ "Empty"),
             })
             local payout = view.sale_values[i]
             local sell = dialog[prefix .. "_sell"]

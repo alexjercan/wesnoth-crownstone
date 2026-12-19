@@ -88,14 +88,26 @@ end
 
 -- Add the difference between the aura-adjusted and the unadjusted hit chance.
 -- Steady Aim (Archer) already sets the unadjusted value on offense.
-function auras.offense_accuracy_formula()
+local function offense_accuracy(result)
     local aimed = string.format("if(cp_me.type = 'CP_Hero_Archer', max(50, min(90, base_value + 10 * %s)), base_value)",
         rank("cp_me", "aimed_shot"))
-    local adjusted = "(if(cp_opp, if(cp_p > 0, max(20, cp_x - cp_p), cp_x) - cp_v, 0) "
+    local adjusted = "(if(cp_opp, " .. result .. ", 0) "
+        .. "where cp_y = if(cp_p > 0, max(20, cp_x - cp_p), cp_x) "
         .. "where cp_x = if(cp_f > 0, min(90, cp_v + cp_f), cp_v))"
     return bind(string.format("%s where cp_v = %s, cp_f = %s, cp_p = max(%s, %s)", adjusted, aimed,
         field("cp_me", "cp_me_src", "fortune"), field("cp_opp", "cp_opp_src", "sanctuary"),
         field("cp_me", "cp_me_src", "blind")), "defender")
+end
+
+function auras.offense_accuracy_formula()
+    return offense_accuracy("cp_y - cp_v")
+end
+
+-- The engine sums the aura, Woodcraft and shop additions against the same
+-- base_value. Compute the available room after the other two additions.
+function auras.shop_accuracy_formula(bonus, ceiling, forest)
+    local penalty = forest and "5 * min(3, " .. rank("cp_opp", "woodcraft") .. ")" or "0"
+    return offense_accuracy(string.format("max(0, min(%d, %d - (cp_y - %s)))", bonus, ceiling, penalty))
 end
 
 function auras.defense_accuracy_formula()

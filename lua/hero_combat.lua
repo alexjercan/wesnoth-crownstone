@@ -6,6 +6,8 @@ local traits = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_traits.lua")
 local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
 local auras = wesnoth.dofile("~add-ons/wesnoth_moba/lua/combat_auras.lua")
 local scoreboard = wesnoth.dofile("~add-ons/wesnoth_moba/lua/scoreboard.lua")
+local shop_effects = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop_effects.lua")
+local control = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop_control.lua")
 local rank = traits.rank
 -- Objects from earlier versions that added effects only during combat.
 local LEGACY_OBJECTS = { "cp_battle_effects", "cp_shock_strike" }
@@ -23,6 +25,8 @@ function combat.clear_combat_state(unit)
     auras.clear_snapshot(unit)
     unit.variables.cp_shock_chain = nil
     unit.variables.cp_before_attack_moves = nil
+    unit.variables.cp_shop_combat_kill = nil
+    unit.variables.cp_shop_refund_target = nil
     local legacy = {}
     for object in wml.child_range(wml.get_child(unit.__cfg, "modifications") or {}, "object") do
         for _, id in ipairs(LEGACY_OBJECTS) do
@@ -77,14 +81,13 @@ local function show_native_awards(attacker, defender)
     if attacker and attacker.id ~= started[1] then attacker = nil end
     if defender and defender.id ~= started[2] then defender = nil end
     local rate = wesnoth.game_config.combat_experience
-    if attacker and started.event_kill then
-        -- harm() already paid the kill XP. The engine still adds the fight XP
-        -- after this event because the defender did not die from a strike.
-        attacker.experience = attacker.experience - rate * started[4]
-        attacker = nil
-    end
     local function show(unit, opponent, level)
         if not unit then return end
+        if unit.id == started.event_killer then
+            -- harm() paid kill XP. The engine still adds fight XP after attack end.
+            unit.experience = unit.experience - rate * level
+            return
+        end
         -- Wesnoth adds this XP after attack end, before the pre advance event.
         local amount = opponent and opponent.hitpoints <= 0 and progression.kill_xp(opponent.level) or rate * level
         progression.show_xp(unit, amount)
@@ -95,17 +98,40 @@ end
 
 function actions.cp_attack_end()
     local attacker, defender = pair()
+    control.finish(attacker, defender)
     show_native_awards(attacker, defender)
     if defender then combat.clear_combat_state(defender) end
     if not attacker then return end
     local saved = attacker.variables.cp_before_attack_moves
+    local combat_kill = attacker.variables.cp_shop_combat_kill
     combat.clear_combat_state(attacker)
     if not saved or attacker.hitpoints <= 0 then return end
+    local primary_kill = defender and defender.hitpoints <= 0
     local kite, footwork = rank(attacker, "kite"), rank(attacker, "fleet_footwork")
     if kite > 0 then
         attacker.moves = saved + kite
-    elseif footwork > 0 and defender and defender.hitpoints <= 0 then
+    elseif footwork > 0 and primary_kill then
         attacker.moves = footwork
+    end
+    local refund = shop_effects.kill_moves(attacker)
+    if refund > 0 then
+        if primary_kill then
+            -- A native kill fires die after attack end. Refund after Momentum.
+            attacker.variables.cp_shop_refund_target = defender.id
+        elseif combat_kill then
+            attacker.moves = attacker.moves + refund
+        end
+    end
+    control.cap_pin_moves(attacker, saved)
+end
+
+function combat.shop_kill(killer, victim)
+    if killer.variables.cp_shop_refund_target == victim.id then
+        killer.variables.cp_shop_refund_target = nil
+        killer.moves = killer.moves + shop_effects.kill_moves(killer)
+    elseif killer.variables.cp_before_attack_moves and shop_effects.kill_moves(killer) > 0 then
+        -- A Lua critical hit or secondary hit can kill before attack end.
+        killer.variables.cp_shop_combat_kill = true
     end
 end
 
@@ -230,8 +256,9 @@ local function harm(unit, amount, source, burn)
             local amount = progression.kill_xp(unit.level)
             source.experience = source.experience + amount
             progression.show_xp(source, amount)
-            if native_combat and native_combat[1] == source.id and native_combat[2] == unit.id then
-                native_combat.event_kill = true
+            if native_combat and ((native_combat[1] == source.id and native_combat[2] == unit.id)
+                or (native_combat[2] == source.id and native_combat[1] == unit.id)) then
+                native_combat.event_killer = source.id
             end
         end
         local cfg = { id = unit.id, fire_event = true }
@@ -431,10 +458,41 @@ function actions.cp_offensive_miss()
     if attacker then shock_effect(attacker, 0) end
 end
 
+local function critical_hit(source, target, damage, initiating)
+    if not source or not target or not source.variables.cp_hero or not damage or damage <= 0
+        or target.status.invulnerable then return end
+    local level = source.type == "CP_Hero_Duelist" and rank(source, "critical_strike") or 0
+    if level == 5 then
+        if initiating then show_critical(target) end
+        return
+    end
+    if target.hitpoints <= 0 then return end
+    local chance = shop_effects.crit_chance(source) + (initiating and 10 * level or 0)
+    if chance == 0 or mathx.random(100) > chance then return end
+    if target.hitpoints <= damage then
+        local retreat = initiating and rank(source, "fleet_footwork") or 0
+        if retreat > 0 then source.moves = retreat end
+        -- A kill inside the hit event skips the engine's pending drain heal.
+        -- The native strike was nonlethal, so the damage here is not overkill.
+        if mobile(target) and not target.status.undrainable then
+            local heal = damage * shop_effects.vampirism(source) // 100
+            if heal > 0 then source.hitpoints = math.min(source.max_hitpoints, source.hitpoints + heal) end
+        end
+    end
+    show_critical(target, damage)
+    harm(target, damage, source)
+end
+
+function combat.retaliation_hit(source, target, damage)
+    critical_hit(source, target, damage, false)
+end
+
 function actions.cp_offensive_hit()
     local source, target = pair()
     local damage = tonumber(wml.variables.damage_inflicted)
-    if not source or not target or not source.variables.cp_hero or not damage or damage <= 0 then return end
+    if not source or not target or not source.variables.cp_hero then return end
+    control.hit(source, target, shop_effects.has_control)
+    if not damage or damage <= 0 then return end
     local weapon = source.attacks[1]
     local defense = target:resistance_against(weapon.type, false)
     local raw = defense < 100 and damage * 100 / (100 - defense) or weapon.damage
@@ -460,20 +518,11 @@ function actions.cp_offensive_hit()
         local scales = ({ { 0.25 }, { 0.5 }, { 0.5, 0.25 }, { 0.5, 0.25, 0.125 }, { 1, 0.5, 0.25 } })[level]
         if scales then splash(source, target, raw, "impact", function(unit) return scales[math.min(distance(source, unit), distance(target, unit))] end, AFTERSHOCK) end
         if rank(source, "shock") > 0 then shock_effect(source, (source.variables.cp_shock_chain or 0) + 1) end
-    elseif source_type == "CP_Hero_Duelist" then
-        local level = rank(source, "critical_strike")
-        if level > 0 and level < 5 and target.hitpoints > 0 and mathx.random(100) <= 10 * level then
-            local retreat = rank(source, "fleet_footwork")
-            if target.hitpoints <= damage and retreat > 0 then source.moves = retreat end
-            if not target.status.invulnerable then show_critical(target, damage) end
-            harm(target, damage, source)
-        elseif level == 5 and not target.status.invulnerable then
-            show_critical(target)
-        end
     elseif source_type == "CP_Hero_Javelineer" then
         local level = rank(source, "javelin_fan")
         if level > 0 then fan(source, target, raw, level) end
     end
+    if target.valid then critical_hit(source, target, damage, true) end
 end
 
 return combat

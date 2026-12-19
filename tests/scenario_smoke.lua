@@ -784,9 +784,9 @@ local function check_shop(unit)
     local original_gold = player.gold
     local hp, blade = unit.max_hitpoints, unit:resistance_against("blade", false)
     assert(original_gold == 30, "Opening gold did not last through the draft")
-    assert(shop.apply(unit.id, "wooden-shield") and player.gold == 10,
+    assert(shop.apply(unit.id, "cp254-wooden-shield") and player.gold == 10,
         "Opening gold did not buy a Wooden Shield")
-    check_inventory(unit, { "wooden-shield" })
+    check_inventory(unit, { "cp254-wooden-shield" })
     unit.variables.cp_shop_inventory = nil
     player.gold = 100
     local function expect_rejected(id, expected, target)
@@ -822,11 +822,11 @@ local function check_shop(unit)
         assert(player.gold == gold + payout, "Wrong sale payout for " .. id)
     end
     local view = assert(shop.status(unit.id))
-    assert(shop.capacity == 3 and view.gold == 100 and #view.offers == #shop.catalog.items)
+    assert(shop.capacity == 3 and view.gold == 100 and #view.offers == 28)
     for _, offer in ipairs(view.offers) do
         local item = offer.item
         local price = item.purchase_gold or item.recipe.total_gold
-        assert(offer.action == "buy" and offer.available and offer.full_price == price
+        assert(offer.action == "buy" and offer.available == (price <= view.gold) and offer.full_price == price
             and offer.credit == 0 and offer.net_price == price, "Wrong price with empty inventory for " .. item.id)
     end
     local function expect_offer(id, full, credit, net, reason)
@@ -842,64 +842,64 @@ local function check_shop(unit)
     end
     local ok, reason = shop.interact(unit.id, function() error("AI opened the player shop") end)
     assert(not ok and reason == "cancelled" and player.gold == 100)
-    expect_rejected("wooden-shield", "wrong_side", hero(1).id)
-    expect_rejected("wooden-shield", "no_live_hero", "missing_hero")
-    expect_rejected("wooden-shield", "no_live_hero", "ne_fountain")
+    expect_rejected("cp254-wooden-shield", "wrong_side", hero(1).id)
+    expect_rejected("cp254-wooden-shield", "no_live_hero", "missing_hero")
+    expect_rejected("cp254-wooden-shield", "no_live_hero", "ne_fountain")
     expect_rejected("incorrect-id", "unknown_item")
     local x, y = unit.x, unit.y
     local loc = wesnoth.current.map.special_locations.sw_fountain
     local away_x, away_y = wesnoth.paths.find_vacant_hex(loc[1], loc[2], unit)
     assert(wesnoth.map.distance_between(away_x, away_y, loc[1], loc[2]) <= 2)
     units.to_map(unit, away_x, away_y)
-    expect_rejected("wooden-shield", "outside_fountain")
+    expect_rejected("cp254-wooden-shield", "outside_fountain")
     units.to_map(unit, x, y)
     player.gold = 19
-    expect_rejected("wooden-shield", "insufficient_gold")
+    expect_rejected("cp254-wooden-shield", "insufficient_gold")
     assert(unit.variables.cp_shop_inventory == nil, "Rejected action created inventory state")
 
     player.gold = 100
-    purchase("wooden-shield", 20)
-    purchase("iron-rivet", 10)
-    expect_offer("bastion-shield", 65, 0, 65)
-    purchase(check_shop_choice(unit, "bastion-shield", true, 65, {}), 65)
-    check_inventory(unit, { "wooden-shield", "iron-rivet", "bastion-shield" })
+    purchase("cp254-wooden-shield", 20)
+    purchase("cp254-iron-rivet", 10)
+    expect_offer("cp254-snare-staff", 54, 0, 54)
+    purchase(check_shop_choice(unit, "cp254-snare-staff", true, 54, {}), 54)
+    check_inventory(unit, { "cp254-wooden-shield", "cp254-iron-rivet", "cp254-snare-staff" })
     unit.variables.cp_shop_inventory = nil
 
     player.gold = 100
-    purchase("wooden-shield", 20)
-    purchase("iron-rivet", 10)
-    purchase("ward-bead", 15)
-    purchase("reinforced-shield", 5)
-    check_inventory(unit, { [1] = "reinforced-shield", [3] = "ward-bead" })
-    expect_offer("spellguard-shield", 45, 15, 30)
+    purchase("cp254-wooden-shield", 20)
+    purchase("cp254-iron-rivet", 10)
+    purchase("cp254-ward-bead", 10)
+    purchase("cp254-bulwark-shield", 12)
+    check_inventory(unit, { [1] = "cp254-bulwark-shield", [3] = "cp254-ward-bead" })
+    expect_offer("cp254-spellguard-shield", 48, 10, 38)
     local ward = { "Slot 3: Ward Bead" }
-    check_shop_choice(unit, "spellguard-shield", true, 30, ward, true)
-    purchase(check_shop_choice(unit, "spellguard-shield", true, 30, ward), 30)
-    check_inventory(unit, { [1] = "reinforced-shield", [3] = "spellguard-shield" })
+    check_shop_choice(unit, "cp254-spellguard-shield", true, 38, ward, true)
+    purchase(check_shop_choice(unit, "cp254-spellguard-shield", true, 38, ward), 38)
+    check_inventory(unit, { [1] = "cp254-bulwark-shield", [3] = "cp254-spellguard-shield" })
     check_sell_choice(unit, 2)
-    expect_sale_rejected(0, "reinforced-shield", "invalid_slot")
-    expect_sale_rejected(4, "reinforced-shield", "invalid_slot")
-    expect_sale_rejected(1.5, "reinforced-shield", "invalid_slot")
-    expect_sale_rejected("1", "reinforced-shield", "invalid_slot")
+    expect_sale_rejected(0, "cp254-bulwark-shield", "invalid_slot")
+    expect_sale_rejected(4, "cp254-bulwark-shield", "invalid_slot")
+    expect_sale_rejected(1.5, "cp254-bulwark-shield", "invalid_slot")
+    expect_sale_rejected("1", "cp254-bulwark-shield", "invalid_slot")
     expect_sale_rejected(1, "wrong-id", "item_mismatch")
-    expect_sale_rejected(1, "spellguard-shield", "item_mismatch")
-    expect_sale_rejected(1, "reinforced-shield", "wrong_side", hero(1).id)
-    expect_sale_rejected(1, "reinforced-shield", "no_live_hero", "missing_hero")
+    expect_sale_rejected(1, "cp254-spellguard-shield", "item_mismatch")
+    expect_sale_rejected(1, "cp254-bulwark-shield", "wrong_side", hero(1).id)
+    expect_sale_rejected(1, "cp254-bulwark-shield", "no_live_hero", "missing_hero")
     units.to_map(unit, away_x, away_y)
-    expect_sale_rejected(1, "reinforced-shield", "outside_fountain")
+    expect_sale_rejected(1, "cp254-bulwark-shield", "outside_fountain")
     units.to_map(unit, x, y)
     unit.hitpoints = unit.max_hitpoints
-    sell(1, "reinforced-shield", 17) -- Paid 5 with credit; half of 35 rounds down.
-    check_inventory(unit, { [3] = "spellguard-shield" })
-    check_equipment_overlay(unit, { "spellguard-shield" })
-    assert(unit.max_hitpoints == hp and unit.hitpoints == hp and unit:resistance_against("blade", false) == blade + 6,
-        "Sold Reinforced Shield left HP or blade resistance behind")
-    expect_sale_rejected(1, "reinforced-shield", "item_mismatch")
-    purchase("wooden-shield", 20)
-    check_inventory(unit, { [1] = "wooden-shield", [3] = "spellguard-shield" })
-    expect_sale_rejected(1, "reinforced-shield", "item_mismatch")
-    sell(1, "wooden-shield", 10)
-    sell(3, "spellguard-shield", 22)
+    sell(1, "cp254-bulwark-shield", 21) -- Resale uses full price, not combine fee.
+    check_inventory(unit, { [3] = "cp254-spellguard-shield" })
+    check_equipment_overlay(unit, { "cp254-spellguard-shield" })
+    assert(unit.max_hitpoints == hp + 3 and unit.hitpoints == hp + 3 and unit:resistance_against("blade", false) == blade + 10,
+        "Sold Bulwark Shield left HP or blade resistance behind")
+    expect_sale_rejected(1, "cp254-bulwark-shield", "item_mismatch")
+    purchase("cp254-wooden-shield", 20)
+    check_inventory(unit, { [1] = "cp254-wooden-shield", [3] = "cp254-spellguard-shield" })
+    expect_sale_rejected(1, "cp254-bulwark-shield", "item_mismatch")
+    sell(1, "cp254-wooden-shield", 10)
+    sell(3, "cp254-spellguard-shield", 24)
     check_inventory(unit, {})
     check_equipment_overlay(unit, {})
     for object in wml.child_range(wml.get_child(unit.__cfg, "modifications"), "object") do
@@ -907,57 +907,55 @@ local function check_shop(unit)
     end
 
     player.gold = 100
-    purchase("wooden-shield", 20)
-    purchase("wooden-shield", 20)
-    purchase("iron-rivet", 10)
-    check_inventory(unit, { "wooden-shield", "wooden-shield", "iron-rivet" })
-    check_equipment_overlay(unit, { "wooden-shield", "wooden-shield", "iron-rivet" })
-    assert(unit.max_hitpoints == hp + 3 and unit:resistance_against("blade", false) == blade + 12,
+    purchase("cp254-wooden-shield", 20)
+    purchase("cp254-wooden-shield", 20)
+    purchase("cp254-iron-rivet", 10)
+    check_inventory(unit, { "cp254-wooden-shield", "cp254-wooden-shield", "cp254-iron-rivet" })
+    check_equipment_overlay(unit, { "cp254-wooden-shield", "cp254-wooden-shield", "cp254-iron-rivet" })
+    assert(unit.max_hitpoints == hp + 6 and unit:resistance_against("blade", false) == blade + 10,
         "Duplicate shields or rivet did not grant their stats")
-    sell(2, "wooden-shield", 10)
-    check_inventory(unit, { [1] = "wooden-shield", [3] = "iron-rivet" })
-    check_equipment_overlay(unit, { "wooden-shield", "iron-rivet" })
-    assert(unit:resistance_against("blade", false) == blade + 6, "Sale removed the wrong duplicate bonus")
-    expect_sale_rejected(2, "wooden-shield", "item_mismatch")
-    purchase("wooden-shield", 20)
-    check_inventory(unit, { "wooden-shield", "wooden-shield", "iron-rivet" })
-    expect_rejected("wooden-shield", "inventory_full")
-    expect_offer("scout-kit", 45, 0, 45, "inventory_full")
-    expect_rejected("scout-kit", "inventory_full")
-    check_shop_choice(unit, "scout-kit", false, 45, {})
+    sell(2, "cp254-wooden-shield", 10)
+    check_inventory(unit, { [1] = "cp254-wooden-shield", [3] = "cp254-iron-rivet" })
+    check_equipment_overlay(unit, { "cp254-wooden-shield", "cp254-iron-rivet" })
+    assert(unit:resistance_against("blade", false) == blade + 10, "Sale removed the wrong duplicate bonus")
+    expect_sale_rejected(2, "cp254-wooden-shield", "item_mismatch")
+    purchase("cp254-wooden-shield", 20)
+    check_inventory(unit, { "cp254-wooden-shield", "cp254-wooden-shield", "cp254-iron-rivet" })
+    expect_rejected("cp254-wooden-shield", "inventory_full")
+    expect_offer("cp254-snare-staff", 54, 0, 54, "inventory_full")
+    expect_rejected("cp254-snare-staff", "inventory_full")
+    check_shop_choice(unit, "cp254-snare-staff", false, 54, {})
     local ingredients = { "Slot 1: Wooden Shield", "Slot 3: Iron Rivet" }
-    player.gold = 4
-    expect_offer("reinforced-shield", 35, 30, 5, "insufficient_gold")
-    expect_rejected("reinforced-shield", "insufficient_gold")
-    check_shop_choice(unit, "reinforced-shield", false, 5, ingredients)
-    player.gold = 5
-    purchase(check_shop_choice(unit, "reinforced-shield", true, 5, ingredients), 5)
-    check_inventory(unit, { "reinforced-shield", "wooden-shield" })
-    check_equipment_overlay(unit, { "reinforced-shield", "wooden-shield" })
-    player.gold = 15
-    purchase("iron-rivet", 10)
-    purchase("reinforced-shield", 5)
-    check_inventory(unit, { "reinforced-shield", "reinforced-shield" })
-    assert(unit.max_hitpoints == hp + 4 and unit:resistance_against("blade", false) == blade + 10,
+    player.gold = 11
+    expect_offer("cp254-bulwark-shield", 42, 30, 12, "insufficient_gold")
+    expect_rejected("cp254-bulwark-shield", "insufficient_gold")
+    check_shop_choice(unit, "cp254-bulwark-shield", false, 12, ingredients)
+    player.gold = 12
+    purchase(check_shop_choice(unit, "cp254-bulwark-shield", true, 12, ingredients), 12)
+    check_inventory(unit, { "cp254-bulwark-shield", "cp254-wooden-shield" })
+    check_equipment_overlay(unit, { "cp254-bulwark-shield", "cp254-wooden-shield" })
+    player.gold = 22
+    purchase("cp254-iron-rivet", 10)
+    purchase("cp254-bulwark-shield", 12)
+    check_inventory(unit, { "cp254-bulwark-shield", "cp254-bulwark-shield" })
+    assert(unit.max_hitpoints == hp + 7 and unit:resistance_against("blade", false) == blade + 12,
         "Identical shield bonuses should not stack")
-    player.gold = 29
-    expect_offer("bastion-shield", 65, 35, 30, "insufficient_gold")
-    expect_rejected("bastion-shield", "insufficient_gold")
-    player.gold = 30
-    purchase("bastion-shield", 30)
-    check_inventory(unit, { "bastion-shield", "reinforced-shield" })
-    player.gold = 65
+    sell(1, "cp254-bulwark-shield", 21)
+    player.gold = 56
+    purchase("cp254-bastion-shield", 56)
+    check_inventory(unit, { "cp254-bastion-shield", "cp254-bulwark-shield" })
+    player.gold = 46
     local vision, max_moves = unit.vision, unit.max_moves
-    purchase("wayfinder-kit", 65)
-    assert(unit.vision == vision + 2 and unit.max_moves == max_moves + 1 and shop_effects.recovery(unit) == 1)
+    purchase("cp254-wayfinder-boots", 46)
+    assert(unit.vision == vision + 2 and unit.max_moves == max_moves + 1 and shop_effects.recovery(unit) == 2)
     unit.moves = unit.max_moves
-    sell(3, "wayfinder-kit", 32)
+    sell(3, "cp254-wayfinder-boots", 23)
     assert(unit.vision == vision and unit.max_moves == max_moves and unit.moves == max_moves
-        and shop_effects.recovery(unit) == 0, "Sold Wayfinder Kit left movement, vision, or recovery behind")
+        and shop_effects.recovery(unit) == 0, "Sold Wayfinder Boots left movement, vision, or recovery behind")
     local restored = units.create(unit.__cfg)
-    check_inventory(restored, { "bastion-shield", "reinforced-shield" })
-    check_equipment_overlay(restored, { "bastion-shield", "reinforced-shield" })
-    equipped_hero_hp, equipped_hero_blade = hp + 10, blade + 22
+    check_inventory(restored, { "cp254-bastion-shield", "cp254-bulwark-shield" })
+    check_equipment_overlay(restored, { "cp254-bastion-shield", "cp254-bulwark-shield" })
+    equipped_hero_hp, equipped_hero_blade = hp + 12, blade + 28
     assert(restored.max_hitpoints == equipped_hero_hp
         and restored:resistance_against("blade", false) == equipped_hero_blade,
         "Different shield bonuses did not stack or survive serialization")
@@ -985,8 +983,8 @@ function actions.cp_test_refresh()
         elseif side == 2 and turn == 6 then
             assert(unit.id == defeated_hero and mobility == 2 and unit.experience == 6 and unit.max_experience == 14,
                 "Night respawn did not preserve the upgraded hero")
-            check_inventory(unit, { "bastion-shield", "reinforced-shield" })
-            check_equipment_overlay(unit, { "bastion-shield", "reinforced-shield" })
+            check_inventory(unit, { "cp254-bastion-shield", "cp254-bulwark-shield" })
+            check_equipment_overlay(unit, { "cp254-bastion-shield", "cp254-bulwark-shield" })
             assert(unit.max_hitpoints == equipped_hero_hp
                 and unit:resistance_against("blade", false) == equipped_hero_blade,
                 "Respawned hero kept the items but lost their bonuses")
@@ -997,9 +995,9 @@ function actions.cp_test_refresh()
         if turn == 1 then
             local gold = wesnoth.sides[side].gold
             assert(gold == 30, "Active player did not start with 30 gold")
-            local ok, reason = shop.apply(unit.id, "wooden-shield")
+            local ok, reason = shop.apply(unit.id, "cp254-wooden-shield")
             assert(not ok and reason == "draft_turn" and wesnoth.sides[side].gold == gold)
-            ok, reason = shop.sell(unit.id, 1, "wooden-shield")
+            ok, reason = shop.sell(unit.id, 1, "cp254-wooden-shield")
             assert(not ok and reason == "draft_turn" and wesnoth.sides[side].gold == gold)
             check_inventory(unit, {})
             local expected = side == 1 and "CP_Hero_Vanguard" or "CP_Hero_Archer"

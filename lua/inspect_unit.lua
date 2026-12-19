@@ -88,7 +88,7 @@ local function inventory(unit, shop)
     local rows = {}
     local slots = shop.inventory(unit)
     for i = 1, shop.capacity do
-        local item = shop.catalog.by_id[slots[i]]
+        local item = shop.item(slots[i])
         local text = bold(vformat(_ "$slot. $item", { slot = i, item = item and item.name or _ "Empty" }))
         if item then
             text = text .. '\n<span size="small">' .. escape(item.effect_text:gsub(" pp", "%%"))

@@ -2,9 +2,16 @@
 
 local _ = wesnoth.textdomain("wesnoth-crownstone-pass")
 local catalog = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop_catalog.lua")
+local legacy = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop_catalog_legacy.lua")
 local CAPACITY = 3
 local FOUNTAIN_RADIUS = 2 -- Match the Fountain Shop menu in gameplay.lua.
 local shop = { catalog = catalog, capacity = CAPACITY }
+
+-- Keep old saves' equipment and resale values without offering the retired
+-- items for purchase or conflating them with same-name replacements.
+function shop.item(id)
+    return catalog.by_id[id] or legacy.by_id[id]
+end
 
 -- A detached, sparse array of item IDs. Iterate from 1 to capacity, not with ipairs.
 -- Unit variables are part of the hero's save and respawn snapshot.
@@ -86,17 +93,17 @@ end
 function shop.status(hero_id)
     local hero, player = context(hero_id)
     if not hero then return nil, player end
-    local slots, gold, offers, sale_values = shop.inventory(hero), player.gold, {}, {}
+    local slots, gold, offers, sale_values, slot_items = shop.inventory(hero), player.gold, {}, {}, {}
     for i = 1, CAPACITY do
-        local item = catalog.by_id[slots[i]]
-        if item then sale_values[i] = sale_value(item) end
+        local item = shop.item(slots[i])
+        if item then sale_values[i], slot_items[i] = sale_value(item), item end
     end
     for i, item in ipairs(catalog.items) do
         local offer, result, reason = plan(item, slots, gold)
         offer.available, offer.reason = result ~= nil, reason
         offers[i] = offer
     end
-    return { slots = slots, gold = gold, offers = offers, sale_values = sale_values }
+    return { slots = slots, gold = gold, offers = offers, sale_values = sale_values, slot_items = slot_items }
 end
 
 -- Buy in a synced event. The catalog determines the ingredients and price.
@@ -124,7 +131,7 @@ function shop.sell(hero_id, slot, expected_id)
         return false, "invalid_slot"
     end
     local slots = shop.inventory(hero)
-    local item = type(expected_id) == "string" and catalog.by_id[expected_id]
+    local item = type(expected_id) == "string" and shop.item(expected_id)
     if not item or slots[slot] ~= expected_id then return false, "item_mismatch" end
 
     local payout = sale_value(item)
