@@ -12,7 +12,7 @@
         {
           "id": "sweeping_spear",
           "title": "Sweeping Spear",
-          "description": "On an initiated spear hit, cleave the two enemies flanking the primary target. Your direct hit is the middle of the front three hexes.",
+          "description": "On an initiating spear hit, cleave enemy heroes and creeps in the two hexes flanking the target.",
           "icon": "attacks/halberd.png",
           "ranks": [
             {
@@ -282,7 +282,7 @@
         {
           "id": "fireburst",
           "title": "Fireburst",
-          "description": "On offensive fire hits, splash enemy units adjacent to the target, not adjacent to you. Up to five secondary enemies; one hex is occupied by you.",
+          "description": "On offensive fire hits, deal splash damage to enemy heroes and creeps adjacent to the target.",
           "icon": "attacks/fire-blast.png",
           "ranks": [
             {
@@ -417,7 +417,7 @@
         {
           "id": "aftershock",
           "title": "Aftershock",
-          "description": "Offensive mace hits send waves from you and the target. Each other enemy takes damage once, using its distance to the closer source.",
+          "description": "Offensive mace hits send waves from you and the target. Each other enemy hero or creep takes damage once, using its distance to the closer source.",
           "icon": "attacks/mace-spiked.png",
           "ranks": [
             {
@@ -469,7 +469,7 @@
         {
           "id": "shock",
           "title": "Shock",
-          "description": "Consecutive direct mace hits on the same enemy build a streak; a miss or combat end clears it. Starting on hit two, add direct damage. An already unlocked Aftershock also gets a flat rider after scaling.",
+          "description": "Consecutive direct mace hits on the same enemy build a streak. A miss or the end of combat clears it. Starting on the second hit, add direct damage. Aftershock scales the hit without Shock's direct bonus, then adds a flat wave bonus.",
           "icon": "attacks/mace.png",
           "ranks": [
             {

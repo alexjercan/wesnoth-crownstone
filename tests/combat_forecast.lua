@@ -1660,6 +1660,28 @@ local function check_pinpoint_throw()
     end
 end
 
+local function check_sweeping_spear()
+    local directions = { "n", "ne", "se", "s", "sw", "nw" }
+    for i, forward in ipairs(directions) do
+        local source = spawn("Vanguard", 1, at(), nil, "rework")
+        local primary = spawn("Vanguard", 2, at(forward), nil, "rework")
+        local flank = spawn("Pyromancer", 2, at(directions[i % 6 + 1]), nil, "rework")
+        local tower = spawn("CP_Outer_Tower", 8, at(directions[(i - 2) % 6 + 1]), nil, "neutral")
+        local rear = spawn("Pyromancer", 2, at(directions[(i + 2) % 6 + 1]), nil, "rework")
+        buy(source, "sweeping_spear", 4)
+        force(source, true)
+        force(primary, true)
+        for _, unit in ipairs(placed) do toughen(unit) end
+        assert(#attack(source, primary, nil, -1).attacker > 0)
+        assert(flank.hitpoints < 400 and tower.hitpoints == 400 and rear.hitpoints == 400,
+            "Sweeping Spear hit outside its flanks or damaged a structure when facing " .. forward)
+        local hp = flank.hitpoints
+        assert(#attack(primary, source).defender > 0 and flank.hitpoints == hp and tower.hitpoints == 400,
+            "Sweeping Spear triggered on retaliation")
+        clear()
+    end
+end
+
 local function check_aftershock()
     local shield = spawn("Shieldbearer", 1, at(), nil, "rework")
     local target = spawn("Pyromancer", 2, at("s"), nil, "rework")
@@ -1685,7 +1707,38 @@ local function check_aftershock()
             "Aftershock did not launch from both hexes")
         assert(ring_two.hitpoints == 400 - losses[2] and ring_three.hitpoints == 400 - losses[3]
             and outside.hitpoints == 400, "Aftershock used the wrong radius or falloff")
-        assert(tower.hitpoints == 400, "Aftershock changed its current structure exclusion")
+        assert(tower.hitpoints == 400, "Aftershock damaged a structure")
+    end
+    clear()
+end
+
+local function check_aftershock_shock()
+    local source = spawn("Shieldbearer", 1, at(), nil, "rework")
+    local primary = spawn("Pyromancer", 2, at("s"), nil, "neutral")
+    local inner = spawn("Pyromancer", 2, at("n"), nil, "rework")
+    local outer = spawn("Pyromancer", 2, at("s", "s", "s"), nil, "rework")
+    buy(source, "guard_aura", 4)
+    buy(source, "heavy_footing", 2)
+    buy(source, "aftershock", 5)
+    object(source, "cp_test_shock_wave_strikes", { tag.effect { apply_to = "attack", set_damage = 24, set_attacks = 2 } })
+    object(primary, "cp_test_shock_wave_resistance", {
+        tag.effect { apply_to = "resistance", replace = true, tag.resistance { impact = 50 } },
+    })
+    force(source, true)
+    for rider = 1, 2 do
+        buy(source, "shock", rider)
+        for _, unit in ipairs(placed) do toughen(unit) end
+        -- The rank-3 boosted hit kills the primary. Its wave still uses the unboosted hit.
+        if rider == 2 then primary.hitpoints = 26 end
+        local result = attack(source, primary, function(role, strike)
+            if role ~= "attacker" then return end
+            local bonus = strike == 2 and rider or 0
+            assert(inner.hitpoints == 400 - 24 * strike - bonus and outer.hitpoints == 400 - 12 * strike - bonus,
+                "Aftershock must scale the unboosted hit, then add only the flat Shock bonus")
+        end, -1)
+        assert(#result.attacker == 2 and result.attacker[1] == 12 and result.attacker[2] == 12 + rider,
+            "Shock must still boost the second direct strike against the resistant primary")
+        assert((not not primary.valid) == (rider == 1), "Expected a native kill in the rank-3 Shock fixture only")
     end
     clear()
 end
@@ -1832,7 +1885,9 @@ return function()
     check_pinpoint_throw()
     check_guiding_light()
     check_riposte()
+    check_sweeping_spear()
     check_aftershock()
+    check_aftershock_shock()
     check_revised_critical_strike()
     check_revised_killing_frenzy()
     check_revised_damage_reduction()

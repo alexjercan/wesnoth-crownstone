@@ -80,24 +80,25 @@ local function shock_effect(unit, chain)
     unit.variables.cp_shock_chain = chain > 0 and chain or nil
 end
 
+local function event_weapon_index(unit, tag)
+    local weapon = wml.get_child(wesnoth.current.event_context, tag)
+    if not weapon then return nil end
+    for i, attack in ipairs(unit.attacks) do
+        if tostring(attack.name) == tostring(weapon.name) then return i end
+    end
+    for i, attack in ipairs(unit.attacks) do
+        if attack.range == weapon.range and attack.type == weapon.type then return i end
+    end
+end
+
 function actions.cp_record_combat_xp()
     local attacker, defender = pair()
     if attacker and defender then
         native_combat = { attacker.id, defender.id, attacker.level, defender.level }
         if (attacker.variables.cp_hero_rework and rank(attacker, "riposte") > 0)
             or (defender.variables.cp_hero_rework and rank(defender, "riposte") > 0) then
-            local ctx = wesnoth.current.event_context
-            local function index(unit, tag)
-                local weapon = wml.get_child(ctx, tag)
-                if not weapon then return nil end
-                for i, attack in ipairs(unit.attacks) do
-                    if tostring(attack.name) == tostring(weapon.name) then return i end
-                end
-                for i, attack in ipairs(unit.attacks) do
-                    if attack.range == weapon.range and attack.type == weapon.type then return i end
-                end
-            end
-            local a, d = index(attacker, "weapon"), index(defender, "second_weapon")
+            local a = event_weapon_index(attacker, "weapon")
+            local d = event_weapon_index(defender, "second_weapon")
             if a then
                 local _, _, aw, dw = wesnoth.simulate_combat(attacker, a, defender, d)
                 attacker.variables.cp_riposte_strikes_left = aw.num_blows
@@ -878,7 +879,21 @@ function actions.cp_offensive_hit()
         local shock = rank(source, "shock")
         local streak = source.variables.cp_shock_chain or 0
         local rider = revised and shock > 0 and streak > 0 and (shock >= 3 and 2 or 1) or 0
-        if scales then splash(source, target, raw, "impact", function(unit) return scales[math.min(distance(source, unit), distance(target, unit))] end, AFTERSHOCK, rider) end
+        if scales then
+            if rider > 0 then
+                -- Resolve the same strike without Shock. Subtracting the special's
+                -- raw bonus from the landed damage would mix pre- and post-resistance values.
+                local a = event_weapon_index(source, "weapon") or 1
+                local d = event_weapon_index(target, "second_weapon")
+                shock_effect(source, 0)
+                local _, _, unboosted = wesnoth.simulate_combat(source, a, target, d)
+                shock_effect(source, streak)
+                raw = defense < 100 and unboosted.damage * 100 / (100 - defense) or weapon.damage
+            end
+            splash(source, target, raw, "impact", function(unit)
+                return scales[math.min(distance(source, unit), distance(target, unit))]
+            end, AFTERSHOCK, rider)
+        end
         if shock > 0 then shock_effect(source, streak + 1) end
     elseif source_type == "CP_Hero_Javelineer" then
         local level = rank(source, "javelin_fan")

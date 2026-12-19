@@ -10,16 +10,16 @@ Audit baseline: `a87281d`, staged opt-in rework on Wesnoth 1.18.8. The catalog g
 
 ## Gameplay decisions for #277
 
-- Secondary damage against structures: Sweeping Spear, Fireburst, and Aftershock currently exclude structures through the shared splash target filter. Confirm whether each branch should keep that exclusion, or should damage eligible enemy structures. The catalog does not name structures for these branches.
-- Shock with Aftershock: the implementation scales the Shock-boosted primary strike and also adds the flat wave rider. Confirm whether the direct bonus should increase the scaled part, or whether the flat rider should be Shock's only contribution to a wave.
+- Sweeping Spear, Fireburst, and Aftershock never deal secondary damage to structures. Native combat verifies the shared filter for all three branches.
+- Shock adds only the flat wave bonus to Aftershock. Native combat against a primary with 50% impact resistance verifies that Shock still increases the direct hit but does not increase the scaled part of the wave.
 
-The other open branch checks below are verification work, not pending rules decisions. Ghost Step's inaccurate path preview is a separate UI acceptance question. Two-client verification and standard-match enablement are separate from #277.
+No gameplay rule decisions remain open. The branch checks below record remaining coverage. Ghost Step's inaccurate path preview is a separate UI acceptance question. Two-client verification and standard-match enablement are separate from #277.
 
 ## Vanguard
 
 | Branch | Finding or remaining check |
 | --- | --- |
-| Sweeping Spear | Geometry and scale match on inspection. Check all facings, no retaliation, and confirm whether secondary hits exclude structures. |
+| Sweeping Spear | Native rank-4 combat checks all six facings, structure exclusion, and no retaliation cleave. |
 | Iron Constitution | All four ranks increase maximum HP by the expected amount without healing on purchase. |
 | Anchor Stance | Check all physical types, unchanged offense and magic, and interaction with Guard Aura. |
 | Intercept | Rank-4 forecast covered. Check lower ranks, creep targets, overlap, and adjacency. |
@@ -39,7 +39,7 @@ The other open branch checks below are verification work, not pending rules deci
 
 | Branch | Finding or remaining check |
 | --- | --- |
-| Fireburst | Fixed: non-fire hits no longer splash. Native combat checks ranks 0 to 5, secondary fire resistance, and the target-centered ring, including a hex outside the caster's ring. Splash does not recurse and currently excludes structures. |
+| Fireburst | Fixed: non-fire hits no longer splash. Native combat checks ranks 0 to 5, secondary fire resistance, and the target-centered ring, including a hex outside the caster's ring. Splash does not recurse or damage structures. |
 | Ember Brand | Native strikes check rank-0 absence, all misses, application on the first direct hit, and no application from retaliation, splash, or hits on structures. A direct non-fire hit still brands. The side-turn burn routine checks every rank's damage and duration, refresh without stacking, and no tick on the caster's side. |
 | Cinderfield | Fixed: a landed hit arms the field even if the caster dies. Native combat covers caster death and expiry on the caster's side. Native combat verifies no field on all misses and one field per turn. Hex-entry events verify allies leave it armed and the first enemy consumes it for fire damage. |
 | Backdraft | Fixed: melee retaliation no longer procs. Native combat checks rank-0 absence and each purchased rank against fire resistance, one proc on the first ranged retaliation hit after a miss, reset in the next combat, no burn or splash, and lethal kill XP. |
@@ -49,9 +49,9 @@ The other open branch checks below are verification work, not pending rules deci
 
 | Branch | Finding or remaining check |
 | --- | --- |
-| Aftershock | Native strikes check ranks 0 to 5, falloff from both origins, one hit in overlap, and no extra damage to the primary target. A tower inside the first ring takes no splash under the current rule. Verify the Shock interaction once its damage rule is confirmed. |
+| Aftershock | Native strikes check ranks 0 to 5, falloff from both origins, one hit in overlap, and no extra damage to the primary target. A tower inside the first ring takes no splash. With Shock, the inner and outer rings scale the unboosted hit, then receive the same flat wave bonus. |
 | Guard Aura | Aura field covered. Check native weapon and splash damage on heroes and creeps, with physical and magical attacks. |
-| Shock | Fixed retaliation streaks. Native strikes check all ranks in both roles and resets on miss or combat end. Confirm whether Aftershock should use the Shock-boosted primary damage as well as the separate flat rider. |
+| Shock | Fixed retaliation streaks. Native strikes check all ranks in both roles and resets on miss or combat end. Native rank-1 and rank-3 tests verify the +1 and +2 flat wave bonuses on the second hit, with no contribution from Shock's direct bonus to wave scaling. |
 | Shield Lock | Native combat checks survival with no reply and all misses, damage spending the buffer, expiry only on the owner's side, and no second grant in the same round. A lethal incoming strike still kills the defender; a defender that kills the attacker on retaliation still gets the buffer. |
 | Heavy Footing | Rank-4 forecast and later strikes covered. Check lower ranks, miss before hit, magic bypass, and repeat combat. |
 
