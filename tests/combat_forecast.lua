@@ -248,8 +248,10 @@ local function check_aura_parity()
     local weaker = spawn("Frostcaller", 7, at("s"), { cold_snap = 2 }, "rework")
     frost.variables.cp_upgrade_cold_snap = 4
     frost.variables.cp_upgrade_frozen_crossing = 3
-    revised_combat.direct_rework_hit(weaker, enemy, 1, true)
-    revised_combat.direct_rework_hit(frost, enemy, 1, true)
+    revised_combat.direct_rework_hit(frost, enemy, 1, true, "fire")
+    assert(not enemy.variables.cp_cold_snap and not enemy.variables.cp_frozen_crossing)
+    revised_combat.direct_rework_hit(weaker, enemy, 1, true, "cold")
+    revised_combat.direct_rework_hit(frost, enemy, 1, true, "cold")
     assert(enemy.variables.cp_frozen_crossing == 3)
     local variables = wml.get_child(enemy.__cfg, "variables")
     local serialized_marks = wml.get_child(variables, "cp_cold_snap")
@@ -1004,17 +1006,21 @@ end
 
 local function check_cold_snap_fan_order()
     local jav = spawn("Javelineer", 1, at(), nil, "rework")
-    local frost = spawn("Frostcaller", 1, at("s"), nil, "rework")
+    local frost = spawn("Frostcaller", 1, at("nw"), nil, "rework")
     local target = spawn("CP_NE_Creep_0", 8, at("n"), nil, "creep")
     local flank = spawn("CP_NE_Creep_0", 8, at("ne"), nil, "creep")
     buy(jav, "javelin_fan", 4)
     buy(frost, "cold_snap", 4)
+    buy(frost, "frozen_crossing", 4)
     object(jav, "cp_test_cold_snap_fan", { tag.effect { apply_to = "attack", set_attacks = 1 } })
     force(jav, true)
     force(target, false)
     toughen(flank)
-    local combat = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_combat.lua")
-    combat.direct_rework_hit(frost, target, 1, true)
+    toughen(target)
+    force(frost, true)
+    local result = attack(frost, target)
+    assert(#result.attacker > 0 and target.variables.cp_cold_snap and target.variables.cp_frozen_crossing == 4,
+        "Native cold attack failed to mark and slow the target")
     local damage = forecast(jav, target).a_dmg
     target.hitpoints = damage + 1
     local gold = wesnoth.sides[1].gold

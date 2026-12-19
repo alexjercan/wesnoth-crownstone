@@ -4,7 +4,7 @@ Audit baseline: `a87281d`, staged opt-in rework on Wesnoth 1.18.8. The catalog g
 
 ## Release blockers
 
-- Rework variations now have generated descriptions listing the revised branches and no inherited perks. Tests check all ten heroes at all three tiers, including unchanged Javelineer art. Verify that native Help opens the variation rather than the legacy base page in the GUI.
+- Rework variations now have generated descriptions listing the revised branches and no inherited perks. Tests check all ten heroes at all three tiers, including unchanged Javelineer art. Wesnoth 1.18.8 GUI checks verified Javelineer's Upgrade Branches preview and native Help at draft and rank 10. Native Help opened the variation, not the legacy base page.
 - Fix the reproduced gameplay discrepancies below. Use actual combat events for regressions; helper-only tests can miss event order and engine forecast differences.
 - Verify combat, shop transactions, and mandatory offensive and defensive rank-up choices across two clients and replay before switching standard matches to the new catalog.
 
@@ -95,7 +95,7 @@ Audit baseline: `a87281d`, staged opt-in rework on Wesnoth 1.18.8. The catalog g
 | Winter Dread | Blue frost ring missing. Check native damage and radius, with fog-safe aura art. |
 | Frost Mend | Scenario refresh checks rank-4 healing and full-HP cleanse on another allied side, and verifies rank 3 does not cleanse. |
 | Rime Armor | Aura field covered. Check physical resistance in both roles and no magical or out-of-range bonus. |
-| Frozen Crossing | Fixed movement refunds bypassing the penalty. Native combat checks Kite and Momentum under the cap, preserves the Momentum attack refund, and checks expiry. Check first cold hit and unchanged weapon damage separately. |
+| Frozen Crossing | Fixed movement refunds bypassing the penalty. Native combat checks Kite and Momentum under the cap, preserves the Momentum attack refund, and checks expiry. A native cold attack applies the mark and movement penalty. A non-cold hit does neither. Check unchanged weapon damage separately. |
 | Cold Snap | Direct initiating hero effects resolve before Cold Snap can remove the target. Marks are tracked by source and expire on that source's side turn. Tests check serialization, strongest-only damage, and fallback to a weaker mark after expiry. Lethal bonus damage still credits the marker; confirm kill credit and structure scope. |
 
 ## Lightkeeper

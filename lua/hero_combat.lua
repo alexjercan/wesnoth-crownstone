@@ -470,7 +470,7 @@ function combat.rework_strike(source, victim, hit, initiating)
     end
 end
 
-function combat.direct_rework_hit(source, victim, damage, initiating)
+function combat.direct_rework_hit(source, victim, damage, initiating, weapon_type)
     if not source or not victim or not damage then return end
     if source.variables.cp_hero_rework and initiating and native_combat and source.id == native_combat[1]
         and source.variables.cp_cinder_turn ~= wesnoth.current.turn then
@@ -496,7 +496,7 @@ function combat.direct_rework_hit(source, victim, damage, initiating)
         harm(victim, amount, units.get(strongest.source))
         if not victim.valid or victim.hitpoints <= 0 then return end
     end
-    if not source.variables.cp_hero_rework then return end
+    if not source.variables.cp_hero_rework or weapon_type ~= "cold" then return end
     if initiating then
         local crossing = rank(source, "frozen_crossing")
         if crossing > 0 and not source.variables.cp_crossing_hit then
@@ -877,7 +877,8 @@ function actions.cp_offensive_hit()
         local level = rank(source, "javelin_fan")
         if level > 0 then (revised and revised_fan or fan)(source, target, raw, level) end
     end
-    if target.valid then combat.direct_rework_hit(source, target, damage, true) end
+    local strike = wml.get_child(wesnoth.current.event_context, "weapon")
+    if target.valid then combat.direct_rework_hit(source, target, damage, true, strike and strike.type) end
     if target.valid then critical_hit(source, target, damage, true) end
 end
 

@@ -524,7 +524,8 @@ function actions.cp_combat_damage(cfg)
     -- Initiating heroes resolve their weapon's hit effects before Cold Snap
     -- can remove the target. Other strikes have no offensive-hit callback work.
     if not cfg.defender or not (source and source.variables.cp_hero) then
-        hero_combat.direct_rework_hit(source, victim, amount, cfg.defender)
+        local strike = wml.get_child(ctx, cfg.defender and "weapon" or "second_weapon")
+        hero_combat.direct_rework_hit(source, victim, amount, cfg.defender, strike and strike.type)
     end
     if not cfg.defender and victim and victim.valid then hero_combat.retaliation_hit(source, victim, amount) end
 end
