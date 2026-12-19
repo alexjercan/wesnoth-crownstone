@@ -1,6 +1,6 @@
 # Crownstone Pass Hero Rework Build Research (#321)
 
-Source-linked build research for all ten reworked heroes against the current repository state (`HEAD` `bc715fe`; note that the local working tree also enables `cp_hero_rework=yes` in `scenarios/Crownstone_Pass.cfg`). This document is a research note under `clanker/` only; it does not change `clanker/game-design.html` or gameplay code.
+Historical build research for the ten reworked heroes at `bc715fe`, before signature abilities were locked until pick 5. Use the [current Guides](game-design.html#guides) for legal pick orders.
 
 ## Sources audited
 

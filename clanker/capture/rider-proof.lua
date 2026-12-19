@@ -49,6 +49,10 @@ function actions.cp_rider_proof_setup(cfg)
         buy("trailblazer", 4)
         buy("recon", 2)
     elseif case == "second_wind" then
+        -- Stage unlocked Momentum without changing the board's movement or HP.
+        for _, spec in ipairs(progression.rework_catalog[rider.type].branches) do
+            if spec.id == "momentum" then rider.variables.cp_hero_rank = spec.ranks[1].min_rank; break end
+        end
         buy("momentum", 1)
     end
     buy(case, rank)

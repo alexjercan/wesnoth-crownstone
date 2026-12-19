@@ -13,7 +13,7 @@
           "ranks": [
             {
               "description": "25% front cleave",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "40% front cleave",
@@ -145,7 +145,7 @@
           "ranks": [
             {
               "description": "1 bounce",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "2 bounces",
@@ -276,7 +276,7 @@
           "ranks": [
             {
               "description": "20% splash",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "30% splash",
@@ -408,7 +408,7 @@
             {
               "description": "Ring 1: 25%",
               "effect": "Ring 1: 25% damage",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "Ring 1: 50%",
@@ -543,7 +543,7 @@
           "ranks": [
             {
               "description": "10% crit",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "20% crit",
@@ -675,7 +675,7 @@
           "ranks": [
             {
               "description": "1 follow-up per turn",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "2 follow-ups",
@@ -807,7 +807,7 @@
           "ranks": [
             {
               "description": "25% front damage",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "50% front damage",
@@ -1010,7 +1010,7 @@
           "ranks": [
             {
               "description": "Radius 1 plus the temporary HP effect",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "Radius 2",
@@ -1070,7 +1070,7 @@
           "ranks": [
             {
               "description": "-5% damage within 1 hex",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "-10% within 1 hex",
@@ -1201,7 +1201,7 @@
           "ranks": [
             {
               "description": "-5% hit chance within 1 hex",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "-10% within 1 hex",

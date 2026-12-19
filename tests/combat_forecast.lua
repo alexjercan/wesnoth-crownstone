@@ -56,6 +56,16 @@ local function spawn(name, side, hex, ranks, kind)
 end
 
 local function buy(unit, id, ranks)
+    -- Stage isolated ability effects without adding unrelated upgrade traits.
+    if unit.variables.cp_hero_rework and ranks > 0 then
+        for _, branch in ipairs(progression.rework_catalog[unit.type].branches) do
+            if branch.id == id then
+                local first = branch.ranks[progression.rank(unit, id) + 1]
+                unit.variables.cp_hero_rank = math.max(progression.hero_rank(unit), first.min_rank)
+                break
+            end
+        end
+    end
     unit.experience = 700
     for _ = 1, ranks do assert(progression.purchase(unit, id), "Cannot purchase " .. id) end
     unit.experience = 0
@@ -1663,6 +1673,7 @@ local function check_heavy_footing()
             for _ = 1, 2 do
                 toughen(a)
                 toughen(d)
+                a.experience, d.experience = 0, 0
                 a.variables.cp_test_first_reply = nil
                 assert(forecast(a, d).a_dmg == first, "Heavy Footing forecast at wrong rank or weapon type")
                 local result = attack(a, d, function(role, strike)

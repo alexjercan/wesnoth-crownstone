@@ -118,7 +118,7 @@ local function check_chain_replay()
     progression.initialize(archer, true)
     for i = 1, 11 do
         archer.experience = progression.cost(progression.hero_rank(archer))
-        local branch = (i <= 4 or i == 11) and "chain_arrow" or (i <= 8 and "aimed_shot" or "steady_aim")
+        local branch = i <= 4 and "aimed_shot" or ((i <= 8 or i == 11) and "chain_arrow" or "steady_aim")
         assert(progression.purchase(archer, branch), "Cannot purchase " .. branch .. " at step " .. i)
     end
     force_weapon(archer, true)
@@ -217,8 +217,10 @@ function actions.cp_test_scoreboard()
         attack(a, target)
         check(3, 0, 0, 0, 1)
 
-        -- Fireburst hits a hero and finishes a creep, but the primary creep survives.
-        a.experience = progression.cost(0)
+        -- Stage an unlocked Fireburst without adding unrelated traits.
+        -- It hits a hero and finishes a creep, but the primary creep survives.
+        a.variables.cp_hero_rank = 4
+        a.experience = progression.cost(4)
         assert(progression.purchase(a, "fireburst"))
         a.experience = 0
         local splash, primary = creep(8), creep(8)
@@ -291,6 +293,7 @@ function actions.cp_test_scoreboard()
     elseif turn == 2 and side == 3 then
         local a, d = hero(1), hero(2)
         state.cp_scoreboard_test_hero = d.id
+        d.variables.cp_hero_rank = math.max(4, progression.hero_rank(d))
         d.experience = progression.cost(progression.hero_rank(d))
         assert(progression.purchase(d, "chain_arrow"))
         state.cp_stats_rank_before_death = row(2).rank

@@ -29,20 +29,28 @@ return function()
             if id == "CP_Hero_Javelineer" then assert(variation.image == base_type.image) end
         end
         hero.experience = 1000
-        assert(#progression.options(hero) == 5)
-        local capstone
+        local signature, other = nil, {}
         for _, branch in ipairs(spec.branches) do
-            if #branch.ranks == 5 then capstone = branch.id end
+            if #branch.ranks == 5 then signature = branch.id else other[#other + 1] = branch.id end
         end
-        for step = 1, 4 do
-            local choice = assert(offer(hero, capstone))
-            assert(choice.rank == step and choice.icon)
-            assert(progression.purchase(hero, capstone))
+        for pick = 1, 4 do
+            assert(#progression.options(hero) == 4 and not offer(hero, signature), id .. " unlocked signature early")
+            local xp = hero.experience
+            assert(not progression.purchase(hero, signature) and hero.experience == xp)
+            assert(progression.purchase(hero, other[pick]))
         end
-        assert(not offer(hero, capstone), "Capstone available before hero rank 10")
         for target_rank = 5, 20 do
             local options = progression.options(hero)
-            local choice = target_rank == 11 and assert(offer(hero, capstone)) or assert(options[1])
+            local choice
+            if target_rank <= 8 or target_rank == 11 then
+                choice = assert(offer(hero, signature), id .. " missing signature upgrade at pick " .. target_rank)
+                assert(choice.rank == (target_rank == 11 and 5 or target_rank - 4) and choice.icon)
+            else
+                if target_rank < 11 then
+                    assert(not offer(hero, signature), id .. " unlocked the capstone early")
+                end
+                choice = assert(options[1])
+            end
             local xp = hero.experience
             assert(progression.purchase(hero, choice.id))
             assert(progression.hero_rank(hero) == target_rank)

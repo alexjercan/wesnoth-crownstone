@@ -47,7 +47,7 @@ Choose a hero in **Hero Selection** on turn 1. The preview shows the hero's role
 
 A blue `+XP` appears over your hero when they earn experience. When you have enough XP, **Choose a Rank Upgrade** opens automatically. Choose an upgrade to continue. Select your hero and hover over the upgrade icon in the right-hand unit panel to check your rank and XP progress.
 
-The first upgrade costs 10 XP, the second 12, and each later upgrade costs 2 XP more. You keep leftover XP. Each choice adds one hero rank, up to 20. Native Wesnoth level rises to 2 at rank 10 and to 3 at rank 20. Upgrades appear as ranked traits and stay with the hero after respawn.
+The first upgrade costs 10 XP, the second 12, and each later upgrade costs 2 XP more. You keep leftover XP. Each choice adds one hero rank, up to 20. Native Wesnoth level rises to 2 at rank 10 and to 3 at rank 20. Upgrades appear as ranked traits and stay with the hero after respawn. You can start your signature ability on the pick that takes you to Hero Rank 5. Its fifth point requires Hero Rank 10 before the pick.
 
 An orange glow and a **Burning** icon mark units that will take burn damage. Hover over the icon to see the remaining ticks. A Duelist critical hit shows **Critical x2!** and leaves a temporary stain on human targets. Sweeping Spear, Chain Arrow, and Javelin Fan show where their extra hits land.
 

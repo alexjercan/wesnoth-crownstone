@@ -38,7 +38,10 @@ def generate(data):
                     f"        description=_ {string(branch['description'])}",
                     f"        icon={string(branch['icon'])}"]
             for i, rank in enumerate(branch["ranks"]):
-                if rank["min_rank"] != (10 if i == 4 else 0):
+                # Requirements use the hero rank before spending the point.
+                signature = len(branch["ranks"]) == 5
+                minimum = 10 if i == 4 else 4 if signature and i == 0 else 0
+                if rank["min_rank"] != minimum:
                     raise ValueError(f"{branch['id']}: incorrect rank requirement")
                 wml += ["        [rank]", f"            min_rank={rank['min_rank']}",
                         f"            description=_ {string(rank['description'])}"]
