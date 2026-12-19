@@ -85,8 +85,8 @@ Audit baseline: `a87281d`, staged opt-in rework on Wesnoth 1.18.8. The catalog g
 | Leadership | Aura fields covered. Check native hero and creep strikes in both roles, with no self bonus. |
 | Formation | Aura field covered. Check actual defensive damage for all types and interaction with other resistance auras. |
 | Good Fortune | Check native forecast and strikes at the cap and with items and first-strike accuracy effects. |
-| Grand Rally | The temporary HP grant shares the Reserve Orders target rather than independently choosing the closest ally. Confirm target types and range, and test separate recipients. |
-| Reserve Orders | Reproduced: raw HP ordering picks a 19/20 hero over a 25/50 hero. Confirm whether missing HP or percentage sets priority when those disagree. Check ties and turn expiry. |
+| Grand Rally | Fixed: independently chooses the closest allied hero or creep within the current Rally radius. Tests cover a separate creep recipient, expanded radius, and expiry. |
+| Reserve Orders | Fixed: ranks adjacent allied heroes by lowest HP percentage, excluding temporary HP. Ties use unit ID. Tests verify a 25/50 hero wins over a 19/20 hero and the grant expires on the source side's refresh. |
 
 ## Frostcaller
 

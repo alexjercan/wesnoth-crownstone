@@ -86,6 +86,40 @@ return function()
     assert(vanguard.hitpoints == 17 and vanguard.max_hitpoints == original.hp + 21)
     support.clear(vanguard)
     assert(vanguard.hitpoints == 12 and vanguard.max_hitpoints == original.hp + 16)
+    local function place(id, kind, side, x, y, hp, max_hp)
+        assert(not wesnoth.units.get(x, y), "Occupied Rally fixture hex")
+        local creep = kind == "Creep"
+        local unit = wesnoth.units.create { id = id, type = creep and "CP_SW_Creep_0" or "CP_Hero_" .. kind,
+            side = side, canrecruit = not creep, random_traits = false }
+        unit.max_hitpoints, unit.hitpoints = max_hp, hp
+        if creep then unit.variables.cp_lane = "north" else unit.variables.cp_hero = true end
+        wesnoth.units.to_map(unit, x, y)
+        return unit
+    end
+    local general = place("general_probe", "General", 1, 21, 20, 40, 40)
+    general.variables.cp_hero_rework = true
+    general.variables.cp_upgrade_grand_rally = 3
+    general.variables.cp_upgrade_reserve_orders = 4
+    local close = place("rally_1", "Creep", 7, 21, 19, 20, 20)
+    local healthy = place("rally_2", "Rider", 1, 21, 21, 19, 20)
+    local wounded = place("rally_3", "Vanguard", 1, 22, 20, 25, 50)
+    local distant = place("rally_4", "Creep", 7, 21, 23, 20, 20)
+    support.start(1)
+    assert(close.variables.cp_temporary_hp == 2 and wounded.variables.cp_temporary_hp == 8)
+    assert(not healthy.variables.cp_temporary_hp and not distant.variables.cp_temporary_hp)
+    support.expire(7)
+    assert(close.variables.cp_temporary_hp == 2 and wounded.variables.cp_temporary_hp == 8)
+    support.expire(1)
+    assert(close.hitpoints == 20 and wounded.hitpoints == 25)
+    close:erase(); healthy:erase(); wounded:erase()
+    support.start(1)
+    assert(distant.variables.cp_temporary_hp == 2, "Grand Rally did not use its expanded radius")
+    support.expire(1)
+    general.variables.cp_upgrade_grand_rally = 2
+    support.start(1)
+    assert(not distant.variables.cp_temporary_hp, "Grand Rally affected an ally outside its radius")
+    distant:erase(); general:erase()
+
     local duelist, saber = train("Duelist", "flurry", 4)
     assert(duelist.attacks[1].damage == saber.damage + 2 and duelist.attacks[1].number == saber.strikes + 2)
     local traits = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_traits.lua")

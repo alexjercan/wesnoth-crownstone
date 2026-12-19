@@ -1029,7 +1029,7 @@
         {
           "id": "grand_rally",
           "title": "Grand Rally",
-          "description": "Sets the radius of purchased auras. Auras start at radius one without Rally; rank 1 also protects the closest ally for 2 temporary HP at turn start.",
+          "description": "Sets the radius of purchased auras, starting at one hex. At the start of your turn, give 2 temporary HP to the closest allied hero or creep within this radius until your next turn.",
           "icon": "misc/laurel.png",
           "ranks": [
             {
@@ -1057,7 +1057,7 @@
         {
           "id": "reserve_orders",
           "title": "Reserve Orders",
-          "description": "At start of your turn, give the most wounded adjacent allied hero a temporary HP buffer until your next turn; no effect on creeps.",
+          "description": "At the start of your turn, give temporary HP to the adjacent allied hero with the lowest HP percentage until your next turn.",
           "icon": "icons/helmet_shiny.png",
           "ranks": [
             {

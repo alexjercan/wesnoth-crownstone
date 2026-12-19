@@ -43,20 +43,36 @@ function support.clear(unit)
     unit.variables.cp_temporary_hp_side = nil
 end
 
-local function adjacent_heroes(source)
-    local candidates = {}
-    for _, unit in ipairs(wesnoth.units.find_on_map { canrecruit = true }) do
-        if unit.variables.cp_hero and unit.id ~= source.id and unit.hitpoints > 0
-            and not wesnoth.sides.is_enemy(source.side, unit.side)
-            and wesnoth.map.distance_between(source.x, source.y, unit.x, unit.y) == 1 then
-            candidates[#candidates + 1] = unit
+local function health_without_buffer(unit)
+    local buffer = unit.variables.cp_temporary_hp or 0
+    return unit.hitpoints - buffer, unit.max_hitpoints - buffer
+end
+
+local function more_wounded(unit, other)
+    if not other then return true end
+    local hp, max_hp = health_without_buffer(unit)
+    local other_hp, other_max_hp = health_without_buffer(other)
+    local a, b = hp * other_max_hp, other_hp * max_hp
+    return a < b or (a == b and unit.id < other.id)
+end
+
+local function general_targets(source, rally)
+    local reserve_target, rally_target, nearest
+    for _, unit in ipairs(wesnoth.units.find_on_map { tags.filter_location {
+        x = source.x, y = source.y, radius = math.max(1, rally),
+    } }) do
+        local hero = unit.variables.cp_hero
+        if (hero or unit.variables.cp_lane) and unit.id ~= source.id and unit.hitpoints > 0
+            and not wesnoth.sides.is_enemy(source.side, unit.side) then
+            local distance = wesnoth.map.distance_between(source.x, source.y, unit.x, unit.y)
+            if hero and distance == 1 and more_wounded(unit, reserve_target) then reserve_target = unit end
+            if distance <= rally and (not nearest or distance < nearest
+                or (distance == nearest and unit.id < rally_target.id)) then
+                rally_target, nearest = unit, distance
+            end
         end
     end
-    table.sort(candidates, function(a, b)
-        if a.hitpoints ~= b.hitpoints then return a.hitpoints < b.hitpoints end
-        return a.id < b.id
-    end)
-    return candidates
+    return reserve_target, rally_target
 end
 
 function support.expire(side)
@@ -68,10 +84,11 @@ end
 function support.start(side)
     for _, source in ipairs(wesnoth.units.find_on_map { side = side, canrecruit = true }) do
         if source.variables.cp_hero_rework and source.hitpoints > 0 and source.type == "CP_Hero_General" then
-            local target = adjacent_heroes(source)[1]
-            local hp = math.max(2 * traits.rank(source, "reserve_orders"),
-                traits.rank(source, "grand_rally") > 0 and 2 or 0)
-            if target and hp > 0 then support.grant(target, hp, side) end
+            local reserve = traits.rank(source, "reserve_orders")
+            local rally = traits.rank(source, "grand_rally")
+            local reserve_target, rally_target = general_targets(source, rally)
+            if reserve_target and reserve > 0 then support.grant(reserve_target, 2 * reserve, side) end
+            if rally_target then support.grant(rally_target, 2, side) end
         end
     end
 end
