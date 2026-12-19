@@ -902,7 +902,7 @@ function actions.cp_death()
         conclude(armies[victim.side])
     elseif victim.variables.cp_hero then
         local key = respawn_key(victim.side)
-        local delay = math.min(10, 1 + math.floor(math.log(math.max(1, victim.level), 2)))
+        local delay = 1 + math.floor(progression.hero_rank(victim) / 4)
         local cfg = victim.__cfg
         state[key .. ".unit"] = cfg
         state[key .. ".turn"] = wesnoth.current.turn + delay

@@ -38,7 +38,7 @@ with TemporaryDirectory(prefix="crownstone-scoreboard-") as temp_dir:
     scenario = scenario.replace("[/multiplayer]", TEST_EVENTS + "[/test]")
     scenario = scenario.replace("id=Crownstone_Pass", "id=cp_scoreboard_test")
     scenario = scenario.replace("    theme=CP_Equipment\n", "")
-    scenario = scenario.replace("    turns=-1", "    turns=4")
+    scenario = scenario.replace("    turns=-1", "    turns=6")
     # Draft without a UI. Keep slots 5 and 6 empty and army slots at 7 and 8.
     scenario = scenario.replace("controller=human", "controller=ai\n        no_leader=yes")
     for side, slot in ((5, 'sw ( _ "Southwest") red'), (6, 'ne ( _ "Northeast") blue')):

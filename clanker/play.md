@@ -86,7 +86,9 @@ Match chat shows one line for each credited hero kill, with both player and hero
 
 Verified on `260fdda` with two human Wesnoth 1.18.8 clients on a loopback server. A temporary fixture triggered credited and source-less deaths through the synced death handler. Both chat logs showed one line per credited kill, no extra line at Killing Spree, no line for the source-less death, and a normal line with streak 1 on the next kill after respawn.
 
-## Recovery and tower auras
+## Respawn, recovery, and tower auras
+
+Your hero respawns at your base after 1 round plus 1 more for every 4 hero ranks. At ranks 0, 4, 8, 12, 16, and 20, the delay is 1, 2, 3, 4, 5, and 6 rounds, respectively.
 
 At the start of your turn, your hero recovers 1, 2, 3, 5, then 8 HP per turn. Damage from a hero or tower skips one recovery and restarts the sequence at 1 HP. Creep damage neither skips recovery nor resets it. Poison suspends passive recovery without resetting the sequence. Within two hexes of your fountain, recover 10 HP instead, even after taking damage. This replaces normal hero rest healing; healing from unit abilities still applies.
 

@@ -1085,6 +1085,14 @@ end
 function actions.cp_test_refresh()
     local side, turn = wesnoth.current.side, wesnoth.current.turn
     if turn == 3 and (side == 1 or side == 7) then check_restoration(side) end
+    if side == 2 and turn >= 17 and turn < 22 then
+        assert(not units.get(defeated_hero) and has_respawn_statue(2), "Rank 20 hero respawned early")
+        return
+    end
+    if side == 2 and turn == 22 then
+        local unit = assert(units.get(defeated_hero), "Rank 20 hero did not respawn after six rounds")
+        assert(unit.variables.cp_hero_rank == 20 and not has_respawn_statue(2))
+    end
     if side <= 2 then
         local unit = hero(side)
         if side == 1 then check_day_night(turn) end
@@ -1360,6 +1368,15 @@ function actions.cp_test_end_turn()
                 kill_as(creep.id, killer, 5 - 2 * level)
             end
         end
+    end
+    if turn == 16 and side == 8 then
+        local opponent = hero(2)
+        defeated_hero = opponent.id
+        -- Keep the native level unchanged so this must use the hero rank.
+        opponent.variables.cp_hero_rank = 20
+        actions.kill { id = defeated_hero, fire_event = true }
+        assert(has_respawn_statue(2) and wml.variables["cp_respawn_2.turn"] == 22,
+            "Rank 20 death did not schedule a six-round countdown")
     end
     if turn == 5 and side == 8 then
         local opponent = hero(2)

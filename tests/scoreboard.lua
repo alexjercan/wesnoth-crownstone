@@ -324,7 +324,7 @@ function actions.cp_test_scoreboard()
         kill_chat_test.count(2)
         check(4, 0, 1, 0, 0)
         check(3, 0, 0, 1, 3) -- Nine side slots have passed; the assist has expired.
-    elseif turn == 3 and side == 2 then
+    elseif turn == 4 and side == 2 then
         local a, d = hero(2), hero(1)
         assert(a.id == state.cp_scoreboard_test_hero and not state["cp_scoreboard.hits_2.slot_3"], "Stale respawn state")
         check(2, 0, 1, 0, 0)
@@ -342,7 +342,10 @@ function actions.cp_test_scoreboard()
         assert(state["cp_scoreboard.slot_1.kill_streak"] == 3, "Retaliation kill did not advance the streak")
         check(1, 3, 0, 0, 0)
         check(2, 0, 2, 0, 0)
-    elseif turn == 3 and side == 4 then
+        local home = wesnoth.current.map.special_locations["1"]
+        d.hitpoints = d.max_hitpoints
+        place_near(d, home.x, home.y, 1)
+    elseif turn == 4 and side == 4 then
         local victim, tower = hero(4), assert(units.get("sw_north_outer_tower"))
         place_near(victim, tower.x, tower.y, 2)
         victim.hitpoints = 1
@@ -350,7 +353,7 @@ function actions.cp_test_scoreboard()
         scoreboard.damage(hero(1), victim, 1)
         scoreboard.damage(hero(3), victim, 1)
         state.cp_stats_taken_before_pulse = row(4).damage_taken
-    elseif turn == 3 and side == 7 then
+    elseif turn == 4 and side == 7 then
         assert(row(4).damage_taken == state.cp_stats_taken_before_pulse + 1, "Lethal tower pulse counted overkill")
         kill_chat_test.count(3)
         assert(not state["cp_scoreboard.slot_4.kill_streak"], "Tower death did not reset a streak")
@@ -358,7 +361,7 @@ function actions.cp_test_scoreboard()
         check(1, 3, 0, 0, 0)
         check(3, 0, 0, 1, 3)
         assert(not state["cp_scoreboard.hits_4.slot_3"], "Tower death left stale assist history")
-    elseif turn == 3 and side == 8 then
+    elseif turn == 4 and side == 8 then
         local a, d = creep(8), hero(3)
         force_weapon(a, true)
         local home = wesnoth.current.map.special_locations["3"]
@@ -371,7 +374,7 @@ function actions.cp_test_scoreboard()
         assert(not state["cp_scoreboard.slot_3.kill_streak"], "Creep death did not reset a streak")
         check(3, 0, 1, 1, 3)
         a:erase()
-    elseif turn == 4 and side == 2 then
+    elseif turn == 6 and side == 2 then
         state["cp_scoreboard.slot_2.kill_streak"] = 10
         local dead_caster = hero(2).id
         kill(hero(2))
