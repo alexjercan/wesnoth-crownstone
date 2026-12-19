@@ -4,6 +4,18 @@ local _ = wesnoth.textdomain("wesnoth-crownstone-pass")
 local tags = wml.tag
 local scoreboard = wesnoth.dofile("~add-ons/wesnoth_moba/lua/scoreboard.lua")
 local ui = {}
+local hero_names = {
+    CP_Hero_Vanguard = _ "Vanguard",
+    CP_Hero_Archer = _ "Archer",
+    CP_Hero_Pyromancer = _ "Pyromancer",
+    CP_Hero_Shieldbearer = _ "Shieldbearer",
+    CP_Hero_Duelist = _ "Duelist",
+    CP_Hero_Rider = _ "Rider",
+    CP_Hero_Javelineer = _ "Javelineer",
+    CP_Hero_General = _ "General",
+    CP_Hero_Frostcaller = _ "Frostcaller",
+    CP_Hero_Lightkeeper = _ "Lightkeeper",
+}
 
 local function local_team()
     local side, full_view = wesnoth.interface.get_viewing_side()
@@ -32,10 +44,14 @@ local function stat(value)
     return cell(label(tostring(value), "default_bold"))
 end
 
-local function hero_cell(hero, side)
+local function hero_cell(row, side)
+    local hero_type = wesnoth.unit_types[row.hero_type]
+    local live = wesnoth.units.find_on_map { side = row.side, type = row.hero_type, canrecruit = true }[1]
+    local hero = live and live.__cfg or wml.variables["cp_respawn_" .. row.side .. ".unit"]
+    local image = hero and hero.image or hero_type.image
     return cell(tags.grid { tags.row {
-        cell(tags.image { label = hero.image .. "~RC(magenta>" .. side.color .. ")~SCALE(32,32)" }),
-        cell(label(hero.name, nil, 18), "left"),
+        cell(tags.image { label = image .. "~RC(magenta>" .. side.color .. ")~SCALE(32,32)" }),
+        cell(label(hero_names[row.hero_type] or hero_type.name, nil, 18), "left"),
     } }, "left")
 end
 
@@ -50,17 +66,16 @@ function ui.open()
         cell(label(_ "Side", "default_bold")),
         cell(label(_ "Player", "default_bold"), "left"),
         cell(label(_ "Hero", "default_bold"), "left"),
-        cell(label(_ "K", "default_bold")), cell(label(_ "D", "default_bold")),
-        cell(label(_ "A", "default_bold")), cell(label(_ "LH", "default_bold")),
+        cell(label(_ "KDA", "default_bold")), cell(label(_ "Last Hits", "default_bold")),
     } }
-    for _, row in ipairs(rows) do
+    for i, row in ipairs(rows) do
         local player = wesnoth.sides[row.side]
         local name = player.__cfg.current_player
         if not name or name == "" then name = player.controller == "ai" and _ "AI" or "-" end
-        columns[#columns + 1] = tags.row {
+        columns[i + 1] = tags.row {
             cell(label(tostring(row.side))), cell(label(name, nil, 20), "left"),
-            hero_cell(wesnoth.unit_types[row.hero_type], player),
-            stat(row.kills), stat(row.deaths), stat(row.assists), stat(row.last_hits),
+            hero_cell(row, player),
+            stat(string.format("%d/%d/%d", row.kills, row.deaths, row.assists)), stat(row.last_hits),
         }
     end
 
@@ -71,7 +86,6 @@ function ui.open()
             tags.row { cell(label(_ "Team Scoreboard", "title"), "left") },
             tags.row { cell(label(team, "default_bold"), "left") },
             tags.row { cell(tags.grid(columns), "left") },
-            tags.row { cell(label(_ "K: Kills   D: Deaths   A: Assists   LH: Creep last hits", nil, 48), "left") },
             tags.row { cell(tags.button { id = "ok", label = _ "Close" }, "right") },
         },
     }
