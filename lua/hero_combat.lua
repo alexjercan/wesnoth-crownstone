@@ -67,6 +67,9 @@ function actions.cp_pre_attack()
     combat.clear_combat_state(attacker)
     combat.clear_combat_state(defender)
     attacker.variables.cp_before_attack_moves = attacker.moves
+    if attacker.variables.cp_hero_rework and rank(attacker, "ghost_step") == 4 then
+        attacker.variables.cp_ghost_revealed = true
+    end
     auras.snapshot(attacker, traits.auras(attacker))
     auras.snapshot(defender, traits.auras(defender))
 end
@@ -156,15 +159,17 @@ function actions.cp_attack_end()
     if not attacker then return end
     local saved = attacker.variables.cp_before_attack_moves
     local combat_kill = attacker.variables.cp_shop_combat_kill
+    local revised = attacker.variables.cp_hero_rework
     if defender then defender.variables.cp_pinpoint_ready = nil end
     attacker.variables.cp_pinpoint_ready = nil
     if attacker.variables.cp_hero_rework and attacker.hitpoints > 0 then leave_cinderfield(attacker, defender) end
     combat.clear_combat_state(attacker)
     if not saved or attacker.hitpoints <= 0 then return end
     local primary_kill = defender and defender.hitpoints <= 0
+    if revised and primary_kill then attacker.variables.cp_rework_native_target = defender.id end
     local kite, footwork = rank(attacker, "kite"), rank(attacker, "fleet_footwork")
     if kite > 0 then
-        attacker.moves = saved + kite
+        attacker.moves = revised and math.max(attacker.moves, math.min(attacker.max_moves, saved + kite)) or saved + kite
     elseif footwork > 0 and primary_kill then
         attacker.moves = footwork
     end
@@ -173,8 +178,9 @@ function actions.cp_attack_end()
         if primary_kill then
             -- A native kill fires die after attack end. Refund after Momentum.
             attacker.variables.cp_shop_refund_target = defender.id
+            if revised then attacker.variables.cp_rework_refund_base = saved end
         elseif combat_kill then
-            attacker.moves = attacker.moves + refund
+            attacker.moves = revised and math.max(attacker.moves, saved + refund) or attacker.moves + refund
         end
     end
     control.cap_pin_moves(attacker, saved)
@@ -183,7 +189,10 @@ end
 function combat.shop_kill(killer, victim)
     if killer.variables.cp_shop_refund_target == victim.id then
         killer.variables.cp_shop_refund_target = nil
-        killer.moves = killer.moves + shop_effects.kill_moves(killer)
+        local refund = shop_effects.kill_moves(killer)
+        local base = killer.variables.cp_rework_refund_base
+        killer.moves = base and math.max(killer.moves, base + refund) or killer.moves + refund
+        killer.variables.cp_rework_refund_base = nil
     elseif killer.variables.cp_before_attack_moves and shop_effects.kill_moves(killer) > 0 then
         -- A Lua critical hit or secondary hit can kill before attack end.
         killer.variables.cp_shop_combat_kill = true
@@ -471,10 +480,21 @@ function combat.momentum(killer, victim)
     if not killer or killer.side ~= wesnoth.current.side or not mobile(victim)
         or killer.hitpoints <= 0 then return end
     local purchased = rank(killer, "momentum")
-    if purchased == 0 then return end
     local turn = wesnoth.current.turn
+    local revised = killer.variables.cp_hero_rework
+    if revised then
+        local native = killer.variables.cp_rework_native_target == victim.id
+        if native then killer.variables.cp_rework_native_target = nil end
+        if not native and killer.variables.cp_before_attack_moves == nil then return end
+        local second_wind = rank(killer, "second_wind")
+        if second_wind > 0 and killer.variables.cp_second_wind_turn ~= turn then
+            killer.variables.cp_second_wind_turn = turn
+            killer.hitpoints = math.min(killer.max_hitpoints, killer.hitpoints + 2 * second_wind)
+        end
+    end
+    if purchased == 0 then return end
     local used = killer.variables.cp_momentum_turn == turn and killer.variables.cp_momentum_used or 0
-    if used >= math.min(purchased, 4) then return end
+    if used >= (revised and purchased or math.min(purchased, 4)) then return end
     used = used + 1
     killer.variables.cp_momentum_turn, killer.variables.cp_momentum_used = turn, used
     killer.moves = purchased == 5 and killer.max_moves or math.max(1, killer.max_moves // 2 ^ used)

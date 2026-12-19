@@ -168,8 +168,19 @@ function traits.rework_effects(id, rank)
             tags.filter_self { tags.filter_location { terrain = forest .. ",*^V*" } } }) }
     elseif id == "woodcraft" then
         return traits.effects(id, rank) -- Forest-only vision is managed by the turn and movement hooks.
-    elseif id == "ghost_step" and rank >= 3 then
-        return { ability("skirmisher", { id = "cp_ghost_step", affect_self = true }) }
+    elseif id == "ghost_step" then
+        local values = { ability("skirmisher", { id = "cp_ghost_step", affect_self = true }) }
+        if rank == 4 then
+            values[#values + 1] = ability("hides", { id = "cp_ghost_concealment", affect_self = true,
+                tags.filter { formula = "not wml_vars.cp_ghost_revealed", tags.filter_location { terrain = forest .. ",*^V*" } } })
+        end
+        return values
+    elseif id == "evasion" then
+        local cap = 60 - 10 * rank
+        local defense = { shallow_water = 80, reef = 70, swamp_water = 80, flat = 60, sand = 70,
+            forest = 50, hills = 50, mountains = 40, village = 40, castle = 40, cave = 60, frozen = 80, fungus = 50 }
+        for terrain, value in pairs(defense) do defense[terrain] = math.min(value, cap) end
+        return { effect("defense", { replace = true, tags.defense(defense) }) }
     elseif id == "recon" and rank > 1 then
         return { effect("movement", { increase = rank - 1 }) }
     elseif id == "lance_charge" then
@@ -186,6 +197,27 @@ function traits.rework_effects(id, rank)
         return { special("damage", { id = "cp_rework_frenzy", active_on = "offense", multiply = 2 }) }
     end
     return {}
+end
+
+function traits.update_woodcraft_vision(unit)
+    if not unit.variables.cp_hero_rework or unit.type ~= "CP_Hero_Archer" then return false end
+    local bonus = math.min(3, traits.rank(unit, "woodcraft"))
+    if bonus > 0 and not unit:matches { tags.filter_location { terrain = forest } } then bonus = 0 end
+    if bonus == (unit.variables.cp_woodcraft_vision or 0) then return false end
+    if unit.variables.cp_woodcraft_vision then
+        local hp, moves, attacks = unit.hitpoints, unit.moves, unit.attacks_left
+        local xp, cap, level = unit.experience, unit.max_experience, unit.level
+        local upkeep, resting, halo = unit.upkeep, unit.resting, unit.halo
+        unit:remove_modifications { id = "cp_woodcraft_vision" }
+        unit.hitpoints, unit.moves, unit.attacks_left = hp, moves, attacks
+        unit.experience, unit.max_experience, unit.level = xp, cap, level
+        unit.upkeep, unit.resting, unit.halo = upkeep, resting, halo
+    end
+    if bonus > 0 then
+        unit:add_modification("object", { id = "cp_woodcraft_vision", effect("vision", { increase = bonus }) })
+    end
+    unit.variables.cp_woodcraft_vision = bonus > 0 and bonus or nil
+    return true
 end
 
 function traits.update(unit)

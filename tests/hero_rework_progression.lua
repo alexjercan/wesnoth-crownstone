@@ -77,4 +77,8 @@ return function()
     assert(duelist.attacks[1].damage == saber.damage + 2 and duelist.attacks[1].number == saber.strikes + 2)
     local rider, mounted = train("Rider", "recon", 4)
     assert(rider.max_moves == mounted.moves + 3)
+    assert(rider.attacks[1].type == "pierce" and rider.attacks[1].damage == 11)
+    local evasive = train("Duelist", "evasion", 4)
+    assert(evasive:defense_on("Gg") == 80, "Evasion did not set the flat-ground defense floor")
+    assert(evasive:defense_on("Ww") == 80, "Evasion did not set the shallow-water defense floor")
 end

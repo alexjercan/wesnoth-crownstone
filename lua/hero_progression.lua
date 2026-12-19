@@ -52,6 +52,12 @@ function progression.initialize(unit, use_rework)
     unit.max_experience = progression.cost(0)
     if use_rework then
         unit.variables.cp_hero_rework = true
+        if unit.type == "CP_Hero_Rider" then
+            unit:add_modification("object", { id = "cp_rework_lance", silent = true,
+                tags.effect { apply_to = "attack", set_description = _ "lance", set_type = "pierce",
+                    set_icon = "attacks/lance.png", set_damage = 11 },
+            })
+        end
         apply_rework_sprite(unit, 0)
         auras.attach(unit)
         return
@@ -114,6 +120,7 @@ function progression.purchase(unit, id)
             unit.max_experience = new_rank < RANK_LIMIT and progression.cost(new_rank) or 99999
             unit.hitpoints, unit.moves, unit.attacks_left = math.min(hp, unit.max_hitpoints), moves, attacks
             unit.upkeep, unit.resting, unit.halo = upkeep, resting, halo
+            if rework and id == "woodcraft" then traits.update_woodcraft_vision(unit) end
             return true
         end
     end

@@ -67,7 +67,8 @@ local function location(id)
 end
 
 local function update_night_vision(unit)
-    if state.cp_night then
+    local recon = unit.variables.cp_hero_rework and hero_traits.rank(unit, "recon") > 0
+    if state.cp_night and not recon then
         if unit.variables.cp_night_vision then return end
         -- The engine's vision increase effect clamps the result to at least 1.
         unit:add_modification("object", {
@@ -100,6 +101,25 @@ function actions.cp_update_vision()
     -- Refog the normal view without removing any permanent home-base overrides.
     for _, side in ipairs(wesnoth.sides.find {}) do side:place_fog({}, true) end
     actions.redraw { clear_shroud = true }
+end
+
+function actions.cp_rework_enter_hex()
+    local ctx = wesnoth.current.event_context
+    local unit = wesnoth.units.get(ctx.x1, ctx.y1)
+    if not unit or not unit.variables.cp_hero_rework then actions.allow_undo {}; return end
+    local changed = hero_traits.update_woodcraft_vision(unit)
+    local ghost = hero_traits.rank(unit, "ghost_step")
+    if ghost > 0 and ghost < 3 and unit.moves > 0 then
+        for _, enemy in ipairs(wesnoth.units.find_on_map { tags.filter_adjacent { id = unit.id } }) do
+            if enemy.level > 0 and not enemy.status.petrified and wesnoth.sides.is_enemy(unit.side, enemy.side)
+                and enemy:matches { tags.filter_vision { side = unit.side, visible = true } } then
+                unit.moves = unit.moves - math.ceil(unit.moves / (ghost == 1 and 2 or 4))
+                changed = true
+                break
+            end
+        end
+    end
+    if changed then actions.disallow_undo {} else actions.allow_undo {} end
 end
 
 local function put_at(unit, id, fixed)
@@ -397,6 +417,7 @@ local function respawn_hero(side, turn)
     hero_combat.clear_combat_state(hero)
     rework_support.clear(hero)
     hero.variables.cp_rescue_moves = nil
+    hero.variables.cp_ghost_revealed = nil
     shop_control.clear(hero)
     hero_combat.clear_rework_debuffs(hero)
     combat_auras.attach(hero)
@@ -654,6 +675,13 @@ function actions.cp_refresh()
     hero_combat.refresh_rework_control(side)
     rework_support.expire(side)
     rework_support.start(side)
+    for _, unit in ipairs(wesnoth.units.find_on_map { side = side, canrecruit = true }) do
+        if unit.variables.cp_hero_rework then
+            unit.variables.cp_ghost_revealed = nil
+            update_night_vision(unit)
+            hero_traits.update_woodcraft_vision(unit)
+        end
+    end
     -- Burn ticks on the recipient's turn before recovery, unless a healer on that side cleanses it.
     cleanse_item_burn(side)
     hero_combat.burn_turn(side)
