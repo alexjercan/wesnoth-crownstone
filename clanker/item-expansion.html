@@ -349,7 +349,7 @@ footer { color: var(--muted); font-size: .92rem; }
   <h1>Replacement Shop Catalog</h1>
   <p>This standalone design document proposes a <strong>complete 28-item replacement</strong> for the Fountain Shop: <strong>5 starter bases</strong>, <strong>6 small components</strong>, and <strong>17 upgrades</strong> (16 direct base+component upgrades plus 1 late-game sword capstone). All prices are provisional playtest values. No live Lua code, shop catalog, or game rules have been changed.</p>
   <nav aria-label="On this page">
-    <a href="#rules">Rules &amp; damage types</a>
+    <a href="#rules">Core rules</a>
     <a href="#bases">Starter bases (5)</a>
     <a href="#components">Components (6)</a>
     <a href="#upgrades">Upgrades (17)</a>
@@ -362,14 +362,9 @@ footer { color: var(--muted); font-size: .92rem; }
 
 <main>
   <section id="rules">
-    <h2>Core rules, damage types, and economy</h2>
+    <h2>Core rules and economy</h2>
     <p>Every Tier-1 upgrade combines <strong>1 Starter Base + 1 Small Component + a combine fee</strong>; one late-game sword (<a href="#crownbreaker">Crownbreaker</a>) builds from substantial Blade intermediates. All weapon bases and upgrades apply universally to any hero's weapon regardless of weapon type or range. Effects written as <strong>per strike</strong> apply universally unless initiation or retaliation is explicitly stated.</p>
     <div class="result">
-      <p><strong>Standard six damage types (verified in engine):</strong></p>
-      <ul class="notes-list">
-        <li><strong>Physical (3):</strong> <code>blade</code>, <code>pierce</code>, <code>impact</code>.</li>
-        <li><strong>Magical (3):</strong> <code>arcane</code>, <code>fire</code>, <code>cold</code>.</li>
-      </ul>
       <p>Resistance bonuses are additive percentage points and apply to <strong>combat damage only</strong>, never tower aura damage. Positive values mean less damage taken; negative values mean more damage taken (for example, <code>-15%</code> impact with <code>+8%</code> physical becomes <code>-7%</code>).</p>
     </div>
     <ul class="notes-list">
@@ -406,7 +401,7 @@ footer { color: var(--muted); font-size: .92rem; }
           </div>
         </div>
         <p class="meta"><strong class="price">20 gold</strong> &middot; Sells for 10 gold &middot; Does not stack</p>
-        <p>+10% physical resistance (blade, pierce, impact); +3 maximum HP.</p>
+        <p>+10% physical resistance; +3 maximum HP.</p>
         <p class="meta">Upgrades: <a href="#bulwark-shield">Bulwark Shield</a>, <a href="#spellguard-shield">Spellguard Shield</a>, <a href="#bastion-shield">Bastion Shield</a>, <a href="#banner-buckler">Banner Buckler</a>.</p>
       </article>
 
@@ -445,7 +440,7 @@ footer { color: var(--muted); font-size: .92rem; }
           </div>
         </div>
         <p class="meta"><strong class="price">20 gold</strong> &middot; Sells for 10 gold &middot; Does not stack</p>
-        <p>+6% magical resistance (arcane, fire, cold); +3 maximum HP. Recover +1 HP each turn that safe recovery applies.</p>
+        <p>+6% magical resistance; +3 maximum HP. Recover +1 HP each turn that safe recovery applies.</p>
         <p class="meta">Upgrades: <a href="#menders-staff">Mender's Staff</a>, <a href="#soulleech-staff">Soulleech Staff</a>, <a href="#snare-staff">Snare Staff</a>.</p>
       </article>
     </div>
@@ -477,7 +472,7 @@ footer { color: var(--muted); font-size: .92rem; }
           </div>
         </div>
         <p class="meta"><strong class="price">16 gold</strong> &middot; Sells for 8 gold &middot; Stacks</p>
-        <p>+8% physical resistance (blade, pierce, impact).</p>
+        <p>+8% physical resistance.</p>
         <p class="meta">Feeds: <a href="#ironclad-greaves">Ironclad Greaves</a>, <a href="#bastion-shield">Bastion Shield</a>, <a href="#breaker-blade">Breaker Blade</a>.</p>
       </article>
 
@@ -490,7 +485,7 @@ footer { color: var(--muted); font-size: .92rem; }
           </div>
         </div>
         <p class="meta"><strong class="price">10 gold</strong> &middot; Sells for 5 gold &middot; Stacks</p>
-        <p>+6% magical resistance (arcane, fire, cold).</p>
+        <p>+6% magical resistance.</p>
         <p class="meta">Feeds: <a href="#spellguard-shield">Spellguard Shield</a>, <a href="#frostbite-bow">Frostbite Bow</a>, <a href="#snare-staff">Snare Staff</a>.</p>
       </article>
 
@@ -579,7 +574,7 @@ footer { color: var(--muted); font-size: .92rem; }
           </div>
         </div>
         <p class="meta"><strong class="price">42 gold</strong> &middot; Sells for 21 gold</p>
-        <p>+12% physical resistance (blade, pierce, impact); +7 maximum HP.</p>
+        <p>+12% physical resistance; +7 maximum HP.</p>
         <p class="flow"><a class="chip" href="#wooden-shield">Wooden Shield (20g)</a> + <a class="chip" href="#iron-rivet">Iron Rivet (10g)</a> + <span class="chip">12g fee</span></p>
       </article>
 
@@ -592,7 +587,7 @@ footer { color: var(--muted); font-size: .92rem; }
           </div>
         </div>
         <p class="meta"><strong class="price">48 gold</strong> &middot; Sells for 24 gold</p>
-        <p>+10% physical resistance (blade, pierce, impact); +14% magical resistance (arcane, fire, cold); +3 maximum HP.</p>
+        <p>+10% physical resistance; +14% magical resistance; +3 maximum HP.</p>
         <p class="flow"><a class="chip" href="#wooden-shield">Wooden Shield (20g)</a> + <a class="chip" href="#ward-bead">Ward Bead (10g)</a> + <span class="chip">18g fee</span></p>
       </article>
 
@@ -605,7 +600,7 @@ footer { color: var(--muted); font-size: .92rem; }
           </div>
         </div>
         <p class="meta"><strong class="price">56 gold</strong> &middot; Sells for 28 gold</p>
-        <p>+16% physical resistance (blade, pierce, impact); +5 maximum HP. Recover +2 HP at the start of your turn when outside your fountain (applies even after taking damage; adds to safe recovery when safe recovery applies).</p>
+        <p>+16% physical resistance; +5 maximum HP. Recover +2 HP at the start of your turn when outside your fountain.</p>
         <p class="flow"><a class="chip" href="#wooden-shield">Wooden Shield (20g)</a> + <a class="chip" href="#padded-vest">Padded Vest (16g)</a> + <span class="chip">20g fee</span></p>
       </article>
 
@@ -618,7 +613,7 @@ footer { color: var(--muted); font-size: .92rem; }
           </div>
         </div>
         <p class="meta"><strong class="price">50 gold</strong> &middot; Sells for 25 gold</p>
-        <p>+10% physical resistance (blade, pierce, impact); +4 maximum HP. <strong>Ally Healing:</strong> adjacent allies recover +3 HP at the start of your turn (stacks with hero healing abilities).</p>
+        <p>+10% physical resistance; +4 maximum HP. <strong>Ally Healing:</strong> adjacent allies recover +3 HP at the start of your turn (stacks with hero healing abilities).</p>
         <p class="flow"><a class="chip" href="#wooden-shield">Wooden Shield (20g)</a> + <a class="chip" href="#field-dressing">Field Dressing (10g)</a> + <span class="chip">20g fee</span></p>
       </article>
     </div>
@@ -634,7 +629,7 @@ footer { color: var(--muted); font-size: .92rem; }
           </div>
         </div>
         <p class="meta"><strong class="price">56 gold</strong> &middot; Sells for 28 gold</p>
-        <p>+2 weapon damage per strike; +8% physical resistance (blade, pierce, impact). <strong>Daze:</strong> when initiating combat against an enemy hero or creep, landing a hit removes one attack action from the target's next turn. Repeat hits before that turn do not remove more attacks. Retaliation and strikes per combat are unchanged.</p>
+        <p>+2 weapon damage per strike; +8% physical resistance. <strong>Daze:</strong> when initiating combat against an enemy hero or creep, landing a hit removes one attack action from the target's next turn. Repeat hits before that turn do not remove more attacks. Retaliation and strikes per combat are unchanged.</p>
         <p class="flow"><a class="chip" href="#blade">Blade (24g)</a> + <a class="chip" href="#padded-vest">Padded Vest (16g)</a> + <span class="chip">16g fee</span></p>
       </article>
 
@@ -729,7 +724,7 @@ footer { color: var(--muted); font-size: .92rem; }
           </div>
         </div>
         <p class="meta"><strong class="price">58 gold</strong> &middot; Sells for 29 gold</p>
-        <p>+1 vision hex; +6% magical resistance (arcane, fire, cold). <strong>Slow:</strong> when initiating combat against an enemy hero or creep, hits apply native Slow (halves target movement and weapon damage until end of its next turn; 1-turn Slow immunity after expiry or cleanse).</p>
+        <p>+1 vision hex; +6% magical resistance. <strong>Slow:</strong> when initiating combat against an enemy hero or creep, hits apply native Slow (halves target movement and weapon damage until end of its next turn; 1-turn Slow immunity after expiry or cleanse).</p>
         <p class="flow"><a class="chip" href="#hunters-bow">Hunter's Bow (20g)</a> + <a class="chip" href="#ward-bead">Ward Bead (10g)</a> + <span class="chip">28g fee</span></p>
       </article>
     </div>
@@ -745,7 +740,7 @@ footer { color: var(--muted); font-size: .92rem; }
           </div>
         </div>
         <p class="meta"><strong class="price">50 gold</strong> &middot; Sells for 25 gold</p>
-        <p>+6% magical resistance (arcane, fire, cold); +4 maximum HP; +2 safe recovery HP/turn. <strong>Ally Healing:</strong> adjacent allies recover +4 HP and cleanse Burn at the start of your turn (stacks with hero healing abilities).</p>
+        <p>+6% magical resistance; +4 maximum HP; +2 safe recovery HP/turn. <strong>Ally Healing:</strong> adjacent allies recover +4 HP and cleanse Burn at the start of your turn (stacks with hero healing abilities).</p>
         <p class="flow"><a class="chip" href="#oak-staff">Oak Staff (20g)</a> + <a class="chip" href="#field-dressing">Field Dressing (10g)</a> + <span class="chip">20g fee</span></p>
       </article>
 
@@ -758,7 +753,7 @@ footer { color: var(--muted); font-size: .92rem; }
           </div>
         </div>
         <p class="meta"><strong class="price">64 gold</strong> &middot; Sells for 32 gold</p>
-        <p>+6% magical resistance (arcane, fire, cold); +3 maximum HP; +1 weapon damage per strike; <strong>30% vampirism per strike</strong> against heroes and creeps. Does not stack; only the highest vampirism applies.</p>
+        <p>+6% magical resistance; +3 maximum HP; +1 weapon damage per strike; <strong>30% vampirism per strike</strong> against heroes and creeps. Does not stack; only the highest vampirism applies.</p>
         <p class="flow"><a class="chip" href="#oak-staff">Oak Staff (20g)</a> + <a class="chip" href="#siphon-vial">Siphon Vial (22g)</a> + <span class="chip">22g fee</span></p>
       </article>
 
@@ -771,7 +766,7 @@ footer { color: var(--muted); font-size: .92rem; }
           </div>
         </div>
         <p class="meta"><strong class="price">54 gold</strong> &middot; Sells for 27 gold</p>
-        <p>+12% magical resistance (arcane, fire, cold); +3 maximum HP. <strong>Pin:</strong> when initiating combat against an enemy hero or creep, landing a hit clamps target movement on its next turn to 1 hex without disabling attacks, abilities, or shop (1-turn Pin immunity after expiry or cleanse).</p>
+        <p>+12% magical resistance; +3 maximum HP. <strong>Pin:</strong> when initiating combat against an enemy hero or creep, landing a hit clamps target movement on its next turn to 1 hex without disabling attacks, abilities, or shop (1-turn Pin immunity after expiry or cleanse).</p>
         <p class="flow"><a class="chip" href="#oak-staff">Oak Staff (20g)</a> + <a class="chip" href="#ward-bead">Ward Bead (10g)</a> + <span class="chip">24g fee</span></p>
       </article>
     </div>
