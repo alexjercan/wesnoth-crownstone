@@ -612,18 +612,72 @@ footer { color: var(--muted); font-size: .92rem; }
 <li>20% less damage</li>
 </ol></article>
 </div>
-<figure class="card ability-demo ability-single" id="aftershock-demo">
-  <video controls playsinline preload="none" width="522" height="480" poster="media/aftershock.webp"
-         aria-labelledby="aftershock-title" aria-describedby="aftershock-summary">
-    <source src="media/aftershock.mp4" type="video/mp4">
-    <source src="media/aftershock.webm" type="video/webm">
+<div id="aftershock-demo">
+<h3>Aftershock rank comparison</h3>
+<p>Each clip starts with the same 10 HP mace hit. A creep in both waves takes only one hit.</p>
+<div class="ability-comparison">
+<figure class="card ability-demo" id="aftershock-rank-1">
+  <video controls playsinline preload="none" width="598" height="606" poster="media/aftershock-rank-1.webp"
+         aria-labelledby="aftershock-rank-1-title" aria-describedby="aftershock-rank-1-summary">
+    <source src="media/aftershock-rank-1.mp4" type="video/mp4">
+    <source src="media/aftershock-rank-1.webm" type="video/webm">
   </video>
   <figcaption class="meta">
-    <strong id="aftershock-title">Aftershock rank 3</strong> (silent)<br>
-    <span id="aftershock-summary">The mace hits for 10 HP. The creep next to both the Shieldbearer and the target takes one 5 HP hit. The creep two hexes from the nearest source takes 3 HP.</span>
-    <a href="media/aftershock.mp4">Open Aftershock video</a>
+    <strong id="aftershock-rank-1-title">Aftershock rank 1</strong> (silent)<br>
+    <span id="aftershock-rank-1-summary">Each ring 1 creep takes 3 damage. Rings 2 and 3 are unchanged.</span>
+    <a href="media/aftershock-rank-1.mp4">Open rank 1 video</a>
   </figcaption>
 </figure>
+<figure class="card ability-demo" id="aftershock-rank-2">
+  <video controls playsinline preload="none" width="598" height="606" poster="media/aftershock-rank-2.webp"
+         aria-labelledby="aftershock-rank-2-title" aria-describedby="aftershock-rank-2-summary">
+    <source src="media/aftershock-rank-2.mp4" type="video/mp4">
+    <source src="media/aftershock-rank-2.webm" type="video/webm">
+  </video>
+  <figcaption class="meta">
+    <strong id="aftershock-rank-2-title">Aftershock rank 2</strong> (silent)<br>
+    <span id="aftershock-rank-2-summary">Each ring 1 creep takes 5 damage. Rings 2 and 3 are unchanged.</span>
+    <a href="media/aftershock-rank-2.mp4">Open rank 2 video</a>
+  </figcaption>
+</figure>
+<figure class="card ability-demo" id="aftershock-rank-3">
+  <video controls playsinline preload="none" width="598" height="606" poster="media/aftershock-rank-3.webp"
+         aria-labelledby="aftershock-rank-3-title" aria-describedby="aftershock-rank-3-summary">
+    <source src="media/aftershock-rank-3.mp4" type="video/mp4">
+    <source src="media/aftershock-rank-3.webm" type="video/webm">
+  </video>
+  <figcaption class="meta">
+    <strong id="aftershock-rank-3-title">Aftershock rank 3</strong> (silent)<br>
+    <span id="aftershock-rank-3-summary">Ring 1 takes 5 damage per creep. Ring 2 takes 3 damage. Ring 3 is unchanged.</span>
+    <a href="media/aftershock-rank-3.mp4">Open rank 3 video</a>
+  </figcaption>
+</figure>
+<figure class="card ability-demo" id="aftershock-rank-4">
+  <video controls playsinline preload="none" width="598" height="606" poster="media/aftershock-rank-4.webp"
+         aria-labelledby="aftershock-rank-4-title" aria-describedby="aftershock-rank-4-summary">
+    <source src="media/aftershock-rank-4.mp4" type="video/mp4">
+    <source src="media/aftershock-rank-4.webm" type="video/webm">
+  </video>
+  <figcaption class="meta">
+    <strong id="aftershock-rank-4-title">Aftershock rank 4</strong> (silent)<br>
+    <span id="aftershock-rank-4-summary">Rings 1, 2, and 3 take 5, 3, and 1 damage per creep.</span>
+    <a href="media/aftershock-rank-4.mp4">Open rank 4 video</a>
+  </figcaption>
+</figure>
+<figure class="card ability-demo" id="aftershock-rank-5">
+  <video controls playsinline preload="none" width="598" height="606" poster="media/aftershock-rank-5.webp"
+         aria-labelledby="aftershock-rank-5-title" aria-describedby="aftershock-rank-5-summary">
+    <source src="media/aftershock-rank-5.mp4" type="video/mp4">
+    <source src="media/aftershock-rank-5.webm" type="video/webm">
+  </video>
+  <figcaption class="meta">
+    <strong id="aftershock-rank-5-title">Aftershock rank 5</strong> (silent)<br>
+    <span id="aftershock-rank-5-summary">Earthshatter deals 10, 5, and 3 damage per creep in rings 1, 2, and 3.</span>
+    <a href="media/aftershock-rank-5.mp4">Open rank 5 video</a>
+  </figcaption>
+</figure>
+</div>
+</div>
 </section>
 <section id="rework-duelist"><div class="hero-head"><div><h2>Duelist</h2><p class="tag">Single-target assassin | Saber</p></div><div class="roster" aria-label="Proposed visual progression">
 <div class="stage"><img class="sprite" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAABICAMAAABiM0N1AAAABGdBTUEAALGPC/xhBQAAACBjSFJNAAB6JgAAgIQAAPoAAACA6AAAdTAAAOpgAAA6mAAAF3CculE8AAAAilBMVEUAAAAXADU/ABaeAF3s7Oz2rc3vW6HWAH8vEBAQEBCpSD5RKhPOlFLRtWNCIRBGISVzSimvehgsJiPAgAj/zENMFxFbRhqefE/JiG3z2IeAQBj/78b///9pADkYKTExUmtjjJSUxsbG5+eYWBDW1pxSUjlmIRuTjW14ZVr//9WooJgzLTLFz9rcysqE5xiPAAAAAnRSTlMAmf9A5tgAAAABYktHRBycBEEHAAAAB3RJTUUH5AweBQUQUjwYUwAAAptJREFUWMPt1tF2mzAMBmBSJ7aEKXXI1oJbg01Sl8L2/q83iWbttptRJxe9QDk5IRf5zi8BIlm21lprrfVRN+LmOs52J68iiZ0SMrsCdSOFFOoaoYTiF0Nwficm2kkUQinMINeIRTpEYRDp1IEutC5yTIbezj6Sk3PpdOmNAQCtc61BJEuzkwMItVM7KUhMp1gi6hxKp1O3yERe5POcmEqTyjuDVDPGBZiYaF/dHso7fK/kEWV7U327M9/N/UON92W6k5WmsfbRmBpr83Cf7gDszb4sTP1kmubhgs6yzLl9BWXdNI+NQXdBJCfEzlSmfmxqlBdc2w4rFFI5U9fGiaqtEh2NbddSKKmMksK1PlHS6EPwrXNCSqkEtr1v0yaUd74PnEnRrqRAoes7mwIVofc9zt1RnrbzPmBTl5+duWao84hdoPu/75Am5rHZ1u0nGwS6TSkQdtCFEDoaFrZgsTH9dqEE+twZbWt02NFsEHvf0THa2oa+XwodT6cTdwaNdjzj0G+39J4lAz7452VjijlFOlFnoO0Ltr7fBs+nb4goaJm0/vn1ZZEE8fjW2elknxEoUss1jCM6xRKOr8sojgR5AdpQj9U0DiP9fBqGHxNdUvOtOy6jIPJ+zqFA3v1IADrHEn3K8w6YqZcFEu36hhha90iRUDkEnOiLel8my1JxKGYAy2kYJz5fMdoDovhjK83Uz/9Z/DCjBDbCNPDmj/Z4sJj9vd6IenoaF4wd45EkvrtYsvxY+yfAOC5xMs5BSSIf8jM7+ZGEdE0dDjZuNhs6jPNREgQR6PdIzgaoNZsqgT3ECLNDElMkJXS3AQph4xmau7MWP59obocnBJt3ChOcbPNb+oCSBj1L1N152InGh3XJv5m11lrra9cv8gs9f5vel7wAAAAldEVYdGRhdGU6Y3JlYXRlADIwMjAtMTItMzBUMTM6MDU6MTYtMDg6MDA0rrhrAAAAJXRFWHRkYXRlOm1vZGlmeQAyMDIwLTEyLTMwVDEzOjA1OjE2LTA4OjAwRfMA1wAAAABJRU5ErkJggg==" alt="Duelist sprite: duelist">All ranks</div>
