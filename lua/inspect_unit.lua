@@ -6,6 +6,7 @@ local tags = wml.tag
 local vformat = stringx.vformat
 local inspect = {}
 local aura_view = wesnoth.require("~add-ons/wesnoth_moba/lua/aura_view.lua")
+local shop_status = wesnoth.require("~add-ons/wesnoth_moba/lua/shop_status.lua")
 
 local damage_types = {
     { "blade", core "blade" }, { "pierce", core "pierce" }, { "impact", core "impact" },
@@ -54,15 +55,23 @@ local function resistance_table(unit)
     return tags.row { column(tags.grid(grid)) }
 end
 
-local function stats(unit, values)
+local function stats(unit, values, viewer)
     local rows = {
         line(escape(vformat(_ "HP: $hp/$max  |  Moves: $moves/$max_moves  |  Vision: $vision", {
             hp = unit.hitpoints, max = unit.max_hitpoints, moves = unit.moves,
             max_moves = unit.max_moves, vision = unit.vision,
         }))),
         line(escape(vformat(_ "Terrain defense here: $defense%", { defense = unit:defense_on(unit.loc) })), nil, 12),
-        line(bold(vformat(_ "Base weapons ($left attacks left)", { left = unit.attacks_left }))),
     }
+    local major, other = shop_status.read(unit, viewer)
+    if #major + #other > 0 then
+        rows[#rows + 1] = line(bold(shop_status.title), nil, 4)
+        for _, group in ipairs { major, other } do
+            for _, entry in ipairs(group) do rows[#rows + 1] = line(escape(entry.text), 42, 3) end
+        end
+        rows[#rows + 1] = line("", nil, 4)
+    end
+    rows[#rows + 1] = line(bold(vformat(_ "Base weapons ($left attacks left)", { left = unit.attacks_left })))
     for i = 1, #unit.attacks do
         local weapon = unit.attacks[i]
         local damage_type = weapon.type
@@ -130,7 +139,7 @@ function inspect.show(unit, shop)
     local heading = bold(vformat(_ "Inspect Unit: $unit", { unit = wesnoth.unit_types[unit.type].name }))
     if unit.name and tostring(unit.name) ~= "" then heading = heading .. "\n" .. escape(unit.name) end
     local values = aura_view.values(unit, viewer)
-    local body = { column(stats(unit, values), { vertical_alignment = "top" }) }
+    local body = { column(stats(unit, values, viewer), { vertical_alignment = "top" }) }
     if unit.variables.cp_hero then
         body[#body + 1] = column(inventory(unit, shop), {
             vertical_alignment = "top", border = "left", border_size = 20,

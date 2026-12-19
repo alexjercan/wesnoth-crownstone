@@ -168,14 +168,23 @@ function combat.finish_strike_healing(victim, damage)
     local source = units.get(pending.id)
     if not source then return end
     local next_strike = victim and victim.id == pending.id and (damage or 0) or 0
-    scoreboard.heal(source, source.hitpoints + next_strike - pending.hp)
+    local gained = source.hitpoints + next_strike - pending.hp
+    scoreboard.heal(source, gained)
+    -- Wesnoth already draws the green drain number during the strike, but
+    -- does not play the healed animation or its stock sound for drain.
+    if gained > 0 and pending.item_drain and combat.item_feedback_visible(source) then
+        actions.sound { name = "heal.wav" }
+    end
 end
 
 function actions.cp_measure_strike_healing(cfg)
     local source, target = pair()
     if not cfg.initiating then source, target = target, source end
     if source and target and source.variables.cp_hero and source.hitpoints > 0 then
-        pending_strike_heal = { id = source.id, hp = source.hitpoints }
+        pending_strike_heal = {
+            id = source.id, hp = source.hitpoints,
+            item_drain = mobile(target) and not target.status.undrainable and shop_effects.vampirism(source) > 0,
+        }
     end
 end
 
@@ -251,6 +260,13 @@ end
 
 local function sees(side, unit)
     return not side or unit:matches { tags.filter_vision { side = side, visible = true } }
+end
+
+function combat.item_feedback_visible(unit)
+    local side = wesnoth.interface.get_viewing_side()
+    if unit.hidden then return false end
+    if not side or side <= 0 then return true end
+    return not wesnoth.sides.is_shrouded(side, unit.x, unit.y) and sees(side, unit)
 end
 
 -- Return whether the side may see the unit react, and the origin that the
@@ -329,7 +345,7 @@ local function show_martial_pulse(unit, flag, text, color)
     animator:run()
 end
 
-local function show_critical(target, number, revised)
+local function show_critical(target, number, revised, item_only)
     if target.race == "human" then
         local stains = wml.array_access.get(STAIN_KEY)
         local mark
@@ -345,11 +361,13 @@ local function show_critical(target, number, revised)
         wml.array_access.set(STAIN_KEY, stains)
     end
 
-    if not sees(viewer(), target) then return end
+    if item_only then
+        if not combat.item_feedback_visible(target) then return end
+    elseif not sees(viewer(), target) then return end
     local caption = revised and not number and _ "Critical!" or _ "Critical x2!"
-    -- Wesnoth renders the native number before Lua receives the hit event.
-    -- The second number is only the extra HP removed in this event.
-    local label = number and (revised and string.format(tostring(_ "-%d extra"), number) or "-" .. number)
+    -- The native strike number is already on screen. Show only extra HP lost.
+    local label = number and (item_only and string.format(tostring(_ "-%d bonus"), number)
+        or revised and string.format(tostring(_ "-%d extra"), number) or "-" .. number)
     if target.hitpoints > 0 and mobile(target) then
         local animator = units.create_animator()
         animator:add(target, "cp_critical_pulse", "hit", { text = caption, color = DAMAGE_COLOR, with_bars = true })
@@ -360,7 +378,7 @@ local function show_critical(target, number, revised)
             animator:run()
         end
     else
-        if revised and label then caption = tostring(caption) .. "\n" .. label end
+        if (revised or item_only) and label then caption = tostring(caption) .. "\n" .. label end
         actions.floating_text { x = target.x, y = target.y, text = caption, color = "255,104,79" }
     end
 end
@@ -911,10 +929,14 @@ local function critical_hit(source, target, damage, initiating)
         -- The native strike was nonlethal, so the damage here is not overkill.
         if mobile(target) and not target.status.undrainable then
             local heal = damage * shop_effects.vampirism(source) // 100
-            if heal > 0 then self_heal(source, heal) end
+            if heal > 0 then
+                local gained = self_heal(source, heal)
+                -- The engine drew the drain number before the hit callback.
+                if gained > 0 and combat.item_feedback_visible(source) then actions.sound { name = "heal.wav" } end
+            end
         end
     end
-    show_critical(target, math.min(target.hitpoints, damage), revised_crit)
+    show_critical(target, math.min(target.hitpoints, damage), revised_crit, level == 0)
     harm(target, damage, source)
 end
 

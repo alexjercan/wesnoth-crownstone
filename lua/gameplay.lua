@@ -493,6 +493,7 @@ local function show_aura_status(status, column, tooltip)
 end
 
 -- This preview is local UI only. Do not reveal a tower through fog or change unit state.
+local shop_status = wesnoth.require("~add-ons/wesnoth_moba/lua/shop_status.lua")
 local stock_unit_status = wesnoth.interface.game_display.unit_status
 function wesnoth.interface.game_display.unit_status()
     local unit = wesnoth.interface.get_displayed_unit()
@@ -551,6 +552,16 @@ function wesnoth.interface.game_display.unit_status()
             image = "attacks/iceball.png~SCALE(16,16)",
             tooltip = stringx.vformat(tooltip, { moves = lost or frozen }),
         }
+    end
+
+    local major, other = shop_status.read(unit, viewer)
+    for _, entry in ipairs(major) do
+        if entry.image then status[#status + 1] = tags.element { image = entry.image, tooltip = entry.text } end
+    end
+    if #other > 0 then
+        local tips = { tostring(shop_status.title) }
+        for _, entry in ipairs(other) do tips[#tips + 1] = tostring(entry.text) end
+        status[#status + 1] = tags.element { image = shop_status.summary_image, tooltip = table.concat(tips, "\n") }
     end
 
     local burn = unit.variables.cp_burn_turns or 0
@@ -651,12 +662,22 @@ local function item_healing(unit, side, rescues, contributions)
     return heal, cleanse_burn
 end
 
+local function clear_item_burn(unit)
+    local was_burning = (unit.variables.cp_burn_turns or 0) > 0
+    hero_combat.clear_burn(unit)
+    -- The Burn halo disappears on every cleanse. Only float a label when
+    -- the unit cannot also receive a green healing number on the same hex.
+    if was_burning and unit.hitpoints >= unit.max_hitpoints and hero_combat.item_feedback_visible(unit) then
+        actions.floating_text { x = unit.x, y = unit.y, text = _ "Burn removed", color = "0,255,0" }
+    end
+end
+
 -- Only the active side can take a Burn tick now. Other allies are cleansed with healing below.
 local function cleanse_item_burn(side)
     for _, unit in ipairs(wesnoth.units.find_on_map { side = side }) do
         if (unit.variables.cp_hero or unit.variables.cp_lane) and (unit.variables.cp_burn_turns or 0) > 0 then
             local _, cleanse = item_healing(unit, side)
-            if cleanse then hero_combat.clear_burn(unit) end
+            if cleanse then clear_item_burn(unit) end
         end
     end
 end
@@ -718,7 +739,8 @@ local function apply_pulses(side, burn_cleansed)
                 unit.status.slowed = false
                 unit.status.petrified = false
             end
-            if cleanse or cleanse_burn then hero_combat.clear_burn(unit) end
+            if cleanse then hero_combat.clear_burn(unit)
+            elseif cleanse_burn then clear_item_burn(unit) end
             if hero and unit.side == side then support = support + hero_recovery(unit, fx, fy) end
             queue_recovery(unit, support + item_heal, contributions)
             local attacker, damage = nil, 0

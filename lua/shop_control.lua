@@ -1,6 +1,7 @@
 -- Shop control state lives on the unit so it survives saves and unit rebuilds.
 -- Turn numbers refer to the target's side, not the side that landed the hit.
 local control = {}
+local status = wesnoth.require("~add-ons/wesnoth_moba/lua/shop_status.lua")
 
 local function next_turn(unit)
     local turn = wesnoth.current.turn
@@ -41,6 +42,7 @@ function control.finish(attacker, defender)
     if staged.slow and defender.status.slowed then vars.cp_shop_slow_turn = turn end
     if staged.pin then vars.cp_shop_pin_turn = turn end
     if staged.daze then vars.cp_shop_daze_turn = turn end
+    status.announce_hit(defender, staged.pin, staged.daze)
 end
 
 -- A movement refund can spend the unused part of the one-point budget, but
@@ -74,6 +76,7 @@ function control.clear(unit)
     vars.cp_shop_pin_turn = nil
     vars.cp_shop_pin_immune = nil
     vars.cp_shop_daze_turn = nil
+    vars.cp_shop_daze_display_turn = nil
 end
 
 -- Turn refresh runs after Wesnoth renews movement and attacks. Run after
@@ -86,6 +89,8 @@ function control.refresh(side)
         if vars.cp_shop_daze_turn == turn then
             unit.attacks_left = math.max(0, unit.attacks_left - 1)
             vars.cp_shop_daze_turn = nil
+            -- Keep the explanation for the spent action, not the pending penalty.
+            vars.cp_shop_daze_display_turn = turn
         end
     end
 end
@@ -94,6 +99,7 @@ function control.end_turn(side)
     local turn = wesnoth.current.turn
     for _, unit in ipairs(wesnoth.units.find_on_map { side = side }) do
         local vars = unit.variables
+        if vars.cp_shop_daze_display_turn == turn then vars.cp_shop_daze_display_turn = nil end
         if vars.cp_shop_slow_immune == turn then vars.cp_shop_slow_immune = nil end
         if vars.cp_shop_pin_immune == turn then vars.cp_shop_pin_immune = nil end
         -- Wesnoth has already cleared the native Slow flag before this event.

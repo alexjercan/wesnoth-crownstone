@@ -683,9 +683,40 @@ local function check_item_critical_and_drain()
     d.hitpoints = 7
     local _, _, weapon = wesnoth.simulate_combat(a, 1, d, 1)
     assert(weapon.drains and weapon.drain_percent == 30 and weapon.damage >= 7, "Invalid lethal drain fixture")
-    attack(a, d)
+    local stock_sound, make_animator = wesnoth.wml_actions.sound, units.create_animator
+    local function attack_feedback(source, target)
+        local sounds, bonus = 0, nil
+        wesnoth.wml_actions.sound = function(cfg)
+            if cfg.name == "heal.wav" then sounds = sounds + 1 end
+            stock_sound(cfg)
+        end
+        units.create_animator = function()
+            local animator = make_animator()
+            return {
+                add = function(_, unit, flag, hit, opts)
+                    if flag == "cp_critical_extra" then
+                        bonus = tostring(opts.text)
+                        assert(opts.color[1] == 255 and opts.color[2] == 104 and opts.color[3] == 79)
+                    end
+                    animator:add(unit, flag, hit, opts)
+                end,
+                run = function() animator:run() end,
+            }
+        end
+        local success, strikes = pcall(attack, source, target)
+        wesnoth.wml_actions.sound, units.create_animator = stock_sound, make_animator
+        assert(success, strikes)
+        return sounds, bonus
+    end
+    local sounds, bonus = attack_feedback(a, d)
+    assert(sounds == 1 and not bonus, "Native drain needs one sound and no extra damage label")
     assert(not d.valid and a.hitpoints == 3 and a.moves == 2, "Native kill did not cap drain or refund moves")
     assert(a.experience == 4, "Native kill gave the wrong XP")
+    d = spawn("CP_NE_Creep_0", 8, at("s"), nil, "creep")
+    d.hitpoints = 7
+    a.hitpoints = a.max_hitpoints
+    assert(attack_feedback(a, d) == 0 and not d.valid and a.hitpoints == a.max_hitpoints,
+        "Drain at full HP must not play the heal sound")
     clear()
 
     a = spawn("Vanguard", 1, at())
@@ -697,9 +728,10 @@ local function check_item_critical_and_drain()
     local strike = forecast(a, d).a_dmg
     d.hitpoints = strike + 1 -- The base strike survives; only the critical damage is lethal.
     mathx.random = function() return 1 end
-    ok, result = pcall(attack, a, d)
+    ok, sounds, bonus = pcall(attack_feedback, a, d)
     mathx.random = random
-    assert(ok, result)
+    assert(ok, sounds)
+    assert(sounds == 1 and bonus == "-1 bonus", "Bonus-lethal item crit needs one drain sound and capped bonus damage")
     assert(not d.valid and a.hitpoints == 1 + strike * 25 // 100 and a.moves == 2,
         "Critical kill did not drain from the native strike only or refund moves")
     assert(a.experience == 4, "Critical kill gave the wrong XP")
