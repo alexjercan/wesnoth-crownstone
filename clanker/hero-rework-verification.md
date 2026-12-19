@@ -65,7 +65,7 @@ Audit baseline: `a87281d`, staged opt-in rework on Wesnoth 1.18.8. The catalog g
 | Momentum | Native creep kill chains verify rank-4 halving, rank-5 full movement, follow-up limits, and reset when the turn number changes. Check hero kills, retaliation, and structures separately. |
 | Recon | All rank stats covered at night. Check map visibility and day transition. |
 | Lance Charge | Native forecasts and strikes match at ranks 0 to 4. The bonus applies to both combatants when the Rider initiates, still applies without a reply, and does not apply when the Rider defends. |
-| Trailblazer | Probe matched shallow-water steps and impassable terrain. Cover the full terrain matrix. |
+| Trailblazer | Engine movement-cost checks cover every listed terrain at all four ranks, including forest and fungus overlays, fords, and unchanged impassable hexes. |
 | Second Wind | First kill healed without a Momentum purchase in the audit. Native creep kill chains verify the HP cap, no healing on repeat kills, and reset when the turn number changes. Check hero kills, retaliation, and structures separately. |
 
 ## Javelineer

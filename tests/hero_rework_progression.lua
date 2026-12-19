@@ -74,6 +74,27 @@ return function()
         for _ = 1, ranks do assert(progression.purchase(hero, id)) end
         return hero, original
     end
+    local rider = wesnoth.units.create { type = "CP_Hero_Rider", side = 1 }
+    progression.initialize(rider, true)
+    rider.experience = 1000
+    for rank = 1, 4 do
+        assert(progression.purchase(rider, "trailblazer"))
+        local quick, rough = rank == 1 and 2 or 1, 5 - rank
+        local costs = {
+            Gg = 1, Gg_village = 1, Ch = 1, Ds = 1, Hh = 1, Aa = 1, Ai = 1,
+            Gg_forest = quick, Wrt = quick, Ww = rough, Ss = rough, Uu = rough, Tb = rough,
+            Uu_fungus = rough, Wwf = 1,
+        }
+        local overlays = { Gg_village = "Gg^Vh", Gg_forest = "Gg^Fds", Uu_fungus = "Uu^Tf" }
+        for terrain, expected in pairs(costs) do
+            local code = overlays[terrain] or terrain
+            local actual = rider:movement_on(code)
+            assert(actual == expected, string.format("Trailblazer %d on %s: expected %d, got %d", rank, code, expected, actual))
+        end
+        for _, terrain in ipairs { "Wo", "Mm", "Qxu", "Gg^Xo" } do
+            assert(rider:movement_on(terrain) > rider.max_moves, "Trailblazer made " .. terrain .. " passable")
+        end
+    end
     local vanguard, original = train("Vanguard", "iron_constitution", 4)
     assert(vanguard.max_hitpoints == original.hp + 16)
     local support = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_rework_support.lua")
