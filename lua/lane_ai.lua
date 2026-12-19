@@ -41,9 +41,12 @@ local function build_route(map, unit, side, lane, target_id)
         foe .. "_wave", foe .. "_barracks", opponents[side] .. "_crownstone",
     } do
         local loc = locations[name]
-        if not loc then return {} end
-        local x, y = center(loc.x, loc.y)
-        points[#points + 1] = { x, y }
+        if loc then
+            local x, y = center(loc.x, loc.y)
+            points[#points + 1] = { x, y }
+        elseif not (wml.variables.cp_no_outer_towers and name:match("_outer_tower$")) then
+            return {}
+        end
     end
 
     local crownstone = locations[opponents[side] .. "_crownstone"]

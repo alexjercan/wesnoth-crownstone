@@ -269,7 +269,11 @@ function actions.cp_setup()
         for _, lane in ipairs(lanes) do
             local prefix = team .. "_" .. lane
             structure(side, prefix .. "_inner_tower", "CP_Inner_Tower")
-            structure(side, prefix .. "_outer_tower", "CP_Outer_Tower")
+            if state.cp_no_outer_towers then
+                unlock(prefix .. "_inner_tower")
+            else
+                structure(side, prefix .. "_outer_tower", "CP_Outer_Tower")
+            end
             structure(side, prefix .. "_base_tower", "CP_Base_Tower")
             structure(side, prefix .. "_barracks", "CP_Barracks")
         end

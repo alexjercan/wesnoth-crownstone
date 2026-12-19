@@ -4,13 +4,17 @@
 
 Each player must install the same checkout as `wesnoth_moba` in their Wesnoth 1.18 add-ons directory. See the [quick start](../README.md).
 
-1. Open Multiplayer and create **Crownstone Pass (up to 3v3)** with the **Crownstone Pass** era.
+1. Open Multiplayer and select **Crownstone Pass (up to 3v3)** or **Crownstone Lake (up to 3v3)** with the **Crownstone Pass** era.
 2. Leave the fixed **Crownstone Heroes** faction and its placeholder leader selected in the lobby.
 3. Play 1v1, 2v2, or 3v3. Leave at least one player on each team and set unused hero slots to **Nobody**. Southwest uses slots 1, 3, and 5; northeast uses 2, 4, and 6. The scenario runs the army sides.
 
 New standard matches use the [reworked hero catalog](game-design.html#hero-rework). This change does not convert existing saves. For an older replay or if an older save does not load, use the add-on revision that created it.
 
-## Run a compact 1v1 test
+## Crownstone Lake
+
+Crownstone Lake is the compact 25 x 15 multiplayer map. Two roads run around the lake, with a north-south path on each bank. Each team starts with one exposed tier-2 tower and one protected barracks per lane, plus two protected base guards. Destroy either lane tower to expose both guards and that lane's barracks. Destroy both guards to expose the Crownstone. Barracks are optional.
+
+## Run a private 1v1 test
 
 The 25 x 15 test map places bases at the west and east ends. Two creep lanes flank the central dueling area. New compact matches use the same hero catalog and upgrade branches as standard matches.
 
@@ -20,11 +24,11 @@ From the repository root, run:
 nix develop --command python3 scripts/dev_1v1.py
 ```
 
-This opens the test match directly, with both sides controlled on the same computer. It uses a temporary Wesnoth profile and removes that profile when Wesnoth exits, including any saves made there. The compact scenario does not appear in Create Game and does not load in the normal add-on.
+This opens the test match directly, with both sides controlled on the same computer. It uses a temporary Wesnoth profile and removes that profile when Wesnoth exits, including any saves made there. The private test scenario does not appear in Create Game and does not load in the normal add-on.
 
 After you pick a hero, right-click your live hero during your turn and select **Grant XP for Next Rank**. Select an upgrade and click **Choose Upgrade**. Repeat to test more ranks.
 
-Each use adds only the XP needed for one rank and keeps any excess XP. The standard upgrade dialog requires a choice once it opens. The shortcut is not available in **Crownstone Pass (up to 3v3)**.
+Each use adds only the XP needed for one rank and keeps any excess XP. The standard upgrade dialog requires a choice once it opens. The shortcut is not available on either public map.
 
 ## Hero pool
 
