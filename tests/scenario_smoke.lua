@@ -1277,8 +1277,11 @@ function actions.cp_test_refresh()
         check_wave(side, "north", 5, expected)
         check_wave(side, "south", 5, expected)
         if side == 8 then
+            assert(not wml.variables.cp_match_result, "Result existed before Crownstone death")
             kill_as("ne_crownstone", hero(1), 0)
             assert(wesnoth.scenario.end_level_data, "Crownstone death did not end the game")
+            local result = assert(wml.variables.cp_match_result, "Crownstone death did not record the result")
+            assert(result.winner_side == 7 and result.turn == turn, "Incorrect winner or final turn")
             wesnoth.log("warn", "Crownstone Pass smoke test passed")
         end
     end

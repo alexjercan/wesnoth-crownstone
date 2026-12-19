@@ -1,5 +1,6 @@
 local child, children = wml.get_child, wml.child_array
 local test = {}
+local scoreboard_ui = wesnoth.dofile("~add-ons/wesnoth_moba/lua/scoreboard_ui.lua")
 
 local function text(column)
     local label = assert(child(column, "label"))
@@ -88,6 +89,69 @@ function test.check(viewing_side, expected)
         assert(wml.tostring(wml.variables.cp_scoreboard) == before, "Opening the scoreboard mutated match stats")
     end)
     wesnoth.interface.get_viewing_side, wesnoth.sides, gui.show_dialog = get_viewing_side, sides, show_dialog
+    assert(ok, err)
+end
+
+function test.check_result()
+    local interface, state = wesnoth.interface, wml.variables
+    local get_viewing_side, skipping = interface.get_viewing_side, interface.is_skipping_messages
+    local sides, show_prompt = wesnoth.sides, gui.show_prompt
+    local view, controlled = 1, 1
+    local full_view, no_control, ambiguous, fast_forward = false, false, false, false
+    local shown
+    local before = wml.tostring(state.cp_scoreboard)
+    assert(not state.cp_match_result)
+    local ok, err = pcall(function()
+        interface.get_viewing_side = function() return view, full_view end
+        interface.is_skipping_messages = function() return fast_forward end
+        wesnoth.sides = setmetatable({}, { __index = function(_, key)
+            if type(key) ~= "number" or key > 4 then return sides[key] end
+            return setmetatable({ __cfg = { current_player = "Player <" .. key .. ">" },
+                is_local = not no_control and (key == controlled or ambiguous), controller = "human" },
+                { __index = function(_, field) return sides[key][field] end })
+        end })
+        gui.show_prompt = function(title, message, button, markup)
+            assert(wesnoth.current.synced_state == "local_choice" and not shown, "Invalid result prompt context or count")
+            assert(button == "close" and markup == false, "Wrong result prompt controls")
+            shown = { title = tostring(title), message = tostring(message) }
+        end
+        local show = wesnoth.wml_actions.cp_show_match_result
+        wesnoth.sync.run_unsynced(function() show { victory = true } end)
+        assert(not shown, "Result shown before Crownstone death")
+        state.cp_match_result = { winner_side = 7, turn = 12 }
+        show { victory = true }
+        assert(not shown, "Synced action showed the result")
+
+        local function check(title, own, hidden)
+            shown = nil
+            wesnoth.sync.run_unsynced(function() show { victory = controlled == 1 } end)
+            assert(shown and shown.title == title,
+                "Expected " .. title .. ", got " .. tostring(shown and shown.title))
+            local summary = "Winning team: " .. tostring(sides[7].user_team_name) .. "\nFinal turn: 12"
+            assert(shown.message:sub(1, #summary) == summary, "Wrong winner or final turn")
+            if own then
+                assert(shown.message:find(own, 1, true), "Missing own roster or totals")
+                assert(not shown.message:find(hidden, 1, true), "Opposing roster leaked into the result")
+            else
+                assert(shown.message == summary, "Neutral result showed a roster")
+            end
+        end
+        check("Victory", "Player <1> (Vanguard): 1/0/0 KDA, 0 Last Hits", "Player <2>")
+        controlled = 2
+        -- The losing client's camera can still be on the winning side.
+        check("Defeat", "Player <2> (Archer): 0/1/0 KDA, 0 Last Hits", "Player <1>")
+        full_view = true
+        check("Match Result")
+        full_view, no_control = false, true
+        check("Match Result")
+        no_control, ambiguous = false, true
+        check("Match Result")
+        ambiguous, fast_forward = false, true
+        check("Match Result")
+        assert(wml.tostring(state.cp_scoreboard) == before, "Showing result mutated match stats")
+    end)
+    interface.get_viewing_side, interface.is_skipping_messages = get_viewing_side, skipping
+    wesnoth.sides, gui.show_prompt, state.cp_match_result = sides, show_prompt, nil
     assert(ok, err)
 end
 

@@ -242,6 +242,7 @@ function actions.cp_test_scoreboard()
         check(3, 0, 0, 1, 3) -- Two hits, one assist, exactly eight side slots later.
         scoreboard_ui_test.check(1, { { 1, "CP_Hero_Vanguard", 1, 0, 0, 0 }, { 3, "CP_Hero_Pyromancer", 0, 0, 1, 3 } })
         scoreboard_ui_test.check(2, { { 2, "CP_Hero_Archer", 0, 1, 0, 0 }, { 4, "CP_Hero_Shieldbearer", 0, 0, 0, 0 } })
+        scoreboard_ui_test.check_result()
         assert(not state["cp_scoreboard.hits_2.slot_3"], "Death did not clear the assist history")
         local tower = assert(units.get("ne_north_outer_tower"))
         kill(tower, a)

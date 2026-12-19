@@ -681,7 +681,17 @@ function actions.cp_refresh()
     shop_control.refresh(side)
 end
 
+function actions.cp_show_match_result(cfg)
+    local context = wesnoth.current.synced_state
+    if context ~= "unsynced" and context ~= "local_choice" then return end
+    local result = state.cp_match_result
+    if not result then return end
+    scoreboard_ui.show_result(wesnoth.sides[result.winner_side].user_team_name, result.turn, cfg.victory)
+end
+
 local function conclude(loser)
+    if state.cp_match_result then return end
+    state.cp_match_result = { winner_side = loser == "sw" and 8 or 7, turn = wesnoth.current.turn }
     local results = {
         linger_mode = false,
         carryover_report = false,
