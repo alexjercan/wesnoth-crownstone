@@ -321,14 +321,16 @@ local function draft_hero(side)
         if not state["cp_draft." .. id] then available[#available + 1] = id end
     end
     assert(available[1], "No undrafted heroes remain")
-    local chosen = wesnoth.sides[side].controller == "ai" and available[1] or select_hero(available, side, progression.catalog)
+    local use_rework = state.cp_hero_rework == true
+    local catalog = use_rework and progression.rework_catalog or progression.catalog
+    local chosen = wesnoth.sides[side].controller == "ai" and available[1] or select_hero(available, side, catalog)
     state["cp_draft." .. chosen] = side
     local x, y = placeholder.x, placeholder.y
     local hero = wesnoth.units.create {
         id = placeholder.id, type = chosen, side = side, canrecruit = true, random_traits = false, upkeep = "loyal",
     }
     hero.variables.cp_hero = true
-    progression.initialize(hero)
+    progression.initialize(hero, use_rework)
     update_night_vision(hero)
     hero.resting = false
     hero.moves = 0

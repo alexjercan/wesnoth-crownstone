@@ -15,33 +15,36 @@ return function(available, side, catalog)
         local index
         local function preshow(dialog)
             local color = wesnoth.sides[side].color
-            local function sprite(hero_type)
-                return hero_type.image .. "~RC(magenta>" .. color .. ")"
+            local function sprite(id)
+                local entry = catalog[id]
+                local image = entry.sprites and entry.sprites[0] or wesnoth.unit_types[id].image
+                return image .. "~RC(magenta>" .. color .. ")"
             end
             for _, id in ipairs(available) do
                 local hero_type = wesnoth.unit_types[id]
                 local row = dialog.heroes:add_item()
-                row.sprite.label = sprite(hero_type) .. "~SCALE(48,48)"
+                row.sprite.label = sprite(id) .. "~SCALE(48,48)"
                 row.hero_name.label = hero_type.name
             end
-            local function selected()
-                return wesnoth.unit_types[available[dialog.heroes.selected_index]]
-            end
             local function update_preview()
-                local hero_type = selected()
+                local id = available[dialog.heroes.selected_index]
+                local entry = catalog[id]
+                local hero_type = wesnoth.unit_types[id]
                 local attack = hero_type.attacks[1]
-                dialog.preview.label = sprite(hero_type) .. "~XBRZ(2)"
+                local lance = id == "CP_Hero_Rider" and entry.sprites[0]
+                dialog.preview.label = sprite(id) .. "~XBRZ(2)"
                 dialog.hero_title.label = hero_type.name
-                dialog.hero_role.label = roles[catalog[available[dialog.heroes.selected_index]].role]
+                dialog.hero_role.label = roles[entry.role] or entry.role
                 dialog.vitals.label = stringx.vformat(_ "<b>$hp HP</b>     <b>$moves moves</b>", {
                     hp = hero_type.max_hitpoints, moves = hero_type.max_moves,
                 })
-                dialog.weapon_icon.label = attack.icon
+                dialog.weapon_icon.label = lance and "attacks/lance.png" or attack.icon
                 dialog.weapon.label = stringx.vformat(_ "$weapon: $damage x $strikes", {
-                    weapon = attack.description, damage = attack.damage, strikes = attack.number,
+                    weapon = lance and _ "lance" or attack.description, damage = lance and 11 or attack.damage,
+                    strikes = attack.number,
                 })
                 dialog.weapon_type.label = stringx.vformat(_ "$range | $type", {
-                    range = ranges[attack.range], type = damage_types[attack.type],
+                    range = ranges[attack.range], type = damage_types[lance and "pierce" or attack.type],
                 })
             end
             dialog.heroes.on_modified = update_preview

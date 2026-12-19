@@ -1,5 +1,6 @@
 """Run the Crownstone Pass scenario in a temporary Wesnoth profile."""
 
+import argparse
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
@@ -31,6 +32,28 @@ TEST_EVENTS = """
     [/event]
 """
 
+REWORK_EVENTS = """
+    [lua]
+        code=<<wesnoth.dofile("~add-ons/wesnoth_moba/tests/hero_rework_match.lua")>>
+    [/lua]
+    [event]
+        name=prestart
+        [set_variable]
+            name=cp_hero_rework
+            value=yes
+        [/set_variable]
+    [/event]
+    [event]
+        name=turn refresh
+        first_time_only=no
+        [cp_test_hero_rework]
+        [/cp_test_hero_rework]
+    [/event]
+"""
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--hero-rework", action="store_true", help="exercise the staged hero design in an isolated match")
+args = parser.parse_args()
+
 with TemporaryDirectory(prefix="crownstone-smoke-") as temp_dir:
     temp = Path(temp_dir)
     userdata = temp / "userdata"
@@ -46,16 +69,20 @@ with TemporaryDirectory(prefix="crownstone-smoke-") as temp_dir:
     assert scenario.count("[/multiplayer]") == 1
     refresh = "    [event]\n        name=turn refresh\n"
     assert scenario.count(refresh) == 1
-    scenario = scenario.replace(refresh, BEFORE_REFRESH + refresh)
-    (addon / path).write_text(scenario.replace("[/multiplayer]", TEST_EVENTS + "[/multiplayer]"), encoding="utf-8")
+    if not args.hero_rework:
+        scenario = scenario.replace(refresh, BEFORE_REFRESH + refresh)
+    events = REWORK_EVENTS if args.hero_rework else TEST_EVENTS
+    (addon / path).write_text(scenario.replace("[/multiplayer]", events + "[/multiplayer]"), encoding="utf-8")
     result = subprocess.run(
         ["wesnoth", "--nogui", "--nocache", "--userdata-dir", str(userdata),
          "--userconfig-dir", str(temp / "config"), "--usercache-dir", str(temp / "cache"),
-         "--multiplayer", "--scenario", "Crownstone_Pass", "--era", "Crownstone_Pass_Era", "--turns", "26",
+         "--multiplayer", "--scenario", "Crownstone_Pass", "--era", "Crownstone_Pass_Era", "--turns",
+         "6" if args.hero_rework else "26",
          "--controller", "1:ai", "--controller", "2:ai", "--controller", "3:null",
          "--controller", "4:null", "--controller", "5:null", "--controller", "6:null"],
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=60,
     )
-    if result.returncode or "Crownstone Pass smoke test passed" not in result.stdout or " error " in result.stdout:
+    message = "Crownstone hero rework match test passed" if args.hero_rework else "Crownstone Pass smoke test passed"
+    if result.returncode or message not in result.stdout or " error " in result.stdout:
         raise SystemExit(result.stdout)
-    print("Crownstone Pass smoke test passed.")
+    print(message)
