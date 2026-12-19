@@ -7,3 +7,4 @@ Follow the [project conventions and verification steps](clanker/conventions.md).
 - Say what the effect does. If it applies to all targets, omit the target scope. If it applies to a subset, name only the targets it affects: `only against heroes`, `only against creeps`, or `against heroes and creeps`. Do not list unaffected targets or add exclusions in parentheses.
 - Use `per strike` for effects that apply whenever the unit strikes. Mention initiating combat or retaliation only when the effect is limited to one of them.
 - Name heroes, creeps, and structures directly when the distinction matters. Do not call structures units or use `mobile units` as a target category.
+- Effects stack unless stated otherwise. Mention only stacking restrictions, such as `Does not stack`, and name the scope if it matters. Do not explain default behavior in parentheses.
