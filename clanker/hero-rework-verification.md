@@ -64,7 +64,7 @@ Audit baseline: `a87281d`, staged opt-in rework on Wesnoth 1.18.8. The catalog g
 | --- | --- |
 | Momentum | Check offensive hero and creep kill chains, refund sequence, and turn reset. Exclude retaliation and structures. |
 | Recon | All rank stats covered at night. Check map visibility and day transition. |
-| Lance Charge | Rank-4 forecast probe passed. Check both combatants' actual damage at each rank, and no defensive bonus. |
+| Lance Charge | Native forecasts and strikes match at ranks 0 to 4. The bonus applies to both combatants when the Rider initiates, still applies without a reply, and does not apply when the Rider defends. |
 | Trailblazer | Probe matched shallow-water steps and impassable terrain. Cover the full terrain matrix. |
 | Second Wind | First kill healed without a Momentum purchase. Check repeat kills, turn reset, HP cap, and target scope. |
 

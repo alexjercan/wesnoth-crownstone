@@ -1101,6 +1101,39 @@ local function check_revised_damage_reduction()
     clear()
 end
 
+local function check_lance_charge()
+    for rank = 0, 4 do
+        for _, rider_attacks in ipairs { true, false } do
+            local attacker = spawn("Rider", 1, at(), nil, "rework")
+            local defender = spawn("Rider", 2, at("s"), nil, "rework")
+            local rider = rider_attacks and attacker or defender
+            buy(rider, "lance_charge", rank)
+            for _, unit in ipairs { attacker, defender } do
+                object(unit, "cp_test_charge_weapon", {
+                    tag.effect { apply_to = "attack", set_damage = 20 },
+                    tag.effect { apply_to = "resistance", replace = true, tag.resistance { pierce = 100 } },
+                })
+                force(unit, true)
+                toughen(unit)
+            end
+            local expected = rider_attacks and 20 + 5 * rank or 20
+            local label = string.format("Lance Charge rank %d (%s)", rank, rider_attacks and "offense" or "defense")
+            local live = forecast(attacker, defender)
+            assert(live.a_dmg == expected and live.d_dmg == expected, label .. " forecast mismatch")
+            local result = attack(attacker, defender)
+            expect_strikes(result.attacker, expected, live.a_blows, label .. " initiating strikes")
+            expect_strikes(result.defender, expected, live.d_blows, label .. " retaliation strikes")
+            if rider_attacks then
+                object(defender, "cp_test_no_charge_reply", { tag.effect { apply_to = "attack", set_range = "ranged" } })
+                local unanswered = attack(attacker, defender, nil, -1)
+                expect_strikes(unanswered.attacker, expected, live.a_blows, label .. " without retaliation")
+                assert(#unanswered.defender == 0)
+            end
+            clear()
+        end
+    end
+end
+
 local function check_combat_buffers()
     local support = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_rework_support.lua")
     local jav = spawn("Javelineer", 1, at(), nil, "rework")
@@ -1265,6 +1298,7 @@ return function()
     check_item_critical_and_drain()
     check_conditional_specials()
     check_secondary_damage()
+    check_lance_charge()
     check_combat_buffers()
     check_winter_dread_radius()
     check_pinpoint_throw()
