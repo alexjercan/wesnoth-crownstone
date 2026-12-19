@@ -472,6 +472,34 @@ local function check_accuracy_limits()
     map[target_hex] = original
 end
 
+local function check_revised_aimed_shot()
+    local a = spawn("Archer", 1, at(), nil, "rework")
+    local d = spawn("Pyromancer", 2, at("s"), nil, "rework")
+    local map, tile = wesnoth.current.map, at("s")
+    local original = map[tile]
+    local function defense(chance)
+        object(d, "cp_test_aimed_defense_" .. chance, {
+            tag.effect { apply_to = "defense", replace = true, tag.defense { mountains = chance } },
+        })
+    end
+    map[tile] = "Mm"
+    defense(35)
+    local reply = forecast(d, a).d_cth
+    for rank = 0, 4 do
+        if rank > 0 then buy(a, "aimed_shot", 1) end
+        assert(forecast(a, d).a_cth == 35 + 10 * rank, "Incorrect rework Aimed Shot rank bonus")
+        assert(forecast(d, a).d_cth == reply, "Aimed Shot altered retaliation accuracy")
+    end
+    local general = spawn("General", 1, at("n"), { good_fortune = 4 }, "rework")
+    assert(forecast(a, d).a_cth == 90, "Aimed Shot with Good Fortune should cap at 90%")
+    defense(95)
+    assert(forecast(a, d).a_cth == 95, "Aimed Shot with Good Fortune lowered higher base accuracy")
+    general:erase()
+    assert(forecast(a, d).a_cth == 95, "Aimed Shot lowered higher base accuracy")
+    map[tile] = original
+    clear()
+end
+
 -- Item damage specials against each target kind. effects.damage() is the reference rule.
 local function check_item_damage()
     local a = spawn("Vanguard", 1, at())
@@ -1365,6 +1393,7 @@ return function()
     check_creep_damage()
     check_snapshot_frozen()
     check_accuracy_limits()
+    check_revised_aimed_shot()
     check_item_damage()
     check_replacement_damage_scope()
     check_replacement_forecast()
