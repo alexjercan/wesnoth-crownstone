@@ -222,6 +222,29 @@ local function check_aura_parity()
     assert(traits.auras(subjects[13]).leadership == 0 and traits.auras(subjects[11]).leadership == 0
         and traits.auras(subjects[11]).dread == 15, "Aura parity layout lost its ally and enemy checks")
     clear()
+
+    local target = spawn("Vanguard", 1, at())
+    local general = spawn("General", 1, at("n", "n", "n", "n", "n"),
+        { grand_rally = 5, leadership = 2, good_fortune = 2, formation = 2 })
+    local guard = spawn("Shieldbearer", 1, at("ne"), { guard_aura = 2 })
+    local frost = spawn("Frostcaller", 1, at("nw"), { rime_armor = 1, frost_mend = 4 })
+    local light = spawn("Lightkeeper", 1, at("sw"), { beacon = 1, radiant_mend = 3 })
+    local enemy = spawn("Lightkeeper", 2, at("s", "s"), { blinding_light = 4 })
+    for _, source in ipairs { general, guard, frost, light, enemy } do source.variables.cp_hero_rework = true end
+    local rework = traits.auras(target)
+    assert(rework.leadership == 10 and rework.formation == 10 and rework.defense_fortune == 10)
+    assert(rework.guard == 10 and rework.rime == 5 and rework.beacon == 5 and rework.blind == 0)
+    enemy.variables.cp_upgrade_blinding_light = 5
+    assert(traits.auras(target).defense_blind == 30)
+    for _, key in ipairs(auras.FIELDS) do
+        assert(probe(target, key) == traits.auras(target)[key], "Revised WFL aura mismatch: " .. key)
+    end
+    local amount, cleanse = traits.restoration(target, 1)
+    assert(amount == 8 and cleanse)
+    frost.variables.cp_upgrade_frost_mend = 0
+    amount, cleanse = traits.restoration(target, 1)
+    assert(amount == 6 and not cleanse)
+    clear()
 end
 
 -- Every aura on both sides at once: forecast, in-combat values and real

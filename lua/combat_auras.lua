@@ -17,7 +17,8 @@
 local tags = wml.tag
 local auras = {}
 local OBJECT = "cp_combat_auras"
-local FIELDS = { "leadership", "resistance", "fortune", "sanctuary", "frost_ward", "blind", "dread" }
+local FIELDS = { "leadership", "resistance", "fortune", "sanctuary", "frost_ward", "blind", "dread",
+    "formation", "guard", "rime", "beacon", "defense_leadership", "defense_fortune", "defense_blind", "defense_dread" }
 local SNAPSHOT = "cp_combat_snapshot"
 auras.OBJECT, auras.FIELDS = OBJECT, FIELDS
 
@@ -25,9 +26,9 @@ local function rank(source, id)
     return string.format("if(%s.wml_vars.cp_upgrade_%s, %s.wml_vars.cp_upgrade_%s, 0)", source, id, source, id)
 end
 
--- Hero aura sources from 1 to 3 hexes from the unit bound to the name `who`.
+-- Hero aura sources within Grand Rally's largest radius.
 local function sources(who)
-    return string.format("filter(filter(map(locations_in_radius(%s.loc, 3), 'cp_l', unit_at(cp_l)), 'cp_u', "
+    return string.format("filter(filter(map(locations_in_radius(%s.loc, 5), 'cp_l', unit_at(cp_l)), 'cp_u', "
         .. "cp_u != null()), 'cp_s', distance_between(%s.loc, cp_s.loc) > 0 and (cp_s.type = 'CP_Hero_General' "
         .. "or cp_s.type = 'CP_Hero_Shieldbearer' or cp_s.type = 'CP_Hero_Frostcaller' "
         .. "or cp_s.type = 'CP_Hero_Lightkeeper'))", who, who)
@@ -38,14 +39,27 @@ local function live(who, list, field)
     local d = string.format("distance_between(%s.loc, cp_s.loc)", who)
     local ally = string.format("(not enemy_of(%s.side_number, cp_s.side_number))", who)
     local enemy = string.format("enemy_of(%s.side_number, cp_s.side_number)", who)
-    local general = string.format("cp_s.type = 'CP_Hero_General' and (%s = 1 or %s = 1)", d, rank("cp_s", "grand_rally"))
+    local revised = "cp_s.wml_vars.cp_hero_rework"
+    local rally = rank("cp_s", "grand_rally")
+    local old_general = string.format("cp_s.type = 'CP_Hero_General' and %s <= 3 and (%s = 1 or %s = 1) and (not %s)", d, d, rally, revised)
+    local new_general = string.format("cp_s.type = 'CP_Hero_General' and %s <= max(1, %s) and %s", d, rally, revised)
     local cond, value
-    if field == "leadership" then
-        cond, value = ally .. " and " .. general, "5 * (" .. rank("cp_s", "leadership") .. " + 1)"
-    elseif field == "fortune" then
-        cond, value = ally .. " and " .. general, "5 * " .. rank("cp_s", "good_fortune")
+    if field == "leadership" or field == "fortune" then
+        cond = string.format("%s and ((%s) or (%s))", ally, old_general, new_general)
+        value = "5 * " .. rank("cp_s", field == "leadership" and "leadership" or "good_fortune")
+        if field == "leadership" then value = value .. " + if(" .. revised .. ", 0, 5)" end
+    elseif field == "defense_leadership" or field == "defense_fortune" or field == "formation" then
+        cond = ally .. " and " .. new_general
+        local skill = ({ defense_leadership = "leadership", defense_fortune = "good_fortune", formation = "formation" })[field]
+        value = "5 * " .. rank("cp_s", skill)
+    elseif field == "guard" or field == "rime" or field == "beacon" then
+        local source = ({ guard = "Shieldbearer", rime = "Frostcaller", beacon = "Lightkeeper" })[field]
+        local skill = ({ guard = "guard_aura", rime = "rime_armor", beacon = "beacon" })[field]
+        cond = string.format("%s and %s and cp_s.type = 'CP_Hero_%s' and %s = 1", ally, revised, source, d)
+        if field == "beacon" then cond = cond .. " and " .. who .. ".wml_vars.cp_hero" end
+        value = "5 * " .. rank("cp_s", skill)
     elseif field == "resistance" then
-        cond = string.format("%s and ((%s) or (cp_s.type = 'CP_Hero_Shieldbearer' and %s = 1))", ally, general, d)
+        cond = string.format("%s and ((%s) or (cp_s.type = 'CP_Hero_Shieldbearer' and %s = 1 and (not %s)))", ally, old_general, d, revised)
         value = string.format("5 * if(cp_s.type = 'CP_Hero_General', %s, %s)",
             rank("cp_s", "formation"), rank("cp_s", "guard_aura"))
     elseif field == "frost_ward" or field == "sanctuary" then
@@ -53,9 +67,11 @@ local function live(who, list, field)
         cond = string.format("%s and cp_s.type = '%s' and %s = 1", ally, source, d)
         value = "5 * " .. rank("cp_s", "sanctuary")
     else
-        local source = field == "blind" and "CP_Hero_Lightkeeper" or "CP_Hero_Frostcaller"
-        local r = rank("cp_s", field == "blind" and "blinding_light" or "winter_dread")
-        cond = string.format("%s and cp_s.type = '%s' and %s <= if(%s >= 5, 3, %s >= 3, 2, 1)", enemy, source, d, r, r)
+        local light = field == "blind" or field == "defense_blind"
+        local source = light and "CP_Hero_Lightkeeper" or "CP_Hero_Frostcaller"
+        local r = rank("cp_s", light and "blinding_light" or "winter_dread")
+        cond = string.format("%s and cp_s.type = '%s' and %s <= if(%s >= 5, 3, %s >= 3 and (not %s), 2, 1)", enemy, source, d, r, r, revised)
+        if field == "defense_blind" or field == "defense_dread" then cond = cond .. " and " .. revised end
         value = string.format("if(%s = 5, 30, 5 * %s)", r, r)
     end
     return string.format("max([0] + map(filter(%s, 'cp_s', %s), 'cp_s', %s))", list, cond, value)
@@ -89,11 +105,11 @@ end
 -- Add the difference between the aura-adjusted and the unadjusted hit chance.
 -- Steady Aim (Archer) already sets the unadjusted value on offense.
 local function offense_accuracy(result)
-    local aimed = string.format("if(cp_me.type = 'CP_Hero_Archer', max(50, min(90, base_value + 10 * %s)), base_value)",
+    local aimed = string.format("if(cp_me.type = 'CP_Hero_Archer', max(if(cp_me.wml_vars.cp_hero_rework, base_value, 50), min(90, base_value + 10 * %s)), base_value)",
         rank("cp_me", "aimed_shot"))
     local adjusted = "(if(cp_opp, " .. result .. ", 0) "
         .. "where cp_y = if(cp_p > 0, max(20, cp_x - cp_p), cp_x) "
-        .. "where cp_x = if(cp_f > 0, min(90, cp_v + cp_f), cp_v))"
+        .. "where cp_x = if(cp_f > 0, max(cp_v, min(90, cp_v + cp_f)), cp_v))"
     return bind(string.format("%s where cp_v = %s, cp_f = %s, cp_p = max(%s, %s)", adjusted, aimed,
         field("cp_me", "cp_me_src", "fortune"), field("cp_opp", "cp_opp_src", "sanctuary"),
         field("cp_me", "cp_me_src", "blind")), "defender")
@@ -111,8 +127,10 @@ function auras.shop_accuracy_formula(bonus, ceiling, forest)
 end
 
 function auras.defense_accuracy_formula()
-    return bind(string.format("if(cp_opp, if(cp_p > 0, max(20, base_value - cp_p), base_value) - base_value, 0) "
-        .. "where cp_p = %s", field("cp_opp", "cp_opp_src", "sanctuary")), "attacker")
+    return bind(string.format("if(cp_opp, if(cp_p > 0, max(20, cp_v - cp_p), cp_v) - base_value, 0) "
+        .. "where cp_v = max(base_value, min(90, base_value + %s)), cp_p = max(%s, %s)",
+        field("cp_me", "cp_me_src", "defense_fortune"), field("cp_opp", "cp_opp_src", "sanctuary"),
+        field("cp_me", "cp_me_src", "defense_blind")), "attacker")
 end
 
 -- One field for the unit that owns the ability. Tests compare it with traits.auras().
@@ -124,10 +142,14 @@ function auras.resistance_formula()
     return auras.value_formula("resistance")
 end
 
-function auras.object(unit_type)
+function auras.object(unit_type, revised)
+    local cap = unit_type == "CP_Hero_Shieldbearer" and not revised and 80 or 100
     return { id = OBJECT,
         tags.effect { apply_to = "attack", tags.set_specials { mode = "append",
             tags.damage { id = "cp_aura_damage", active_on = "offense", multiply = auras.damage_formula() },
+            tags.damage { id = "cp_rework_aura_damage_defense", active_on = "defense",
+                multiply = bind(string.format("((100 + %s) * (100 - %s)) / 10000.0",
+                    field("cp_me", "cp_me_src", "defense_leadership"), field("cp_me", "cp_me_src", "defense_dread"))) },
             tags.chance_to_hit { id = "cp_aura_accuracy_offense", active_on = "offense",
                 add = auras.offense_accuracy_formula() },
             tags.chance_to_hit { id = "cp_aura_accuracy_defense", active_on = "defense",
@@ -135,7 +157,14 @@ function auras.object(unit_type)
         } },
         tags.effect { apply_to = "new_ability", tags.abilities { tags.resistance {
             id = "cp_aura_resistance", affect_self = true, add = auras.resistance_formula(),
-            max_value = unit_type == "CP_Hero_Shieldbearer" and 80 or 100,
+            max_value = cap,
+        }, tags.resistance { id = "cp_rework_physical", affect_self = true, apply_to = "blade,pierce,impact",
+            add = bind(string.format("%s + %s", field("cp_me", "cp_me_src", "guard"), field("cp_me", "cp_me_src", "rime"))),
+            max_value = cap,
+        }, tags.resistance { id = "cp_rework_formation", affect_self = true, active_on = "defense", max_value = cap,
+            add = auras.value_formula("formation"),
+        }, tags.resistance { id = "cp_rework_beacon", affect_self = true, active_on = "defense", max_value = cap,
+            apply_to = "arcane,fire,cold", add = auras.value_formula("beacon"),
         } } },
     }
 end
@@ -149,7 +178,7 @@ end
 
 -- Call before the unit is on the map, or keep its runtime state yourself.
 function auras.attach(unit)
-    if not auras.has_object(unit) then unit:add_modification("object", auras.object(unit.type)) end
+    if not auras.has_object(unit) then unit:add_modification("object", auras.object(unit.type, unit.variables.cp_hero_rework)) end
 end
 
 function auras.snapshot(unit, values)

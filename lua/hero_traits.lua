@@ -202,22 +202,57 @@ function traits.restoration(unit, side)
     for _, source in ipairs(units.find_on_map { side = side, type = "CP_Hero_Frostcaller,CP_Hero_Lightkeeper" }) do
         if source.id ~= unit.id and not wesnoth.sides.is_enemy(unit.side, source.side)
             and wesnoth.map.distance_between(unit.x, unit.y, source.x, source.y) == 1 then
-            local rank = traits.rank(source, "restoration")
-            heal = math.max(heal, 2 * math.max(1, rank))
-            cleanse = cleanse or rank >= 1
+            if source.variables.cp_hero_rework then
+                local skill = source.type == "CP_Hero_Frostcaller" and "frost_mend" or "radiant_mend"
+                local rank = traits.rank(source, skill)
+                heal = math.max(heal, 2 * rank)
+                cleanse = cleanse or rank == 4
+            else
+                local rank = traits.rank(source, "restoration")
+                heal = math.max(heal, 2 * math.max(1, rank))
+                cleanse = cleanse or rank >= 1
+            end
         end
     end
     return heal, cleanse
 end
 
 function traits.auras(unit)
-    local result = { leadership = 0, resistance = 0, fortune = 0, sanctuary = 0, frost_ward = 0, blind = 0, dread = 0 }
+    local result = { leadership = 0, resistance = 0, fortune = 0, sanctuary = 0, frost_ward = 0, blind = 0, dread = 0,
+        formation = 0, guard = 0, rime = 0, beacon = 0, defense_leadership = 0, defense_fortune = 0,
+        defense_blind = 0, defense_dread = 0 }
+    local function raise(field, value) result[field] = math.max(result[field], value) end
     if not (unit.variables.cp_hero or unit.variables.cp_lane) then return result end
     for _, source in ipairs(units.find_on_map { type = "CP_Hero_General,CP_Hero_Shieldbearer,CP_Hero_Frostcaller,CP_Hero_Lightkeeper" }) do
         local distance = wesnoth.map.distance_between(unit.x, unit.y, source.x, source.y)
-        if distance > 0 and distance <= 3 then
+        if distance > 0 and distance <= 5 then
             local enemy = wesnoth.sides.is_enemy(unit.side, source.side)
-            if not enemy then
+            if source.variables.cp_hero_rework then
+                if not enemy then
+                    if source.type == "CP_Hero_General" and distance <= math.max(1, traits.rank(source, "grand_rally")) then
+                        raise("leadership", 5 * traits.rank(source, "leadership"))
+                        raise("defense_leadership", 5 * traits.rank(source, "leadership"))
+                        raise("fortune", 5 * traits.rank(source, "good_fortune"))
+                        raise("defense_fortune", 5 * traits.rank(source, "good_fortune"))
+                        raise("formation", 5 * traits.rank(source, "formation"))
+                    elseif distance == 1 then
+                        if source.type == "CP_Hero_Shieldbearer" then raise("guard", 5 * traits.rank(source, "guard_aura")) end
+                        if source.type == "CP_Hero_Frostcaller" then raise("rime", 5 * traits.rank(source, "rime_armor")) end
+                        if source.type == "CP_Hero_Lightkeeper" and unit.variables.cp_hero then
+                            raise("beacon", 5 * traits.rank(source, "beacon"))
+                        end
+                    end
+                elseif source.type == "CP_Hero_Frostcaller" or source.type == "CP_Hero_Lightkeeper" then
+                    local light = source.type == "CP_Hero_Lightkeeper"
+                    local rank = traits.rank(source, light and "blinding_light" or "winter_dread")
+                    if distance <= (rank == 5 and 3 or 1) then
+                        local field = light and "blind" or "dread"
+                        local value = rank == 5 and 30 or 5 * rank
+                        raise(field, value)
+                        raise("defense_" .. field, value)
+                    end
+                end
+            elseif distance <= 3 and not enemy then
                 if source.type == "CP_Hero_General" and (distance == 1 or traits.rank(source, "grand_rally") == 1) then
                     local leadership = traits.rank(source, "leadership")
                     result.leadership = math.max(result.leadership, 5 * (leadership + 1))
@@ -229,7 +264,7 @@ function traits.auras(unit)
                     local field = source.type == "CP_Hero_Frostcaller" and "frost_ward" or "sanctuary"
                     result[field] = math.max(result[field], 5 * traits.rank(source, "sanctuary"))
                 end
-            else
+            elseif distance <= 3 then
                 local light = source.type == "CP_Hero_Lightkeeper"
                 if light or source.type == "CP_Hero_Frostcaller" then
                     local rank = traits.rank(source, light and "blinding_light" or "winter_dread")
