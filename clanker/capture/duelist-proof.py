@@ -36,15 +36,18 @@ def event(name, action, attrs=""):
 """
 
 
-def stage(out, branch, rank, take):
+def stage(out, branch, rank, take, ref):
     addon = out / "userdata/data/add-ons/wesnoth_moba"
     addon.mkdir(parents=True)
-    archive = subprocess.check_output(["git", "archive", REF, *INPUTS], cwd=ROOT)
+    inputs = (*INPUTS, "dev") if branch == "ghost_step" else INPUTS
+    archive = subprocess.check_output(["git", "archive", ref, *inputs], cwd=ROOT)
     subprocess.run(["tar", "-xf", "-", "-C", str(addon)], input=archive, check=True)
     (addon / "capture").mkdir()
     copyfile(FIXTURE / "duelist-proof.lua", addon / "capture/duelist-proof.lua")
-    (out / "capture-inputs.txt").write_text(f"{REF}\n{branch} R{rank} {take}\n", encoding="utf-8")
+    (out / "capture-inputs.txt").write_text(f"{ref}\n{branch} R{rank} {take}\n", encoding="utf-8")
     scenario = addon / "scenarios/Crownstone_Pass_1v1.cfg"
+    if branch == "ghost_step":
+        copyfile(addon / "dev/scenarios/Crownstone_Pass_1v1.cfg", scenario)
     text = scenario.read_text(encoding="utf-8")
     events = """
     [lua]
@@ -186,7 +189,10 @@ def capture(out, ffmpeg, branch, rank, take):
         except (SystemExit, subprocess.SubprocessError):
             still("failure")
             raise
-    lines = [line for line in log.read_text(encoding="utf-8").splitlines() if line.startswith("DUELIST ")]
+    output = log.read_text(encoding="utf-8")
+    if " error " in output:
+        raise SystemExit(f"Wesnoth reported an error. See {log}")
+    lines = [line for line in output.splitlines() if line.startswith("DUELIST ")]
     if lines.count("DUELIST PASS") != 1:
         raise SystemExit(f"Expected exactly one PASS in {log}")
     print("\n".join(lines), flush=True)
@@ -212,6 +218,7 @@ def main():
     parser.add_argument("out", type=Path, help="empty output directory for private profiles, logs, and media")
     parser.add_argument("--case", choices=CASES, action="append", help="record just the named proof pair(s)")
     parser.add_argument("--ffmpeg", default="ffmpeg", help="FFmpeg with x11grab, H.264, VP9, and WebP")
+    parser.add_argument("--ghost-step-ref", default="HEAD", help="Git revision or tree for the Ghost Step pairs")
     parser.add_argument("--capture-only", action="store_true", help="skip final encoding for an assertion repeat")
     args = parser.parse_args()
     version = subprocess.run(["wesnoth", "--version"], capture_output=True, text=True, check=True)
@@ -227,7 +234,9 @@ def main():
         paths = []
         for role, (branch, rank, take) in zip(("control", "result"), CASES[case]):
             path = out / case / role
-            stage(path, branch, rank, take)
+            ref = args.ghost_step_ref if branch == "ghost_step" else REF
+            revision = subprocess.check_output(["git", "rev-parse", "--verify", ref], cwd=ROOT, text=True).strip()
+            stage(path, branch, rank, take, revision)
             capture(path, args.ffmpeg, branch, rank, take)
             paths.append(path / "capture.mp4")
         if not args.capture_only:

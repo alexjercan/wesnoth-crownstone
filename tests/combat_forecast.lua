@@ -1587,7 +1587,7 @@ local function check_ghost_step_movement()
         local unit = spawn("Duelist", 1, start, nil, "rework")
         traits.update_night_vision(unit)
         if rank > 0 then buy(unit, "ghost_step", rank) end
-        local max = 6 + (rank < 3 and rank or 0)
+        local max = 6 + math.min(rank, 2)
         assert(unit.max_moves == max and unit.vision == max - 2, "Ghost Step night movement/vision mismatch")
         unit.moves = unit.max_moves
         assert(not reach(unit, cliff) and unit:movement_on(map[cliff]) > unit.max_moves,

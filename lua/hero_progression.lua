@@ -118,9 +118,6 @@ function progression.purchase(unit, id)
             unit.level = 1 + new_rank // 10
             unit.experience = xp
             unit.max_experience = new_rank < RANK_LIMIT and progression.cost(new_rank) or 99999
-            if rework and id == "ghost_step" and choice.rank == 3 then
-                moves = math.min(moves, unit.max_moves)
-            end
             unit.hitpoints, unit.moves, unit.attacks_left = math.min(hp, unit.max_hitpoints), moves, attacks
             unit.upkeep, unit.resting, unit.halo = upkeep, resting, halo
             if rework and id == "woodcraft" then traits.update_woodcraft_vision(unit) end

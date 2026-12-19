@@ -199,17 +199,18 @@ return function()
     for rank = 1, 4 do
         wml.variables.cp_night = true
         traits.update_night_vision(ghost)
-        local remaining = ghost.max_moves
+        local remaining = ghost.max_moves - 1
         ghost.moves = remaining
         assert(progression.purchase(ghost, "ghost_step"))
-        local bonus = rank < 3 and rank or 0
+        local bonus = math.min(rank, 2)
         assert(ghost.max_moves == ghost_moves + bonus and ghost.vision == ghost_vision + bonus - 2,
-            "Ghost Step did not replace movement and night vision together")
-        assert(ghost.moves == math.min(remaining, ghost.max_moves), "Ghost Step purchase changed the remaining movement budget")
+            "Ghost Step lost the movement or night vision bonus")
+        assert(ghost.moves == remaining, "Ghost Step purchase changed the remaining movement budget")
         wml.variables.cp_night = nil
         traits.update_night_vision(ghost)
         assert(ghost.max_moves == ghost_moves + bonus and ghost.vision == ghost_vision + bonus,
             "Dawn changed Ghost Step movement or retained the night penalty")
+        assert(ghost.moves == remaining, "Removing the night penalty changed remaining movement")
     end
     wml.variables.cp_night = was_night
     local evasive = train("Duelist", "evasion", 4)

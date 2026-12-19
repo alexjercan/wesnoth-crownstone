@@ -112,6 +112,9 @@ function actions.cp_duelist_capture_setup(cfg)
     end
     assert(progression.rank(hero, branch) == rank and progression.hero_rank(hero) == rank)
     assert(hero.__cfg.image == "units/human-loyalists/duelist.png" and hero.attacks[1].name == "saber")
+    if branch == "ghost_step" then
+        assert(hero.max_moves == 8 and hero.vision == 8, "Ghost Step did not retain movement and vision")
+    end
     hero.moves = hero.max_moves
     local witness_type = (branch == "flurry" or branch == "evasion") and "CP_Hero_Javelineer"
         or (branch == "riposte" and "Orcish Warrior" or "CP_Hero_Vanguard")
@@ -123,11 +126,11 @@ function actions.cp_duelist_capture_setup(cfg)
     report_position(witness)
     if take == "path" then
         assert(wesnoth.map.distance_between(witness, gate) == 1 and wesnoth.map.distance_between(witness, south(2)) == 1)
-        assert(hero.max_moves == (rank == 2 and 8 or 6) and vision(witness, 1))
+        assert(vision(witness, 1))
         assert(hero:movement_on(map[south(4)]) > hero.max_moves)
         for _, hex in ipairs { gate, south(2), goal } do assert(hero:movement_on(map[hex]) == 1) end
-        assert(native_reach(hero, gate) == (rank == 2 and 0 or 5))
-        assert(native_reach(hero, goal) == (rank == 3 and 3 or nil))
+        assert(native_reach(hero, gate) == (rank == 2 and 0 or 7))
+        assert(native_reach(hero, goal) == (rank == 3 and 5 or nil))
         log(string.format("native reach: gate %s moves; goal %s moves", native_reach(hero, gate),
             tostring(native_reach(hero, goal))))
     elseif branch == "riposte" then
@@ -172,7 +175,7 @@ function actions.cp_duelist_capture_move()
     if take == "path" then
         local endpoint = rank == 2 and gate or goal
         assert(wesnoth.current.side == 1 and hero.x == endpoint.x and hero.y == endpoint.y
-            and hero.moves == (rank == 2 and 0 or 3) and hero.attacks_left == 1, "Wrong path endpoint or counters")
+            and hero.moves == (rank == 2 and 0 or 5) and hero.attacks_left == 1, "Wrong path endpoint or counters")
         report_position(hero)
     elseif take == "fog" then
         assert(wesnoth.current.side == 2 and interface.get_viewing_side() == 2 and witness.x == gate.x

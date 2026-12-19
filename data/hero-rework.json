@@ -584,7 +584,7 @@
         {
           "id": "ghost_step",
           "title": "Ghost Step",
-          "description": "Ranks 1 and 2 increase maximum movement and vision. At rank 3, Skirmisher replaces both bonuses and lets you ignore enemy zones of control.",
+          "description": "Increases maximum movement and vision. Rank 3 adds Skirmisher, which lets you ignore enemy zones of control. Rank 4 adds concealment.",
           "icon": "attacks/dagger-curved.png",
           "ranks": [
             {
@@ -596,11 +596,11 @@
               "min_rank": 0
             },
             {
-              "description": "Skirmisher replaces the movement and vision bonuses",
+              "description": "Adds Skirmisher. Keeps +2 maximum movement and vision.",
               "min_rank": 0
             },
             {
-              "description": "Keep skirmishing and gain concealment in villages and forests. Adjacent enemies reveal you; attacking breaks concealment until your next turn.",
+              "description": "Adds concealment in villages and forests. Adjacent enemies reveal you; attacking breaks concealment until your next turn.",
               "min_rank": 0
             }
           ]
