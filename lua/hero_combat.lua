@@ -950,12 +950,22 @@ local function critical_hit(source, target, damage, initiating)
     harm(target, damage, source)
 end
 
+local function ember_brand(source, target)
+    local brand = rank(source, "ember_brand")
+    if brand == 0 or source.variables.cp_ember_brand_used or not mobile(target) then return end
+    source.variables.cp_ember_brand_used = true
+    if target.hitpoints > 0 then
+        apply_burn(target, source, brand == 1 and 1 or 2, math.max(3, brand + 1))
+    end
+end
+
 function combat.retaliation_hit(source, target, damage, range)
     if source and source.variables.cp_hero_rework then
         if rank(source, "steady_aim") > 0 then
             source.variables.cp_steady_hits = (source.variables.cp_steady_hits or 0) + 1
         end
         if rank(source, "shock") > 0 then shock_effect(source, (source.variables.cp_shock_chain or 0) + 1) end
+        if source.type == "CP_Hero_Pyromancer" and target and (damage or 0) > 0 then ember_brand(source, target) end
     end
     if range == "ranged" and source and target and source.variables.cp_hero_rework and (damage or 0) > 0
         and target.hitpoints > 0 and not source.variables.cp_backdraft_used then
@@ -1015,11 +1025,7 @@ function actions.cp_offensive_hit()
         end
     elseif source_type == "CP_Hero_Pyromancer" then
         if revised then
-            local brand = rank(source, "ember_brand")
-            if brand > 0 and not source.variables.cp_ember_brand_used and mobile(target) then
-                source.variables.cp_ember_brand_used = true
-                if target.hitpoints > 0 then apply_burn(target, source, brand == 1 and 1 or 2, math.max(3, brand + 1)) end
-            end
+            ember_brand(source, target)
         elseif target.hitpoints > 0 and mobile(target) then
             apply_burn(target, source)
         end

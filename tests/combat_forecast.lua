@@ -1349,6 +1349,7 @@ local function check_ember_brand()
 end
 
 local function check_backdraft()
+    local combat = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_combat.lua")
     for rank = 0, 4 do
         local attacker = spawn("Pyromancer", 1, at(), nil, "rework")
         local defender = spawn("Pyromancer", 2, at("s"), nil, "rework")
@@ -1369,18 +1370,24 @@ local function check_backdraft()
             local hp = attacker.hitpoints
             local result = attack(attacker, defender, function(role, strike)
                 if role == "attacker" and strike == 2 then
-                    assert(attacker.hitpoints == hp, "A missed retaliation triggered Backdraft")
+                    assert(attacker.hitpoints == hp and not attacker.variables.cp_burn_turns,
+                        "A missed retaliation triggered Backdraft or Ember Brand")
                     defender.variables.cp_test_backdraft_ready = true
                 elseif role == "defender" then
                     assert(attacker.hitpoints == hp - strike * damage - expected,
                         "Backdraft did not resolve exactly once on the first ranged retaliation hit")
+                    assert(attacker.variables.cp_burn_turns == 1 and attacker.variables.cp_burn_damage == 3
+                        and attacker.variables.cp_burn_source == defender.id, "Retaliation did not apply Ember Brand")
                 end
             end)
             defender.variables.cp_test_backdraft_ready = nil
             expect_strikes(result.defender, damage, 2, "Backdraft retaliation after a miss")
-            assert(attacker.hitpoints == hp - 2 * damage - expected and not attacker.variables.cp_burn_turns
+            assert(attacker.hitpoints == hp - 2 * damage - expected
                 and bystander.hitpoints == bystander_hp and not bystander.variables.cp_burn_turns,
-                "Backdraft added Ember Brand or Fireburst")
+                "Retaliation triggered Fireburst or applied Burn to a bystander")
+            combat.burn_turn(attacker.side)
+            assert(attacker.hitpoints == hp - 2 * damage - expected - 3 and not attacker.variables.cp_burn_turns,
+                "Retaliation Burn did not tick once on the target's next turn")
         end
         clear()
     end

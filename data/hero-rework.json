@@ -299,7 +299,7 @@
         {
           "id": "ember_brand",
           "title": "Ember Brand",
-          "description": "Replaces Ember Trail and the inherited burn. First direct offensive hit per combat brands a mobile enemy; ticks at the start of its turns. Refresh, never stack.",
+          "description": "Replaces Ember Trail and the inherited burn. The first direct hit per combat brands a mobile enemy, on attack or retaliation. Burn deals damage at the start of the target's turns. It refreshes but does not stack.",
           "icon": "attacks/sword-flaming.png",
           "ranks": [
             {
