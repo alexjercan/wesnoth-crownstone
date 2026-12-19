@@ -5,22 +5,46 @@ local icons = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_upgrade_icons.lua")
 local path = "~add-ons/wesnoth_moba/gui/hero_upgrades.cfg"
 local dialog = {}
 
-local function show(id, heading, entries, read_only)
+local function escape(text)
+    return (tostring(text):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"))
+end
+
+local function show(id, heading, entries, read_only, xp)
     local cfg = wml.get_child(wml.load(path), "resolution")
     local selected
     local function preshow(window)
         window.heading.label = heading
-        if read_only then window.ok.label = _ "Close" end
-        for _, entry in ipairs(entries) do
+        if read_only then
+            window.ok.label = _ "Close"
+            window.xp.visible = false
+        else
+            window.xp.label = '<b>' .. escape(xp) .. '</b>'
+        end
+        local rows, images = {}, {}
+        local hero_icons = icons[id] or {}
+        for i, entry in ipairs(entries) do
             local row = window.upgrades:add_item()
-            local hero_icons = icons[id] or {}
-            row.upgrade_icon.label = (entry.icon or hero_icons[entry.id] or icons[entry.id]
-                or "icons/amla-default.png") .. "~SCALE(40,40)"
-            row.upgrade_name.label = entry.label
+            images[i] = entry.icon or hero_icons[entry.id] or icons[entry.id] or "icons/amla-default.png"
+            row.upgrade_icon.label = images[i] .. "~SCALE(36,36)"
+            rows[i] = row.upgrade_name
         end
         local function preview()
-            local entry = entries[window.upgrades.selected_index]
-            window.details.label = entry and entry.description or ""
+            local index = window.upgrades.selected_index
+            local entry = entries[index]
+            if not entry then return end
+            for i, name in ipairs(rows) do
+                local label = escape(entries[i].label)
+                name.label = i == index and '<b>' .. label .. '</b>' or label
+            end
+            window.detail_icon.label = images[index] .. "~SCALE(44,44)"
+            window.detail_name.label = entry.label
+            local prose = escape(entry.prose or entry.description)
+            if entry.effect then
+                window.details.label = '<span foreground="#a9eb99" weight="bold">'
+                    .. escape(entry.effect) .. '</span>\n\n' .. prose
+            else
+                window.details.label = prose
+            end
         end
         window.upgrades.on_modified = preview
         window.upgrades.selected_index = selected or 1
@@ -35,7 +59,9 @@ local function show(id, heading, entries, read_only)
     until false
 end
 
-dialog.choose = show
+function dialog.choose(id, heading, xp, entries)
+    return show(id, heading, entries, false, xp)
+end
 
 function dialog.preview(id, branches)
     local entries = {}

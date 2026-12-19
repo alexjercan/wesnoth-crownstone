@@ -84,7 +84,8 @@ function progression.options(unit)
         if choice and rank >= choice.min_rank then
             local label = #branch.ranks == 1 and branch.title or string.format("%s %d", branch.title, next_rank)
             available[#available + 1] = { id = branch.id, title = branch.title, label = label, rank = next_rank,
-                icon = branch.icon, description = tostring(choice.description) .. "\n" .. tostring(branch.description) }
+                icon = branch.icon, effect = choice.effect or choice.description, prose = branch.description,
+                description = tostring(choice.description) .. "\n" .. tostring(branch.description) }
         end
     end
     return available
@@ -133,10 +134,9 @@ local function choose_upgrade(unit, options)
     if wesnoth.sides[unit.side].controller == "ai" then return 1 end
     local result = wesnoth.sync.evaluate_single(_ "Hero Upgrades", function()
         local rank = progression.hero_rank(unit)
-        local heading = stringx.vformat(_ "Choose a Rank $rank Upgrade - $xp/$cost XP", {
-            rank = rank + 1, xp = unit.experience, cost = progression.cost(rank),
-        })
-        return { index = upgrade_dialog.choose(unit.type, heading, options) }
+        local heading = stringx.vformat(_ "Choose a Rank $rank Upgrade", { rank = rank + 1 })
+        local xp = stringx.vformat(_ "$xp/$cost XP", { xp = unit.experience, cost = progression.cost(rank) })
+        return { index = upgrade_dialog.choose(unit.type, heading, xp, options) }
     end, default, unit.side)
     return options[result.index] and result.index or 1
 end

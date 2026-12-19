@@ -29,6 +29,7 @@
             },
             {
               "description": "Whirlwind: keep 80% front cleave and sweep the other three adjacent hexes for 50%.",
+              "effect": "Whirlwind\n80% front cleave\n50% damage to the other three adjacent hexes",
               "min_rank": 10
             }
           ]
@@ -406,22 +407,27 @@
           "ranks": [
             {
               "description": "Ring 1: 25%",
+              "effect": "Ring 1: 25% damage",
               "min_rank": 0
             },
             {
               "description": "Ring 1: 50%",
+              "effect": "Ring 1: 50% damage",
               "min_rank": 0
             },
             {
               "description": "Rings 1-2: 50% / 25%",
+              "effect": "Ring 1: 50% damage\nRing 2: 25% damage",
               "min_rank": 0
             },
             {
               "description": "Rings 1-3: 50% / 25% / 12.5%",
+              "effect": "Ring 1: 50% damage\nRing 2: 25% damage\nRing 3: 12.5% damage",
               "min_rank": 0
             },
             {
               "description": "Earthshatter: 100% / 50% / 25% across the three rings.",
+              "effect": "Earthshatter\nRing 1: 100% damage\nRing 2: 50% damage\nRing 3: 25% damage",
               "min_rank": 10
             }
           ]
@@ -601,6 +607,7 @@
             },
             {
               "description": "Adds concealment in villages and forests. Adjacent enemies reveal you; attacking breaks concealment until your next turn.",
+              "effect": "+2 maximum movement and vision\nSkirmisher\nConcealment in villages and forests. Adjacent enemies reveal you; attacking breaks concealment until your next turn.",
               "min_rank": 0
             }
           ]
@@ -684,6 +691,7 @@
             },
             {
               "description": "Unbroken Charge: up to 5 follow-ups, with full movement refunds. Test a half-movement fallback if chains dominate.",
+              "effect": "Unbroken Charge\nUp to 5 follow-ups per turn\nFull movement refunds",
               "min_rank": 10
             }
           ]
@@ -1018,6 +1026,7 @@
             },
             {
               "description": "Field Command: radius 5. Map-wide is a playtest variant only.",
+              "effect": "Field Command\n5-hex radius",
               "min_rank": 10
             }
           ]

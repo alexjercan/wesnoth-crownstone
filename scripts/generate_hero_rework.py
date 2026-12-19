@@ -41,7 +41,10 @@ def generate(data):
                 if rank["min_rank"] != (10 if i == 4 else 0):
                     raise ValueError(f"{branch['id']}: incorrect rank requirement")
                 wml += ["        [rank]", f"            min_rank={rank['min_rank']}",
-                        f"            description=_ {string(rank['description'])}", "        [/rank]"]
+                        f"            description=_ {string(rank['description'])}"]
+                if "effect" in rank:
+                    wml.append(f"            effect=_ {string(rank['effect'])}")
+                wml.append("        [/rank]")
             wml.append("    [/branch]")
         wml.append("[/hero]")
     return "\n".join(wml) + "\n"

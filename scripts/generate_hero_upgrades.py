@@ -40,10 +40,17 @@ def generate(data):
             wml += ["    [branch]", f"        id={branch_id(branch)}", f"        title={quote(title)}",
                     f"        description={quote(branch['effect'])}"]
             help_text += f"\n\n{title}: {branch['effect']}"
-            for i, rank_text in enumerate(options(branch), 1):
-                capstone = "capstone" in branch and i == len(options(branch))
+            ranks = options(branch)
+            effects = branch.get("rank_effects")
+            if effects is not None and (len(effects) != len(ranks) or not all(effects)):
+                raise ValueError(f"{name} / {title}: expected one effect per rank")
+            for i, rank_text in enumerate(ranks, 1):
+                capstone = "capstone" in branch and i == len(ranks)
                 wml += ["        [rank]", f"            description={quote(rank_text)}",
-                        f"            min_rank={10 if capstone else 0}", "        [/rank]"]
+                        f"            min_rank={10 if capstone else 0}"]
+                if effects is not None:
+                    wml.append(f"            effect={quote(effects[i - 1])}")
+                wml.append("        [/rank]")
                 help_text += f"\n{i}. {rank_text}" + (" (requires hero rank 10)" if capstone else "")
             wml.append("    [/branch]")
         wml += ["[/hero]", ""]

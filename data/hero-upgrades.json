@@ -24,6 +24,7 @@
     },
     {
       "title": "Conditioning",
+      "rank_effects": ["+3% resistance", "+6% resistance", "+9% resistance", "+12% resistance", "+15% resistance"],
       "effect": "Add to your base resistance against all six combat damage types. For example, 20% with +3% becomes 23%.",
       "ranks": [
         "+3%",
@@ -53,6 +54,7 @@
       "branches": [
         {
           "title": "Brace",
+          "rank_effects": ["+10% resistance while defending", "+15% resistance while defending", "+20% resistance while defending", "+25% resistance while defending"],
           "effect": "Increase all six combat resistances when defending. Stacks additively with base resistance and Conditioning (for example, 10% base + 25% Brace + 15% Conditioning = 50%).",
           "ranks": [
             "+10%",
@@ -91,6 +93,7 @@
       "branches": [
         {
           "title": "Aimed Shot",
+          "rank_effects": ["+10% offensive hit chance", "+20% offensive hit chance", "+30% offensive hit chance", "+40% offensive hit chance"],
           "effect": "Add to your terrain-based offensive hit chance, capped at 90%.",
           "ranks": [
             "+10%",
@@ -167,6 +170,7 @@
       "branches": [
         {
           "title": "Guard Aura",
+          "rank_effects": ["+5% resistance", "+10% resistance", "+15% resistance", "+20% resistance"],
           "effect": "Add to adjacent allies’ combat resistances.",
           "ranks": [
             "+5%",
@@ -187,6 +191,13 @@
         },
         {
           "title": "Aftershock",
+          "rank_effects": [
+            "Ring 1: 25% damage",
+            "Ring 1: 50% damage",
+            "Ring 1: 50% damage\nRing 2: 25% damage",
+            "Ring 1: 50% damage\nRing 2: 25% damage\nRing 3: 12.5% damage",
+            "Earthshatter\nRing 1: 100% damage\nRing 2: 50% damage\nRing 3: 25% damage"
+          ],
           "effect": "Offensive mace hits send an impact wave from both you and the target, hitting each other enemy once based on its shortest distance to either unit.",
           "ranks": [
             "Ring 1: 25%",
@@ -319,6 +330,7 @@
       "branches": [
         {
           "title": "Leadership",
+          "rank_effects": ["+10% offensive damage", "+15% offensive damage", "+20% offensive damage", "+25% offensive damage"],
           "effect": "Increase your inherited +5% offensive damage aura for adjacent allies, regardless of their level.",
           "ranks": [
             "+10%",
@@ -329,6 +341,7 @@
         },
         {
           "title": "Formation",
+          "rank_effects": ["+5% resistance", "+10% resistance", "+15% resistance", "+20% resistance"],
           "effect": "Add to adjacent allies’ combat resistances.",
           "ranks": [
             "+5%",
@@ -339,6 +352,7 @@
         },
         {
           "title": "Good Fortune",
+          "rank_effects": ["+5% offensive hit chance", "+10% offensive hit chance", "+15% offensive hit chance", "+20% offensive hit chance"],
           "effect": "Add to adjacent allies’ offensive hit chance, capped at 90%.",
           "ranks": [
             "+5%",
