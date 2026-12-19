@@ -154,6 +154,12 @@ function traits.rework_effects(id, rank)
     elseif id == "aimed_shot" then
         return { special("chance_to_hit", { id = "cp_rework_aim", active_on = "offense",
             value = string.format("(max(base_value, min(90, base_value + %d)))", 10 * rank) }) }
+    elseif id == "steady_aim" then
+        return { special("damage", { id = "cp_rework_steady_aim", active_on = "offense",
+            add = string.format("(min(%d, if(wml_vars.cp_steady_hits, wml_vars.cp_steady_hits, 0)))", rank + 1) }) }
+    elseif id == "shock" then
+        return { special("damage", { id = "cp_rework_shock", active_on = "offense",
+            add = string.format("(if(wml_vars.cp_shock_chain, %d, 0))", rank + 1) }) }
     elseif id == "quiet_draw" then
         return { special("damage", { id = "cp_quiet_draw", active_on = "defense", add = rank,
             tags.filter_self { tags.filter_location { terrain = forest .. ",*^V*" } } }) }

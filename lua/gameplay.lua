@@ -475,7 +475,8 @@ function wesnoth.interface.game_display.unit_status()
     if burn > 0 then
         status[#status + 1] = tags.element {
             image = "attacks/fireball.png~SCALE(16,16)",
-            tooltip = stringx.vformat(_ "Burning: Takes 2 damage at the start of its next turn unless cleansed. Ticks remaining: $ticks.", { ticks = burn }),
+            tooltip = stringx.vformat(_ "Burning: Takes $damage damage at the start of its next turn unless cleansed. Ticks remaining: $ticks.",
+                { damage = unit.variables.cp_burn_damage or 2, ticks = burn }),
         }
     end
     local damage = 0

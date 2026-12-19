@@ -24,6 +24,9 @@ local function distance(a, b) return wesnoth.map.distance_between(a.x, a.y, b.x,
 function combat.clear_combat_state(unit)
     auras.clear_snapshot(unit)
     unit.variables.cp_shock_chain = nil
+    unit.variables.cp_steady_hits = nil
+    unit.variables.cp_ember_brand_used = nil
+    unit.variables.cp_backdraft_used = nil
     unit.variables.cp_before_attack_moves = nil
     unit.variables.cp_shop_combat_kill = nil
     unit.variables.cp_shop_refund_target = nil
@@ -172,14 +175,16 @@ function combat.clear_burn(unit)
     unit.variables.cp_burn_previous_halo = nil
     unit.variables.cp_burn_turns = nil
     unit.variables.cp_burn_source = nil
+    unit.variables.cp_burn_damage = nil
 end
 
-local function apply_burn(target, source)
+local function apply_burn(target, source, turns, damage)
     if target.variables.cp_burn_previous_halo == nil then
         target.variables.cp_burn_previous_halo = target.halo or ""
     end
     target.halo = BURN_HALO
-    target.variables.cp_burn_turns = rank(source, "ember_trail") + 1
+    target.variables.cp_burn_turns = turns or rank(source, "ember_trail") + 1
+    target.variables.cp_burn_damage = damage
     target.variables.cp_burn_source = source.id
 end
 
@@ -276,8 +281,9 @@ function combat.burn_turn(side)
             local _, cleanse = traits.restoration(unit, side)
             if cleanse then duration = 0 else duration = duration - 1 end
             local source = unit.variables.cp_burn_source and units.get(unit.variables.cp_burn_source)
+            local damage = unit.variables.cp_burn_damage or 2
             if duration > 0 then unit.variables.cp_burn_turns = duration else combat.clear_burn(unit) end
-            if not cleanse then harm(unit, 2, source, true) end
+            if not cleanse then harm(unit, damage, source, true) end
         end
     end
 end
@@ -373,10 +379,10 @@ local function show_hits(source, target, hits, style)
     return shown
 end
 
-local function splash(source, target, damage, type_id, reach, style)
+local function splash(source, target, damage, type_id, reach, style, extra)
     local target_id = target.id
     local function amount(unit, scale)
-        return rounded(damage * scale * (100 - unit:resistance_against(type_id, false)) / 100)
+        return rounded((damage * scale + (extra or 0)) * (100 - unit:resistance_against(type_id, false)) / 100)
     end
     local hits = {}
     for _, unit in ipairs(enemies(source)) do
@@ -441,6 +447,38 @@ local SWEEP = { hit = "cp_sweep_hit", source = "cp_cleave_arc" }
 local FIREBURST = { hit = "cp_fireburst_hit", core = "cp_fireburst_core" }
 local AFTERSHOCK = { hit = "cp_aftershock_hit" }
 
+local function forward_flanks(source, target)
+    local direction = wesnoth.map.get_relative_dir(source.x, source.y, target.x, target.y)
+    for i, current in ipairs(directions) do
+        if current == direction then return directions[(i - 2) % 6 + 1], current, directions[i % 6 + 1] end
+    end
+end
+
+local function revised_fan(source, target, raw, level)
+    local left, front, right = forward_flanks(source, target)
+    local ring = {}
+    if left and level == 5 then
+        local function mark(first, second)
+            local step = wesnoth.map.get_direction(source.x, source.y, first)
+            local tile = wesnoth.map.get_direction(step.x, step.y, second)
+            ring[tile.x .. ":" .. tile.y] = true
+        end
+        mark(left, left)
+        mark(left, front)
+        mark(front, front)
+        mark(right, front)
+        mark(right, right)
+    end
+    splash(source, target, raw, "pierce", function(unit)
+        if distance(source, unit) == 1 then
+            local direction = wesnoth.map.get_relative_dir(source.x, source.y, unit.x, unit.y)
+            if direction == left or direction == right then return math.min(level, 4) / 4 end
+        elseif ring[unit.x .. ":" .. unit.y] then
+            return 0.5
+        end
+    end, FAN)
+end
+
 local function fan(source, target, damage, level)
     local allowed = {}
     local facing = wesnoth.map.get_relative_dir(source.x, source.y, target.x, target.y)
@@ -464,7 +502,10 @@ end
 
 function actions.cp_offensive_miss()
     local attacker = pair()
-    if attacker then shock_effect(attacker, 0) end
+    if attacker then
+        shock_effect(attacker, 0)
+        attacker.variables.cp_steady_hits = nil
+    end
 end
 
 local function critical_hit(source, target, damage, initiating)
@@ -494,7 +535,16 @@ local function critical_hit(source, target, damage, initiating)
 end
 
 function combat.retaliation_hit(source, target, damage)
-    critical_hit(source, target, damage, false)
+    if source and target and source.variables.cp_hero_rework and (damage or 0) > 0
+        and target.hitpoints > 0 and not source.variables.cp_backdraft_used then
+        local backdraft = rank(source, "backdraft")
+        if backdraft > 0 then
+            source.variables.cp_backdraft_used = true
+            local amount = rounded(2 * backdraft * (100 - target:resistance_against("fire", true)) / 100)
+            harm(target, amount, source, true)
+        end
+    end
+    if target and target.valid then critical_hit(source, target, damage, false) end
 end
 
 function actions.cp_offensive_hit()
@@ -507,7 +557,17 @@ function actions.cp_offensive_hit()
     local defense = target:resistance_against(weapon.type, false)
     local raw = defense < 100 and damage * 100 / (100 - defense) or weapon.damage
     local source_type = source.type
-    if source_type == "CP_Hero_Vanguard" then
+    local revised = source.variables.cp_hero_rework
+    if source_type == "CP_Hero_Vanguard" and revised then
+        local level = rank(source, "sweeping_spear")
+        local left, _, right = forward_flanks(source, target)
+        splash(source, target, raw, "pierce", function(unit)
+            if distance(source, unit) ~= 1 then return end
+            local direction = wesnoth.map.get_relative_dir(source.x, source.y, unit.x, unit.y)
+            if direction == left or direction == right then return ({ .25, .4, .6, .8, .8 })[level] end
+            if level == 5 then return .5 end
+        end, SWEEP)
+    elseif source_type == "CP_Hero_Vanguard" then
         local level = rank(source, "sweeping_spear")
         splash(source, target, raw, "pierce", function(unit)
             local d = distance(source, unit)
@@ -517,20 +577,32 @@ function actions.cp_offensive_hit()
     elseif source_type == "CP_Hero_Archer" then
         local level = rank(source, "chain_arrow")
         chain(source, target, raw, level == 5 and 10 or level)
+        if revised and rank(source, "steady_aim") > 0 then
+            source.variables.cp_steady_hits = (source.variables.cp_steady_hits or 0) + 1
+        end
     elseif source_type == "CP_Hero_Pyromancer" then
-        if target.hitpoints > 0 and mobile(target) then
+        if revised then
+            local brand = rank(source, "ember_brand")
+            if brand > 0 and not source.variables.cp_ember_brand_used and mobile(target) then
+                source.variables.cp_ember_brand_used = true
+                if target.hitpoints > 0 then apply_burn(target, source, brand == 1 and 1 or 2, math.max(3, brand + 1)) end
+            end
+        elseif target.hitpoints > 0 and mobile(target) then
             apply_burn(target, source)
         end
-        local scale = ({ 0.1, 0.25, 0.5, 1, 2 })[rank(source, "fireburst")]
+        local scale = (revised and { .2, .3, .4, .5, .65 } or { .1, .25, .5, 1, 2 })[rank(source, "fireburst")]
         if scale then splash(source, target, raw, "fire", function(unit) if distance(target, unit) == 1 then return scale end end, FIREBURST) end
     elseif source_type == "CP_Hero_Shieldbearer" then
         local level = rank(source, "aftershock")
         local scales = ({ { 0.25 }, { 0.5 }, { 0.5, 0.25 }, { 0.5, 0.25, 0.125 }, { 1, 0.5, 0.25 } })[level]
-        if scales then splash(source, target, raw, "impact", function(unit) return scales[math.min(distance(source, unit), distance(target, unit))] end, AFTERSHOCK) end
-        if rank(source, "shock") > 0 then shock_effect(source, (source.variables.cp_shock_chain or 0) + 1) end
+        local shock = rank(source, "shock")
+        local streak = source.variables.cp_shock_chain or 0
+        local rider = revised and shock > 0 and streak > 0 and (shock >= 3 and 2 or 1) or 0
+        if scales then splash(source, target, raw, "impact", function(unit) return scales[math.min(distance(source, unit), distance(target, unit))] end, AFTERSHOCK, rider) end
+        if shock > 0 then shock_effect(source, streak + 1) end
     elseif source_type == "CP_Hero_Javelineer" then
         local level = rank(source, "javelin_fan")
-        if level > 0 then fan(source, target, raw, level) end
+        if level > 0 then (revised and revised_fan or fan)(source, target, raw, level) end
     end
     if target.valid then critical_hit(source, target, damage, true) end
 end
