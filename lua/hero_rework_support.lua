@@ -1,5 +1,6 @@
 --! #textdomain wesnoth-crownstone-pass
 
+local _ = wesnoth.textdomain("wesnoth-crownstone-pass")
 local tags = wml.tag
 local traits = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_traits.lua")
 local support = {}
@@ -113,11 +114,18 @@ function support.grant_rescues(candidates)
 end
 
 function support.moves(side)
+    local caption = tostring(_ "Rescue Beacon: +%d MP")
     for _, unit in ipairs(wesnoth.units.find_on_map { side = side, canrecruit = true }) do
         local moves = unit.variables.cp_rescue_moves
         if moves then
             unit.moves = unit.moves + moves
             unit.variables.cp_rescue_moves = nil
+            local viewer, full = wesnoth.interface.get_viewing_side()
+            if full or not wesnoth.sides[viewer] or (not wesnoth.sides.is_enemy(viewer, unit.side)
+                and unit:matches { tags.filter_vision { side = viewer, visible = true } }) then
+                wesnoth.interface.float_label(unit.x, unit.y,
+                    string.format(caption, moves), "135,215,255")
+            end
         end
     end
 end

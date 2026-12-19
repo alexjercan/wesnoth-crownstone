@@ -517,6 +517,10 @@ function combat.rework_strike(source, victim, hit, initiating)
                 victim.variables.cp_guiding_side = source.side
                 victim.variables.cp_guiding_source = source.id
                 victim.variables.cp_guiding_bonus = guiding * 5
+                local side = viewer()
+                if (not side or not wesnoth.sides.is_enemy(side, source.side)) and sees(side, victim) then
+                    wesnoth.interface.float_label(victim.x, victim.y, _ "Guiding Light: Marked", "255,220,130")
+                end
             end
         end
     end
@@ -588,6 +592,7 @@ function combat.direct_rework_hit(source, victim, damage, initiating, weapon_typ
 end
 
 function combat.burn_turn(side)
+    local cleansed = {}
     for _, unit in ipairs(units.find_on_map { side = side }) do
         local duration = unit.variables.cp_burn_turns
         if duration and duration > 0 then
@@ -598,9 +603,14 @@ function combat.burn_turn(side)
             -- Only Ember Brand stores explicit damage; legacy burns use 2.
             local brand_damage = unit.variables.cp_burn_damage
             if duration > 0 then unit.variables.cp_burn_turns = duration else combat.clear_burn(unit) end
-            if not cleanse then harm(unit, brand_damage or 2, source, source_id, brand_damage and show_ember_brand or show_burn) end
+            if cleanse then
+                cleansed[unit.id] = true
+            else
+                harm(unit, brand_damage or 2, source, source_id, brand_damage and show_ember_brand or show_burn)
+            end
         end
     end
+    return cleansed
 end
 
 local function self_heal(hero, amount)
@@ -642,6 +652,7 @@ function combat.momentum(killer, victim)
     killer.variables.cp_momentum_turn, killer.variables.cp_momentum_used = turn, used
     killer.moves = purchased == 5 and killer.max_moves or math.max(1, killer.max_moves // 2 ^ used)
     killer.attacks_left = 1
+    if revised then return purchased end
 end
 
 local function enemies(source)

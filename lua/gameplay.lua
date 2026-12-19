@@ -500,8 +500,23 @@ function wesnoth.interface.game_display.unit_status()
     local status = stock_unit_status()
     local hero = unit.variables.cp_hero
     if not hero and not unit.variables.cp_lane then return status end
-    local viewer = wesnoth.interface.get_viewing_side()
-    if not visible_to(unit, viewer) then return status end
+    local viewer, full = wesnoth.interface.get_viewing_side()
+    if not full and not visible_to(unit, viewer) then return status end
+    local vars = unit.variables
+    local marked_by = vars.cp_guiding_side
+    if marked_by and (full or not wesnoth.sides[viewer] or not wesnoth.sides.is_enemy(viewer, marked_by)) then
+        status[#status + 1] = tags.element {
+            image = "attacks/faerie-fire.png~SCALE(16,16)",
+            tooltip = _ "Guiding Light: The next strike by another allied hero uses the accuracy bonus and spends the mark, hit or miss.",
+        }
+    end
+    if vars.cp_rescue_moves and (full or not wesnoth.sides[viewer] or not wesnoth.sides.is_enemy(viewer, unit.side)) then
+        status[#status + 1] = tags.element {
+            image = "icons/boots_elven.png~SCALE(16,16)",
+            tooltip = stringx.vformat(_ "Rescue Beacon: Grants $moves extra movement points at the start of this hero's next turn.",
+                { moves = vars.cp_rescue_moves }),
+        }
+    end
     if hero then
         status[#status + 1] = tags.element {
             image = "icons/amla-default.png~SCALE(16,16)", tooltip = progression.progress_text(unit),
@@ -646,24 +661,33 @@ local function cleanse_item_burn(side)
     end
 end
 
-local function apply_pulses(side)
+local function needs_cleanse(unit)
+    local vars, status = unit.variables, unit.status
+    return status.poisoned or status.slowed or status.petrified
+        or (vars.cp_burn_turns or 0) > 0 or vars.cp_cold_snap or vars.cp_guiding_side
+        or vars.cp_frozen_crossing or vars.cp_frozen_move_limit
+        or vars.cp_shop_slow_turn or vars.cp_shop_pin_turn or vars.cp_shop_daze_turn
+end
+
+local function apply_pulses(side, burn_cleansed)
     local towers = wesnoth.units.find_on_map { ability = TOWER_ABILITY }
     table.sort(towers, function(a, b) return a.id < b.id end)
     local fx, fy = location(armies[army_for(side)] .. "_fountain")
-    local viewer = wesnoth.interface.get_viewing_side()
-    local animator
-    local recoveries, hits, rescues = {}, {}, {}
+    local viewer, full = wesnoth.interface.get_viewing_side()
+    local animator, audible_heal
+    local recoveries, hits, rescues, cleanses = {}, {}, {}, {}
     local function animate(unit, flag, amount, color)
-        if visible_to(unit, viewer) then
+        if full or visible_to(unit, viewer) then
             animator = animator or wesnoth.units.create_animator()
             animator:add(unit, flag, "hit", { value = math.abs(amount), text = string.format("%+d", amount), color = color })
+            return true
         end
     end
     local function queue_recovery(unit, heal, contributions)
         local gained = math.min(heal, unit.max_hitpoints - unit.hitpoints)
         if gained > 0 then
             recoveries[#recoveries + 1] = { unit = unit, amount = gained, contributions = contributions }
-            animate(unit, "healed", gained, { 0, 255, 0 })
+            if animate(unit, "cp_recovery", gained, { 0, 255, 0 }) then audible_heal = true end
         end
     end
     for _, tower in ipairs(towers) do
@@ -682,6 +706,9 @@ local function apply_pulses(side)
             local contributions = {}
             if healer then contributions[1] = { source = healer, amount = support } end
             local item_heal, cleanse_burn = item_healing(unit, side, hero and rescues, contributions)
+            if cleanse and (burn_cleansed[unit.id] or needs_cleanse(unit)) and (full or visible_to(unit, viewer)) then
+                cleanses[#cleanses + 1] = unit
+            end
             if cleanse or (hero and unit.side == side and at_fountain(unit, fx, fy)) then
                 shop_control.cleanse(unit)
             end
@@ -710,6 +737,7 @@ local function apply_pulses(side)
             end
         end
     end
+    if audible_heal then wesnoth.audio.play("heal.wav") end
     if animator then animator:run() end
     for _, recovery in ipairs(recoveries) do
         recovery.unit.hitpoints = recovery.unit.hitpoints + recovery.amount
@@ -719,6 +747,10 @@ local function apply_pulses(side)
             scoreboard.heal(contribution.source, credited)
             remaining = remaining - credited
         end
+    end
+    local cleanse_label = _ "Cleansed"
+    for _, unit in ipairs(cleanses) do
+        wesnoth.interface.float_label(unit.x, unit.y, cleanse_label, "135,215,255")
     end
     rework_support.grant_rescues(rescues)
     for _, hit in ipairs(hits) do
@@ -756,8 +788,7 @@ function actions.cp_refresh()
     end
     -- Burn ticks on the recipient's turn before recovery, unless a healer on that side cleanses it.
     cleanse_item_burn(side)
-    hero_combat.burn_turn(side)
-    apply_pulses(side)
+    apply_pulses(side, hero_combat.burn_turn(side))
     if armies[side] then
         if turn % WAVE_INTERVAL == 0 then
             spawn_wave(side, turn // WAVE_INTERVAL)
@@ -801,20 +832,30 @@ function actions.cp_death()
     local streak = scoreboard.death(victim, killer)
     if killer and killer.variables.cp_hero and army_for(killer.side) ~= army_for(victim.side) then
         local moves_before_kill = killer.moves
-        hero_combat.momentum(killer, victim)
+        local momentum = hero_combat.momentum(killer, victim)
         hero_combat.shop_kill(killer, victim)
         hero_combat.cap_frozen_moves(killer)
         shop_control.cap_pin_moves(killer, moves_before_kill)
         local bounty = victim.variables.cp_hero and (20 + 2 * progression.hero_rank(victim)) or structure_gold[victim.type]
         if victim.variables.cp_lane then bounty = creep_gold[victim.level] end
+        local caption, color
         if bounty then
             local player = wesnoth.sides[killer.side]
             player.gold = player.gold + bounty
             scoreboard.earn_gold(killer.side, bounty)
-            actions.floating_text {
-                x = killer.x, y = killer.y,
-                text = string.format(tostring(_ "+%d gold"), bounty), color = "255,220,80",
-            }
+            caption, color = string.format(tostring(_ "+%d gold"), bounty), "255,220,80"
+        end
+        if momentum then
+            local viewer, full = wesnoth.interface.get_viewing_side()
+            if full or visible_to(killer, viewer) then
+                local name = momentum == 5 and _ "Unbroken Charge" or _ "Momentum"
+                local label = stringx.vformat(_ "$skill: $moves MP, 1 attack", { skill = name, moves = killer.moves })
+                caption = caption and (tostring(label) .. "\n" .. caption) or label
+                color = "135,215,255"
+            end
+        end
+        if caption then
+            actions.floating_text { x = killer.x, y = killer.y, text = caption, color = color }
         end
     end
     if victim.type == "CP_Outer_Tower" then
