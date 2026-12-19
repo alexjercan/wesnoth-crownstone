@@ -825,6 +825,30 @@ local function check_secondary_damage()
     clear()
 end
 
+local function check_revised_set_javelin()
+    for _, case in ipairs { { "Vanguard", "pierce", false }, { "Archer", "pierce", true },
+        { "Pyromancer", "fire", false } } do
+        local attacker = spawn(case[1], 1, at(), nil, "rework")
+        local jav = spawn("Javelineer", 2, at("s"), nil, "rework")
+        assert(attacker.attacks[1].type == case[2])
+        object(attacker, "cp_test_set_javelin", { tag.effect { apply_to = "attack", set_damage = 40, set_attacks = 1 } })
+        force(attacker, true)
+        force(jav, false)
+        toughen(attacker)
+        local damage = forecast(attacker, jav).a_dmg
+        for rank = 1, 4 do
+            buy(jav, "set_javelin", 1)
+            toughen(jav)
+            local expected = damage - (case[3] and 2 * (rank - 1) or 0)
+            local predicted = forecast(attacker, jav).a_dmg
+            assert(predicted == expected, string.format("Set Javelin rank %d against %s: %d != %d",
+                rank, case[1], predicted, expected))
+            expect_strikes(attack(attacker, jav).attacker, expected, 1, "Set Javelin")
+        end
+        clear()
+    end
+end
+
 local function check_revised_javelin_fan()
     local directions = { "n", "ne", "se", "s", "sw", "nw" }
     local function key(hex) return hex.x .. ":" .. hex.y end
@@ -944,5 +968,6 @@ return function()
     check_revised_killing_frenzy()
     check_revised_damage_reduction()
     check_revised_javelin_fan()
+    check_revised_set_javelin()
     for _, id in ipairs(EVENTS) do wesnoth.game_events.remove(id) end
 end

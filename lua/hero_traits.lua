@@ -142,9 +142,11 @@ function traits.rework_effects(id, rank)
         end
         local bonus = 5 * (javelin and rank - 1 or rank)
         if bonus > 0 then
-            values[#values + 1] = ability("resistance", { id = "cp_" .. id, affect_self = true,
+            local resistance = { id = "cp_" .. id, affect_self = true,
                 active_on = "defense", apply_to = javelin and "pierce" or "blade,pierce,impact",
-                add = bonus, max_value = 100 })
+                add = bonus, max_value = 100 }
+            if javelin then resistance[1] = tags.filter_second_weapon { range = "ranged" } end
+            values[#values + 1] = ability("resistance", resistance)
         end
         return values
     elseif id == "flurry" or id == "javelin_quiver" then
