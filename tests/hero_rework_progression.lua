@@ -51,4 +51,20 @@ return function()
         end
     end
     assert(count == 10)
+
+    local function train(hero_name, id, ranks)
+        local hero = wesnoth.units.create { type = "CP_Hero_" .. hero_name, side = 1 }
+        local original = { hp = hero.max_hitpoints, damage = hero.attacks[1].damage,
+            strikes = hero.attacks[1].number, moves = hero.max_moves }
+        progression.initialize(hero, true)
+        hero.experience = 1000
+        for _ = 1, ranks do assert(progression.purchase(hero, id)) end
+        return hero, original
+    end
+    local vanguard, original = train("Vanguard", "iron_constitution", 4)
+    assert(vanguard.max_hitpoints == original.hp + 16)
+    local duelist, saber = train("Duelist", "flurry", 4)
+    assert(duelist.attacks[1].damage == saber.damage + 2 and duelist.attacks[1].number == saber.strikes + 2)
+    local rider, mounted = train("Rider", "recon", 4)
+    assert(rider.max_moves == mounted.moves + 3)
 end

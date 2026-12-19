@@ -127,6 +127,58 @@ function traits.effects(id, rank)
     return {}
 end
 
+function traits.rework_effects(id, rank)
+    if id == "iron_constitution" then
+        return { effect("hitpoints", { increase_total = 4 * rank }) }
+    elseif id == "spellshield" then
+        local add = -5 * rank
+        return { effect("resistance", { tags.resistance { arcane = add, fire = add, cold = add } }) }
+    elseif id == "anchor_stance" or id == "set_javelin" then
+        local javelin = id == "set_javelin"
+        local values = {}
+        if javelin then
+            values[#values + 1] = special("firststrike", { id = "cp_set_javelin", active_on = "defense",
+                tags.filter_opponent { tags.filter_weapon { range = "ranged" } } })
+        end
+        local bonus = 5 * (javelin and rank - 1 or rank)
+        if bonus > 0 then
+            values[#values + 1] = ability("resistance", { id = "cp_" .. id, affect_self = true,
+                active_on = "defense", apply_to = javelin and "pierce" or "blade,pierce,impact",
+                add = bonus, max_value = 100 })
+        end
+        return values
+    elseif id == "flurry" or id == "javelin_quiver" then
+        local values = { effect("attack", { increase_damage = rank < 3 and 1 or 2 }) }
+        if rank > 1 then values[#values + 1] = effect("attack", { increase_attacks = rank == 4 and 2 or 1 }) end
+        return values
+    elseif id == "aimed_shot" then
+        return { special("chance_to_hit", { id = "cp_rework_aim", active_on = "offense",
+            value = string.format("(max(base_value, min(90, base_value + %d)))", 10 * rank) }) }
+    elseif id == "quiet_draw" then
+        return { special("damage", { id = "cp_quiet_draw", active_on = "defense", add = rank,
+            tags.filter_self { tags.filter_location { terrain = forest .. ",*^V*" } } }) }
+    elseif id == "woodcraft" then
+        return traits.effects(id, rank) -- Forest-only vision is managed by the turn and movement hooks.
+    elseif id == "ghost_step" and rank >= 3 then
+        return { ability("skirmisher", { id = "cp_ghost_step", affect_self = true }) }
+    elseif id == "recon" and rank > 1 then
+        return { effect("movement", { increase = rank - 1 }) }
+    elseif id == "lance_charge" then
+        return { special("damage", { id = "cp_lance_charge", active_on = "offense",
+            apply_to = "both", multiply = 1 + .25 * rank }) }
+    elseif id == "trailblazer" then
+        local quick = rank == 1 and 2 or 1
+        local rough = 5 - rank
+        return { effect("movement_costs", { replace = true, tags.movement_costs {
+            sand = 1, hills = 1, frozen = 1, forest = quick, reef = quick,
+            shallow_water = rough, swamp_water = rough, cave = rough, fungus = rough,
+        } }) }
+    elseif id == "critical_strike" and rank == 5 then
+        return { special("damage", { id = "cp_rework_frenzy", active_on = "offense", multiply = 2 }) }
+    end
+    return {}
+end
+
 function traits.update(unit)
     if unit.type == "CP_Hero_Vanguard" then
         unit:remove_modifications({ id = "cp_strong_hp" })

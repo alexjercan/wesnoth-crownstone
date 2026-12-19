@@ -99,9 +99,8 @@ function progression.purchase(unit, id)
             end
             unit:remove_modifications({ id = trait_id }, "trait")
             local trait = { id = trait_id, name = choice.label, description = choice.description }
-            if not rework then
-                for _, effect in ipairs(traits.effects(id, choice.rank)) do trait[#trait + 1] = effect end
-            end
+            local effects = rework and traits.rework_effects or traits.effects
+            for _, effect in ipairs(effects(id, choice.rank)) do trait[#trait + 1] = effect end
             unit:add_modification("trait", trait)
             unit.variables[trait_id] = choice.rank
             unit.variables.cp_hero_rank = new_rank

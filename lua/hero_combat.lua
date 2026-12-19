@@ -414,13 +414,22 @@ end
 -- Each hop depends on the previous kill, so the hops stay one at a time.
 local function chain(source, target, damage, hops)
     local previous = { x = target.x, y = target.y }
+    local revised = source.variables.cp_hero_rework
     for _ = 1, hops do
-        local next_unit
+        local next_unit, candidates = nil, {}
         for _, unit in ipairs(enemies(source)) do
-            if distance(previous, unit) == 1 then next_unit = unit; break end
+            local reach = distance(previous, unit)
+            if revised then
+                if reach > 0 and reach <= 2 then candidates[#candidates + 1] = unit end
+            elseif reach == 1 then
+                next_unit = unit
+                break
+            end
         end
+        if revised and #candidates > 0 then next_unit = candidates[#candidates == 1 and 1 or mathx.random(#candidates)] end
         if not next_unit then return end
-        local amount = rounded(damage * (100 - next_unit:resistance_against("pierce", false)) / 100)
+        local raw = revised and damage / 2 or damage
+        local amount = rounded(raw * (100 - next_unit:resistance_against("pierce", false)) / 100)
         show_hop(next_unit, previous, amount)
         previous = { x = next_unit.x, y = next_unit.y }
         harm(next_unit, amount, source)
@@ -462,12 +471,13 @@ local function critical_hit(source, target, damage, initiating)
     if not source or not target or not source.variables.cp_hero or not damage or damage <= 0
         or target.status.invulnerable then return end
     local level = source.type == "CP_Hero_Duelist" and rank(source, "critical_strike") or 0
-    if level == 5 then
+    local rework = source.variables.cp_hero_rework
+    if level == 5 and (initiating or not rework) then
         if initiating then show_critical(target) end
         return
     end
     if target.hitpoints <= 0 then return end
-    local chance = shop_effects.crit_chance(source) + (initiating and 10 * level or 0)
+    local chance = shop_effects.crit_chance(source) + ((rework or initiating) and 10 * level or 0)
     if chance == 0 or mathx.random(100) > chance then return end
     if target.hitpoints <= damage then
         local retreat = initiating and rank(source, "fleet_footwork") or 0
