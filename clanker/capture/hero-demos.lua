@@ -157,6 +157,75 @@ cases.rider = function(log)
     end
 end
 
+local function distance(unit, hex)
+    return wesnoth.map.distance_between(unit.x, unit.y, hex.x, hex.y)
+end
+
+local function approach(unit, hex)
+    actions.move_unit { id = unit.id, to_x = hex.x, to_y = hex.y, force_scroll = false }
+    assert(distance(unit, hex) == 0, "Aura source did not reach its mark")
+    actions.redraw {}
+    wesnoth.interface.delay(550)
+end
+
+cases.general = function(log)
+    local general = hero("General", at("se", "se"))
+    buy(general, "leadership", 4)
+    local attacker = hero("Shieldbearer", at())
+    local target = creep(at("n"), "NE_Ranged_1")
+    assert(distance(general, attacker) == 2)
+    one_hit(attacker)
+    return function()
+        attack(attacker, target)
+        check_hp(log, { { "target outside Leadership", target, 23, 13 } })
+        wesnoth.interface.delay(700)
+        approach(general, at("se"))
+        assert(distance(general, attacker) == 1)
+        attack(attacker, target)
+        check_hp(log, { { "target with Leadership", target, 13, 1 } })
+    end
+end
+
+cases.frostcaller = function(log)
+    local frost = hero("Frostcaller", at("n", "ne", "se"))
+    buy(frost, "winter_dread", 4)
+    local attacker = hero("Archer", at())
+    local target = hero("Javelineer", at("n"), 8)
+    assert(distance(frost, target) == 2)
+    one_hit(attacker)
+    one_hit(target)
+    return function()
+        attack(attacker, target, true)
+        check_hp(log, { { "Archer before Winter Dread", attacker, 36, 26 },
+            { "Javelineer before Winter Dread", target, 39, 32 } })
+        wesnoth.interface.delay(700)
+        approach(frost, at("ne"))
+        assert(distance(frost, target) == 1)
+        attack(attacker, target, true)
+        check_hp(log, { { "Archer under weaker retaliation", attacker, 26, 18 },
+            { "Javelineer inside Winter Dread", target, 32, 25 } })
+    end
+end
+
+cases.lightkeeper = function(log)
+    local light = hero("Lightkeeper", at())
+    buy(light, "radiant_mend", 4)
+    local ally = hero("Vanguard", at("nw"))
+    local neighbor = creep(at("ne"), "SW_Creep_0", 1)
+    local distant = creep(at("n", "n"), "SW_Creep_0", 1)
+    ally.hitpoints, neighbor.hitpoints, distant.hitpoints = 25, 9, 9
+    ally.status.slowed, ally.variables.cp_took_damage = true, true
+    assert(distance(light, ally) == 1 and distance(light, neighbor) == 1 and distance(light, distant) == 2)
+    return function()
+        -- Run the scenario's own start-of-turn recovery action on the staged board.
+        actions.cp_refresh {}
+        check_hp(log, { { "adjacent hero", ally, 25, 33 }, { "adjacent creep", neighbor, 9, 17 },
+            { "distant creep", distant, 9, 9 } })
+        assert(not ally.status.slowed, "Radiant Mend did not clear slow")
+        log("Adjacent hero cleansed of slow")
+    end
+end
+
 function actions.cp_capture_hero_demo(cfg)
     assert(wml.variables.cp_hero_rework == true, "Rework must be enabled")
     local setup = assert(cases[cfg.demo], "Unknown ability demo")

@@ -831,7 +831,20 @@ footer { color: var(--muted); font-size: .92rem; }
 <li>6 temporary HP</li>
 <li>8 temporary HP</li>
 </ol></article>
-</div></section>
+</div>
+<figure class="card ability-demo ability-single" id="leadership-demo">
+  <video controls playsinline preload="none" width="424" height="528" poster="media/leadership.webp"
+         aria-labelledby="leadership-title" aria-describedby="leadership-summary">
+    <source src="media/leadership.mp4" type="video/mp4">
+    <source src="media/leadership.webm" type="video/webm">
+  </video>
+  <figcaption class="meta">
+    <strong id="leadership-title">Leadership rank 4</strong> (silent)<br>
+    <span id="leadership-summary">The Shieldbearer first hits for 10 HP. The General then moves from two hexes away to an adjacent hex. With Leadership, the same attack hits for 12 HP.</span>
+    <a href="media/leadership.mp4">Open Leadership video</a>
+  </figcaption>
+</figure>
+</section>
 <section id="rework-frostcaller"><div class="hero-head"><div><h2>Frostcaller</h2><p class="tag">Damage suppression and sustained healing | Cold magic</p></div><div class="roster" aria-label="Proposed visual progression">
 <div class="stage"><img class="sprite" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAABICAMAAABiM0N1AAAABGdBTUEAALGPC/xhBQAAACBjSFJNAAB6JgAAgIQAAPoAAACA6AAAdTAAAOpgAAA6mAAAF3CculE8AAAATlBMVEUAAAAXADUoMChQaFiImICluJwJBgpuZ1xRSj8/ABZ7QjGTVBypeU/////8xEz4wJBVACr688nvW6HWAH+eAF1PLSmxdjLFlWp0NBzj3NyABtOQAAAAAnRSTlMAmf9A5tgAAAABYktHRA32tGH1AAAAB3RJTUUH5AweBQURJTsoxQAAAglJREFUWMPtltF2gjAQRGETtmBSk5Ig9f9/tDNL7XtCX9rDqEd94Do72V0chkuXLl36KxLoVzDOO3eeJN756RdI4LjJ+dOkw4+fnJwDMR7j6NnAjTR5fZvPWSKHUS83jyL7SeIoLyHG8Ib3fkfIGJ7ComEJcgKEXhQcfnxf7ilIfwfknNnWOab7x30hVDsgwKzFQLrEjxQUoK68a8mlohpcr0sIqq6ntlpzxpOjgct12zY301K7oVxLybhw8kIrtQp7G+baOWtW1gI/IAlx6pozyqWsNRPgFLAXkZW2WcqMWtmLoqqcE3JAbW5KRG0cODgq4ient0db3MCsRWw6vJcjZnqTPYW22pC1DOxk79VIwGTVPaTUGHfOg9mYHntCD+Hk0Fl6o6NGEF4MGcWktEkumBbVkMLWsd+4jDTt6VHXFZya3QZOe2+Ljdnn/rlvnJZaePzas3CVLL2hkRzGN1d2Qt/i5rHx0FHjWiUzcmkeNhN7UG1LlpWV6sBHh9SWEBpJLCHpxBBkdgAq1e6QfRz8Pi49VgB2rs1dF8eitsKcVlu07XvtRTr29Ovo8I+kB6SWCm2IjS3Vcz8ax+PI+MfIGtFuKDqO7SCSbGMfJJU4xQ4SOahO42yTAaCfY/TNoHE0SzNcqAnf/PPZUdpRnI9xpotvbhfnID2fPxyqB/MT1EnGpUuX/r++AFZEFOEB+9BpAAAAJXRFWHRkYXRlOmNyZWF0ZQAyMDIwLTEyLTMwVDEzOjA1OjE3LTA4OjAwktmz3wAAACV0RVh0ZGF0ZTptb2RpZnkAMjAyMC0xMi0zMFQxMzowNToxNy0wODowMOOEC2MAAAAASUVORK5CYII=" alt="Frostcaller Draft preview: adept">Draft</div>
 <div class="stage"><img class="sprite" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAABICAMAAABiM0N1AAAABGdBTUEAALGPC/xhBQAAACBjSFJNAAB6JgAAgIQAAPoAAACA6AAAdTAAAOpgAAA6mAAAF3CculE8AAAAZlBMVEUAAAAXADVeNTUTJi6Rgi9zaX7Svan///8JBgqjp6tRSj9uZ1zJw76ImIDj3NypeU/4wJD8xEyTVBw/ABbIcCAoMCh0NBz688lQaFhPLSlVACqeAF3WAH97QjGxdjLvW6GluJzFlWqP6a/FAAAAAnRSTlMAmf9A5tgAAAABYktHRAcWYYjrAAAAB3RJTUUH5AweBQURJTsoxQAAAztJREFUWMPtl91y4jAMhYNiO7ITQwirrZsf2L7/S+6RQwe6V/ZObzqDkxZKyTfnHEkONM1rvdZPX9S238JpjXVE36DHOtd1pp7E/+gh77vOOVtlLzQcAn9BkTXeAWVrJPU9h2GIgcMTCAm1ZDyVK2LuB2COIMUHqYUi01oqV8SxjwPOeAzH4QkESd5ZrsgogDMcI9zF8IXkrPeQVK4o24KgGGN4ApmWHbvypmQYGuKgEamuhyDytq2IGpAeSo7DwCfWyn1yrKW2pvQMzMAa9Wk8haG/S0AboWCmAhQiD+EM0jSepssxWNPuCTmDupVL4r4Psf/VD9OFp8s0BAVQJnXuDi0UJNzz7xhP3eU8ThH9bL0KQUO2NRmhLhwhK57G89v5MoCyj1flFkLekWFBTpfT2zhxbJ1LksN2VWPP1ndkRaDqMk1MhD1AGKut2j8Y0228db5Nkd/f300IlIRTiqliWLMcj13QeUMSQ35GsyRJUcRaKeegzq3aIDICbR2Aywo1MW3X7SoVJE/ESSTRPK/zvKwLzpTw0nXEkWq85TyEZyBueiywxiLXbawDZU7EpTMoRLQuM7Bat+uVK0BqS0lRIIk6vfnMufjCG6fyjFDzXKPIcSGDrD1IqD684YGLOU2CIkj6s31sYrxfb8bPBnqSUBVIosaBpvkYxw8vDjFhXHM/6EM5B4LAQblR6g22HDjGMPrdOmlKQXLn4FG266hN6ZAS417WCO5CxXIU0eQCJS3RjHhQ/iWxNQ254jlTOeDomZRE1pt0W26zOoWzYhB6JGkKWiIcLAY89DV+o2a2+J4INZLd7XvPPu+CQcvB1TjTHx1XVZNVKXVdVtHJs1WfZPaqpV2SchKv8yqCcTHFzvaYVIbcKaqE585mYOWnPR0P6EHdQMt7ieHME1M+rWotafNyLn6Oem/PpIarBOW3a9p6pszjfVNJVSDZA9eLJcvIRpMuqSLtoOawN1FU0u5MMCWHQ5U55RyUBDN8J7HolgtSHSpzdF9dF87GmO2yrlZBNaj8dqD0BmJyX+IvfG/YOdUgXLuuy11Flnj4XNUkfOF4XJ0BlaTDQ8XzK1+eFIL+73+v9Vqv9YPWX0dCP3FwprxgAAAAJXRFWHRkYXRlOmNyZWF0ZQAyMDIwLTEyLTMwVDEzOjA1OjE3LTA4OjAwktmz3wAAACV0RVh0ZGF0ZTptb2RpZnkAMjAyMC0xMi0zMFQxMzowNToxNy0wODowMOOEC2MAAAAASUVORK5CYII=" alt="Frostcaller Rank 10 preview: dark-sorcerer">Rank 10</div>
@@ -870,7 +883,20 @@ footer { color: var(--muted); font-size: .92rem; }
 <li>+3 cold damage</li>
 <li>+4 cold damage</li>
 </ol></article>
-</div></section>
+</div>
+<figure class="card ability-demo ability-single" id="winter-dread-demo">
+  <video controls playsinline preload="none" width="548" height="538" poster="media/winter-dread.webp"
+         aria-labelledby="winter-dread-title" aria-describedby="winter-dread-summary">
+    <source src="media/winter-dread.mp4" type="video/mp4">
+    <source src="media/winter-dread.webm" type="video/webm">
+  </video>
+  <figcaption class="meta">
+    <strong id="winter-dread-title">Winter Dread rank 4</strong> (silent)<br>
+    <span id="winter-dread-summary">The enemy Javelineer retaliates for 10 HP. The Frostcaller steps closer, enclosing the Javelineer in the blue ring. The next retaliation deals 8 HP. The allied Archer deals 7 HP each time.</span>
+    <a href="media/winter-dread.mp4">Open Winter Dread video</a>
+  </figcaption>
+</figure>
+</section>
 <section id="rework-lightkeeper"><div class="hero-head"><div><h2>Lightkeeper</h2><p class="tag">Group healer and accuracy suppression | Light magic</p></div><div class="roster" aria-label="Proposed visual progression">
 <div class="stage"><img class="sprite" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAABICAMAAABiM0N1AAAABGdBTUEAALGPC/xhBQAAACBjSFJNAAB6JgAAgIQAAPoAAACA6AAAdTAAAOpgAAA6mAAAF3CculE8AAAAgVBMVEUAAAAXADUXFxdONDCKXC+xgTRYKCDWAH97QjEtJBBpADnvW6H8/PzFlWqpeU9dQi/2rc0QEBD4wJBCIRBaKBb6ylikl36eAF3688l4SDgsEhIYKDDPqHqEQB53MxFjWEFLQCuadFh6enr/44zr1by7ZgBNTU1ZWVmrq6vW1tb///9KqbacAAAAAnRSTlMAmf9A5tgAAAABYktHRCpTvtSeAAAAB3RJTUUH5gcYFRg3Cw+tkgAAAoNJREFUWMPt1dFy2jAQBVAjrdCuiE3XNXWiUgpKGuj//2Dv4pDkEZm+tMMOw4NnfGZ1pZWb5l73ute9/pVyqL/BeCJP/mYKTgjBo/6CY9SNPZlzZlC3QHDOHRFWRsv3xzHWQva+9eJYYF5aSquHSsmZE8hx23Vr9wF9WaUZDQXlrm91re9pa0xf6yMKtB5abflTR7qpc5K6JaLWb/zAfbt24SJRWwWlNEa3JFLf9f1j+wRzgvKGKqA0pnG1irb9ntu+fXJw8gWqcWJMUTUh7uCZv7tx9G6SaKvXQ+NqTI0yv0kujqtI7gcPoLbt9VBaRXNwpHUEBRYP3A4Phqz08/qlpThil0lEIMUYx5iyd5l4oLDrH6+/CDRhBlSYRZBTGnP27HPmYQiya3u5PiOkoIrpYFVlQSsIPOc8DJR1V5HR2ZJAqrJXQWeYf84NJNLDrs5BREQMaluwRmL241k6PFMtJMRBulZeiiIh7+NZOjxXOue1ya++68qL9ZRHRN40sjnUQxqkfey7sn9ROFHsXC+fd7WOpcRD23mDMHaZ7PjQpmLv3zvyyFrNwbJ8COwbaWsG7QIVUOr3RTPZgUT0jWwrJv+TtN8XOJyxZ4yThFXVL2ySzo4XIPaB43kMxl/NwZTZeWR84GZCXjGyjMrBJLQ0XZGLRWVDaifassGnJLANnOgE1Un66sU+bJJ5YpiKLqaq7Ojo7XXcIoColNOJZRYk/tXGHh3hv1hTgOpX1izUe3RRxG6R4sVqMSNrQAjbblvc3Cfs37Ecxc1wLKNjxqWNH7ZrkY+n30VnQXjzmDMiwUHAv0kG1TqQ0EJefBS8euRtcaqfoJnKFPjNwr3uda//v/4AgzIpf/cr6yIAAAAldEVYdGRhdGU6Y3JlYXRlADIwMjAtMTItMzBUMjE6MDU6MTYrMDA6MDA7fuMJAAAAJXRFWHRkYXRlOm1vZGlmeQAyMDIwLTEyLTMwVDIxOjA1OjE2KzAwOjAwSiNbtQAAAABJRU5ErkJggg==" alt="Lightkeeper Draft preview: mage">Draft</div>
 <div class="stage"><img class="sprite" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAABICAMAAABiM0N1AAAABGdBTUEAALGPC/xhBQAAACBjSFJNAAB6JgAAgIQAAPoAAACA6AAAdTAAAOpgAAA6mAAAF3CculE8AAAAaVBMVEUAAAAXADU8RU+KlJ/Ty7v4+PgQEBAYKDBge5CQs8A4QGLA1+AXFxdCU2F7QjHFlWqpeU9dQi/4wJBaKBakl378/PxONDD688l4SDh3MxEtJBAsEhJpADm7ZgCHYkaeAF3WAH/vW6H///8L+KspAAAAAnRSTlMAmf9A5tgAAAABYktHRCJdZVysAAAAB3RJTUUH5gcYFRkAqqk53AAAAqVJREFUWMPtltuO2zAMRH0TSa0ky3FbZ1O5TvL/P7lDxbvtPtLIUxEiQJwAOhiOOJKb5lWvetUzq+v77jmcwQ1PIIHT0/AETd1ATQOSfSVr/cNRBNl7YxbvvQh/gSDorTcrYhEffAj+kwRF9AZBZOV4CHLOhSD70s711W4biZUTIAjfuySiAXvWOxNIG/PBBYkxpUdz1HWkkuygyhnHmHxq6nb1vbO2xpK8BOXkaTpJBbleOyMyCkrinadxmjOdkpIAIuqte9YwQEFOPzLl8cRqElqCR4N1HjnBa/o5/hrnfHq4TZpZsyTWaaRlmudzfscAaFS6apG1NWaQljHP+T1iuGtS0JqZI5oyJY0cHTi+ptc61RhrnWmW4BwGWxImSZRkVsSqRrAaY4lPCthD9elCv20g3XqgavpD1VTBlzyfTSTWYeQEktOc+FQt8yGDZAPVyBPSCkEBcpKeKfCcLtkC0hkKWCVwGbW77QMz2caxdgZFpF7DKHBq9gCy7Zo6Ame4lLpnemyXehyYQdh952SaLis0SVlLeVwFbD5mNWh/5vO0ret6vd3XwkqCpJ5NIJ1szud54tvtfr9B0cb1Xx6sIPHY6YlXVaQebcujZzNIo5U083UShZcHwNxaJYmekhoNxGW/uc2K0MQ+O98vWztIDzZNv1KC+ws60Fqqk6jp17gdB0m9ReplC02fkswnZEP1xtabxPkKisdAtNZ3mhR2UFh3RdajlmTVzgByddeuR1tDZyu8jvqC5G/3m+ejHmGmr9c1IrD3q052iW17BNSSvrBJVKOEKC7bUlqgotGjtqVlKRwjskZUqJRl25RkPGohqGx5W6iNRLpcOVmfWnNnW85LqUu1IjHtP4xet3gvi1+c9hDjy6anYD5R3x9e9apX/Tf1AWHSJsKfyfHbAAAAJXRFWHRkYXRlOmNyZWF0ZQAyMDIwLTEyLTMwVDIxOjA1OjE2KzAwOjAwO37jCQAAACV0RVh0ZGF0ZTptb2RpZnkAMjAyMC0xMi0zMFQyMTowNToxNiswMDowMEojW7UAAAAASUVORK5CYII=" alt="Lightkeeper Rank 10 preview: white-mage">Rank 10</div>
@@ -909,7 +935,20 @@ footer { color: var(--muted); font-size: .92rem; }
 <li>+3 moves</li>
 <li>+4 moves</li>
 </ol></article>
-</div></section>
+</div>
+<figure class="card ability-demo ability-single" id="radiant-mend-demo">
+  <video controls playsinline preload="none" width="420" height="474" poster="media/radiant-mend.webp"
+         aria-labelledby="radiant-mend-title" aria-describedby="radiant-mend-summary">
+    <source src="media/radiant-mend.mp4" type="video/mp4">
+    <source src="media/radiant-mend.webm" type="video/webm">
+  </video>
+  <figcaption class="meta">
+    <strong id="radiant-mend-title">Radiant Mend rank 4</strong> (silent)<br>
+    <span id="radiant-mend-summary">The turn-start heal restores 8 HP to both the adjacent Vanguard and the adjacent allied creep. It also removes slow from the Vanguard. The creep two hexes away does not heal.</span>
+    <a href="media/radiant-mend.mp4">Open Radiant Mend video</a>
+  </figcaption>
+</figure>
+</section>
 <section id="rework-review"><h2>Decisions for playtest</h2><ul><li><strong>Duelist:</strong> Test rank-4 Flurry and Javelin Quiver at +2 strikes in both combat roles. Test the Duelist's 80% defense floor with concealment and check how often combat reaches the full Riposte bonus.</li><li><strong>Rider:</strong> At 11 x 2, full Charge raises the raw lance ceiling from 22 to 44 before resistance, and doubles any retaliation too. Pairing this with near-free terrain and five full movement resets needs a live test. Start by limiting capstone refunds if turn chains are too long.</li><li><strong>Shieldbearer:</strong> At 12.5% scaling, adding 1 to an 8-damage strike still rounds down to the same ring damage. A flat post-scale bonus makes Shock matter without granting Aftershock before it is bought.</li><li><strong>General:</strong> Radius five is the default proposal. A living General granting full-strength map-wide auras removes positioning counterplay. If tested, try a short-lived map-wide pulse rather than a permanent aura.</li><li><strong>Supports:</strong> Both heal adjacent allies and gain cleanse at rank 4. Frostcaller adds physical protection, slows movement and marks targets for bonus cold damage. Lightkeeper adds magical protection, accuracy control and an ally movement boost. Test both against creep waves and in 3v3.</li><li><strong>Gear overlap:</strong> Use one critical roll per hit. Hero and item critical chances add together, including Killing Frenzy's 50% retaliation chance. Killing Frenzy always crits when you initiate combat. Use the larger post-combat move refund, and test the shop's extra strike with rank-4 Flurry and Quiver.</li></ul><p>Sprite and halo preview assets: Battle for Wesnoth 1.18.8 stock art. Proposed recolors and variants are concept work only.</p></section>
   </section>
   <section id="items">

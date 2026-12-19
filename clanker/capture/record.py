@@ -12,7 +12,9 @@ import time
 FIXTURE = Path(__file__).resolve().parent
 ROOT = FIXTURE.parents[1]
 SIZE = "1280x800"
-HERO_DEMOS = ("vanguard", "archer", "pyromancer", "shieldbearer", "duelist", "rider")
+HERO_DEMOS = (
+    "vanguard", "archer", "pyromancer", "shieldbearer", "duelist", "rider", "general", "frostcaller", "lightkeeper",
+)
 PINNED_REF = "686426205ae3e072ca5620748ef1642b3ecac02b"
 INPUTS = ("_main.cfg", "scenarios", "data", "eras", "gui", "images", "lua", "maps", "units")
 EVENTS = """

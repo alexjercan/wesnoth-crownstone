@@ -55,6 +55,11 @@ python3 clanker/capture/record.py --demo $hero --ffmpeg $ff $run
 | `shieldbearer` | `aftershock` | 3 | `522:480:365:26` | Target loses 10 HP, creep next to both sources loses 5 HP only once, second ring loses 3 HP. |
 | `duelist` | `killing-frenzy` | 5 | `380:436:360:80` | 6 base damage becomes a 12 HP hit; a critical stain is left on the target hex. |
 | `rider` | `lance-charge` | 4 | `352:390:373:120` | 11 lance damage becomes 22 HP, and 10 retaliation damage becomes 20 HP. |
+| `general` | `leadership` | 4 | `424:528:458:112` | Same Shieldbearer deals 10 HP outside the aura and 12 HP once the General moves adjacent. |
+| `frostcaller` | `winter-dread` | 4 | `548:538:428:38` | Enemy Javelineer's retaliation drops from 10 HP to 8 HP inside the ring; allied damage remains 7 HP. |
+| `lightkeeper` | `radiant-mend` | 4 | `420:474:335:28` | Adjacent hero and creep gain 8 HP each, the hero loses slow, and the distant creep is unchanged. |
+
+Leadership and Winter Dread record two native combats. Between attacks, the fixture animates the aura source moving one hex and restores the attacker's action for the matched comparison. Radiant Mend stages wounded allies, then invokes the scenario's own start-of-turn recovery action.
 
 For these clips, start at 0.4 seconds in the raw capture. Use the crop from the table and review the native effect, damage numbers, and health bars. Encode both video formats from the raw capture to avoid transcoding. For example:
 
