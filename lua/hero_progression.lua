@@ -3,7 +3,7 @@
 local _ = wesnoth.textdomain("wesnoth-crownstone-pass")
 local actions, tags = wesnoth.wml_actions, wml.tag
 local traits = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_traits.lua")
-local icons = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_upgrade_icons.lua")
+local upgrade_dialog = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_upgrade_dialog.lua")
 local auras = wesnoth.dofile("~add-ons/wesnoth_moba/lua/combat_auras.lua")
 local RANK_LIMIT = 20
 local function load_catalog(path)
@@ -128,32 +128,11 @@ local function choose_upgrade(unit, options)
     local function default() return { index = 1 } end
     if wesnoth.sides[unit.side].controller == "ai" then return 1 end
     local result = wesnoth.sync.evaluate_single(_ "Hero Upgrades", function()
-        local cfg = wml.get_child(wml.load("~add-ons/wesnoth_moba/gui/hero_upgrades.cfg"), "resolution")
-        local selected
-        local function preshow(dialog)
-            dialog.heading.label = stringx.vformat(_ "Choose a Rank $rank Upgrade - $xp/$cost XP", {
-                rank = progression.hero_rank(unit) + 1, xp = unit.experience, cost = progression.cost(progression.hero_rank(unit)),
-            })
-            for _, choice in ipairs(options) do
-                local row = dialog.upgrades:add_item()
-                local hero_icons = icons[unit.type] or {}
-                row.upgrade_icon.label = (choice.icon or hero_icons[choice.id] or icons[choice.id] or "icons/amla-default.png") .. "~SCALE(40,40)"
-                row.upgrade_name.label = choice.label
-            end
-            local function preview()
-                dialog.details.label = options[dialog.upgrades.selected_index].description
-            end
-            dialog.upgrades.on_modified = preview
-            dialog.upgrades.selected_index = 1
-            dialog.upgrades:focus()
-            preview()
-        end
-        repeat
-            local result = gui.show_dialog(cfg, preshow, function(dialog)
-                selected = dialog.upgrades.selected_index
-            end)
-            if result == -1 then return { index = selected } end
-        until false
+        local rank = progression.hero_rank(unit)
+        local heading = stringx.vformat(_ "Choose a Rank $rank Upgrade - $xp/$cost XP", {
+            rank = rank + 1, xp = unit.experience, cost = progression.cost(rank),
+        })
+        return { index = upgrade_dialog.choose(unit.type, heading, options) }
     end, default, unit.side)
     return options[result.index] and result.index or 1
 end

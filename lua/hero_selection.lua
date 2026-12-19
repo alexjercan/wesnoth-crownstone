@@ -2,6 +2,7 @@
 
 local _ = wesnoth.textdomain("wesnoth-crownstone-pass")
 local dialog_cfg = "~add-ons/wesnoth_moba/gui/hero_selection.cfg"
+local upgrade_dialog = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_upgrade_dialog.lua")
 local damage_types = {
     blade = _ "Blade", pierce = _ "Pierce", impact = _ "Impact",
     fire = _ "Fire", cold = _ "Cold", arcane = _ "Arcane",
@@ -35,6 +36,7 @@ return function(available, side, catalog)
                 dialog.preview.label = sprite(id) .. "~XBRZ(2)"
                 dialog.hero_title.label = hero_type.name
                 dialog.hero_role.label = roles[entry.role] or entry.role
+                dialog.unit_info.label = entry.sprites[0] and _ "Upgrade Branches" or _ "Unit Description"
                 dialog.vitals.label = stringx.vformat(_ "<b>$hp HP</b>     <b>$moves moves</b>", {
                     hp = hero_type.max_hitpoints, moves = hero_type.max_moves,
                 })
@@ -49,7 +51,13 @@ return function(available, side, catalog)
             end
             dialog.heroes.on_modified = update_preview
             function dialog.unit_info.on_button_click()
-                gui.show_help("unit_" .. available[dialog.heroes.selected_index])
+                local id = available[dialog.heroes.selected_index]
+                local entry = catalog[id]
+                if entry.sprites[0] then
+                    upgrade_dialog.preview(id, entry.branches)
+                else
+                    gui.show_help("unit_" .. id)
+                end
             end
             dialog.heroes.selected_index = index or 1
             update_preview()
