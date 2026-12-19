@@ -9,7 +9,7 @@ set ff ffmpeg # Set this to the full binary path if the default lacks x11grab.
 python3 clanker/capture/javelin-fan.py --rank $rank --ffmpeg $ff $run
 ```
 
-The driver archives the committed add-on inputs for each fixture. Archer uses `6debd3a23b835acd43af7111c1487d5a4d2852df` for adjacent-only Chain Arrow and the 360 ms hop animation. All other clips use `686426205ae3e072ca5620748ef1642b3ecac02b`. The driver does not read gameplay from the working tree. It copies the capture Lua into a separate profile on a private display, enables the native Wesnoth hex grid, and inserts events only in the staged scenario. `capture-inputs.txt` records the revision and case. The Wesnoth log must reach `JAVELIN FAN PASS` or `ABILITY DEMO <hero> PASS` after the assertions.
+The driver archives the committed add-on inputs for each fixture. Archer uses `6debd3a23b835acd43af7111c1487d5a4d2852df` for adjacent-only Chain Arrow and the 360 ms hop animation. Pyromancer uses `2c80966a730b578ba04c7d2202af6511ce1561bc` for the matching Mage casting frames. All other clips use `686426205ae3e072ca5620748ef1642b3ecac02b`. The driver does not read gameplay from the working tree. It copies the capture Lua into a separate profile on a private display, enables the native Wesnoth hex grid, and inserts events only in the staged scenario. `capture-inputs.txt` records the revision and case. The Wesnoth log must reach `JAVELIN FAN PASS` or `ABILITY DEMO <hero> PASS` after the assertions.
 
 ## Javelin Fan
 
@@ -60,6 +60,8 @@ python3 clanker/capture/record.py --demo $hero --ffmpeg $ff $run
 | `lightkeeper` | `radiant-mend` | 4 | `420:474:335:28` | Adjacent hero and creep gain 8 HP each, the hero loses slow, and the distant creep is unchanged. |
 
 Before recording Archer, the same fixture attacks with just the primary target and the two-hex decoy on the board. The primary target loses 8 HP and the decoy loses none. This checks that the chain stops with no eligible adjacent target.
+
+Fireburst buys four upgrade ranks without reaching the next sprite tier. Check that the level-1 Mage art matches before, during, and after the cast.
 
 Leadership and Winter Dread record two native combats. Between attacks, the fixture animates the aura source moving one hex and restores the attacker's action for the matched comparison. Radiant Mend stages wounded allies, then invokes the scenario's own start-of-turn recovery action.
 

@@ -16,7 +16,10 @@ HERO_DEMOS = (
     "vanguard", "archer", "pyromancer", "shieldbearer", "duelist", "rider", "general", "frostcaller", "lightkeeper",
 )
 PINNED_REF = "686426205ae3e072ca5620748ef1642b3ecac02b"
-CHAIN_ARROW_REF = "6debd3a23b835acd43af7111c1487d5a4d2852df"
+DEMO_REFS = {
+    "archer": "6debd3a23b835acd43af7111c1487d5a4d2852df",
+    "pyromancer": "2c80966a730b578ba04c7d2202af6511ce1561bc",
+}
 INPUTS = ("_main.cfg", "scenarios", "data", "eras", "gui", "images", "lua", "maps", "units")
 EVENTS = """
     [event]
@@ -45,7 +48,7 @@ def stage(out, demo, rank):
     addon = out / "userdata/data/add-ons/wesnoth_moba"
     addon.mkdir(parents=True)
     # Archive committed inputs, never link into the work tree being verified in parallel.
-    revision = CHAIN_ARROW_REF if demo == "archer" else PINNED_REF
+    revision = DEMO_REFS.get(demo, PINNED_REF)
     archive = subprocess.check_output(["git", "archive", revision, *INPUTS], cwd=ROOT)
     subprocess.run(["tar", "-xf", "-", "-C", str(addon)], input=archive, check=True)
     (addon / "capture").mkdir()
