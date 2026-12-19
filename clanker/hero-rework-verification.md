@@ -32,7 +32,7 @@ Attack animations for both catalogs live on the base type and are filtered by th
 - Sweeping Spear, Fireburst, and Aftershock never deal secondary damage to structures. Native combat verifies the shared filter for all three branches.
 - Shock adds only the flat wave bonus to Aftershock. Native combat against a primary with 50% impact resistance verifies that Shock still increases the direct hit but does not increase the scaled part of the wave.
 
-No reproduced combat-rule discrepancy or undecided gameplay rule remains open in this audit. Ghost Step has a known UI discrepancy: native path preview does not show the scripted movement loss. It needs a UI acceptance decision, not a combat-rule change. The remaining branch checks below are coverage gaps, not known failures. Two-client verification and standard-match enablement are separate from #277.
+No reproduced combat-rule discrepancy or undecided gameplay rule remains open in this audit. The approved stock-client Ghost Step redesign (#313) resolves the native path preview mismatch without a custom client or overlay. The remaining branch checks below are coverage gaps, not known failures. Two-client verification and standard-match enablement are separate from #277.
 
 ## Vanguard
 
@@ -84,7 +84,7 @@ For scripted revised Critical Strike (#295), the custom number is the full criti
 | --- | --- |
 | Critical Strike | Fixed: native-lethal revised Critical Strike rolls without applying or crediting damage twice. Native strikes check ranks 1 to 4 at each chance boundary, double damage on success, and one roll per hit. Checks in both roles cover the displayed total on surviving targets and the pre-hit HP cap and single kill XP award for both bonus-lethal and native-lethal criticals. Killing Frenzy and item stacking remain covered. |
 | Flurry | Native forecasts and strikes verify damage and strike counts at ranks 0 to 4, both initiating and retaliating. |
-| Ghost Step | Native path preview does not show the scripted movement loss. Check multiple controlled hexes, rounding, impassable terrain, and concealment after combat. |
+| Ghost Step | Ranks 1 and 2 grant +1 and +2 maximum movement and vision. Rank 3 replaces both bonuses with native Skirmisher; rank 4 retains concealment. Stock Wesnoth 1.18.8 GUI checks compare hover previews with actual clicks and movement at ranks 0 to 4 on flat ground and through visible enemy control. Ranks 0 to 2 stop in the first controlled hex; ranks 3 and 4 continue. GUI checks also cover cliff detour and blockage, fog, and rank-4 forest concealment. Native tests cover movement through multiple controlled hexes, the normal stop when fog clears during movement, movement and vision across rank changes and dawn, and concealment in forest and village with reveal on adjacency or attack. |
 | Evasion | Check all floors, terrains already above the floor, composite terrain, and unchanged passability. |
 | Riposte | First-rank offense tested. Check mixed hits and misses, absent or exhausted replies, and retaliation. |
 

@@ -1549,6 +1549,102 @@ local function check_anchor_guard()
     end
 end
 
+local function check_ghost_step_movement()
+    local map = wesnoth.current.map
+    local old_terrain = {}
+    for _, hex in ipairs(wesnoth.map.find { x = center.x, y = center.y, radius = 4 }) do
+        old_terrain[#old_terrain + 1] = { hex, map[hex] }
+        map[hex] = "Qxu"
+    end
+    local start, gate, next_hex, goal = at(), at("s"), at("s", "s"), at("s", "s", "s")
+    local flank, cliff = at("s", "se"), at("n")
+    assert(wesnoth.map.distance_between(flank, gate) == 1 and wesnoth.map.distance_between(flank, next_hex) == 1)
+    for _, hex in ipairs { start, gate, next_hex, goal, flank } do map[hex] = "Gg" end
+    local function reach(unit, hex, see_all)
+        for _, step in ipairs(wesnoth.paths.find_reach(unit, { ignore_visibility = see_all or false })) do
+            if step.x == hex.x and step.y == hex.y then return step.moves_left end
+        end
+    end
+    local function move(unit, destination)
+        local path = wesnoth.paths.find_path(unit, destination, { viewing_side = unit.side })
+        assert(#path > 1, "Expected a native Ghost Step route")
+        local x, y = {}, {}
+        for i, step in ipairs(path) do x[i], y[i] = step.x, step.y end
+        wesnoth.sync.invoke_command("move", { x = table.concat(x, ","), y = table.concat(y, ","), skip_sighted = "all" })
+    end
+    local function expect(unit, hex, moves)
+        assert(unit.x == hex.x and unit.y == hex.y and unit.moves == moves,
+            string.format("Ghost Step rank %d used a different native movement result: %d,%d, %d moves (expected %d,%d, %d)",
+                progression.rank(unit, "ghost_step"), unit.x, unit.y, unit.moves, hex.x, hex.y, moves))
+    end
+    local night = wml.variables.cp_night
+    wml.variables.cp_night = true
+    local function visible_to_enemy(unit)
+        wesnoth.sides.remove_fog(2, { start }, true)
+        return unit:matches { tag.filter_vision { side = 2, visible = true } }
+    end
+    for rank = 0, 4 do
+        local unit = spawn("Duelist", 1, start, nil, "rework")
+        traits.update_night_vision(unit)
+        if rank > 0 then buy(unit, "ghost_step", rank) end
+        local max = 6 + (rank < 3 and rank or 0)
+        assert(unit.max_moves == max and unit.vision == max - 2, "Ghost Step night movement/vision mismatch")
+        unit.moves = unit.max_moves
+        assert(not reach(unit, cliff) and unit:movement_on(map[cliff]) > unit.max_moves,
+            "Ghost Step preview included an impassable cliff/chasm hex")
+        local ordinary = reach(unit, goal)
+        assert(ordinary == max - 3, "Ghost Step preview charged extra movement on ordinary hexes")
+        move(unit, goal)
+        expect(unit, goal, ordinary)
+        units.to_map(unit, start.x, start.y)
+        unit.moves = unit.max_moves
+        local enemy = spawn("Vanguard", 2, flank, nil, "rework")
+        wesnoth.sides.remove_fog(1, { flank }, true)
+        local controlled = rank < 3 and gate or goal
+        local expected = rank < 3 and 0 or max - 3
+        assert(reach(unit, controlled) == expected, "Visible enemy ZoC was wrong in the native preview")
+        if rank < 3 then assert(not reach(unit, goal), "Native preview allowed move past enemy ZoC") end
+        move(unit, controlled)
+        expect(unit, controlled, expected)
+        units.to_map(unit, start.x, start.y)
+        unit.moves = unit.max_moves
+        for _, side in ipairs(wesnoth.sides.find {}) do
+            if not wesnoth.sides.is_enemy(1, side.side) then side:place_fog({}, true) end
+        end
+        assert(not enemy:matches { tag.filter_vision { side = 1, visible = true } }, "Ghost Step fog fixture was visible")
+        assert(reach(unit, goal) == max - 3, "Native Ghost Step preview leaked a fogged enemy's ZoC")
+        if rank < 3 then assert(not reach(unit, goal, true), "Fog fixture enemy did not exert ZoC") end
+        move(unit, goal)
+        -- The preview cannot reveal the unseen enemy. Normal ZoC stops the move once it is sighted.
+        expect(unit, controlled, expected)
+        units.to_map(unit, start.x, start.y)
+        unit.moves = unit.max_moves
+        wesnoth.sides.remove_fog(1, { flank }, true)
+        assert(reach(unit, controlled) == expected, "Ghost Step preview did not update after clearing fog")
+        move(unit, controlled)
+        expect(unit, controlled, expected)
+        units.to_map(unit, start.x, start.y)
+        for _, terrain in ipairs { "Gg^Fds", "Gg^Vh" } do
+            map[start] = terrain
+            assert(visible_to_enemy(unit) == (rank < 4), "Ghost Step concealment at the wrong rank or terrain")
+        end
+        if rank == 4 then
+            units.to_map(enemy, gate.x, gate.y)
+            assert(visible_to_enemy(unit), "Adjacent enemy did not reveal the Duelist")
+            toughen(unit)
+            toughen(enemy)
+            attack(unit, enemy, nil, -1)
+            units.to_map(enemy, flank.x, flank.y)
+            assert(unit.variables.cp_ghost_revealed and visible_to_enemy(unit), "An attack did not break concealment")
+        end
+        map[start] = "Gg"
+        clear()
+    end
+    wml.variables.cp_night = night
+    for _, cell in ipairs(old_terrain) do map[cell[1]] = cell[2] end
+    wesnoth.wml_actions.redraw { clear_shroud = true }
+end
+
 local function check_rider_kill_chain()
     local gold = wesnoth.sides[1].gold
     for _, rank in ipairs { 4, 5 } do
@@ -2018,6 +2114,7 @@ return function()
     check_item_critical_and_drain()
     check_conditional_specials()
     check_secondary_damage()
+    check_ghost_step_movement()
     check_rider_kill_chain()
     check_lance_charge()
     check_combat_buffers()

@@ -584,19 +584,19 @@
         {
           "id": "ghost_step",
           "title": "Ghost Step",
-          "description": "Replace Fleet Footwork. Cost applies to remaining movement each time you enter enemy zone of control. Never bypass impassable terrain.",
+          "description": "Ranks 1 and 2 increase maximum movement and vision. At rank 3, Skirmisher replaces both bonuses and lets you ignore enemy zones of control.",
           "icon": "attacks/dagger-curved.png",
           "ranks": [
             {
-              "description": "Lose 50% of moves left instead of stopping",
+              "description": "+1 maximum movement and vision",
               "min_rank": 0
             },
             {
-              "description": "Lose 25% of moves left",
+              "description": "+2 maximum movement and vision",
               "min_rank": 0
             },
             {
-              "description": "Ignore zone of control",
+              "description": "Skirmisher replaces the movement and vision bonuses",
               "min_rank": 0
             },
             {

@@ -175,6 +175,7 @@ function traits.rework_effects(id, rank)
         table.remove(values, 1)
         return values
     elseif id == "ghost_step" then
+        if rank < 3 then return { effect("movement", { increase = rank }) } end
         local values = { ability("skirmisher", { id = "cp_ghost_step", affect_self = true }) }
         if rank == 4 then
             values[#values + 1] = ability("hides", { id = "cp_ghost_concealment", affect_self = true,

@@ -194,6 +194,24 @@ return function()
     end
     assert(rider.attacks[1].type == "pierce" and rider.attacks[1].damage == 11)
     wml.variables.cp_night = was_night
+    local ghost = train("Duelist", "ghost_step", 0)
+    local ghost_moves, ghost_vision = ghost.max_moves, ghost.vision
+    for rank = 1, 4 do
+        wml.variables.cp_night = true
+        traits.update_night_vision(ghost)
+        local remaining = ghost.max_moves
+        ghost.moves = remaining
+        assert(progression.purchase(ghost, "ghost_step"))
+        local bonus = rank < 3 and rank or 0
+        assert(ghost.max_moves == ghost_moves + bonus and ghost.vision == ghost_vision + bonus - 2,
+            "Ghost Step did not replace movement and night vision together")
+        assert(ghost.moves == math.min(remaining, ghost.max_moves), "Ghost Step purchase changed the remaining movement budget")
+        wml.variables.cp_night = nil
+        traits.update_night_vision(ghost)
+        assert(ghost.max_moves == ghost_moves + bonus and ghost.vision == ghost_vision + bonus,
+            "Dawn changed Ghost Step movement or retained the night penalty")
+    end
+    wml.variables.cp_night = was_night
     local evasive = train("Duelist", "evasion", 4)
     assert(evasive:defense_on("Gg") == 80, "Evasion did not set the flat-ground defense floor")
     assert(evasive:defense_on("Ww") == 80, "Evasion did not set the shallow-water defense floor")

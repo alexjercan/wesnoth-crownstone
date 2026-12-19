@@ -88,19 +88,7 @@ function actions.cp_rework_enter_hex()
     local ctx = wesnoth.current.event_context
     local unit = wesnoth.units.get(ctx.x1, ctx.y1)
     if not unit or not unit.variables.cp_hero_rework then actions.allow_undo {}; return end
-    local changed = hero_traits.update_woodcraft_vision(unit)
-    local ghost = hero_traits.rank(unit, "ghost_step")
-    if ghost > 0 and ghost < 3 and unit.moves > 0 then
-        for _, enemy in ipairs(wesnoth.units.find_on_map { tags.filter_adjacent { id = unit.id } }) do
-            if enemy.level > 0 and not enemy.status.petrified and wesnoth.sides.is_enemy(unit.side, enemy.side)
-                and enemy:matches { tags.filter_vision { side = unit.side, visible = true } } then
-                unit.moves = unit.moves - math.ceil(unit.moves / (ghost == 1 and 2 or 4))
-                changed = true
-                break
-            end
-        end
-    end
-    if changed then actions.disallow_undo {} else actions.allow_undo {} end
+    if hero_traits.update_woodcraft_vision(unit) then actions.disallow_undo {} else actions.allow_undo {} end
 end
 
 local function put_at(unit, id, fixed)
