@@ -37,6 +37,8 @@ No gameplay rule decisions remain open. The branch checks below record remaining
 
 ## Pyromancer
 
+Fireball uses stock casting frames that match Mage, Red Mage, and Arch Mage standing art at ranks 0, 10, and 20 (#294). Engine tests verify one matching animation per tier and for the legacy Red Mage, with unchanged timing and projectile offsets.
+
 | Branch | Finding or remaining check |
 | --- | --- |
 | Fireburst | Fixed: non-fire hits no longer splash. Native combat checks ranks 0 to 5, secondary fire resistance, and the target-centered ring, including a hex outside the caster's ring. Splash does not recurse or damage structures. |

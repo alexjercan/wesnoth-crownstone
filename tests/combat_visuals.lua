@@ -94,6 +94,37 @@ local function check_bow_styles()
     end
 end
 
+local function check_fireball_frames()
+    local base = wesnoth.unit_types.CP_Hero_Pyromancer
+    local function check(variation, sprite, cast)
+        local unit = units.create { type = base.id, variation = variation, random_traits = false }
+        unit.variables.cp_hero_rework = variation and true or nil
+        local cfg = (variation and base.variations[variation] or base).__cfg
+        local matched = 0
+        for _, anim in ipairs(attack_anims(cfg, "name", "fireball")) do
+            if unit:matches(assert(wml.get_child(anim, "filter"))) then
+                matched = matched + 1
+                local frames = wml.child_array(anim, "frame")
+                local path = "units/human-magi/"
+                assert(cfg.image == path .. sprite .. ".png")
+                assert(frames[1].image == cfg.image .. ":50" and frames[4].image == cfg.image .. ":75")
+                assert(frames[2].image == path .. cast .. "1.png:100")
+                assert(frames[3].image == path .. cast .. "[2,1].png:[150,75]" and frames[3].sound == "fire.wav")
+                local hit = assert(wml.get_child(anim, "if"))
+                local missile = assert(wml.get_child(hit, "missile_frame"))
+                assert(tonumber(anim.start_time) == -575 and tonumber(anim.missile_start_time) == -350
+                    and missile.directional_x == "11~0" and missile.y == "-20~0",
+                    "Fireball timing or projectile offset changed")
+            end
+        end
+        assert(matched == 1, "Expected one fireball animation for " .. (variation or "legacy"))
+    end
+    check(nil, "red-mage", "red-mage-attack-magic-")
+    check("cp_rework_0", "mage", "mage-attack-magic")
+    check("cp_rework_10", "red-mage", "red-mage-attack-magic-")
+    check("cp_rework_20", "arch-mage", "arch-mage-attack-magic-")
+end
+
 -- Hex centers at zoom 1. Columns with an even 1-based x sit half a hex lower.
 local function pixel(x, y)
     return 54 * x, 72 * y + (x % 2 == 0 and 36 or 0)
@@ -210,6 +241,7 @@ end
 return function()
     check_attack_animations()
     check_bow_styles()
+    check_fireball_frames()
     check_flights()
     check_images()
     check_fog()

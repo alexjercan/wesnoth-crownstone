@@ -66,6 +66,11 @@ def sprite_variations(data):
                 wml.append(f"        {{{visuals[name]}}}")
             if name == "ARCHER":
                 wml.append(f"        {{CP_ANIM_ELVEN_BOW {Path(image).stem}}}")
+            if name == "PYROMANCER":
+                sprite = Path(image)
+                separator = "" if sprite.stem == "mage" else "-"
+                cast_prefix = sprite.with_suffix("").as_posix() + "-attack-magic" + separator
+                wml.append(f"        {{CP_ANIM_REWORK_FIREBALL {image} {cast_prefix}}}")
             wml.append("    [/variation]")
         wml.append("#enddef")
     return "\n".join(wml) + "\n"
