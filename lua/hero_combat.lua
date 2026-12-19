@@ -33,7 +33,6 @@ function combat.clear_combat_state(unit)
     unit.variables.cp_guiding_used = nil
     unit.variables.cp_ember_brand_used = nil
     unit.variables.cp_backdraft_used = nil
-    unit.variables.cp_cinder_hit = nil
     unit.variables.cp_crossing_hit = nil
     unit.variables.cp_before_attack_moves = nil
     unit.variables.cp_shop_combat_kill = nil
@@ -132,17 +131,12 @@ end
 
 local CINDERFIELDS = "cp_cinderfields"
 
-local function leave_cinderfield(attacker, defender)
-    local cinder = rank(attacker, "cinderfield")
-    if cinder == 0 or not attacker.variables.cp_cinder_hit
-        or attacker.variables.cp_cinder_turn == wesnoth.current.turn then return end
-    local ctx = wesnoth.current.event_context
-    local x, y = defender and defender.x or ctx.x2, defender and defender.y or ctx.y2
-    if not x or not y then return end
+local function leave_cinderfield()
+    local field = native_combat and native_combat.cinderfield
+    if not field then return end
     local fields = wml.array_access.get(CINDERFIELDS)
-    fields[#fields + 1] = { side = attacker.side, source = attacker.id, damage = 2 * cinder, x = x, y = y }
+    fields[#fields + 1] = field
     wml.array_access.set(CINDERFIELDS, fields)
-    attacker.variables.cp_cinder_turn = wesnoth.current.turn
 end
 
 function actions.cp_attack_end()
@@ -155,6 +149,7 @@ function actions.cp_attack_end()
             support.grant(defender, 2 * shield, defender.side)
         end
     end
+    leave_cinderfield()
     show_native_awards(attacker, defender)
     if defender then combat.clear_combat_state(defender) end
     if not attacker then return end
@@ -163,7 +158,6 @@ function actions.cp_attack_end()
     local revised = attacker.variables.cp_hero_rework
     if defender then defender.variables.cp_pinpoint_ready = nil end
     attacker.variables.cp_pinpoint_ready = nil
-    if attacker.variables.cp_hero_rework and attacker.hitpoints > 0 then leave_cinderfield(attacker, defender) end
     combat.clear_combat_state(attacker)
     if not saved or attacker.hitpoints <= 0 then return end
     local primary_kill = defender and defender.hitpoints <= 0
@@ -447,8 +441,14 @@ end
 
 function combat.direct_rework_hit(source, victim, damage, initiating)
     if not source or not victim or not damage then return end
-    if source.variables.cp_hero_rework and initiating and rank(source, "cinderfield") > 0 then
-        source.variables.cp_cinder_hit = true
+    if source.variables.cp_hero_rework and initiating and native_combat and source.id == native_combat[1]
+        and source.variables.cp_cinder_turn ~= wesnoth.current.turn then
+        local cinder = rank(source, "cinderfield")
+        if cinder > 0 then
+            native_combat.cinderfield = { side = source.side, source = source.id,
+                damage = 2 * cinder, x = victim.x, y = victim.y }
+            source.variables.cp_cinder_turn = wesnoth.current.turn
+        end
     end
     if not mobile(victim) or victim.hitpoints <= 0 then return end
     local existing = victim.variables.cp_cold_snap

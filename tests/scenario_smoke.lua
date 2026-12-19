@@ -152,7 +152,7 @@ local function aura_creep(id, x, y, hp, side)
 end
 
 local function setup_restoration()
-    local combat = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_combat.lua")
+    local combat = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_combat.lua")
     local function burn(unit)
         unit.variables.cp_burn_previous_halo = ""
         unit.variables.cp_burn_turns = 2
@@ -435,7 +435,7 @@ end
 local function check_hero_combat()
     local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
     local traits = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_traits.lua")
-    local combat = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_combat.lua")
+    local combat = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_combat.lua")
     local function spawn(name, side, x, y)
         assert(not units.get(x, y), "Occupied combat fixture")
         local unit = units.create { type = "CP_Hero_" .. name, side = side, random_traits = false }

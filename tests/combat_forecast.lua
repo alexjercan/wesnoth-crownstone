@@ -244,7 +244,7 @@ local function check_aura_parity()
     frost.variables.cp_upgrade_frost_mend = 0
     amount, cleanse = traits.restoration(target, 1)
     assert(amount == 6 and not cleanse)
-    local revised_combat = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_combat.lua")
+    local revised_combat = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_combat.lua")
     frost.variables.cp_upgrade_cold_snap = 4
     frost.variables.cp_upgrade_frozen_crossing = 3
     revised_combat.direct_rework_hit(frost, enemy, 1, true)
@@ -825,6 +825,30 @@ local function check_secondary_damage()
     clear()
 end
 
+local function check_revised_cinderfield()
+    local field_key = "cp_cinderfields"
+    local pyromancer = spawn("Pyromancer", 1, at(), nil, "rework")
+    local target = spawn("Frostcaller", 2, at("s"), nil, "neutral")
+    buy(pyromancer, "cinderfield", 4)
+    force(pyromancer, true)
+    force(target, true)
+    local x, y = target.x, target.y
+    toughen(target)
+    pyromancer.hitpoints = 1
+    local result = attack(pyromancer, target)
+    assert(#result.attacker == 1 and not pyromancer.valid, "Cinderfield fixture did not land a hit and die")
+    local fields = wml.array_access.get(field_key)
+    local field = fields[1]
+    assert(#fields == 1 and field.x == x and field.y == y and field.damage == 8 and field.side == 1,
+        "Cinderfield did not arm after the caster died")
+    local combat = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_combat.lua")
+    combat.refresh_rework_control(2)
+    assert(#wml.array_access.get(field_key) == 1, "Cinderfield expired on the wrong side")
+    combat.refresh_rework_control(1)
+    assert(#wml.array_access.get(field_key) == 0, "Cinderfield did not expire on the caster's side")
+    clear()
+end
+
 local function check_revised_set_javelin()
     for _, case in ipairs { { "Vanguard", "pierce", false }, { "Archer", "pierce", true },
         { "Pyromancer", "fire", false } } do
@@ -925,7 +949,7 @@ local function check_revised_strike_effects()
     assert(progression.purchase(a, "riposte"))
     local light = spawn("Lightkeeper", 1, at("n"), { guiding_light = 4 })
     light.variables.cp_hero_rework = true
-    local revised = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_combat.lua")
+    local revised = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_combat.lua")
     local base = forecast(a, d).a_cth
     revised.rework_strike(light, d, true, true)
     assert(forecast(a, d).a_cth == math.min(90, base + 20))
@@ -969,5 +993,6 @@ return function()
     check_revised_damage_reduction()
     check_revised_javelin_fan()
     check_revised_set_javelin()
+    check_revised_cinderfield()
     for _, id in ipairs(EVENTS) do wesnoth.game_events.remove(id) end
 end

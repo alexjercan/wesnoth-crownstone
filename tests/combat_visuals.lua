@@ -4,7 +4,7 @@
 -- variants, the Lua tables that select them and the fog rules in step.
 
 local units, tag = wesnoth.units, wml.tag
-local combat = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_combat.lua")
+local combat = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_combat.lua")
 local directions = { "n", "ne", "se", "s", "sw", "nw" }
 
 local WEAPONS = {
