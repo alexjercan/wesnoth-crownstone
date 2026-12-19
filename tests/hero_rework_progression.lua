@@ -78,9 +78,25 @@ return function()
     assert(vanguard.hitpoints == 12 and vanguard.max_hitpoints == original.hp + 16)
     local duelist, saber = train("Duelist", "flurry", 4)
     assert(duelist.attacks[1].damage == saber.damage + 2 and duelist.attacks[1].number == saber.strikes + 2)
-    local rider, mounted = train("Rider", "recon", 4)
-    assert(rider.max_moves == mounted.moves + 3)
+    local traits = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_traits.lua")
+    local rider = wesnoth.units.create { type = "CP_Hero_Rider", side = 1 }
+    progression.initialize(rider, true)
+    local base_vision, base_moves = rider.vision, rider.max_moves
+    local was_night = wml.variables.cp_night
+    wml.variables.cp_night = true
+    traits.update_night_vision(rider)
+    assert(rider.vision == base_vision - 2)
+    rider.experience, rider.moves, rider.attacks_left = 1000, 3, 0
+    for rank = 1, 4 do
+        local xp = rider.experience
+        assert(progression.purchase(rider, "recon"))
+        assert(rider.vision == base_vision + rank - 1 and rider.max_moves == base_moves + rank - 1)
+        assert(rider.experience == xp - progression.cost(rank - 1))
+        assert(rider.moves == 3 and rider.attacks_left == 0)
+        assert(not rider.variables.cp_night_vision)
+    end
     assert(rider.attacks[1].type == "pierce" and rider.attacks[1].damage == 11)
+    wml.variables.cp_night = was_night
     local evasive = train("Duelist", "evasion", 4)
     assert(evasive:defense_on("Gg") == 80, "Evasion did not set the flat-ground defense floor")
     assert(evasive:defense_on("Ww") == 80, "Evasion did not set the shallow-water defense floor")

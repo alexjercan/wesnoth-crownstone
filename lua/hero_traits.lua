@@ -199,6 +199,24 @@ function traits.rework_effects(id, rank)
     return {}
 end
 
+function traits.update_night_vision(unit)
+    local recon = unit.variables.cp_hero_rework and traits.rank(unit, "recon") > 0
+    if wml.variables.cp_night and not recon then
+        if unit.variables.cp_night_vision then return end
+        unit:add_modification("object", { id = "cp_night_vision", effect("vision", { increase = -2 }) })
+        unit.variables.cp_night_vision = true
+    elseif unit.variables.cp_night_vision then
+        local level, xp, max_xp = unit.level, unit.experience, unit.max_experience
+        local hp, moves, attacks = unit.hitpoints, unit.moves, unit.attacks_left
+        local upkeep, resting, halo = unit.upkeep, unit.resting, unit.halo
+        unit:remove_modifications { id = "cp_night_vision" }
+        unit.level, unit.experience, unit.max_experience = level, xp, max_xp
+        unit.hitpoints, unit.moves, unit.attacks_left = hp, moves, attacks
+        unit.upkeep, unit.resting, unit.halo = upkeep, resting, halo
+        unit.variables.cp_night_vision = nil
+    end
+end
+
 function traits.update_woodcraft_vision(unit)
     if not unit.variables.cp_hero_rework or unit.type ~= "CP_Hero_Archer" then return false end
     local bonus = math.min(3, traits.rank(unit, "woodcraft"))

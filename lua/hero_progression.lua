@@ -118,6 +118,7 @@ function progression.purchase(unit, id)
             unit.hitpoints, unit.moves, unit.attacks_left = math.min(hp, unit.max_hitpoints), moves, attacks
             unit.upkeep, unit.resting, unit.halo = upkeep, resting, halo
             if rework and id == "woodcraft" then traits.update_woodcraft_vision(unit) end
+            if rework and id == "recon" then traits.update_night_vision(unit) end
             return true
         end
     end

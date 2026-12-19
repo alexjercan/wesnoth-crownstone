@@ -66,26 +66,7 @@ local function location(id)
     return loc[1], loc[2]
 end
 
-local function update_night_vision(unit)
-    local recon = unit.variables.cp_hero_rework and hero_traits.rank(unit, "recon") > 0
-    if state.cp_night and not recon then
-        if unit.variables.cp_night_vision then return end
-        -- The engine's vision increase effect clamps the result to at least 1.
-        unit:add_modification("object", {
-            id = "cp_night_vision",
-            tags.effect { apply_to = "vision", increase = -2 },
-        })
-        unit.variables.cp_night_vision = true
-    elseif unit.variables.cp_night_vision then
-        -- Removing an object rebuilds the unit from its type and other modifications.
-        local level, max_xp, upkeep = unit.level, unit.max_experience, unit.upkeep
-        local hp, moves, attacks = unit.hitpoints, unit.moves, unit.attacks_left
-        unit:remove_modifications { id = "cp_night_vision" }
-        unit.level, unit.max_experience, unit.upkeep = level, max_xp, upkeep
-        unit.hitpoints, unit.moves, unit.attacks_left = hp, moves, attacks
-        unit.variables.cp_night_vision = nil
-    end
-end
+local update_night_vision = hero_traits.update_night_vision
 
 function actions.cp_update_vision()
     local phase = wesnoth.schedule.get_time_of_day(nil).id
