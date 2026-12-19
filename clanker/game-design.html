@@ -153,6 +153,15 @@ footer { color: var(--muted); font-size: .92rem; }
 #hero-rework .frost { filter: drop-shadow(0 0 7px #65bbff) contrast(.8) brightness(1.7); }
 #hero-rework .banner { display: grid; place-items: center; font-size: 2rem; color: #f6cb74; border: 2px dashed #c89548; border-radius: 50%; }
 #hero-rework .hero-builds { padding: .65rem; border: 1px solid var(--handbook-border); border-block-start: 0; border-radius: 0 0 .5rem .5rem; }
+#hero-rework .build-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin-block: .75rem; }
+#hero-rework .build-panel { padding: .75rem; border: 1px solid var(--handbook-border); border-radius: .35rem; background: var(--bg); }
+#hero-rework .build-panel h4 { margin: 0 0 .4rem; }
+#hero-rework .build-panel :last-child { margin-block-end: 0; }
+#hero-rework .build-panel ol { padding-inline-start: 1.5rem; }
+#hero-rework .build-panel li + li { margin-block-start: .35rem; }
+@media (max-width: 46rem) {
+  #hero-rework .build-grid { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 37rem) {
   #hero-rework .hero-head { grid-template-columns: minmax(0, 1fr) auto; gap: .65rem; }
   #hero-rework .hero-portrait { grid-column: 1; grid-row: 1; width: min(100%, 8rem); }
@@ -461,6 +470,7 @@ footer { color: var(--muted); font-size: .92rem; }
 <a href="#rework-review">Review choices</a></nav>
 
     <section id="rework-progression"><h3>Ranks, traits and sprites</h3><ul><li>Draft a level-1 hero with its base weapon and stats, not a perk. Earn one skill point at each hero rank from 1 through 20. Buy one branch step at a time; branch ranks replace the prior trait rather than stacking copies.</li><li>At hero rank 10, unlock capstone purchases. A capstone costs one point and requires the first four branch steps. Heroes use the same level-2 art from draft through rank 20. The art does not change stats, abilities, XP, or combat levels. The new trees apply only to new matches that opt in to testing. Saved matches do not migrate.</li><li>Each hero can buy 20 of the 21 available steps. No shared branches fill empty slots. The 21st step forces a final trade-off; early purchase order matters more than the rank-20 loadout. If that is not enough build diversity, add more optional capstones before raising the point budget.</li><li>Percent damage uses the direct strike damage as its basis before secondary-target resistance; it never includes critical, burn or another splash. Splash affects enemy heroes and creeps and cannot trigger on-hit effects. Shock's flat wave bonus is added after scaling but before resistance.</li><li>Unless stated otherwise, numerical ranks are totals, not added to previous ranks. Temporary HP is lost first and uses the strongest source. When a buffer expires or is replaced, removing it never lowers a living hero below 1 HP. Incoming damage that breaks through the buffer can still defeat the hero. Same-name auras do not stack. Move and vision bonuses are paired when increasing max movement; temporary movement refunds are separate.</li></ul></section>
+    <p>Each build guide gives a starting plan for rework matches, not a balance verdict. The <a href="#rules">shop</a> opens on turn 2. Upgrade costs below subtract only the named direct ingredients you already own. Totals include the opener and assume no sales. A capstone's earliest purchase is pick 11 (220 cumulative XP), after reaching hero rank 10 and buying branch ranks 1-4.</p>
     <details id="rework-patterns" class="handbook-notes">
       <summary>Find a hex or aura preview</summary>
       <p><a href="#sweeping-spear-pattern">Sweeping Spear</a> | <a href="#chain-arrow-pattern">Chain Arrow</a> | <a href="#fireburst-pattern">Fireburst</a> | <a href="#javelin-fan-pattern">Javelin Fan</a> | <a href="#blinding-light-aura">Blinding Light</a> | <a href="#winter-dread-aura">Winter Dread</a> | <a href="#grand-rally-aura">Grand Rally</a></p>
@@ -657,7 +667,24 @@ footer { color: var(--muted); font-size: .92rem; }
       </article>
       <details class="hero-builds" id="vanguard-build-guides">
         <summary>Vanguard build guides</summary>
-        <p>No build guides yet.</p>
+        <p><strong>Opener:</strong> <a href="#wooden-shield">Wooden Shield</a> (20g) + <a href="#iron-rivet">Iron Rivet</a> (10g). Raise max HP to 48 and stand between your wave and the enemy.</p>
+        <div class="build-grid">
+          <div class="build-panel">
+            <h4>Skill priority</h4>
+            <p><strong>Picks 1-10:</strong> Sweeping Spear 1, Iron Constitution 1, Hold Ground 1, Sweeping Spear 2, Anchor Stance 1, Iron Constitution 2, Hold Ground 2, Sweeping Spear 3, Intercept 1, Sweeping Spear 4.</p>
+            <p><strong>Pick 11:</strong> Whirlwind (Sweeping Spear 5). Attack from a hex that puts enemies in the front and rear cleave arcs.</p>
+            <p><strong>Later:</strong> Finish Iron Constitution, then Anchor Stance and Intercept. Take Hold Ground 3 and skip 4. Max HP from Iron Constitution does not heal on purchase.</p>
+          </div>
+          <div class="build-panel">
+            <h4>Three slots &middot; 154g</h4>
+            <ol>
+              <li><a href="#bulwark-shield">Bulwark Shield</a>: 42g minus the opener = 12g.</li>
+              <li>Buy another Wooden Shield (20g) and Padded Vest (16g). <a href="#bastion-shield">Bastion Shield</a>: 56g minus both = 20g.</li>
+              <li>Buy Blade (24g). <a href="#breaker-blade">Breaker Blade</a>: 56g minus Blade = 32g for Daze.</li>
+            </ol>
+          </div>
+        </div>
+        <p><strong>Against fire or cold:</strong> Open with Wooden Shield and Ward Bead (30g), then buy <a href="#spellguard-shield">Spellguard Shield</a> for 18g instead of Bulwark. The rest of the route stays legal at 160g. Anchor Stance does not protect against magic. Spread out against Pyromancer rather than grouping solely for Intercept.</p>
       </details>
     </section>
 
@@ -880,7 +907,24 @@ footer { color: var(--muted); font-size: .92rem; }
       </article>
       <details class="hero-builds" id="archer-build-guides">
         <summary>Archer build guides</summary>
-        <p>No build guides yet.</p>
+        <p><strong>Opener:</strong> <a href="#hunters-bow">Hunter's Bow</a> (20g) + <a href="#iron-rivet">Iron Rivet</a> (10g). Initiate against creeps with a 10 damage, three-strike bow before resistance.</p>
+        <div class="build-grid">
+          <div class="build-panel">
+            <h4>Skill priority</h4>
+            <p><strong>Picks 1-10:</strong> Chain Arrow 1, Aimed Shot 1, Steady Aim 1, Chain Arrow 2, Aimed Shot 2, Chain Arrow 3, Steady Aim 2, Chain Arrow 4, Aimed Shot 3, Woodcraft 1.</p>
+            <p><strong>Pick 11:</strong> Tenfold Volley (Chain Arrow 5). Shoot into connected groups. A bounce can revisit a survivor, but an isolated target gives no bounce.</p>
+            <p><strong>Later:</strong> Finish Aimed Shot, Steady Aim and Woodcraft, then Quiet Draw 1-3. Skip Quiet Draw 4.</p>
+          </div>
+          <div class="build-panel">
+            <h4>Three slots &middot; 198g</h4>
+            <ol>
+              <li>Buy Blade (24g). <a href="#twinfang-blade">Twinfang Blade</a>: 72g minus Blade and Iron Rivet = 38g.</li>
+              <li><a href="#harrier-bow">Harrier Bow</a>: 60g minus Hunter's Bow = 40g for accuracy, crit and movement on kills.</li>
+              <li>Buy <a href="#duelists-edge">Duelist's Edge</a> outright (66g). The two crit bonuses total 35%; crit does not multiply the bounces.</li>
+            </ol>
+          </div>
+        </div>
+        <p><strong>Against melee dive:</strong> Substitute <a href="#frostbite-bow">Frostbite Bow</a> for Harrier Bow (38g after Hunter's Bow; 196g total). Use Slow to open space and keep a retreat path for the turn of Slow immunity.</p>
       </details>
     </section>
 
@@ -1074,7 +1118,24 @@ footer { color: var(--muted); font-size: .92rem; }
       </article>
       <details class="hero-builds" id="pyromancer-build-guides">
         <summary>Pyromancer build guides</summary>
-        <p>No build guides yet.</p>
+        <p><strong>Opener:</strong> <a href="#oak-staff">Oak Staff</a> (20g) + <a href="#iron-rivet">Iron Rivet</a> (10g). Raise max HP to 39 and improve cold resistance.</p>
+        <div class="build-grid">
+          <div class="build-panel">
+            <h4>Skill priority</h4>
+            <p><strong>Picks 1-10:</strong> Fireburst 1, Ember Brand 1, Fireburst 2, Ember Brand 2, Fireburst 3, Cinderfield 1, Ember Brand 3, Fireburst 4, Backdraft 1, Ember Brand 4.</p>
+            <p><strong>Pick 11:</strong> Inferno (Fireburst 5). Strike the center of a group to spread fire to adjacent heroes and creeps.</p>
+            <p><strong>Later:</strong> Finish Cinderfield and Backdraft, then Spellshield 1-3. Against cold damage, take Spellshield earlier and leave Backdraft 4 instead.</p>
+          </div>
+          <div class="build-panel">
+            <h4>Three slots &middot; 202g</h4>
+            <ol>
+              <li>Buy Blade (24g). <a href="#twinfang-blade">Twinfang Blade</a>: 72g minus Blade and Iron Rivet = 38g for another chance to trigger Fireburst.</li>
+              <li><a href="#soulleech-staff">Soulleech Staff</a>: 64g minus Oak Staff = 44g for sustain against heroes and creeps.</li>
+              <li>Buy <a href="#duelists-edge">Duelist's Edge</a> outright (66g) for direct damage and crit.</li>
+            </ol>
+          </div>
+        </div>
+        <p><strong>Against Frostcaller:</strong> Finish with <a href="#spellguard-shield">Spellguard Shield</a> (48g outright; 184g total) instead of Duelist's Edge. Frost Mend 4 can clear Burn, so do not count both Ember Brand ticks as guaranteed.</p>
       </details>
     </section>
 
@@ -1267,7 +1328,24 @@ footer { color: var(--muted); font-size: .92rem; }
       </article>
       <details class="hero-builds" id="shieldbearer-build-guides">
         <summary>Shieldbearer build guides</summary>
-        <p>No build guides yet.</p>
+        <p><strong>Opener:</strong> <a href="#marching-boots">Marching Boots</a> (20g) + <a href="#iron-rivet">Iron Rivet</a> (10g). Raise max movement to five and max HP to 49.</p>
+        <div class="build-grid">
+          <div class="build-panel">
+            <h4>Skill priority</h4>
+            <p><strong>Picks 1-10:</strong> Aftershock 1, Shield Lock 1, Aftershock 2, Shock 1, Guard Aura 1, Aftershock 3, Shield Lock 2, Aftershock 4, Shock 2, Heavy Footing 1.</p>
+            <p><strong>Pick 11:</strong> Earthshatter (Aftershock 5). Fight near enemy groups to reach more targets across its three rings.</p>
+            <p><strong>Later:</strong> Finish Shock, Shield Lock and Guard Aura, then Heavy Footing 2-3. Move Guard Aura up if allied heroes need physical protection sooner.</p>
+          </div>
+          <div class="build-panel">
+            <h4>Three slots &middot; 172g</h4>
+            <ol>
+              <li>Buy Padded Vest (16g). <a href="#ironclad-greaves">Ironclad Greaves</a>: 52g minus Marching Boots and Padded Vest = 16g.</li>
+              <li>Buy Blade (24g). <a href="#twinfang-blade">Twinfang Blade</a>: 72g minus Blade and Iron Rivet = 38g. A third mace strike gives Shock more chances to benefit from consecutive hits.</li>
+              <li>Buy <a href="#spellguard-shield">Spellguard Shield</a> outright (48g) to reduce the fire weakness.</li>
+            </ol>
+          </div>
+        </div>
+        <p><strong>Against mostly physical damage:</strong> Buy <a href="#bastion-shield">Bastion Shield</a> outright instead of Spellguard (56g; 180g total). Against Pyromancer, keep Spellguard and avoid walking alone into fireball range. Heavy Footing does not reduce fire damage.</p>
       </details>
     </section>
 
@@ -1380,7 +1458,24 @@ footer { color: var(--muted); font-size: .92rem; }
       </article>
       <details class="hero-builds" id="duelist-build-guides">
         <summary>Duelist build guides</summary>
-        <p>No build guides yet.</p>
+        <p><strong>Opener:</strong> <a href="#blade">Blade</a> (24g), bank 6g. The saber goes from 6 to 8 damage per strike across four strikes before resistance.</p>
+        <div class="build-grid">
+          <div class="build-panel">
+            <h4>Skill priority</h4>
+            <p><strong>Picks 1-10:</strong> Flurry 1-2, Evasion 1, Critical Strike 1, Riposte 1, Evasion 2, Critical Strike 2-4, Flurry 3.</p>
+            <p><strong>Pick 11:</strong> Killing Frenzy (Critical Strike 5). Use the offensive damage boost against exposed ranged heroes that cannot answer the saber.</p>
+            <p><strong>Later:</strong> Finish Flurry, Evasion and Riposte first. Ghost Step is under review: rank 3 currently replaces rank 2's move and vision bonuses with Skirmisher. This route does not depend on that trade.</p>
+          </div>
+          <div class="build-panel">
+            <h4>Three slots &middot; 204g</h4>
+            <ol>
+              <li><a href="#duelists-edge">Duelist's Edge</a>: 66g minus Blade = 42g. With the 6g banked, earn 36g more.</li>
+              <li>Buy a new Blade (24g). <a href="#twinfang-blade">Twinfang Blade</a>: 72g minus Blade = 48g.</li>
+              <li>Buy <a href="#crimson-blade">Crimson Blade</a> outright (66g) for sustain. Flurry 4 and Twinfang give seven saber strikes if combat lasts that long.</li>
+            </ol>
+          </div>
+        </div>
+        <p><strong>Against pierce:</strong> Buy <a href="#bulwark-shield">Bulwark Shield</a> outright (42g; 180g total) instead of Crimson Blade. Evasion helps against direct strikes, not a Fireburst or Chain Arrow that starts on a nearby creep.</p>
       </details>
     </section>
 
@@ -1493,7 +1588,24 @@ footer { color: var(--muted); font-size: .92rem; }
       </article>
       <details class="hero-builds" id="rider-build-guides">
         <summary>Rider build guides</summary>
-        <p>No build guides yet.</p>
+        <p><strong>Opener:</strong> <a href="#blade">Blade</a> (24g), bank 6g. Start with a two-strike lance at 13 damage per strike before Charge and resistance.</p>
+        <div class="build-grid">
+          <div class="build-panel">
+            <h4>Skill priority</h4>
+            <p><strong>Picks 1-10:</strong> Momentum 1, Lance Charge 1, Trailblazer 1, Lance Charge 2, Momentum 2, Second Wind 1, Lance Charge 3, Momentum 3, Lance Charge 4, Momentum 4.</p>
+            <p><strong>Pick 11:</strong> Unbroken Charge (Momentum 5). Plan a route through weakened heroes or creeps. Up to five qualifying kills can each refund an attack and full movement, subject to movement locks.</p>
+            <p><strong>Later:</strong> Take Trailblazer 2 for forest routes, then finish Recon and Second Wind. Take Trailblazer 3 and skip 4 unless rough terrain slows your route.</p>
+          </div>
+          <div class="build-panel">
+            <h4>Three slots &middot; 204g</h4>
+            <ol>
+              <li><a href="#crimson-blade">Crimson Blade</a>: 66g minus Blade = 42g. Vampirism helps sustain a chain against heroes and creeps.</li>
+              <li>Buy a new Blade (24g). <a href="#twinfang-blade">Twinfang Blade</a>: 72g minus Blade = 48g for a third lance strike.</li>
+              <li>Buy <a href="#duelists-edge">Duelist's Edge</a> outright (66g). Lance Charge 4 brings this loadout to 34 damage per initiating strike against heroes before resistance and crit. It also doubles retaliation.</li>
+            </ol>
+          </div>
+        </div>
+        <p><strong>Against pierce or tough melee:</strong> Buy <a href="#bulwark-shield">Bulwark Shield</a> outright (42g; 180g total) instead of Duelist's Edge. Start the chain on a weaker target, not a fresh Shieldbearer. Pin and Frozen Crossing can cut movement even after a kill.</p>
       </details>
     </section>
 
@@ -1645,7 +1757,24 @@ footer { color: var(--muted); font-size: .92rem; }
       </article>
       <details class="hero-builds" id="javelineer-build-guides">
         <summary>Javelineer build guides</summary>
-        <p>No build guides yet.</p>
+        <p><strong>Opener:</strong> <a href="#blade">Blade</a> (24g), bank 6g. Start at 12 damage per throw before resistance and earn 26g more to reach Breaker Blade.</p>
+        <div class="build-grid">
+          <div class="build-panel">
+            <h4>Skill priority</h4>
+            <p><strong>Picks 1-10:</strong> Javelin Quiver 1, Kite 1, Javelin Quiver 2, Javelin Fan 1, Kite 2, Javelin Fan 2, Javelin Quiver 3, Javelin Fan 3-4, Javelin Quiver 4.</p>
+            <p><strong>Pick 11:</strong> Javelin Barrage (Javelin Fan 5). Line up a cone through the front target and keep a path out for Kite.</p>
+            <p><strong>Later:</strong> Finish Kite and Pinpoint Throw, then Set Javelin 1-3. Against ranged heroes, swap Kite 2 at pick 5 for Set Javelin 1. Resume Kite after the capstone.</p>
+          </div>
+          <div class="build-panel">
+            <h4>Three slots &middot; 180g</h4>
+            <ol>
+              <li><a href="#breaker-blade">Breaker Blade</a>: 56g minus Blade = 32g for Daze.</li>
+              <li>Buy a new Blade (24g). <a href="#twinfang-blade">Twinfang Blade</a>: 72g minus Blade = 48g. At Quiver 4, five throws can each trigger Fan on a landed initiating hit in the current rules.</li>
+              <li>Buy <a href="#ironclad-greaves">Ironclad Greaves</a> outright (52g) for movement and physical resistance.</li>
+            </ol>
+          </div>
+        </div>
+        <p><strong>When the enemy can cleanse Daze:</strong> Consider <a href="#duelists-edge">Duelist's Edge</a> (42g after Blade; 190g total) instead of Breaker Blade for direct damage. Without cleanse, repeat Daze has no immunity turn, but it does not prevent retaliation. Harrier Bow's kill refund does not add to Kite.</p>
       </details>
     </section>
 
@@ -1759,7 +1888,24 @@ footer { color: var(--muted); font-size: .92rem; }
       </article>
       <details class="hero-builds" id="general-build-guides">
         <summary>General build guides</summary>
-        <p>No build guides yet.</p>
+        <p><strong>Opener:</strong> <a href="#wooden-shield">Wooden Shield</a> (20g) + <a href="#field-dressing">Field Dressing</a> (10g). Raise max HP to 44 and improve safe recovery between fights.</p>
+        <div class="build-grid">
+          <div class="build-panel">
+            <h4>Skill priority</h4>
+            <p><strong>Picks 1-10:</strong> Leadership 1, Formation 1, Good Fortune 1, Grand Rally 1-2, Leadership 2, Formation 2, Grand Rally 3, Good Fortune 2, Grand Rally 4.</p>
+            <p><strong>Pick 11:</strong> Field Command (Grand Rally 5). Use the five-hex aura range to support a spread formation instead of standing next to the front line.</p>
+            <p><strong>Later:</strong> Finish Leadership, Formation and Good Fortune, then Reserve Orders 1-3. Reserve Orders still needs an adjacent allied hero and has no target in 1v1.</p>
+          </div>
+          <div class="build-panel">
+            <h4>Three slots &middot; 152g</h4>
+            <ol>
+              <li><a href="#banner-buckler">Banner Buckler</a>: 50g minus the opener = 20g.</li>
+              <li>Buy Oak Staff (20g) and a new Field Dressing (10g). <a href="#menders-staff">Mender's Staff</a>: 50g minus both = 20g. Together the items heal adjacent allies for up to 7 HP on your turn.</li>
+              <li>Buy <a href="#ironclad-greaves">Ironclad Greaves</a> outright (52g) to keep up with the wave and cover the impact weakness.</li>
+            </ol>
+          </div>
+        </div>
+        <p><strong>In 1v1:</strong> Keep Buckler for creeps, but replace Mender's Staff with <a href="#breaker-blade">Breaker Blade</a> (56g outright; 158g total) for personal damage and Daze. The General does not receive his own auras or adjacent item healing.</p>
       </details>
     </section>
 
@@ -1873,7 +2019,24 @@ footer { color: var(--muted); font-size: .92rem; }
       </article>
       <details class="hero-builds" id="frostcaller-build-guides">
         <summary>Frostcaller build guides</summary>
-        <p>No build guides yet.</p>
+        <p><strong>Opener:</strong> <a href="#oak-staff">Oak Staff</a> (20g) + <a href="#field-dressing">Field Dressing</a> (10g). Raise max HP to 37 and recover 2 extra HP when safe recovery applies.</p>
+        <div class="build-grid">
+          <div class="build-panel">
+            <h4>Skill priority</h4>
+            <p><strong>Picks 1-10:</strong> Frost Mend 1, Cold Snap 1, Winter Dread 1, Frost Mend 2-4, Winter Dread 2-4, Rime Armor 1.</p>
+            <p><strong>Pick 11:</strong> Whiteout (Winter Dread 5). Suppress enemy weapon damage from up to three hexes away.</p>
+            <p><strong>Later:</strong> Finish Cold Snap and Rime Armor, then Frozen Crossing 1-3. Move Frozen Crossing up against Rider. Cold Snap is best when allies can follow your mark with multiple direct hits.</p>
+          </div>
+          <div class="build-panel">
+            <h4>Three slots &middot; 148g</h4>
+            <ol>
+              <li><a href="#menders-staff">Mender's Staff</a>: 50g minus the opener = 20g.</li>
+              <li>Buy Wooden Shield (20g) and a new Field Dressing (10g). <a href="#banner-buckler">Banner Buckler</a>: 50g minus both = 20g. The items and Frost Mend 4 can restore up to 15 HP to an adjacent ally on your turn.</li>
+              <li>Buy <a href="#spellguard-shield">Spellguard Shield</a> outright (48g). With Mender's Staff, fire resistance rises from -25% to -5%.</li>
+            </ol>
+          </div>
+        </div>
+        <p><strong>When fire is not a threat:</strong> Finish with <a href="#ironclad-greaves">Ironclad Greaves</a> instead (52g outright; 152g total) to position Whiteout. Frostcaller hits harder at night. Heal from the edge of the group against splash; your adjacent healing cannot heal you.</p>
       </details>
     </section>
 
@@ -1987,7 +2150,24 @@ footer { color: var(--muted); font-size: .92rem; }
       </article>
       <details class="hero-builds" id="lightkeeper-build-guides">
         <summary>Lightkeeper build guides</summary>
-        <p>No build guides yet.</p>
+        <p><strong>Opener:</strong> <a href="#wooden-shield">Wooden Shield</a> (20g) + <a href="#field-dressing">Field Dressing</a> (10g). Raise max HP to 38 and reduce the pierce weakness from -20% to -10%.</p>
+        <div class="build-grid">
+          <div class="build-panel">
+            <h4>Skill priority</h4>
+            <p><strong>Picks 1-10:</strong> Radiant Mend 1, Blinding Light 1, Radiant Mend 2-4, Blinding Light 2, Beacon 1, Blinding Light 3-4, Rescue Beacon 1.</p>
+            <p><strong>Pick 11:</strong> Daybreak (Blinding Light 5). Cover enemies from up to three hexes away instead of closing just to reduce their accuracy.</p>
+            <p><strong>Later:</strong> Finish Beacon and Rescue Beacon, then Guiding Light 1-3. Take Guiding Light earlier with an allied Rider: the mark helps one allied hero strike, not an entire charge.</p>
+          </div>
+          <div class="build-panel">
+            <h4>Three slots &middot; 152g</h4>
+            <ol>
+              <li><a href="#banner-buckler">Banner Buckler</a>: 50g minus the opener = 20g. Its heal can also trigger Rescue Beacon on a low-HP allied hero.</li>
+              <li>Buy Oak Staff (20g) and a new Field Dressing (10g). <a href="#menders-staff">Mender's Staff</a>: 50g minus both = 20g. Pair it with Radiant Mend 4 for healing and control cleanse.</li>
+              <li>Buy <a href="#ironclad-greaves">Ironclad Greaves</a> outright (52g). With Buckler, pierce resistance reaches 0%.</li>
+            </ol>
+          </div>
+        </div>
+        <p><strong>For daytime pressure in 1v1:</strong> Keep Buckler for creeps and buy <a href="#breaker-blade">Breaker Blade</a> outright (56g; 158g total) instead of Mender's Staff. At night, avoid direct trades. Daybreak does not stop secondary splash from a hit on a nearby ally.</p>
       </details>
     </section>
 
