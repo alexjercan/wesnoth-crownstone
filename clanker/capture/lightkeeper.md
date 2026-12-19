@@ -1,5 +1,7 @@
 # Lightkeeper native captures (#327)
 
+For the Rescue Beacon and Radiant Mend captures with native audio, see the [#369 refresh](recovery-369.md). The instructions below document the original silent captures.
+
 These five clips cover the Lightkeeper cases in the [proof plan](proof-plan-324.md). The R4 and R5 Blinding Light clips form a matched pair. The Rescue Beacon clip starts with Radiant Mend alone, then repeats the same setup with Rescue Beacon R4. Do not count the first half as a separate published clip.
 
 ## Media and captions

@@ -1,5 +1,7 @@
 # Rider native proofs (#326)
 
+For the Second Wind R4 capture with sound and the full Momentum label, see the [#369 refresh](recovery-369.md). The instructions below document the original silent captures.
+
 All four [Rider rows](proof-plan-324.md#rider---kill-chain-night-view-terrain) use Wesnoth 1.18.8. The add-on pin is `cbe274aa83f16ed7ae176159af6fb3fe5ac00a9e` except for Second Wind rank 4, which uses `6eaca012cf55eab03e381f511b59af729f01964c` for native healing feedback (#359-360). There are eight clips: five skill ranks and three rank-0 controls. Each clip has a silent H.264 MP4, a VP9 WebM and a WebP poster in [`../media/`](../media/). The two encodes are the same take, not separate proofs.
 
 ## Assertions and suggested captions

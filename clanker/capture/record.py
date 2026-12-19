@@ -9,6 +9,8 @@ import select
 import subprocess
 import time
 
+from native_audio import add_options, game_audio, resolve_revision, start_recorder
+
 FIXTURE = Path(__file__).resolve().parent
 ROOT = FIXTURE.parents[1]
 SIZE = "1280x800"
@@ -37,19 +39,20 @@ EVENTS = """
 """
 
 
-def stage(out, demo, rank):
+def stage(out, demo, rank, revision=None):
     is_fan = demo == "javelin-fan"
     fixture = "javelin-fan" if is_fan else "hero-demos"
     action = "cp_capture_javelin_fan" if is_fan else "cp_capture_hero_demo"
     addon = out / "userdata/data/add-ons/wesnoth_moba"
     addon.mkdir(parents=True)
     # Archive committed inputs, never link into the work tree being verified in parallel.
-    archive = subprocess.check_output(["git", "archive", PINNED_REF, *INPUTS], cwd=ROOT)
+    ref = resolve_revision(ROOT, revision or PINNED_REF)
+    archive = subprocess.check_output(["git", "archive", ref, *INPUTS], cwd=ROOT)
     subprocess.run(["tar", "-xf", "-", "-C", str(addon)], input=archive, check=True)
     (addon / "capture").mkdir()
     copyfile(FIXTURE / f"{fixture}.lua", addon / f"capture/{fixture}.lua")
     description = f"{demo} rank {rank}" if is_fan else demo
-    (out / "capture-inputs.txt").write_text(f"{PINNED_REF}\n{description}\n", encoding="utf-8")
+    (out / "capture-inputs.txt").write_text(f"{ref}\n{description}\n", encoding="utf-8")
     path = addon / "scenarios/Crownstone_Pass.cfg"
     scenario = path.read_text(encoding="utf-8")
     assert scenario.count("[/multiplayer]") == 1
@@ -92,7 +95,7 @@ def wait_for(marker, engine, log, timeout):
     raise SystemExit(f"Did not reach {marker}. See {log}")
 
 
-def capture(out, ffmpeg, demo):
+def capture(out, ffmpeg, demo, audio=False):
     marker = "JAVELIN FAN" if demo == "javelin-fan" else f"ABILITY DEMO {demo}"
     log = out / "wesnoth.log"
     with ExitStack() as stack:
@@ -104,24 +107,21 @@ def capture(out, ffmpeg, demo):
         if not select.select([xvfb.stdout], [], [], 5)[0] or not (number := xvfb.stdout.readline().strip()).isdigit():
             raise SystemExit(f"Xvfb did not start. See {out / 'xvfb.log'}")
         display = f":{number}"
+        env = {**os.environ, "DISPLAY": display, "SDL_VIDEODRIVER": "x11", "LC_ALL": "C.UTF-8"}
+        sound_args, env = game_audio(stack, process, out, env, audio)
         engine_log = stack.enter_context(log.open("w"))
         engine = stack.enter_context(process(
-            ["wesnoth", "--nocache", "--no-log-to-file", "--nosound", "--windowed", "--resolution", SIZE,
+            ["wesnoth", "--nocache", "--no-log-to-file", *sound_args, "--windowed", "--resolution", SIZE,
              "--userdata-dir", str(out / "userdata"), "--userconfig-dir", str(out / "config"),
              "--usercache-dir", str(out / "cache"), "--multiplayer", "--scenario", "Crownstone_Pass",
              "--era", "Crownstone_Pass_Era", "--turns", "6", "--rng-seed", "10",
              "--controller", "1:ai", "--controller", "2:ai", "--controller", "3:null",
              "--controller", "4:null", "--controller", "5:null", "--controller", "6:null"],
-            env={**os.environ, "DISPLAY": display, "SDL_VIDEODRIVER": "x11", "LC_ALL": "C.UTF-8"},
+            env=env,
             stdout=engine_log, stderr=subprocess.STDOUT,
         ))
         wait_for(f"{marker} READY", engine, log, 60)
-        recorder = stack.enter_context(process(
-            [ffmpeg, "-loglevel", "error", "-f", "x11grab", "-draw_mouse", "0", "-framerate", "30",
-             "-video_size", SIZE, "-i", display, "-an", "-c:v", "libx264", "-preset", "ultrafast",
-             "-crf", "12", "-pix_fmt", "yuv420p", str(out / "capture.mp4")],
-            stdin=subprocess.PIPE, text=True,
-        ))
+        recorder = start_recorder(stack, process, out, ffmpeg, display, SIZE, env, audio)
         wait_for(f"{marker} PASS", engine, log, 25)
         recorder.communicate("q\n", timeout=10)
         if recorder.returncode:
@@ -139,6 +139,7 @@ def main(fan_only=False):
     else:
         parser.add_argument("--rank", type=int, choices=(1, 4, 5), default=4)
     parser.add_argument("--ffmpeg", default="ffmpeg", help="FFmpeg executable with x11grab and libx264")
+    add_options(parser)
     args = parser.parse_args()
     version = subprocess.run(["wesnoth", "--version"], capture_output=True, text=True, check=True)
     if "Battle for Wesnoth 1.18.8\n" not in version.stdout:
@@ -148,8 +149,8 @@ def main(fan_only=False):
     if any(out.iterdir()):
         parser.error("The output directory must be empty")
     demo = "javelin-fan" if fan_only else args.demo
-    stage(out, demo, args.rank if fan_only else None)
-    capture(out, args.ffmpeg, demo)
+    stage(out, demo, args.rank if fan_only else None, args.rev)
+    capture(out, args.ffmpeg, demo, args.audio)
 
 
 if __name__ == "__main__":

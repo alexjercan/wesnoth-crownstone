@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import time
 
+from native_audio import add_options, game_audio, resolve_revision, start_recorder
 from record import FIXTURE, INPUTS, ROOT, process, wait_for
 
 REF = "cbe274aa83f16ed7ae176159af6fb3fe5ac00a9e"
@@ -87,10 +88,10 @@ SCENARIO = '''
 '''
 
 
-def stage(out, case, rank):
+def stage(out, case, rank, revision):
     addon = out / "userdata/data/add-ons/wesnoth_moba"
     addon.mkdir(parents=True)
-    ref = SECOND_WIND_R4_REF if (case, rank) == ("second_wind", 4) else REF
+    ref = resolve_revision(ROOT, revision or (SECOND_WIND_R4_REF if (case, rank) == ("second_wind", 4) else REF))
     archive = subprocess.check_output(["git", "archive", ref, *INPUTS], cwd=ROOT)
     subprocess.run(["tar", "-xf", "-", "-C", str(addon)], input=archive, check=True)
     (addon / "capture").mkdir()
@@ -186,7 +187,7 @@ def recon(board, check):
         time.sleep(1.6)
 
 
-def capture(out, case, rank, ffmpeg, manual):
+def capture(out, case, rank, ffmpeg, manual, audio):
     log = out / "wesnoth.log"
     with ExitStack() as stack:
         xlog = stack.enter_context((out / "xvfb.log").open("w"))
@@ -198,9 +199,10 @@ def capture(out, case, rank, ffmpeg, manual):
             raise SystemExit(f"Xvfb did not start. See {out / 'xvfb.log'}")
         display = f":{number}"
         board = Board(display)
+        sound_args, board.env = game_audio(stack, process, out, board.env, audio)
         engine_log = stack.enter_context(log.open("w"))
         engine = stack.enter_context(process([
-            "wesnoth", "--nocache", "--no-log-to-file", "--nosound", "--windowed", "--resolution", SIZE,
+            "wesnoth", "--nocache", "--no-log-to-file", *sound_args, "--windowed", "--resolution", SIZE,
             "--userdata-dir", str(out / "userdata"), "--userconfig-dir", str(out / "config"),
             "--usercache-dir", str(out / "cache"), "--multiplayer", "--scenario", "CP_Rider_Proof",
             "--era", "Crownstone_Pass_Era", "--rng-seed", "10", "--controller", "1:human",
@@ -218,12 +220,8 @@ def capture(out, case, rank, ffmpeg, manual):
             input("Private board ready. Press Enter here to close it.\n")
             return
         board.hover(12, 4) if case == "recon" else board.hover(4 if case == "trailblazer" else 3, 5)
-        recorder = stack.enter_context(process([
-            ffmpeg, "-loglevel", "error", "-f", "x11grab", "-draw_mouse", "0", "-framerate", "30",
-            "-video_size", SIZE, "-i", display, "-an", "-c:v", "libx264", "-threads", "2", "-preset", "ultrafast",
-            "-crf", "12", "-pix_fmt", "yuv420p", str(out / "capture.mp4"),
-        ], stdin=subprocess.PIPE, text=True))
-        time.sleep(2.2)
+        recorder = start_recorder(stack, process, out, ffmpeg, display, SIZE, board.env, audio)
+        time.sleep(1.7)
         if case in ("momentum", "second_wind"):
             combat(board, case, rank, check)
         elif case == "trailblazer":
@@ -246,6 +244,7 @@ def main():
     parser.add_argument("--rank", type=int, help="run only this rank, including repeats")
     parser.add_argument("--ffmpeg", default="ffmpeg", help="FFmpeg with x11grab and libx264")
     parser.add_argument("--manual", action="store_true", help="open one board without driving or recording it")
+    add_options(parser)
     args = parser.parse_args()
     version = subprocess.run(["wesnoth", "--version"], capture_output=True, text=True, check=True)
     if "Battle for Wesnoth 1.18.8\n" not in version.stdout:
@@ -262,8 +261,8 @@ def main():
         evidence = []
         for take in (1, 2):
             run = out / f"r{rank}-take{take}"
-            stage(run, args.case, rank)
-            evidence.append(capture(run, args.case, rank, args.ffmpeg, args.manual))
+            stage(run, args.case, rank, args.rev)
+            evidence.append(capture(run, args.case, rank, args.ffmpeg, args.manual, args.audio))
             if args.manual:
                 return
         assert evidence[0] == evidence[1], f"R{rank} takes disagree"

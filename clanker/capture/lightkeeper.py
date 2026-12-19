@@ -10,6 +10,7 @@ from shutil import copyfile
 import subprocess
 import time
 
+from native_audio import add_options, game_audio, resolve_revision, start_recorder
 from record import process
 
 FIXTURE = Path(__file__).resolve().parent
@@ -67,14 +68,15 @@ EVENTS = """
 """
 
 
-def stage(out, case, seed):
+def stage(out, case, seed, revision):
     addon = out / "userdata/data/add-ons/wesnoth_moba"
     addon.mkdir(parents=True)
-    archive = subprocess.check_output(["git", "archive", REF, *INPUTS], cwd=ROOT)
+    ref = resolve_revision(ROOT, revision or REF)
+    archive = subprocess.check_output(["git", "archive", ref, *INPUTS], cwd=ROOT)
     subprocess.run(["tar", "-xf", "-", "-C", str(addon)], input=archive, check=True)
     (addon / "capture").mkdir()
     copyfile(FIXTURE / "lightkeeper.lua", addon / "capture/lightkeeper.lua")
-    (out / "capture-inputs.txt").write_text(f"{REF}\n{case}\nseed={seed}\n", encoding="utf-8")
+    (out / "capture-inputs.txt").write_text(f"{ref}\n{case}\nseed={seed}\n", encoding="utf-8")
     path = addon / "scenarios/Crownstone_Pass.cfg"
     scenario = path.read_text(encoding="utf-8")
     # Keep CP_MATCH_EVENTS intact. Use a constant neutral phase, and start past
@@ -214,8 +216,8 @@ class Take:
         time.sleep(0.35)
 
 
-def capture(out, case, seed, ffmpeg):
-    stage(out, case, seed)
+def capture(out, case, seed, ffmpeg, revision, audio):
+    stage(out, case, seed, revision)
     with ExitStack() as stack:
         xlog = stack.enter_context((out / "xvfb.log").open("w"))
         xvfb = stack.enter_context(process(
@@ -226,6 +228,7 @@ def capture(out, case, seed, ffmpeg):
             raise RuntimeError(f"Xvfb did not start. See {out / 'xvfb.log'}")
         display = f":{number}"
         env = {**os.environ, "DISPLAY": display, "SDL_VIDEODRIVER": "x11", "LC_ALL": "C.UTF-8"}
+        sound_args, env = game_audio(stack, process, out, env, audio)
         engine_log = stack.enter_context((out / "wesnoth.log").open("w"))
         active = (1, 3) if case.startswith("rescue") else (1, 2)
         controllers = [arg for side in range(1, 9)
@@ -235,7 +238,7 @@ def capture(out, case, seed, ffmpeg):
         else:
             launch = ["--multiplayer", "--scenario", "Crownstone_Pass", "--era", "Crownstone_Pass_Era", *controllers]
         engine = stack.enter_context(process(
-            ["wesnoth", "--nocache", "--no-log-to-file", "--nosound", "--windowed", "--resolution", SIZE,
+            ["wesnoth", "--nocache", "--no-log-to-file", *sound_args, "--windowed", "--resolution", SIZE,
              "--userdata-dir", str(out / "userdata"), "--userconfig-dir", str(out / "config"),
              "--usercache-dir", str(out / "cache"), "--rng-seed", str(seed), *launch],
             env=env, stdout=engine_log, stderr=subprocess.STDOUT,
@@ -245,18 +248,7 @@ def capture(out, case, seed, ffmpeg):
         time.sleep(0.65)
         take.input("key", "Return")
         time.sleep(0.3)
-        progress = out / "ffmpeg-progress.txt"
-        recorder = stack.enter_context(process(
-            [ffmpeg, "-v", "error", "-progress", str(progress), "-stats_period", "0.1",
-             "-f", "x11grab", "-draw_mouse", "0", "-framerate", "30", "-video_size", SIZE,
-             "-i", display, "-an", "-c:v", "libx264", "-preset", "ultrafast", "-threads", "2",
-             "-crf", "12", "-pix_fmt", "yuv420p", str(out / "capture.mp4")], stdin=subprocess.PIPE, text=True,
-        ))
-        deadline = time.monotonic() + 8
-        while not progress.exists() or "progress=continue" not in progress.read_text(encoding="utf-8"):
-            if recorder.poll() is not None or time.monotonic() > deadline:
-                raise RuntimeError("FFmpeg did not start capturing the board")
-            time.sleep(0.05)
+        recorder = start_recorder(stack, process, out, ffmpeg, display, SIZE, env, audio)
         take.play()
         take.wait("PASS")
         recorder.communicate("q\n", timeout=10)
@@ -275,6 +267,7 @@ def main():
     parser.add_argument("out", type=Path, help="empty output directory")
     parser.add_argument("--case", required=True, choices=CASES)
     parser.add_argument("--ffmpeg", default="ffmpeg", help="FFmpeg with x11grab and media encoders")
+    add_options(parser)
     args = parser.parse_args()
     version = subprocess.run(["wesnoth", "--version"], capture_output=True, text=True, check=True)
     if "Battle for Wesnoth 1.18.8\n" not in version.stdout:
@@ -283,7 +276,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     if any(out.iterdir()):
         parser.error("The output directory must be empty")
-    capture(out, args.case, GUIDING_SEED if args.case == "guiding" else 31, args.ffmpeg)
+    capture(out, args.case, GUIDING_SEED if args.case == "guiding" else 31, args.ffmpeg, args.rev, args.audio)
 
 
 if __name__ == "__main__":
