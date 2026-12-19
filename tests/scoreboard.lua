@@ -1,0 +1,189 @@
+local units, actions, tag = wesnoth.units, wesnoth.wml_actions, wml.tag
+local state = wml.variables
+local scoreboard = wesnoth.dofile("~add-ons/wesnoth_moba/lua/scoreboard.lua")
+local combat = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_combat.lua")
+local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
+
+local function hero(side)
+    return assert(units.find_on_map { side = side, canrecruit = true }[1])
+end
+
+local function row(side)
+    for _, entry in ipairs(scoreboard.team_rows(side)) do
+        if entry.side == side then return entry end
+    end
+    error("Missing scoreboard row for side " .. side)
+end
+
+local function check(side, kills, deaths, assists, last_hits)
+    local value = row(side)
+    assert(value.kills == kills and value.deaths == deaths and value.assists == assists and value.last_hits == last_hits,
+        string.format("Slot %d: expected %d/%d/%d/%d, got %d/%d/%d/%d", side, kills, deaths, assists, last_hits,
+            value.kills, value.deaths, value.assists, value.last_hits))
+end
+
+local function force_weapon(unit, hits)
+    local chance = { id = "cp_test_strike" }
+    chance[hits and "add" or "sub"] = 100
+    unit:add_modification("object", { id = "cp_test_weapon", tag.effect { apply_to = "attack",
+        set_range = "melee", set_attacks = 1, set_damage = 10,
+        tag.set_specials { mode = "append", tag.chance_to_hit(chance) } } })
+end
+
+local function place_near(unit, x, y, radius)
+    for _, hex in ipairs(wesnoth.map.find { x = x, y = y, radius = radius }) do
+        if wesnoth.current.map:on_board(hex.x, hex.y) and not units.get(hex.x, hex.y)
+            and unit:movement_on(wesnoth.current.map[hex]) <= unit.max_moves then
+            units.to_map(unit, hex.x, hex.y)
+            return
+        end
+    end
+    error("No free test hex")
+end
+
+local function pair(a, d)
+    local home = wesnoth.current.map.special_locations["1"]
+    place_near(a, home.x, home.y, 3)
+    place_near(d, a.x, a.y, 1)
+end
+
+local function attack(a, d)
+    assert(a.side == wesnoth.current.side)
+    a.attacks_left = 1
+    wesnoth.sync.invoke_command("attack", { weapon = 0, defender_weapon = 0,
+        tag.source { x = a.x, y = a.y }, tag.destination { x = d.x, y = d.y } })
+end
+
+local function creep(side)
+    local team = side == 7 and "SW" or "NE"
+    local unit = units.create { type = "CP_" .. team .. "_Creep_0", side = side, random_traits = false }
+    unit.variables.cp_lane = "north"
+    return unit
+end
+
+local function kill(victim, killer)
+    actions.kill { id = victim.id, fire_event = true, killer and tag.secondary_unit { id = killer.id } }
+end
+
+function actions.cp_test_scoreboard()
+    local turn, side = wesnoth.current.turn, wesnoth.current.side
+    assert(wesnoth.current.synced_state == "synced")
+    if turn == 1 and side == 2 then
+        local a, d = hero(2), hero(1)
+        force_weapon(a, false)
+        force_weapon(d, true)
+        pair(a, d)
+        local hp = a.hitpoints
+        attack(a, d)
+        assert(a.hitpoints < hp, "Retaliation did not land")
+        assert(state["cp_scoreboard.hits_2.slot_1"], "Retaliation did not record the correct source")
+    elseif turn == 1 and side == 3 then
+        local a, d = hero(3), hero(2)
+        force_weapon(a, true)
+        pair(a, d)
+        for _ = 1, 2 do
+            d.hitpoints = d.max_hitpoints
+            attack(a, d)
+            assert(d.hitpoints < d.max_hitpoints, "Native contribution did not land")
+        end
+        assert(state["cp_scoreboard.hits_2.slot_3"] == 11, "Native assist timestamp is incorrect")
+        local target = creep(8)
+        pair(a, target)
+        target.hitpoints = 1
+        attack(a, target)
+        check(3, 0, 0, 0, 1)
+
+        -- The primary target survives, but Fireburst finishes the adjacent creep.
+        a.experience = progression.cost(0)
+        assert(progression.purchase(a, "fireburst"))
+        a.experience = 0
+        local splash = creep(8)
+        pair(a, d)
+        place_near(splash, d.x, d.y, 1)
+        d.hitpoints, splash.hitpoints = d.max_hitpoints, 1
+        attack(a, d)
+        check(3, 0, 0, 0, 2)
+
+        for index = 1, 2 do
+            target = creep(8)
+            place_near(target, a.x, a.y, 1)
+            target.hitpoints = 2
+            target.variables.cp_burn_turns = 1
+            target.variables.cp_burn_source = index == 1 and a.id or "off_map_hero"
+            combat.burn_turn(8)
+            check(3, 0, 0, 0, 3)
+        end
+    elseif turn == 1 and side == 4 then
+        local allies = scoreboard.team_rows(1)
+        assert(#allies == 2 and allies[1].side == 1 and allies[2].side == 3, "Wrong team rows")
+        assert(#scoreboard.team_rows(2) == 2 and #scoreboard.team_rows(5) == 0
+            and #scoreboard.team_rows(7) == 0 and #scoreboard.team_rows(nil) == 0, "Empty slots or observer saw rows")
+        allies[2].last_hits = -1
+        check(3, 0, 0, 0, 3)
+        scoreboard.damage(hero(1), hero(4), 0)
+        assert(not state["cp_scoreboard.hits_4.slot_1"], "Zero damage qualified for an assist")
+    elseif turn == 1 and side == 7 then
+        local victim = hero(4)
+        local hp = victim.hitpoints
+        victim.variables.cp_burn_turns = 1
+        victim.variables.cp_burn_source = hero(3).id
+        combat.burn_turn(4)
+        assert(victim.hitpoints == hp - 2 and state["cp_scoreboard.hits_4.slot_3"],
+            "A nonlethal burn tick did not record the hero who applied it")
+    elseif turn == 2 and side == 3 then
+        local a, d = hero(1), hero(2)
+        state.cp_scoreboard_test_hero = d.id
+        -- Refresh the killer's own contribution; it must not count as an assist.
+        scoreboard.damage(a, d, 1)
+        kill(d, a)
+        check(1, 1, 0, 0, 0)
+        check(2, 0, 1, 0, 0)
+        check(3, 0, 0, 1, 3) -- Two hits, one assist, exactly eight side slots later.
+        assert(not state["cp_scoreboard.hits_2.slot_3"], "Death did not clear the assist history")
+        local tower = assert(units.get("ne_north_outer_tower"))
+        kill(tower, a)
+        check(1, 1, 0, 0, 0)
+    elseif turn == 2 and side == 8 then
+        kill(hero(4), hero(1))
+        check(4, 0, 1, 0, 0)
+        check(3, 0, 0, 1, 3) -- Nine side slots have passed; the assist has expired.
+    elseif turn == 3 and side == 2 then
+        local a, d = hero(2), hero(1)
+        assert(a.id == state.cp_scoreboard_test_hero and not state["cp_scoreboard.hits_2.slot_3"], "Stale respawn state")
+        check(2, 0, 1, 0, 0)
+        pair(a, d)
+        a.hitpoints = 1
+        attack(a, d)
+        check(1, 3, 0, 0, 0)
+        check(2, 0, 2, 0, 0)
+    elseif turn == 3 and side == 4 then
+        local victim, tower = hero(4), assert(units.get("sw_north_outer_tower"))
+        place_near(victim, tower.x, tower.y, 2)
+        victim.hitpoints = 1
+        scoreboard.damage(hero(1), victim, 1)
+        scoreboard.damage(hero(3), victim, 1)
+    elseif turn == 3 and side == 7 then
+        check(4, 0, 2, 0, 0)
+        check(1, 3, 0, 0, 0)
+        check(3, 0, 0, 1, 3)
+        assert(not state["cp_scoreboard.hits_4.slot_3"], "Tower death left stale assist history")
+    elseif turn == 3 and side == 8 then
+        local a, d = creep(8), hero(3)
+        force_weapon(a, true)
+        pair(a, d)
+        d.hitpoints = 1
+        attack(a, d)
+        check(3, 0, 1, 1, 3)
+        a:erase()
+    elseif turn == 4 and side == 2 then
+        kill(hero(2))
+        check(2, 0, 3, 0, 0)
+        check(1, 3, 0, 0, 0)
+        check(3, 0, 1, 1, 3)
+        wesnoth.log("warn", "Crownstone scoreboard checks passed")
+        unit_test.succeed()
+    end
+    for _, unit in ipairs(units.find_on_map { side = side, canrecruit = true }) do
+        unit.moves, unit.attacks_left = 0, 0
+    end
+end

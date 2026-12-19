@@ -13,6 +13,7 @@ local shop_effects = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop_effects.lua"
 local shop_ui = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop_ui.lua")
 local combat_auras = wesnoth.dofile("~add-ons/wesnoth_moba/lua/combat_auras.lua")
 local inspect_ui = wesnoth.dofile("~add-ons/wesnoth_moba/lua/inspect_unit.lua")
+local scoreboard = wesnoth.dofile("~add-ons/wesnoth_moba/lua/scoreboard.lua")
 
 local HERO_SLOTS = 6
 local WAVE_INTERVAL = 5
@@ -287,6 +288,7 @@ local function draft_hero(side)
     hero.attacks_left = 0
     placeholder:erase()
     wesnoth.units.to_map(hero, x, y)
+    scoreboard.enroll(hero)
 end
 
 local function creep_tier(team, lane)
@@ -472,13 +474,15 @@ local function mark_damage(unit)
 end
 
 function actions.cp_combat_damage(cfg)
-    if tonumber(state.damage_inflicted) == 0 then return end
+    local amount = tonumber(state.damage_inflicted)
+    if amount == 0 then return end
     local ctx = wesnoth.current.event_context
-    if cfg.defender then
-        mark_damage(wesnoth.units.get(ctx.x2, ctx.y2))
-    else
-        mark_damage(wesnoth.units.get(ctx.x1, ctx.y1))
-    end
+    local attacker = wesnoth.units.get(ctx.x1, ctx.y1)
+    local defender = wesnoth.units.get(ctx.x2, ctx.y2)
+    local source, victim = attacker, defender
+    if not cfg.defender then source, victim = defender, attacker end
+    mark_damage(victim)
+    scoreboard.damage(source, victim, amount)
 end
 
 function actions.cp_end_turn()
@@ -609,6 +613,7 @@ function actions.cp_death()
     local victim = wesnoth.units.get(ctx.x1, ctx.y1)
     if not victim then return end
     local killer = ctx.x2 and ctx.y2 and wesnoth.units.get(ctx.x2, ctx.y2)
+    scoreboard.death(victim, killer)
     if killer and killer.variables.cp_hero and army_for(killer.side) ~= army_for(victim.side) then
         hero_combat.momentum(killer, victim)
         local bounty = victim.variables.cp_hero and (20 + 2 * progression.hero_rank(victim)) or structure_gold[victim.type]

@@ -5,6 +5,7 @@ local tags, units, actions = wml.tag, wesnoth.units, wesnoth.wml_actions
 local traits = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_traits.lua")
 local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
 local auras = wesnoth.dofile("~add-ons/wesnoth_moba/lua/combat_auras.lua")
+local scoreboard = wesnoth.dofile("~add-ons/wesnoth_moba/lua/scoreboard.lua")
 local rank = traits.rank
 -- Objects from earlier versions that added effects only during combat.
 local LEGACY_OBJECTS = { "cp_battle_effects", "cp_shock_strike" }
@@ -218,6 +219,7 @@ end
 
 local function harm(unit, amount, source, burn)
     if not unit or unit.hitpoints <= 0 or amount <= 0 or unit.status.invulnerable then return end
+    scoreboard.damage(source, unit, amount)
     if burn then show_burn(unit, math.min(unit.hitpoints, amount)) end
     if unit.variables.cp_hero then unit.variables.cp_took_damage = true end
     if unit.hitpoints > amount then
