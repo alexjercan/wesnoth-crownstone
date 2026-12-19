@@ -16,10 +16,10 @@ REF = "cbe274aa83f16ed7ae176159af6fb3fe5ac00a9e"
 CASES = (("cinderfield", 4), ("ember_brand", 4), ("backdraft", 0), ("backdraft", 4), ("spellshield", 4))
 
 
-def stage(out, case, rank):
+def stage(out, case, rank, revision):
     addon = out / "userdata/data/add-ons/wesnoth_moba"
     (addon / "capture").mkdir(parents=True)
-    archive = subprocess.check_output(["git", "archive", REF, *INPUTS], cwd=ROOT)
+    archive = subprocess.check_output(["git", "archive", revision, *INPUTS], cwd=ROOT)
     subprocess.run(["tar", "-xf", "-", "-C", str(addon)], input=archive, check=True)
     copyfile(Path(__file__).with_suffix(".lua"), addon / "capture/pyromancer-325.lua")
     path = addon / "scenarios/Crownstone_Pass.cfg"
@@ -62,10 +62,10 @@ def stage(out, case, rank):
         "animate_map=yes\ngrid=yes\nturbo=no\nidle_anim=no\nshow_ai_moves=no\nfullscreen=no\n"
         "xresolution=1280\nyresolution=800\nmaximized=no\nconfirm_end_turn=no\n"
     )
-    (out / "capture-inputs.txt").write_text(f"{REF}\n{case} R{rank}\nseed=10\n")
+    (out / "capture-inputs.txt").write_text(f"{revision}\n{case} R{rank}\nseed=10\n")
 
 
-def capture(out, ffmpeg, case, rank):
+def capture(out, ffmpeg, case, rank, save):
     log = out / "wesnoth.log"
     with ExitStack() as stack:
         xvfb = stack.enter_context(process(
@@ -97,6 +97,12 @@ def capture(out, ffmpeg, case, rank):
         wait_for("PYRO PASS", engine, log, 12)
         recorder.communicate("q\n", timeout=10)
         assert recorder.returncode == 0
+        if save:
+            xdo(display, "key", "colon", "type", "save PyromancerProof")
+            xdo(display, "key", "Return")
+            time.sleep(1.5)
+            if not list((out / "userdata/saves").glob("*PyromancerProof*")):
+                raise SystemExit(f"Save not found. See {log}")
     evidence = [line for line in log.read_text().splitlines() if line.startswith("PYRO ")]
     assert evidence.count("PYRO PASS") == 1
     print("\n".join(evidence), flush=True)
@@ -154,7 +160,7 @@ def play(display, case):
     time.sleep(1.8)
 
 
-def encode(out, ffmpeg, case, recordings):
+def encode(out, ffmpeg, case, recordings, poster_at):
     media = out / "media"
     media.mkdir(exist_ok=True)
     stem = media / (case.replace("_", "-") + "-rank-4")
@@ -171,7 +177,7 @@ def encode(out, ffmpeg, case, recordings):
                     "-movflags", "+faststart", str(mp4)], check=True)
     subprocess.run([*common, "-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "27", "-row-mt", "1",
                     str(webm)], check=True)
-    subprocess.run([ffmpeg, "-v", "error", "-nostdin", "-i", str(mp4), "-frames:v", "1",
+    subprocess.run([ffmpeg, "-v", "error", "-nostdin", "-ss", str(poster_at), "-i", str(mp4), "-frames:v", "1",
                     "-c:v", "libwebp", "-quality", "84", str(poster)], check=True)
 
 
@@ -180,18 +186,22 @@ def main():
     parser.add_argument("out", type=Path)
     parser.add_argument("--case", choices=sorted({case for case, _ in CASES}))
     parser.add_argument("--ffmpeg", default="ffmpeg")
+    parser.add_argument("--revision", default=REF, help="committed add-on revision to stage")
+    parser.add_argument("--poster-at", type=float, default=0, help="poster timestamp in the encoded clip")
+    parser.add_argument("--save", action="store_true", help="save the completed take for replay verification")
     args = parser.parse_args()
     version = subprocess.check_output(["wesnoth", "--version"], text=True)
     assert "Battle for Wesnoth 1.18.8\n" in version
+    revision = subprocess.check_output(["git", "rev-parse", args.revision], cwd=ROOT, text=True).strip()
     recordings = {}
     for case, rank in CASES:
         if args.case is None or case == args.case:
             out = args.out.resolve() / f"{case}-r{rank}"
-            stage(out, case, rank)
-            capture(out, args.ffmpeg, case, rank)
+            stage(out, case, rank, revision)
+            capture(out, args.ffmpeg, case, rank, args.save)
             recordings.setdefault(case, []).append(out / "capture.mp4")
     for case, paths in recordings.items():
-        encode(args.out, args.ffmpeg, case, paths)
+        encode(args.out, args.ffmpeg, case, paths, args.poster_at)
 
 
 if __name__ == "__main__":
