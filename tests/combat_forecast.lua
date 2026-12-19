@@ -854,14 +854,23 @@ local function check_revised_woodcraft()
             local _, _, aw, dw = wesnoth.simulate_combat(a, 1, d, 1)
             return initiating and aw.chance_to_hit or dw.chance_to_hit
         end
-        local base = chance()
+        local base, vision = chance(), archer.vision
         for rank = 1, 4 do
             buy(archer, "woodcraft", 1)
             assert(chance() == base - 5 * math.min(3, rank), name .. ": incorrect forest Woodcraft penalty")
+            assert(archer.vision == vision + math.min(3, rank), "Incorrect forest vision on purchase")
+            assert(archer:matches { ability_id_active = "cp_ambush" } == (rank == 4), "Incorrect forest Ambush rank")
         end
         light.variables.cp_upgrade_blinding_light = 5
         assert(chance() == math.max(20, base - 45), name .. ": Woodcraft bypassed the Daybreak floor")
         light.variables.cp_upgrade_blinding_light = nil
+        map[tile] = "Gg"
+        wesnoth.game_events.fire("enter hex", archer.x, archer.y)
+        assert(archer.vision == vision and not archer:matches { ability_id_active = "cp_ambush" },
+            "Woodcraft vision or Ambush persisted outside forest")
+        map[tile] = "Gg^Fds"
+        wesnoth.game_events.fire("enter hex", archer.x, archer.y)
+        assert(archer.vision == vision + 3, "Woodcraft did not restore forest vision on entry")
         map[tile] = "Gg"
         local flat = chance()
         archer.variables.cp_upgrade_woodcraft = nil
@@ -869,6 +878,32 @@ local function check_revised_woodcraft()
         map[tile] = original
         clear()
     end
+end
+
+local function check_quiet_draw()
+    local foe = spawn("Pyromancer", 1, at(), nil, "rework")
+    local archer = spawn("Archer", 2, at("s"), nil, "rework")
+    local map, tile = wesnoth.current.map, { archer.x, archer.y }
+    local original = map[tile]
+    local baseline = {}
+    for rank = 0, 4 do
+        if rank > 0 then buy(archer, "quiet_draw", 1) end
+        for _, terrain in ipairs { "Gg", "Gg^Fds", "Gg^Vh" } do
+            map[tile] = terrain
+            local defense, offense = forecast(foe, archer).d_dmg, forecast(archer, foe).a_dmg
+            if rank == 0 then baseline[terrain] = { defense, offense } end
+            assert(defense == baseline[terrain][1] + (terrain == "Gg" and 0 or rank), "Incorrect Quiet Draw retaliation damage")
+            assert(offense == baseline[terrain][2], "Quiet Draw boosted an initiating attack")
+        end
+    end
+    map[tile] = "Gg^Fds"
+    force(archer, true)
+    force(foe, false)
+    toughen(foe)
+    local expected = forecast(foe, archer)
+    expect_strikes(attack(foe, archer).defender, expected.d_dmg, expected.d_blows, "Quiet Draw retaliation")
+    map[tile] = original
+    clear()
 end
 
 local function check_revised_streaks()
@@ -1351,5 +1386,6 @@ return function()
     check_revised_cinderfield()
     check_revised_streaks()
     check_revised_woodcraft()
+    check_quiet_draw()
     for _, id in ipairs(EVENTS) do wesnoth.game_events.remove(id) end
 end

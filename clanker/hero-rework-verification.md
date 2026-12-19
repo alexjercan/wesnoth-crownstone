@@ -24,9 +24,9 @@ Audit baseline: `a87281d`, staged opt-in rework on Wesnoth 1.18.8. The catalog g
 | --- | --- |
 | Chain Arrow | Replay covers Tenfold revisits. Check lower limits, range-two hops, early stop, and Steady Aim changing launch damage without building a streak on bounces. |
 | Aimed Shot | Check rework rank 0 without legacy accuracy floor, 90% cap, and interaction with other accuracy bonuses. |
-| Woodcraft | Fixed forest accuracy against melee and ranged heroes and on retaliation. Forecast tests cover each rank and open ground. Elven variations now use matching bow frames. Engine tests check exactly one matching arrow style for each upgrade mix at every sprite tier. Forest vision and concealment still need coverage. |
+| Woodcraft | Fixed forest accuracy against melee and ranged heroes and on retaliation. Forecast tests cover each rank and open ground. Elven variations now use matching bow frames. Engine tests check exactly one matching arrow style for each upgrade mix at every sprite tier. Tests cover forest vision on purchase and hex entry, removal outside forest, and Ambush activation at rank 4. Actual concealment and adjacent-enemy reveal still need coverage. |
 | Steady Aim | Fixed base bow damage and retaliation streaks. Native strikes check all ranks in both roles, including caps and resets on miss or combat end. Chain Arrow interaction still needs coverage. |
-| Quiet Draw | Check defensive bonuses on forest and village, no double bonus on composite terrain, and none on offense. |
+| Quiet Draw | Forecasts check every rank on forest, village, and open ground in both roles. Native forest retaliation matches the forecast. Composite terrain still needs coverage. |
 
 ## Pyromancer
 
