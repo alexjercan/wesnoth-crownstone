@@ -67,21 +67,31 @@ end
 
 function support.start(side)
     for _, source in ipairs(wesnoth.units.find_on_map { side = side, canrecruit = true }) do
-        if source.variables.cp_hero_rework and source.hitpoints > 0 then
-            if source.type == "CP_Hero_General" then
-                local target = adjacent_heroes(source)[1]
-                local hp = math.max(2 * traits.rank(source, "reserve_orders"),
-                    traits.rank(source, "grand_rally") > 0 and 2 or 0)
-                if target and hp > 0 then support.grant(target, hp, side) end
-            elseif source.type == "CP_Hero_Lightkeeper" then
-                local rescue = traits.rank(source, "rescue_beacon")
-                local target = adjacent_heroes(source)[1]
-                if rescue > 0 and traits.rank(source, "radiant_mend") > 0 and target
-                    and target.hitpoints * 2 < target.max_hitpoints then
-                    target.variables.cp_rescue_moves = math.max(target.variables.cp_rescue_moves or 0, rescue)
-                end
-            end
+        if source.variables.cp_hero_rework and source.hitpoints > 0 and source.type == "CP_Hero_General" then
+            local target = adjacent_heroes(source)[1]
+            local hp = math.max(2 * traits.rank(source, "reserve_orders"),
+                traits.rank(source, "grand_rally") > 0 and 2 or 0)
+            if target and hp > 0 then support.grant(target, hp, side) end
         end
+    end
+end
+
+function support.rescue_candidate(candidates, source, target)
+    if not source or not source.variables.cp_hero_rework or source.type ~= "CP_Hero_Lightkeeper"
+        or not target.variables.cp_hero or target.hitpoints <= 0 or target.hitpoints * 2 >= target.max_hitpoints then return end
+    local rank = traits.rank(source, "rescue_beacon")
+    if rank == 0 then return end
+    local previous = candidates[source.id]
+    if not previous or target.hitpoints < previous.unit.hitpoints
+        or (target.hitpoints == previous.unit.hitpoints and target.id < previous.unit.id) then
+        candidates[source.id] = { unit = target, moves = rank }
+    end
+end
+
+function support.grant_rescues(candidates)
+    for _, rescue in pairs(candidates) do
+        local vars = rescue.unit.variables
+        vars.cp_rescue_moves = math.max(vars.cp_rescue_moves or 0, rescue.moves)
     end
 end
 

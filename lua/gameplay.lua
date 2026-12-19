@@ -579,7 +579,7 @@ local function apply_pulses(side)
     local fx, fy = location(armies[army_for(side)] .. "_fountain")
     local viewer = wesnoth.interface.get_viewing_side()
     local animator
-    local recoveries, hits = {}, {}
+    local recoveries, hits, rescues = {}, {}, {}
     local function animate(unit, flag, amount, color)
         if visible_to(unit, viewer) then
             animator = animator or wesnoth.units.create_animator()
@@ -604,7 +604,8 @@ local function apply_pulses(side)
     for _, unit in ipairs(wesnoth.units.find_on_map {}) do
         local hero = unit.variables.cp_hero
         if hero or unit.variables.cp_lane then
-            local support, cleanse = hero_traits.restoration(unit, side)
+            local support, cleanse, healer = hero_traits.restoration(unit, side)
+            if hero and healer then rework_support.rescue_candidate(rescues, healer, unit) end
             local item_heal, cleanse_burn = item_healing(unit, side)
             if cleanse or (hero and unit.side == side and at_fountain(unit, fx, fy)) then
                 shop_control.cleanse(unit)
@@ -638,6 +639,7 @@ local function apply_pulses(side)
     for _, recovery in ipairs(recoveries) do
         recovery.unit.hitpoints = recovery.unit.hitpoints + recovery.amount
     end
+    rework_support.grant_rescues(rescues)
     for _, hit in ipairs(hits) do
         local unit = hit.unit
         if unit.hitpoints <= hit.amount then

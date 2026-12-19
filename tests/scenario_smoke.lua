@@ -186,7 +186,12 @@ local function setup_restoration()
     full_hp.status.petrified = true
     burn(full_hp)
 
-    probe("restoration_late", "Lightkeeper", 7, 25, 21, 1)
+    local light = probe("restoration_late", "Lightkeeper", 7, 25, 21)
+    light.variables.cp_hero_rework = true
+    light.variables.cp_upgrade_radiant_mend = 1
+    light.variables.cp_upgrade_rescue_beacon = 3
+    probe("restoration_rescue_ally", "Rider", 1, 25, 22)
+    probe("restoration_rescue_competitor", "Frostcaller", 7, 25, 19, 4)
     burn(probe("restoration_burning_hero", "Vanguard", 1, 25, 20))
 end
 
@@ -208,11 +213,22 @@ local function check_restoration(side)
         assert(burning_hero.hitpoints == 8 and burning_hero.variables.cp_burn_turns == 1,
             "An off-side healer must not heal or stop burn on the recipient's turn")
     else
-        assert(burning_hero.hitpoints == 10 and not burning_hero.variables.cp_burn_turns
+        assert(burning_hero.hitpoints == 16 and not burning_hero.variables.cp_burn_turns
             and (burning_hero.halo or "") == "", "Restoration must heal and cleanse off-side heroes on the healer's turn")
+        assert(not burning_hero.variables.cp_rescue_moves, "Rescue Beacon triggered for an ally healed by Frostcaller")
+        local rescued = units.get("restoration_rescue_ally")
+        assert(rescued.hitpoints == 12 and rescued.variables.cp_rescue_moves == 3,
+            "Rescue Beacon did not find the lowest-HP ally Lightkeeper actually healed")
+        local support = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_rework_support.lua")
+        rescued.canrecruit = true
+        local moves, attacks = rescued.moves, rescued.attacks_left
+        support.moves(1)
+        support.moves(1)
+        assert(rescued.moves == moves + 3 and rescued.attacks_left == attacks and not rescued.variables.cp_rescue_moves,
+            "Rescue Beacon must apply movement once without granting an attack")
         assert(overlap.hitpoints == 24, "Only this side's Restoration may heal on its turn")
         assert(cross_side.hitpoints == 14, "Restoration must not heal a second time on the recipient's turn")
-        for _, name in ipairs { "weak", "strong", "off_side", "overlap", "cross_side", "same_side", "full_hp", "late", "burning_hero" } do
+        for _, name in ipairs { "weak", "strong", "off_side", "overlap", "cross_side", "same_side", "full_hp", "late", "burning_hero", "rescue_ally", "rescue_competitor" } do
             units.get("restoration_" .. name):erase()
         end
     end

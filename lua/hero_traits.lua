@@ -250,24 +250,28 @@ function traits.update(unit)
 end
 
 function traits.restoration(unit, side)
-    local heal, cleanse = 0, false
+    local heal, cleanse, healer = 0, false, nil
     if not (unit.variables.cp_hero or unit.variables.cp_lane) then return heal, cleanse end
     for _, source in ipairs(units.find_on_map { side = side, type = "CP_Hero_Frostcaller,CP_Hero_Lightkeeper" }) do
-        if source.id ~= unit.id and not wesnoth.sides.is_enemy(unit.side, source.side)
+        if source.hitpoints > 0 and source.id ~= unit.id and not wesnoth.sides.is_enemy(unit.side, source.side)
             and wesnoth.map.distance_between(unit.x, unit.y, source.x, source.y) == 1 then
+            local amount
             if source.variables.cp_hero_rework then
                 local skill = source.type == "CP_Hero_Frostcaller" and "frost_mend" or "radiant_mend"
                 local rank = traits.rank(source, skill)
-                heal = math.max(heal, 2 * rank)
+                amount = 2 * rank
                 cleanse = cleanse or rank == 4
             else
                 local rank = traits.rank(source, "restoration")
-                heal = math.max(heal, 2 * math.max(1, rank))
+                amount = 2 * math.max(1, rank)
                 cleanse = cleanse or rank >= 1
+            end
+            if amount > heal or (amount == heal and healer and source.id < healer.id) then
+                heal, healer = amount, source
             end
         end
     end
-    return heal, cleanse
+    return heal, cleanse, healer
 end
 
 function traits.auras(unit)
