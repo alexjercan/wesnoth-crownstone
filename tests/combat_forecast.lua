@@ -825,6 +825,52 @@ local function check_secondary_damage()
     clear()
 end
 
+local function check_revised_streaks()
+    for _, setup in ipairs { { "Archer", "steady_aim", 8 }, { "Shieldbearer", "shock", nil } } do
+        local name, branch, base = table.unpack(setup)
+        for rank = 1, 4 do
+            for _, initiating in ipairs { true, false } do
+                local a = spawn(name, 1, at(), nil, "rework")
+                local d = spawn(name, 2, at("s"), nil, "rework")
+                local hero, other = a, d
+                if not initiating then hero, other = d, a end
+                buy(hero, branch, rank)
+                for _, unit in ipairs { hero, other } do
+                    object(unit, "cp_test_streak_sequence", { tag.effect { apply_to = "attack", set_attacks = 7 } })
+                    force(unit, unit == hero)
+                    toughen(unit)
+                end
+                local prediction = forecast(a, d)
+                local initial = initiating and prediction.a_dmg or prediction.d_dmg
+                if base then assert(hero.attacks[1].damage == base) end
+                for _ = 1, 2 do
+                    local result = attack(a, d)
+                    local hits = initiating and result.attacker or result.defender
+                    assert(#hits == 7, "Streak fixture did not run all seven strikes")
+                    for i, damage in ipairs(hits) do
+                        local bonus = branch == "steady_aim" and math.min(rank + 1, i - 1) or (i == 1 and 0 or rank + 1)
+                        -- Derive the Wesnoth rounding for this target from its resistance.
+                        local res = other:resistance_against(hero.attacks[1].type, not initiating)
+                        local expected = math.floor((hero.attacks[1].damage + bonus) * (100 - res) / 100 + 0.499)
+                        assert(damage == expected and (i ~= 1 or damage == initial),
+                            string.format("%s rank %d strike %d did %d, expected %d", branch, rank, i, damage, expected))
+                    end
+                    toughen(other)
+                end
+                hero:remove_modifications { id = "cp_test_force" }
+                local streak = branch == "steady_aim" and "cp_steady_hits" or "cp_shock_chain"
+                specials(hero, "cp_test_alternate_streak", { tag.chance_to_hit {
+                    id = "cp_test_alternate_streak", value = "(if(wml_vars." .. streak .. ", 0, 100))",
+                } })
+                toughen(hero)
+                local result = attack(a, d)
+                expect_strikes(initiating and result.attacker or result.defender, initial, 4, "Streak resets on miss")
+                clear()
+            end
+        end
+    end
+end
+
 local function check_revised_cinderfield()
     local field_key = "cp_cinderfields"
     local pyromancer = spawn("Pyromancer", 1, at(), nil, "rework")
@@ -994,5 +1040,6 @@ return function()
     check_revised_javelin_fan()
     check_revised_set_javelin()
     check_revised_cinderfield()
+    check_revised_streaks()
     for _, id in ipairs(EVENTS) do wesnoth.game_events.remove(id) end
 end

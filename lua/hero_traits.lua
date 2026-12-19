@@ -160,10 +160,10 @@ function traits.rework_effects(id, rank)
         return { special("damage", { id = "cp_rework_riposte",
             add = "(if(wml_vars.cp_riposte_damage, wml_vars.cp_riposte_damage, 0))" }) }
     elseif id == "steady_aim" then
-        return { special("damage", { id = "cp_rework_steady_aim", active_on = "offense",
+        return { special("damage", { id = "cp_rework_steady_aim",
             add = string.format("(min(%d, if(wml_vars.cp_steady_hits, wml_vars.cp_steady_hits, 0)))", rank + 1) }) }
     elseif id == "shock" then
-        return { special("damage", { id = "cp_rework_shock", active_on = "offense",
+        return { special("damage", { id = "cp_rework_shock",
             add = string.format("(if(wml_vars.cp_shock_chain, %d, 0))", rank + 1) }) }
     elseif id == "quiet_draw" then
         return { special("damage", { id = "cp_quiet_draw", active_on = "defense", add = rank,

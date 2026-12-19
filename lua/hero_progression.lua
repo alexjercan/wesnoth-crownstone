@@ -53,6 +53,10 @@ function progression.initialize(unit, use_rework)
                 tags.effect { apply_to = "attack", set_description = _ "lance", set_type = "pierce",
                     set_icon = "attacks/lance.png", set_damage = 11 },
             })
+        elseif unit.type == "CP_Hero_Archer" then
+            unit:add_modification("object", { id = "cp_rework_bow", silent = true,
+                tags.effect { apply_to = "attack", name = "bow", set_damage = 8 },
+            })
         end
         apply_rework_sprite(unit, 0)
         auras.attach(unit)

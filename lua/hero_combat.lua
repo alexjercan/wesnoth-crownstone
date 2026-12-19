@@ -720,6 +720,10 @@ end
 function actions.cp_defensive_miss()
     local attacker, defender = pair()
     combat.rework_strike(defender, attacker, false, false)
+    if defender and defender.variables.cp_hero_rework then
+        shock_effect(defender, 0)
+        defender.variables.cp_steady_hits = nil
+    end
 end
 
 local function critical_hit(source, target, damage, initiating)
@@ -749,6 +753,12 @@ local function critical_hit(source, target, damage, initiating)
 end
 
 function combat.retaliation_hit(source, target, damage)
+    if source and source.variables.cp_hero_rework then
+        if rank(source, "steady_aim") > 0 then
+            source.variables.cp_steady_hits = (source.variables.cp_steady_hits or 0) + 1
+        end
+        if rank(source, "shock") > 0 then shock_effect(source, (source.variables.cp_shock_chain or 0) + 1) end
+    end
     if source and target and source.variables.cp_hero_rework and (damage or 0) > 0
         and target.hitpoints > 0 and not source.variables.cp_backdraft_used then
         local backdraft = rank(source, "backdraft")

@@ -25,7 +25,7 @@ Audit baseline: `a87281d`, staged opt-in rework on Wesnoth 1.18.8. The catalog g
 | Chain Arrow | Replay covers Tenfold revisits. Check lower limits, range-two hops, early stop, and Steady Aim changing launch damage without building a streak on bounces. |
 | Aimed Shot | Check rework rank 0 without legacy accuracy floor, 90% cap, and interaction with other accuracy bonuses. |
 | Woodcraft | Reproduced: the forest penalty fails against melee because it is attached to the Archer's bow and there is no melee reply. Elven idle sprites retain human bow animations. Check vision, concealment, and both attack ranges. |
-| Steady Aim | Reproduced: rank 1 deals 7/8/9 rather than 8/9/10 in the approved example; retaliation deals 7/7/7. Check base bow damage, both roles, all caps, and reset on miss and combat end. |
+| Steady Aim | Fixed base bow damage and retaliation streaks. Native strikes check all ranks in both roles, including caps and resets on miss or combat end. Chain Arrow interaction still needs coverage. |
 | Quiet Draw | Check defensive bonuses on forest and village, no double bonus on composite terrain, and none on offense. |
 
 ## Pyromancer
@@ -44,7 +44,7 @@ Audit baseline: `a87281d`, staged opt-in rework on Wesnoth 1.18.8. The catalog g
 | --- | --- |
 | Aftershock | Check rings around both origins, one hit per overlap, rank scales, structure scope, and Shock contribution. |
 | Guard Aura | Aura field covered. Check native weapon and splash damage on heroes and creeps, with physical and magical attacks. |
-| Shock | Reproduced: rank-4 retaliation deals 11/11 without a streak bonus. Check both roles and resets. Confirm whether Aftershock should use the Shock-boosted primary damage as well as the separate flat rider. |
+| Shock | Fixed retaliation streaks. Native strikes check all ranks in both roles and resets on miss or combat end. Confirm whether Aftershock should use the Shock-boosted primary damage as well as the separate flat rider. |
 | Shield Lock | Check once per round on defense, including no reply or all misses, lethal combat, and expiry. |
 | Heavy Footing | Rank-4 forecast and later strikes covered. Check lower ranks, miss before hit, magic bypass, and repeat combat. |
 
