@@ -728,12 +728,15 @@ local function check_hero_combat()
 
     local duelist = spawn("Duelist", 1, x, y)
     local crit_target = spawn("Vanguard", 2, next_hex.x, next_hex.y)
-    -- Set up the rank-10 capstone directly so the test does not roll random critical hits.
+    -- Unlock the capstone and force a successful critical roll for the stain check.
     duelist.variables.cp_hero_rank = 10
     buy(duelist, "critical_strike", 5)
+    local random = mathx.random
+    mathx.random = function() return 50 end
     wml.variables.damage_inflicted = 4
     wesnoth.game_events.fire("attacker hits", x, y, crit_target.x, crit_target.y)
     wml.variables.damage_inflicted = nil
+    mathx.random = random
     local stains = wml.array_access.get("cp_critical_stains")
     assert(#stains == 1 and stains[1].x == crit_target.x and stains[1].y == crit_target.y,
         "Killing Frenzy did not mark the impact hex")

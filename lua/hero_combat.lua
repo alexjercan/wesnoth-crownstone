@@ -911,7 +911,7 @@ local function critical_hit(source, target, damage, initiating)
         or target.status.invulnerable then return end
     local level = source.type == "CP_Hero_Duelist" and rank(source, "critical_strike") or 0
     local rework = source.variables.cp_hero_rework
-    if level == 5 and (initiating or not rework) then
+    if level == 5 and not rework then
         if initiating then show_critical(target) end
         return
     end

@@ -811,7 +811,6 @@ local function check_revised_killing_frenzy()
         buy(unit, "flurry", 4)
         buy(unit, "evasion", 2)
         buy(unit, "critical_strike", 1)
-        equip(unit, "crownbreaker")
     end
     local function combat_with_roll(a, d, value)
         local count, random = 0, mathx.random
@@ -830,18 +829,28 @@ local function check_revised_killing_frenzy()
     train(duelist)
     force(duelist, true)
     force(target, false)
-    toughen(target)
-    local predicted = forecast(duelist, target)
-    local native = duelist.attacks[1].number
-    local result, rolls = combat_with_roll(duelist, target, 1)
-    assert(predicted.a_blows == native and rolls == 0)
-    expect_strikes(result.attacker, predicted.a_dmg, native, "Killing Frenzy offense")
-    assert(400 - target.hitpoints == predicted.a_dmg * native, "Killing Frenzy doubled an already critical hit or added combat rounds")
+    local function check_offense(threshold)
+        local predicted = forecast(duelist, target)
+        local native = duelist.attacks[1].number
+        for _, roll in ipairs { threshold, threshold + 1 } do
+            toughen(target)
+            local result, rolls = combat_with_roll(duelist, target, roll)
+            assert(predicted.a_blows == native and rolls == native)
+            expect_strikes(result.attacker, predicted.a_dmg, native, "Killing Frenzy offense")
+            local multiplier = roll == threshold and 2 or 1
+            assert(400 - target.hitpoints == predicted.a_dmg * native * multiplier,
+                "Killing Frenzy offense did not use the expected critical chance")
+        end
+    end
+    check_offense(50)
+    equip(duelist, "crownbreaker")
+    check_offense(85)
     clear()
 
     local attacker = spawn("Vanguard", 1, at())
     duelist = spawn("Duelist", 2, at("s"), nil, "rework")
     train(duelist)
+    equip(duelist, "crownbreaker")
     force(attacker, false)
     force(duelist, true)
     toughen(duelist)
@@ -849,7 +858,7 @@ local function check_revised_killing_frenzy()
     local strikes = duelist.attacks[1].number
     for _, value in ipairs { 85, 86 } do
         toughen(attacker)
-        result, rolls = combat_with_roll(attacker, duelist, value)
+        local result, rolls = combat_with_roll(attacker, duelist, value)
         expect_strikes(result.defender, strike, strikes, "Killing Frenzy retaliation")
         local multiplier = value == 85 and 2 or 1
         assert(rolls == strikes and 400 - attacker.hitpoints == strike * strikes * multiplier,

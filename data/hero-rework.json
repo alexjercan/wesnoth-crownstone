@@ -558,7 +558,7 @@
               "min_rank": 0
             },
             {
-              "description": "Killing Frenzy: initiated hits always crit; retaliation has 50% crit. No extra combat rounds in this draft.",
+              "description": "Killing Frenzy: Each landed hit has a 50% base chance to crit, on attack or retaliation. Item critical chance adds to this roll.",
               "min_rank": 10
             }
           ]

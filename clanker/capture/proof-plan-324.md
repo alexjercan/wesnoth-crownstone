@@ -12,7 +12,7 @@ The [fixed-art checks](README.md#fixed-art-refresh-checks-312--311) cover 12 cli
 | Archer | `chain-arrow-rank-{1..5}`; `chain-arrow` = R2 | Aimed Shot, Woodcraft, Steady Aim, Quiet Draw |
 | Pyromancer | `fireburst-rank-{1..5}`; `fireburst` = R4 | Ember Brand, Cinderfield, Backdraft, Spellshield |
 | Shieldbearer | `aftershock-rank-{1..5}`; `aftershock` = R3 | Guard Aura, Shock, Shield Lock, Heavy Footing |
-| Duelist | `killing-frenzy` = Critical Strike R5, initiated hit only | Flurry, Ghost Step, Evasion, Riposte |
+| Duelist | `killing-frenzy` = Critical Strike R5, sample successful roll on attack | Flurry, Ghost Step, Evasion, Riposte |
 | Rider | `lance-charge` = R4 | Momentum, Recon, Trailblazer, Second Wind |
 | Javelineer | `javelin-fan-rank-{1,4,5}` | Kite, Javelin Quiver, Set Javelin, Pinpoint Throw |
 | General | `leadership` = R4 | Formation, Good Fortune, Grand Rally, Reserve Orders |

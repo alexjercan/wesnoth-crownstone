@@ -202,8 +202,6 @@ function traits.rework_effects(id, rank)
             sand = 1, hills = 1, frozen = 1, forest = quick, reef = quick,
             shallow_water = rough, swamp_water = rough, cave = rough, fungus = rough,
         } }) }
-    elseif id == "critical_strike" and rank == 5 then
-        return { special("damage", { id = "cp_rework_frenzy", active_on = "offense", multiply = 2 }) }
     end
     return {}
 end
