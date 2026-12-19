@@ -1,5 +1,7 @@
 # General capture proofs (#327)
 
+These are the original takes. [#366](aura-366.md) replaces the published aura clips and updates the driver to use the match theme. The Reserve Orders clip remains unchanged.
+
 These five clips cover the General rows in [proof plan #324](proof-plan-324.md#general---extended-coverage-and-recipient-selection). Each stem in [`clanker/media/`](../media/) has a silent `.mp4`, a silent `.webm`, and a `.webp` poster. Use the Grand Rally clips together. Do not label their R4 control as Field Command.
 
 | Stem | Display name and rank | Caption |

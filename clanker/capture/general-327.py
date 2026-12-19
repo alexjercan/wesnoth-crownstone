@@ -1,4 +1,4 @@
-"""Capture General #327 in the stock Wesnoth 1.18.8 GUI."""
+"""Capture General and Guard Aura in the stock Wesnoth 1.18.8 GUI."""
 
 import argparse
 from contextlib import contextmanager, ExitStack
@@ -11,13 +11,14 @@ import time
 
 import record
 
-REVISION = "cbe274aa83f16ed7ae176159af6fb3fe5ac00a9e"
 CASES = {
     "grand-rally-rank-4": ("grand-rally", 4),
     "grand-rally-rank-5": ("grand-rally", 5),
     "reserve-orders-rank-4": ("reserve-orders", 4),
     "good-fortune-rank-4": ("good-fortune", 4),
     "formation-rank-4": ("formation", 4),
+    "leadership": ("leadership", 4),
+    "shieldbearer-guard-aura-rank-4": ("guard-aura", 4),
 }
 MARKER = "GENERAL #327 "
 EVENTS = """
@@ -41,7 +42,7 @@ EVENTS = """
     [event]
         name=moveto
         [filter]
-            id=general
+            id=aura_source
         [/filter]
         [cp_capture_general_move]
         [/cp_capture_general_move]
@@ -49,11 +50,11 @@ EVENTS = """
 """
 
 
-def stage(out, stem):
+def stage(out, stem, revision):
     case, rank = CASES[stem]
     addon = out / "userdata/data/add-ons/wesnoth_moba"
     addon.mkdir(parents=True)
-    archive = sp.check_output(["git", "archive", REVISION, *record.INPUTS], cwd=record.ROOT)
+    archive = sp.check_output(["git", "archive", revision, *record.INPUTS], cwd=record.ROOT)
     sp.run(["tar", "-xf", "-", "-C", str(addon)], input=archive, check=True)
     (addon / "capture").mkdir()
     copyfile(record.FIXTURE / "general-327.lua", addon / "capture/general-327.lua")
@@ -61,7 +62,6 @@ def stage(out, stem):
     text = scenario.read_text(encoding="utf-8")
     assert text.count("[/multiplayer]") == 1
     assert text.count("theme=CP_Equipment") == 1
-    text = text.replace("theme=CP_Equipment", "theme=Default")
     scenario.write_text(text.replace("[/multiplayer]", EVENTS.format(case=case, rank=rank)
                                      + "[/multiplayer]"), encoding="utf-8")
     (out / "config").mkdir()
@@ -70,7 +70,7 @@ def stage(out, stem):
         'xresolution=1280\nyresolution=800\nmaximized=no\nshow_tips=no\n'
         'scroll_to_leader=no\nturn_bell=no\nconfirm_end_turn=no\nconfirm_no_moves=no\n', encoding="utf-8",
     )
-    (out / "capture-inputs.txt").write_text(f"{REVISION}\n{stem}\n", encoding="utf-8")
+    (out / "capture-inputs.txt").write_text(f"{revision}\n{stem}\n", encoding="utf-8")
 
 
 class UI:
@@ -121,7 +121,7 @@ def game(out):
 
 
 def hex_point(x, y):
-    # The fixture centers (16,24) at its fixed zoom on the 1280x800 Default theme.
+    # The fixture centers (16,24) at its fixed zoom on the 1280x800 equipment theme.
     return 549 + 75 * (x - 16), 413 + 100 * (y - 24) - (50 if x % 2 else 0)
 
 
@@ -153,6 +153,7 @@ def demonstrate(ui, engine, log, case):
     if case == "grand-rally":
         five, six = (16, 23), (17, 26)
         hover_hp(ui, five, "01-five-before")
+        hover_hp(ui, six, "01-six-before", 1.0)
         show_forecast(ui, five, (17, 23), "02-five-forecast")
         show_forecast(ui, six, (18, 26), "03-six-forecast")
         end_turn(ui, engine, log, 2, 1)
@@ -169,17 +170,26 @@ def demonstrate(ui, engine, log, case):
         hover_hp(ui, shield, "04-shield-after", 2.5)
     else:
         ally, enemy = (16, 24), (17, 24)
-        source, target = (enemy, ally) if case == "formation" else (ally, enemy)
+        defensive = case in ("formation", "guard-aura")
+        source, target = (enemy, ally) if defensive else (ally, enemy)
         show_forecast(ui, source, target, "01-outside")
-        if case == "formation":
+        if defensive:
             end_turn(ui, engine, log, 1, 2)
         ui.click(*hex_point(14, 24))
         ui.hover(*hex_point(15, 24))
         time.sleep(0.5)
         ui.click(*hex_point(15, 24))
-        record.wait_for(f"{MARKER}MOVED General", engine, log, 10)
-        hover_hp(ui, (15, 24), "02-general-adjacent", 1.1)
-        if case == "formation":
+        record.wait_for(f"{MARKER}MOVED aura source", engine, log, 10)
+        ui.click(*hex_point(15, 24))
+        hover_hp(ui, ally, "02-aura-recipient", 1.15)
+        ui.hover(1114, 550)  # Selected-source legend.
+        time.sleep(0.85)
+        ui.show("02-coverage-tooltip", 1.0)
+        ui.click(*hex_point(*ally))
+        ui.hover(1114, 550)  # The laurel is first when no coverage is selected.
+        time.sleep(0.85)
+        ui.show("02-aura-tooltip", 1.25)
+        if defensive:
             end_turn(ui, engine, log, 2, 2)
         # Leave the result dialog open through the last frame for the poster.
         ui.click(*hex_point(*source))
@@ -196,7 +206,8 @@ def capture(out, ffmpeg, stem):
         time.sleep(1)
         ui.click(640, 400)  # Dismiss the first-turn scenario objectives for side 1.
         time.sleep(0.35)
-        if case == "formation":
+        defensive = case in ("formation", "guard-aura")
+        if defensive:
             end_turn(ui, engine, log, 2, 1)
         general = {"grand-rally": (11, 24), "reserve-orders": (16, 24)}.get(case, (14, 24))
         ui.hover(*hex_point(*general))
@@ -206,6 +217,8 @@ def capture(out, ffmpeg, stem):
              "-threads", "2", "-preset", "ultrafast", "-crf", "12", "-pix_fmt", "yuv420p",
              str(out / "capture.mp4")], stdin=sp.PIPE, text=True,
         ) as recorder:
+            if not defensive:
+                ui.click(*hex_point(*general))
             ui.show("00-general-ranks", 1.65)
             demonstrate(ui, engine, log, case)
             record.wait_for(f"{MARKER}PASS {case} R{rank}", engine, log, 5)
@@ -223,7 +236,10 @@ def encode(out, ffmpeg, stem):
            check=True)
     sp.run(common + ["-c:v", "libvpx-vp9", "-threads", "2", "-crf", "24", "-b:v", "0", "-row-mt", "1",
                      "-cpu-used", "4", webm], check=True)
-    sp.run([ffmpeg, "-v", "error", "-sseof", "-0.6", "-i", mp4, "-frames:v", "1", "-c:v", "libwebp",
+    case, _ = CASES[stem]
+    poster = "01-five-before" if case == "grand-rally" else (
+        "04-shield-after" if case == "reserve-orders" else "02-aura-recipient")
+    sp.run([ffmpeg, "-v", "error", "-i", str(out / f"{poster}.jpg"), "-frames:v", "1", "-c:v", "libwebp",
             "-quality", "86", webp], check=True)
     for media in (mp4, webm, webp):
         sp.run([ffmpeg, "-v", "error", "-xerror", "-i", media, "-f", "null", "-"], check=True)
@@ -233,6 +249,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path, help="empty directory for a fresh profile, take and logs")
     parser.add_argument("--case", choices=CASES, required=True)
+    parser.add_argument("--revision", default="HEAD", help="Git revision for game inputs")
     parser.add_argument("--ffmpeg", default="ffmpeg", help="FFmpeg with x11grab, libx264, libvpx-vp9 and libwebp")
     args = parser.parse_args()
     version = sp.check_output(["wesnoth", "--version"], text=True)
@@ -244,7 +261,8 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     if any(out.iterdir()):
         parser.error("The output directory must be empty")
-    stage(out, args.case)
+    revision = sp.check_output(["git", "rev-parse", args.revision], cwd=record.ROOT, text=True).strip()
+    stage(out, args.case, revision)
     capture(out, args.ffmpeg, args.case)
     encode(out, args.ffmpeg, args.case)
 

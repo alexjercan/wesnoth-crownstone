@@ -1,4 +1,4 @@
--- General #327: stage the board and observe stock commands. Do not drive the UI here.
+-- General and Guard Aura: stage the board and observe stock commands.
 local actions, units = wesnoth.wml_actions, wesnoth.units
 local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
 local traits = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_traits.lua")
@@ -18,7 +18,7 @@ local function buy(unit, branch, rank)
 end
 
 local function hero(id, kind, side, x, y, hp)
-    local unit = units.create { id = id, type = "CP_Hero_" .. kind, side = side, canrecruit = id == "general",
+    local unit = units.create { id = id, type = "CP_Hero_" .. kind, side = side, canrecruit = id == "aura_source",
         random_traits = false, facing = side == 1 and "ne" or "sw", upkeep = "loyal" }
     unit.variables.cp_hero = true
     progression.initialize(unit, true)
@@ -30,7 +30,7 @@ local function hero(id, kind, side, x, y, hp)
 end
 
 local function unit(id)
-    return assert(units.get(id), "Missing " .. id)
+    return (assert(units.get(id), "Missing " .. id))
 end
 
 local function distance(a, b)
@@ -86,7 +86,7 @@ end
 local function setup(case, rank)
     stage.case, stage.rank = case, rank
     if case == "grand-rally" then
-        local general = hero("general", "General", 1, 11, 24)
+        local general = hero("aura_source", "General", 1, 11, 24)
         buy(general, "leadership", 4)
         buy(general, "formation", 2) -- Defense-only; no effect in either opening forecast.
         buy(general, "grand_rally", rank)
@@ -102,7 +102,7 @@ local function setup(case, rank)
         buffer("six", 32, 46, 0)
         log("ranks Leadership=4 Formation=2 Grand Rally=%d; witnesses at distance 5 and 6", rank)
     elseif case == "reserve-orders" then
-        local general = hero("general", "General", 1, 16, 24)
+        local general = hero("aura_source", "General", 1, 16, 24)
         buy(general, "reserve_orders", rank)
         local shield = hero("shield", "Shieldbearer", 1, 15, 24, 27)
         local archer = hero("archer", "Archer", 1, 17, 24, 23)
@@ -114,19 +114,26 @@ local function setup(case, rank)
         buffer("archer", 23, 36, 0)
         log("ranks Reserve Orders=4 Grand Rally=0; raw HP and HP-percent select opposite allies")
     else
-        assert(case == "good-fortune" or case == "formation")
-        local general = hero("general", "General", 1, 14, 24)
-        buy(general, case:gsub("-", "_"), rank)
-        local ally = hero("ally", "Vanguard", 1, 16, 24)
-        local enemy = hero("enemy", case == "formation" and "Frostcaller" or "Pyromancer", 2, 17, 24)
-        assert(distance(general, ally) == 2)
-        if case == "good-fortune" then
-            forecast(ally, enemy, 8, 3, 60)
-        else
+        local guard = case == "guard-aura"
+        local source = hero("aura_source", guard and "Shieldbearer" or "General", 1, 14, 24)
+        buy(source, case:gsub("-", "_"), rank)
+        local ally = hero("ally", case == "leadership" and "Shieldbearer" or "Vanguard", 1, 16, 24)
+        local enemy = hero("enemy", case == "formation" and "Frostcaller"
+            or guard and "Vanguard" or "Pyromancer", 2, 17, 24)
+        assert(distance(source, ally) == 2)
+        if case == "formation" then
             assert(enemy.attacks[1].type == "cold" and traits.auras(ally).formation == 0)
             forecast(enemy, ally, 11, 2, 60)
+        elseif guard then
+            assert(traits.auras(ally).guard == 0)
+            forecast(enemy, ally, 8, 3, 60)
+        elseif case == "leadership" then
+            forecast(ally, enemy, 10, 2, 60)
+        else
+            assert(case == "good-fortune")
+            forecast(ally, enemy, 8, 3, 60)
         end
-        log("ranks %s=4 Grand Rally=0 Leadership=0; only General will move", case)
+        log("ranks %s=4 Grand Rally=0; only the aura source will move", case)
     end
     for _, u in ipairs(units.find_on_map { side = 1 }) do
         u.moves, u.attacks_left = u.max_moves, u.max_attacks
@@ -153,29 +160,34 @@ function actions.cp_capture_general_refresh(cfg)
             buffer("archer", 23, 36, 0)
         else return end
         log("PASS %s R%d after stock side %d turn %d refresh", stage.case, stage.rank, side, turn)
-    elseif side == 2 and stage.case == "formation" then
+    elseif side == 2 and (stage.case == "formation" or stage.case == "guard-aura") then
+        local guard = stage.case == "guard-aura"
         if turn == 1 then
-            forecast(unit("enemy"), unit("ally"), 11, 2, 60)
+            forecast(unit("enemy"), unit("ally"), guard and 8 or 11, guard and 3 or 2, 60)
             log("CONTROL side 2 turn 1")
         elseif turn == 2 then
-            assert(stage.moved and traits.auras(unit("ally")).formation == 20)
-            forecast(unit("enemy"), unit("ally"), 9, 2, 60)
-            log("PASS formation R4 after stock side 2 turn 2 refresh")
+            local values = traits.auras(unit("ally"))
+            assert(stage.moved and (guard and values.guard or values.formation) == 20)
+            forecast(unit("enemy"), unit("ally"), guard and 6 or 9, guard and 3 or 2, 60)
+            log("PASS %s R4 after stock side 2 turn 2 refresh", stage.case)
         end
     end
 end
 
 function actions.cp_capture_general_move()
     assert(not stage.moved)
-    local general, ally, enemy = unit("general"), unit("ally"), unit("enemy")
+    local general, ally, enemy = unit("aura_source"), unit("ally"), unit("enemy")
     assert(general.x == 15 and general.y == 24 and distance(general, ally) == 1)
     assert(ally.x == 16 and ally.y == 24 and enemy.x == 17 and enemy.y == 24)
     assert(general.moves == general.max_moves - 1)
     stage.moved = true
     board()
-    log("MOVED General to (15,24), distance 1")
+    log("MOVED aura source to (15,24), distance 1")
     if stage.case == "good-fortune" then
         forecast(ally, enemy, 8, 3, 80)
         log("PASS good-fortune R4 after native General move")
+    elseif stage.case == "leadership" then
+        forecast(ally, enemy, 12, 2, 60)
+        log("PASS leadership R4 after native General move")
     end
 end

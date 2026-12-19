@@ -1,5 +1,7 @@
 # Shieldbearer native proofs (#326)
 
+These are the original takes. [#366](aura-366.md) replaces the published Guard Aura clip with a match-theme take. Shield Lock, Heavy Footing, and Shock are unchanged.
+
 Each stem in [`../media/`](../media/) has a silent H.264 MP4, a silent VP9 WebM, and a first-frame WebP. The control plays first. Only the R4 effect is credited; the unupgraded takes are controls, not additional rank proofs.
 
 | Stem | Rank | Caption | Native evidence |
