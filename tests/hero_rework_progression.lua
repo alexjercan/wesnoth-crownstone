@@ -95,8 +95,35 @@ return function()
             assert(rider:movement_on(terrain) > rider.max_moves, "Trailblazer made " .. terrain .. " passable")
         end
     end
-    local vanguard, original = train("Vanguard", "iron_constitution", 4)
-    assert(vanguard.max_hitpoints == original.hp + 16)
+    local mage = train("Pyromancer", "spellshield", 0)
+    wesnoth.units.to_map(mage, 21, 20)
+    local damage_types = { "fire", "cold", "arcane", "blade", "pierce", "impact" }
+    local base = { [true] = {}, [false] = {} }
+    for _, offense in ipairs { true, false } do
+        for _, damage in ipairs(damage_types) do
+            base[offense][damage] = mage:resistance_against(damage, offense)
+        end
+    end
+    assert(base[false].cold < 0, "Spellshield fixture lost its base cold weakness")
+    for rank = 1, 4 do
+        assert(progression.purchase(mage, "spellshield"))
+        for _, offense in ipairs { true, false } do
+            for index, damage in ipairs(damage_types) do
+                local expected = base[offense][damage] + (index <= 3 and 5 * rank or 0)
+                local actual = mage:resistance_against(damage, offense)
+                assert(actual == expected, string.format("Spellshield rank %d %s (offense=%s): expected %d, got %d",
+                    rank, damage, tostring(offense), expected, actual))
+            end
+        end
+    end
+    mage:erase()
+    local vanguard, original = train("Vanguard", "iron_constitution", 0)
+    for rank = 1, 4 do
+        vanguard.hitpoints = original.hp - rank
+        assert(progression.purchase(vanguard, "iron_constitution"))
+        assert(vanguard.max_hitpoints == original.hp + 4 * rank and vanguard.hitpoints == original.hp - rank,
+            "Iron Constitution should raise max HP without healing")
+    end
     local support = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_rework_support.lua")
     vanguard.hitpoints = 12
     support.grant(vanguard, 8, 1)

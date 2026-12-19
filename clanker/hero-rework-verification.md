@@ -13,7 +13,7 @@ Audit baseline: `a87281d`, staged opt-in rework on Wesnoth 1.18.8. The catalog g
 | Branch | Finding or remaining check |
 | --- | --- |
 | Sweeping Spear | Geometry and scale match on inspection. Check all facings, no retaliation, and confirm whether secondary hits exclude structures. |
-| Iron Constitution | Rank 4 covered. Check lower ranks and no healing on purchase. |
+| Iron Constitution | All four ranks increase maximum HP by the expected amount without healing on purchase. |
 | Anchor Stance | Check all physical types, unchanged offense and magic, and interaction with Guard Aura. |
 | Intercept | Rank-4 forecast covered. Check lower ranks, creep targets, overlap, and adjacency. |
 | Hold Ground | Native combat checks misses grant nothing, a multi-hit attack grants one buffer, a second combat cannot reapply it, and expiry preserves base HP. |
@@ -36,7 +36,7 @@ Audit baseline: `a87281d`, staged opt-in rework on Wesnoth 1.18.8. The catalog g
 | Ember Brand | Check rank-0 absence, first direct offensive hit, each rank's ticks, refresh without stacking, and no trigger from retaliation or splash. |
 | Cinderfield | Fixed: a landed hit arms the field even if the caster dies. Native combat covers caster death and expiry on the caster's side. Check misses, repeat combat, and first enemy entry. |
 | Backdraft | Check first landed retaliation hit, fire resistance, and no extra burn or splash. |
-| Spellshield | Check all four ranks for fire, cold, and arcane, in both roles. |
+| Spellshield | On-map engine checks cover fire, cold, and arcane resistance at every rank in both roles, including the base cold weakness and unchanged physical resistance. |
 
 ## Shieldbearer
 
