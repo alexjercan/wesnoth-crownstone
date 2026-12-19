@@ -25,9 +25,12 @@ end
 
 local function aim(rank)
     local bonus = rank * 10
+    local description = bonus > 0
+        and string.format("When attacking, adds +%d%% hit chance (minimum 50%%, maximum 90%%).", bonus)
+        or "When attacking, hit chance never falls below 50%."
     return special("chance_to_hit", {
         id = "cp_steady_aim", name = "Steady Aim", active_on = "offense", cumulative = false,
-        description = "When attacking, hit chance never falls below 50%.",
+        description = description,
         value = string.format("(max(50, min(90, base_value + %d)))", bonus),
     })
 end
@@ -64,22 +67,31 @@ function traits.effects(id, rank)
     elseif id == "mobility" then
         return { effect("movement", { increase = rank }) } -- Wesnoth also raises vision by default.
     elseif id == "brace" then
+        local bonus = 5 * (rank + 1)
         return { ability("resistance", {
             id = "cp_brace", name = "Brace", affect_self = true, active_on = "defense",
-            add = 5 * (rank + 1), max_value = 100,
+            description = string.format("When defending, adds +%d%% to all six combat resistances.", bonus),
+            add = bonus, max_value = 100,
         }) }
     elseif id == "hold_the_line" or id == "kindle" then
-        return { special("damage", { id = "cp_" .. id, name = id == "kindle" and "Kindle" or "Hold the Line",
-            add = id == "kindle" and (rank + 1) or rank, active_on = id == "kindle" and "offense" or "defense" }) }
+        local kindle = id == "kindle"
+        local bonus = kindle and (rank + 1) or rank
+        return { special("damage", { id = "cp_" .. id, name = kindle and "Kindle" or "Hold the Line",
+            description = string.format("Adds +%d damage per strike when %s.", bonus, kindle and "attacking" or "retaliating"),
+            add = bonus, active_on = kindle and "offense" or "defense" }) }
     elseif id == "flurry" or id == "javelin_quiver" then
         return { special("attacks", { id = "cp_" .. id, name = id == "flurry" and "Flurry" or "Javelin Quiver",
+            description = string.format("Adds +%d %s when initiating combat.", rank, rank == 1 and "strike" or "strikes"),
             add = rank, active_on = "offense" }) }
     elseif id == "woodcraft" then
         local at_forest = tags.filter_self { tags.filter_location { terrain = forest } }
+        local penalty = 5 * math.min(3, rank)
         local values = { special("chance_to_hit", { id = "cp_woodcraft", name = "Woodcraft",
-            apply_to = "opponent", sub = 5 * math.min(3, rank), at_forest }) }
+            description = string.format("While in forest, lowers enemy hit chance against this unit by %d%%.", penalty),
+            apply_to = "opponent", sub = penalty, at_forest }) }
         if rank == 4 then
             values[#values + 1] = ability("hides", { id = "cp_ambush", name = "Ambush", affect_self = true,
+                description = "Hidden in forest unless an enemy unit is adjacent.",
                 tags.filter { tags.filter_location { terrain = forest } } })
         end
         return values
@@ -105,8 +117,10 @@ function traits.effects(id, rank)
                 .. "damage again. The forecast does not include this roll.", 10 * rank) }) }
     elseif id == "critical_strike" and rank == 5 then
         return {
-            special("damage", { id = "cp_frenzy_damage", name = "Killing Frenzy", active_on = "offense", multiply = 2 }),
-            special("berserk", { id = "cp_frenzy_berserk", name = "Killing Frenzy", active_on = "offense", value = 3 }),
+            special("damage", { id = "cp_frenzy_damage", name = "Killing Frenzy", active_on = "offense",
+                description = "Offensive hits deal double damage, and offensive combat repeats for up to 3 rounds or until one unit falls. Retaliation is unaffected.",
+                multiply = 2 }),
+            special("berserk", { id = "cp_frenzy_berserk", active_on = "offense", value = 3 }),
         }
     end
     return {}

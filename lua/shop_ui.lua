@@ -33,9 +33,13 @@ local function details(offer, items, owned)
     if not item.stack_duplicates then
         lines[#lines + 1] = tint(_ "Bonuses from duplicate copies do not stack.", color.muted)
     end
-    lines[#lines + 1] = tint(vformat(_ "Full price: $price", { price = gold(offer.full_price) }), color.muted)
-    lines[#lines + 1] = tint(vformat(_ "Ingredient credit: $price", { price = gold(offer.credit) }), color.mint)
-    lines[#lines + 1] = tint(vformat(_ "Price to pay: $price", { price = gold(offer.net_price) }), color.gold)
+    if item.recipe or offer.credit > 0 then
+        lines[#lines + 1] = tint(vformat(_ "Full price: $price", { price = gold(offer.full_price) }), color.muted)
+        lines[#lines + 1] = tint(vformat(_ "Ingredient credit: $price", { price = gold(offer.credit) }), color.mint)
+        lines[#lines + 1] = tint(vformat(_ "Price to pay: $price", { price = gold(offer.net_price) }), color.gold)
+    else
+        lines[#lines + 1] = tint(vformat(_ "Price: $price", { price = gold(offer.net_price) }), color.gold)
+    end
     if #offer.consumed > 0 then
         lines[#lines + 1] = '<b>' .. escape(_ "Ingredients to consume:") .. '</b>'
         for i = 1, #offer.consumed do

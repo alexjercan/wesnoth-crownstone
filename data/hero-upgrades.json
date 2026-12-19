@@ -80,7 +80,7 @@
             "50% damage",
             "100% damage"
           ],
-          "capstone": "Wide Sweep: also cleave enemies 2 hexes away for 50% damage."
+          "capstone": "Wide Sweep: 100% damage to adjacent enemies, and 50% damage to enemies 2 hexes away."
         }
       ]
     },
@@ -101,12 +101,12 @@
         },
         {
           "title": "Woodcraft",
-          "effect": "Gain defense and vision while in forest.",
+          "effect": "Reduce enemy hit chance while you are in forest.",
           "ranks": [
-            "+5% defense and +1 vision",
-            "+10% defense and +2 vision",
-            "+15% defense and +3 vision",
-            "Gain Ambush in forest"
+            "-5% enemy hit chance in forest",
+            "-10% enemy hit chance in forest",
+            "-15% enemy hit chance in forest",
+            "-15% enemy hit chance and Ambush in forest"
           ]
         },
         {
@@ -125,7 +125,7 @@
     {
       "name": "Pyromancer",
       "role": "ADC",
-      "inherited": "Ember Trail. Direct fireball hits burn the target for 1 turn (2 HP total).",
+      "inherited": "Ember Trail. Direct fireball hits burn enemy heroes and creeps for 1 turn (2 HP total).",
       "branches": [
         {
           "title": "Kindle",
@@ -239,13 +239,13 @@
     {
       "name": "Rider",
       "role": "ADC",
-      "inherited": "Swift Mount. Start with 8 movement and no HP penalty.",
+      "inherited": "Swift Mount. Start with 8 movement.",
       "branches": [
         {
           "title": "Recon",
-          "effect": "Remove the night vision penalty at rank 1, then increase vision at later ranks.",
+          "effect": "Increase vision from rank 2 onward. (Rank 1 unlocks later ranks; night vision immunity is not yet implemented.)",
           "ranks": [
-            "Full vision at night",
+            "Unlocks later Recon ranks (no effect yet)",
             "+1 vision",
             "+2 vision",
             "+3 vision"
@@ -256,8 +256,8 @@
           "effect": "Progressively reduce movement costs across difficult terrain. Impassable terrain remains impassable.",
           "ranks": [
             "Forest costs 2 moves (down from 3)",
-            "Sand costs 1 move (down from 2)",
-            "Shallow water costs 3 moves (down from 4)",
+            "Forest costs 2 moves; sand costs 1 move (down from 2)",
+            "Forest costs 2 moves; sand costs 1 move; shallow water costs 3 moves (down from 4)",
             "All passable terrain costs 1 move"
           ]
         },
@@ -308,7 +308,7 @@
             "100% damage in the forward arc",
             "100% damage to all adjacent enemies"
           ],
-          "capstone": "Javelin Barrage: extend the forward arc to 2 hexes at 100% damage."
+          "capstone": "Javelin Barrage: 100% damage to all adjacent enemies and to enemies 2 hexes away in the forward arc."
         }
       ]
     },
@@ -349,9 +349,9 @@
         },
         {
           "title": "Grand Rally",
-          "effect": "Requires no earlier branch ranks; affects allies regardless of level.",
+          "effect": "Extend your Leadership, Formation, and Good Fortune auras to 3 hexes for allies of any level. Requires no earlier branch ranks.",
           "ranks": [],
-          "capstone": "Extend your Leadership, Formation, and Good Fortune auras to 3 hexes."
+          "capstone": "3-hex radius for Leadership, Formation, and Good Fortune."
         }
       ]
     },
@@ -364,10 +364,10 @@
           "title": "Restoration",
           "effect": "Upgrade your inherited 2 HP heal. Cleanse triggers with Restoration and removes negative statuses such as poison and burning even at full HP, but does not disable enemy auras or terrain effects.",
           "ranks": [
-            "Add cleanse.",
-            "Increase healing to 4 HP.",
-            "Increase healing to 6 HP.",
-            "Increase healing to 8 HP."
+            "2 HP heal and cleanse",
+            "4 HP heal and cleanse",
+            "6 HP heal and cleanse",
+            "8 HP heal and cleanse"
           ]
         },
         {
@@ -403,10 +403,10 @@
           "title": "Restoration",
           "effect": "Upgrade your inherited 2 HP heal. Cleanse triggers with Restoration and removes negative statuses such as poison and burning even at full HP, but does not disable enemy auras or terrain effects.",
           "ranks": [
-            "Add cleanse.",
-            "Increase healing to 4 HP.",
-            "Increase healing to 6 HP.",
-            "Increase healing to 8 HP."
+            "2 HP heal and cleanse",
+            "4 HP heal and cleanse",
+            "6 HP heal and cleanse",
+            "8 HP heal and cleanse"
           ]
         },
         {

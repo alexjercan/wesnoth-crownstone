@@ -51,8 +51,9 @@ function progression.options(unit)
         local next_rank = progression.rank(unit, branch.id) + 1
         local choice = branch.ranks[next_rank]
         if choice and rank >= choice.min_rank then
-            available[#available + 1] = { id = branch.id, title = branch.title, rank = next_rank,
-                description = branch.description .. "\n" .. choice.description }
+            local label = #branch.ranks == 1 and branch.title or string.format("%s %d", branch.title, next_rank)
+            available[#available + 1] = { id = branch.id, title = branch.title, label = label, rank = next_rank,
+                description = choice.description .. "\n" .. branch.description }
         end
     end
     return available
@@ -72,7 +73,7 @@ function progression.purchase(unit, id)
                 unit:remove_modifications({ id = "cp_inherited" }, "trait")
             end
             unit:remove_modifications({ id = trait_id }, "trait")
-            local trait = { id = trait_id, name = string.format("%s %d", choice.title, choice.rank),
+            local trait = { id = trait_id, name = choice.label,
                 description = choice.description }
             for _, effect in ipairs(traits.effects(id, choice.rank)) do trait[#trait + 1] = effect end
             unit:add_modification("trait", trait)
@@ -104,7 +105,7 @@ local function choose_upgrade(unit, options)
                 local row = dialog.upgrades:add_item()
                 local hero_icons = icons[unit.type] or {}
                 row.upgrade_icon.label = (hero_icons[choice.id] or icons[choice.id] or "icons/amla-default.png") .. "~SCALE(40,40)"
-                row.upgrade_name.label = string.format("%s %d", choice.title, choice.rank)
+                row.upgrade_name.label = choice.label
             end
             local function preview()
                 dialog.details.label = options[dialog.upgrades.selected_index].description

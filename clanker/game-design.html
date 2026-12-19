@@ -437,7 +437,7 @@ footer { color: var(--muted); font-size: .92rem; }
             <li>25% damage</li>
             <li>50% damage</li>
             <li>100% damage</li>
-            <li><strong>Capstone (requires current hero rank 10+):</strong> Wide Sweep: also cleave enemies 2 hexes away for 50% damage.</li>
+            <li><strong>Capstone (requires current hero rank 10+):</strong> Wide Sweep: 100% damage to adjacent enemies, and 50% damage to enemies 2 hexes away.</li>
           </ol>
         </article>
       </div>
@@ -459,12 +459,12 @@ footer { color: var(--muted); font-size: .92rem; }
         </article>
         <article class="card attack upgrade">
           <div class="item-head"><svg class="stock-icon" aria-hidden="true"><use href="#stock-icons-hat-huntsman"/></svg><h5>Woodcraft</h5></div>
-          <p>Gain defense and vision while in forest.</p>
+          <p>Reduce enemy hit chance while you are in forest.</p>
           <ol>
-            <li>+5% defense and +1 vision</li>
-            <li>+10% defense and +2 vision</li>
-            <li>+15% defense and +3 vision</li>
-            <li>Gain Ambush in forest</li>
+            <li>-5% enemy hit chance in forest</li>
+            <li>-10% enemy hit chance in forest</li>
+            <li>-15% enemy hit chance in forest</li>
+            <li>-15% enemy hit chance and Ambush in forest</li>
           </ol>
         </article>
         <article class="card attack upgrade">
@@ -482,7 +482,7 @@ footer { color: var(--muted); font-size: .92rem; }
     </section>
     <section id="pyromancer" class="hero-group attack">
       <h4>Pyromancer <span class="tag role">Attack (ADC)</span></h4>
-      <p><strong>Inherited at rank 0:</strong> Ember Trail. Direct fireball hits burn the target for 1 turn (2 HP total).</p>
+      <p><strong>Inherited at rank 0:</strong> Ember Trail. Direct fireball hits burn enemy heroes and creeps for 1 turn (2 HP total).</p>
       <p><a href="#shared">Shared branches</a> / <a href="#comparison">Resistance comparison</a></p>
       <div class="cards">
         <article class="card attack upgrade">
@@ -596,14 +596,14 @@ footer { color: var(--muted); font-size: .92rem; }
     </section>
     <section id="rider" class="hero-group attack">
       <h4>Rider <span class="tag role">Attack (ADC)</span></h4>
-      <p><strong>Inherited at rank 0:</strong> Swift Mount. Start with 8 movement and no HP penalty.</p>
+      <p><strong>Inherited at rank 0:</strong> Swift Mount. Start with 8 movement.</p>
       <p><a href="#shared">Shared branches</a> / <a href="#comparison">Resistance comparison</a></p>
       <div class="cards">
         <article class="card attack upgrade">
           <div class="item-head"><svg class="stock-icon" aria-hidden="true"><use href="#stock-icons-circlet_winged"/></svg><h5>Recon</h5></div>
-          <p>Remove the night vision penalty at rank 1, then increase vision at later ranks.</p>
+          <p>Increase vision from rank 2 onward. (Rank 1 unlocks later ranks; night vision immunity is not yet implemented.)</p>
           <ol>
-            <li>Full vision at night</li>
+            <li>Unlocks later Recon ranks (no effect yet)</li>
             <li>+1 vision</li>
             <li>+2 vision</li>
             <li>+3 vision</li>
@@ -614,8 +614,8 @@ footer { color: var(--muted); font-size: .92rem; }
           <p>Progressively reduce movement costs across difficult terrain. Impassable terrain remains impassable.</p>
           <ol>
             <li>Forest costs 2 moves (down from 3)</li>
-            <li>Sand costs 1 move (down from 2)</li>
-            <li>Shallow water costs 3 moves (down from 4)</li>
+            <li>Forest costs 2 moves; sand costs 1 move (down from 2)</li>
+            <li>Forest costs 2 moves; sand costs 1 move; shallow water costs 3 moves (down from 4)</li>
             <li>All passable terrain costs 1 move</li>
           </ol>
         </article>
@@ -665,7 +665,7 @@ footer { color: var(--muted); font-size: .92rem; }
             <li>75% damage in the forward arc</li>
             <li>100% damage in the forward arc</li>
             <li>100% damage to all adjacent enemies</li>
-            <li><strong>Capstone (requires current hero rank 10+):</strong> Javelin Barrage: extend the forward arc to 2 hexes at 100% damage.</li>
+            <li><strong>Capstone (requires current hero rank 10+):</strong> Javelin Barrage: 100% damage to all adjacent enemies and to enemies 2 hexes away in the forward arc.</li>
           </ol>
         </article>
       </div>
@@ -707,9 +707,9 @@ footer { color: var(--muted); font-size: .92rem; }
         </article>
         <article class="card support upgrade">
           <div class="item-head"><svg class="stock-icon" aria-hidden="true"><use href="#stock-misc-laurel"/></svg><h5>Grand Rally</h5></div>
-          <p>Requires no earlier branch ranks; affects allies regardless of level.</p>
+          <p>Extend your Leadership, Formation, and Good Fortune auras to 3 hexes for allies of any level. Requires no earlier branch ranks.</p>
           <ol>
-            <li><strong>Capstone (requires current hero rank 10+):</strong> Extend your Leadership, Formation, and Good Fortune auras to 3 hexes.</li>
+            <li><strong>Capstone (requires current hero rank 10+):</strong> 3-hex radius for Leadership, Formation, and Good Fortune.</li>
           </ol>
         </article>
       </div>
@@ -723,10 +723,10 @@ footer { color: var(--muted); font-size: .92rem; }
           <div class="item-head"><svg class="stock-icon" aria-hidden="true"><use href="#stock-icons-potion_green_medium"/></svg><h5>Restoration</h5></div>
           <p>Upgrade your inherited 2 HP heal. Cleanse triggers with Restoration and removes negative statuses such as poison and burning even at full HP, but does not disable enemy auras or terrain effects.</p>
           <ol>
-            <li>Add cleanse.</li>
-            <li>Increase healing to 4 HP.</li>
-            <li>Increase healing to 6 HP.</li>
-            <li>Increase healing to 8 HP.</li>
+            <li>2 HP heal and cleanse</li>
+            <li>4 HP heal and cleanse</li>
+            <li>6 HP heal and cleanse</li>
+            <li>8 HP heal and cleanse</li>
           </ol>
         </article>
         <article class="card support upgrade">
@@ -761,10 +761,10 @@ footer { color: var(--muted); font-size: .92rem; }
           <div class="item-head"><svg class="stock-icon" aria-hidden="true"><use href="#stock-icons-potion_green_small"/></svg><h5>Restoration</h5></div>
           <p>Upgrade your inherited 2 HP heal. Cleanse triggers with Restoration and removes negative statuses such as poison and burning even at full HP, but does not disable enemy auras or terrain effects.</p>
           <ol>
-            <li>Add cleanse.</li>
-            <li>Increase healing to 4 HP.</li>
-            <li>Increase healing to 6 HP.</li>
-            <li>Increase healing to 8 HP.</li>
+            <li>2 HP heal and cleanse</li>
+            <li>4 HP heal and cleanse</li>
+            <li>6 HP heal and cleanse</li>
+            <li>8 HP heal and cleanse</li>
           </ol>
         </article>
         <article class="card support upgrade">

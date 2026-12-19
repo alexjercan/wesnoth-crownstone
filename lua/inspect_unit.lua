@@ -93,7 +93,7 @@ local function inventory(unit, shop)
         if item then
             text = text .. '\n<span size="small">' .. escape(item.effect_text:gsub(" pp", "%%"))
             if not item.stack_duplicates then
-                text = text .. "\n" .. escape(_ "Duplicate bonuses do not stack.")
+                text = text .. "\n" .. escape(_ "Bonuses from duplicate copies do not stack.")
             end
             text = text .. "</span>"
         end

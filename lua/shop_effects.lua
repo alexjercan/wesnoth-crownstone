@@ -75,16 +75,41 @@ function effects.refresh(unit)
     -- Only one opponent filter matches; effects.damage() is the reference rule.
     local damage = {}
     if unit.variables.cp_hero then
-        for _index, target in ipairs {
-            { "enemy_hero", "wml_vars.cp_hero" },
-            { "enemy_creep", "wml_vars.cp_lane and (not wml_vars.cp_hero)" },
-            { "default", "not (wml_vars.cp_hero or wml_vars.cp_lane)" },
-        } do
+        local bonuses = {}
+        local targets = {
+            { "enemy_hero", "wml_vars.cp_hero", _ "enemy heroes" },
+            { "enemy_creep", "wml_vars.cp_lane and (not wml_vars.cp_hero)", _ "enemy creeps" },
+            { "default", "not (wml_vars.cp_hero or wml_vars.cp_lane)", _ "structures" },
+        }
+        for _index, target in ipairs(targets) do
             local add = sum(unit, "initiated_combat_damage_per_strike", target[1])
-            if add > 0 then
-                damage[#damage + 1] = tags.damage { id = "cp_shop_damage", name = _ "Item damage",
-                    description = _ "Extra damage per strike from equipped items when this hero initiates combat.",
-                    add = add, active_on = "offense", tags.filter_opponent { formula = target[2] } }
+            if add > 0 then bonuses[#bonuses + 1] = { target = target, add = add } end
+        end
+        if bonuses[1] then
+            local description
+            if #bonuses == 3 and bonuses[1].add == bonuses[2].add and bonuses[2].add == bonuses[3].add then
+                description = stringx.vformat(_ "+$add damage per strike when initiating combat.", {
+                    add = bonuses[1].add,
+                })
+            else
+                local parts = {}
+                for _index, entry in ipairs(bonuses) do
+                    parts[#parts + 1] = tostring(stringx.vformat(_ "+$add vs. $target", {
+                        add = entry.add, target = entry.target[3],
+                    }))
+                end
+                description = stringx.vformat(_ "Extra damage per strike when initiating combat: $details.", {
+                    details = table.concat(parts, ", "),
+                })
+            end
+            for i, entry in ipairs(bonuses) do
+                local special = { id = "cp_shop_damage", add = entry.add, active_on = "offense",
+                    tags.filter_opponent { formula = entry.target[2] } }
+                if i == 1 then
+                    special.name = _ "Item damage"
+                    special.description = description
+                end
+                damage[#damage + 1] = tags.damage(special)
             end
         end
     end

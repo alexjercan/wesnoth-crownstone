@@ -35,13 +35,13 @@ def generate(data):
         role = hero["role"]
         wml += ["[hero]", f"    id=CP_Hero_{name}", f"    role={role}",
                 f"    inherited={quote(hero['inherited'])}"]
-        help_text = (f"\n\n<bold>text='Role: {role}'</bold>\nInherited ability: {hero['inherited']}"
-                     "\n\n<bold>text='Upgrade traits'</bold>")
+        help_text = (f"\n\nRole: {role}\nInherited ability: {hero['inherited']}"
+                     "\n\nUpgrade traits:")
         for branch in branches:
             title = branch["title"]
             wml += ["    [branch]", f"        id={branch_id(branch)}", f"        title={quote(title)}",
                     f"        description={quote(branch['effect'])}"]
-            help_text += f"\n\n<bold>text='{title}'</bold>: {branch['effect']}"
+            help_text += f"\n\n{title}: {branch['effect']}"
             for i, rank_text in enumerate(options(branch), 1):
                 capstone = "capstone" in branch and i == len(options(branch))
                 wml += ["        [rank]", f"            description={quote(rank_text)}",

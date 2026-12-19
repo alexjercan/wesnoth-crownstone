@@ -476,7 +476,7 @@ function wesnoth.interface.game_display.unit_status()
     end
     local fx, fy = location(armies[army_for(unit.side)] .. "_fountain")
     if hero and at_fountain(unit, fx, fy) then
-        show_aura_status(status, 2, _ "Fountain Aura: Recovers up to 10 HP at the start of this hero's turn. The Fountain Shop is available inside the mint boundary.")
+        show_aura_status(status, 2, _ "Fountain Aura: Recovers up to 10 HP at the start of this hero's turn. The Fountain Shop is available inside the mint outline.")
     end
     if damage > 0 then
         show_aura_status(status, 1, stringx.vformat(_ "Tower Threat: Takes $hp damage at the start of the enemy tower army's turn.", { hp = damage }))
