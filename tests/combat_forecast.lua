@@ -1460,12 +1460,14 @@ local function check_revised_cinderfield()
 end
 
 local function check_revised_set_javelin()
-    for _, case in ipairs { { "Vanguard", "pierce", false }, { "Archer", "pierce", true },
-        { "Pyromancer", "fire", false } } do
-        local attacker = spawn(case[1], 1, at(), nil, "rework")
+    for _, case in ipairs { { "pierce", "melee", false }, { "blade", "ranged", true },
+        { "pierce", "ranged", true }, { "impact", "ranged", true },
+        { "fire", "ranged", false }, { "cold", "ranged", false }, { "arcane", "ranged", false } } do
+        local attacker = spawn("Archer", 1, at(), nil, "rework")
         local jav = spawn("Javelineer", 2, at("s"), nil, "rework")
-        assert(attacker.attacks[1].type == case[2])
-        object(attacker, "cp_test_set_javelin", { tag.effect { apply_to = "attack", set_damage = 40, set_attacks = 1 } })
+        object(attacker, "cp_test_set_javelin", { tag.effect {
+            apply_to = "attack", set_type = case[1], set_range = case[2], set_damage = 40, set_attacks = 1,
+        } })
         force(attacker, true)
         force(jav, false)
         toughen(attacker)

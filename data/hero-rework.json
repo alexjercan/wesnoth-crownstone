@@ -878,7 +878,7 @@
         {
           "id": "set_javelin",
           "title": "Set Javelin",
-          "description": "While defending against ranged attacks, gain first strike and improve pierce resistance. Does not grant melee retaliation.",
+          "description": "While defending against ranged attacks, gain first strike and improve physical resistance. Does not grant melee retaliation.",
           "icon": "attacks/rectangular-shield.png",
           "ranks": [
             {
@@ -886,15 +886,15 @@
               "min_rank": 0
             },
             {
-              "description": "First strike and +5% pierce resistance",
+              "description": "First strike and +5% physical resistance",
               "min_rank": 0
             },
             {
-              "description": "First strike and +10% pierce resistance",
+              "description": "First strike and +10% physical resistance",
               "min_rank": 0
             },
             {
-              "description": "First strike and +15% pierce resistance",
+              "description": "First strike and +15% physical resistance",
               "min_rank": 0
             }
           ]
