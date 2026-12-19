@@ -17,23 +17,26 @@ def mirror(point):
 OUTPUT = Path(__file__).resolve().parents[1] / "maps" / "Crownstone_Pass_Lake.map"
 CROWN = (7, 8)
 FOUNTAIN = (2, 8)
-NORTH = {"base_tower": (5, 6), "barracks": (8, 4), "wave": (10, 3), "inner_tower": (12, 3)}
-SOUTH = {"base_tower": (5, 10), "barracks": (8, 13), "wave": (10, 14), "inner_tower": (12, 14)}
+NORTH = {"base_tower": (6, 7), "barracks": (8, 4), "wave": (10, 3), "inner_tower": (12, 3)}
+SOUTH = {"base_tower": (6, 9), "barracks": (8, 13), "wave": (10, 14), "inner_tower": (12, 14)}
 NORTH_BEND = (20, 3)
 NORTH_ROAD = [NORTH["wave"], NORTH["inner_tower"], NORTH_BEND,
               mirror(SOUTH["inner_tower"]), mirror(SOUTH["wave"])]
 BASE_ROAD = [NORTH["wave"], (7, 3), (5, 4), (3, 5), (3, 11), (5, 13), (7, 14), SOUTH["wave"]]
 PLAZA = [(3, 5), (3, 11)]
 CONNECTOR = [(12, 3), (12, 6), (11, 8), (12, 11), (12, 14)]
-WALL = {(6, y) for y in range(5, 12)} | {(7, 5), (7, 7), (7, 9), (7, 11)}
-GUARD_PATH = {(8, y) for y in range(4, 14)} | {(7, 4), (7, 12), (7, 13)}
+# The cliff wraps around the Crownstone and opens toward its own fountain.
+WALL = {(8, y) for y in range(5, 12)} | {(7, 5), (7, 6), (7, 10), (7, 11)}
+GUARD_PATH = {(5, y) for y in range(5, 12)} | {(6, y) for y in range(4, 14)} | {
+    (7, 4), (8, 4), (7, 7), (7, 9), (7, 12), (8, 12), (7, 13),
+}
 BRIDGE = (12, 7)
 # A short lake inlet crosses the bank path. It stops before the base cliffs.
 INLET = {(x, 7): "Ww" for x in range(10, 15)} | {
     BRIDGE: "Ww^Bw|", (12, 8): "Re", (9, 7): "Ss", (10, 8): "Ss", (13, 8): "Ss",
 }
 ASHEN = {"Gg": "Gll", "Gs": "Gd", "Rrc": "Urb", "Rr": "Rb", "Re": "Rd",
-         "Gg^Fds": "Gll^Fdw", "Gs^Fds": "Gll^Fdw", "Hh": "Hd", "Mm^Xm": "Md^Xm",
+         "Gg^Fds": "Gll^Fdw", "Gs^Fds": "Gll^Fdw", "Hh": "Hd", "Mm": "Md", "Mm^Xm": "Md^Xm",
          "Ww": "Wwg", "Ww^Bw|": "Wwg^Bw|", "Wo": "Wog"}
 
 
@@ -60,7 +63,7 @@ def markers():
 def generate():
     cover = {
         # Rock spurs at the foot of the walls, with woods on the lower slopes.
-        (9, 5): "Mm", (9, 6): "Hh", (10, 6): "Gs^Fds",
+        (9, 5): "Hh", (9, 6): "Hh", (10, 6): "Gs^Fds",
         (9, 9): "Gs^Fds", (9, 10): "Mm",
         (9, 11): "Gs^Fds", (10, 11): "Gg^Fds", (9, 12): "Hh", (10, 12): "Gg^Fds",
         # Lake-edge woods and rocky headlands.

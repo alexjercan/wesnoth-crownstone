@@ -52,7 +52,7 @@ local function build_route(map, unit, side, lane, target_id)
     local crownstone = locations[opponents[side] .. "_crownstone"]
     -- Lake's recessed Crownstone leaves the guards behind an escarpment.
     -- Leave room to go around the cliff ends when switching guards.
-    local base_radius = wml.variables.cp_no_outer_towers and 5 or 3
+    local base_radius = wml.variables.cp_no_outer_towers and 6 or 3
     local function in_lane(x, y)
         if wesnoth.map.distance_between(x, y, crownstone.x, crownstone.y) <= base_radius then return true end
         local px, py = center(x, y)
@@ -68,8 +68,20 @@ local function build_route(map, unit, side, lane, target_id)
         return false
     end
 
-    -- Flood backward from the current objective with terrain movement costs. Ignore
-    -- occupants here so a blocked waypoint does not stop the whole column.
+    -- Flood backward from the current objective with terrain movement costs.
+    -- On Lake, route around fixed structures in the narrow base entrances.
+    -- Ignore mobile blockers so a crowded waypoint does not stop the column.
+    local blocked = {}
+    if wml.variables.cp_no_outer_towers then
+        for _, name in ipairs { "north_barracks", "south_barracks", "north_base_tower",
+            "south_base_tower", "crownstone", "fountain" } do
+            for _, team in pairs(teams) do
+                local id = team .. "_" .. name
+                local structure = id ~= target_id and wesnoth.units.get(id)
+                if structure then blocked[key(structure.x, structure.y)] = true end
+            end
+        end
+    end
     -- All creep ranks use smallfoot; engine reach below handles fresh blockers
     -- and zones of control for each individual move.
     local goal = locations[target_id]
@@ -83,7 +95,7 @@ local function build_route(map, unit, side, lane, target_id)
                 local next_cost = cost + unit:movement_on(map[loc])
                 for nx, ny in wesnoth.map.iter_adjacent(map, x, y) do
                     local k = key(nx, ny)
-                    if (not distance[k] or next_cost < distance[k]) and in_lane(nx, ny)
+                    if not blocked[k] and (not distance[k] or next_cost < distance[k]) and in_lane(nx, ny)
                         and unit:movement_on(map[{ nx, ny }]) <= unit.max_moves then
                         distance[k] = next_cost
                         local bucket = buckets[next_cost] or {}

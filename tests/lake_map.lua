@@ -43,10 +43,10 @@ local function check_terrain_parity()
 end
 
 local function stage_assault(side, turn)
-    if turn % 2 == 1 then return end
     for _, unit in ipairs(units.find_on_map { side = side }) do
-        if unit.variables.cp_lane and unit ~= assaults[side] then unit:erase() end
+        if unit.variables.cp_lane and (not assaults[side] or unit.id ~= assaults[side].id) then unit:erase() end
     end
+    if turn % 3 ~= 0 then return end
     local foe = armies[15 - side]
     local crown = units.get(foe .. "_crownstone")
     if turn == 6 then
@@ -64,6 +64,8 @@ local function stage_assault(side, turn)
         structure(south .. "_barracks", "Barracks", true)
         structure(south .. "_inner_tower", "Inner_Tower", false)
         for _, lane in ipairs(lanes) do structure(foe .. "_" .. lane .. "_base_tower", "Base_Tower", false) end
+        -- A creep can stop to attack an exposed barracks; isolate guard routing.
+        units.get(north .. "_barracks"):erase()
         if side == 7 then
             -- Isolate structure routing from mobile-target pursuit.
             for _, unit in ipairs(units.find_on_map {}) do
@@ -79,16 +81,17 @@ local function stage_assault(side, turn)
             guard.max_hitpoints, guard.hitpoints = 1000, 1000
         end
     else
-        local lane = turn == 8 and "north" or "south"
+        local lane = turn == 9 and "north" or "south"
         actions.kill { id = foe .. "_" .. lane .. "_base_tower", fire_event = true }
     end
-    assert(not not crown.status.invulnerable == (turn < 10))
+    assert(not not crown.status.invulnerable == (turn < 12))
     if assaults[side] then assaults[side]:erase() end
     local creep = units.create { type = side == 7 and "CP_SW_Ranged_0" or "CP_NE_Creep_0", side = side }
     creep.variables.cp_lane = "north"
     creep.max_hitpoints, creep.hitpoints = 1000, 1000
     creep.max_moves, creep.moves = 12, 12
-    units.to_map(creep, side == 7 and 33 or 8, side == 7 and 9 or 8)
+    -- Start lakeward of the cliff rather than inside the base.
+    units.to_map(creep, side == 7 and 32 or 9, side == 7 and 9 or 8)
     assaults[side] = creep
 end
 
@@ -130,14 +133,14 @@ function actions.cp_lake_verify_end()
     local side, turn = wesnoth.current.side, wesnoth.current.turn
     if side < 7 or turn < 5 then return end
     if turn >= 6 then
-        if turn % 2 == 0 then return end
+        if turn % 3 ~= 2 then return end
         local foe = armies[15 - side]
-        local goal = locations[foe .. ({ "_north_base_tower", "_south_base_tower", "_crownstone" })[(turn - 5) / 2]]
+        local goal = locations[foe .. ({ "_north_base_tower", "_south_base_tower", "_crownstone" })[(turn - 5) / 3]]
         local creep = assaults[side]
         assert(wesnoth.map.distance_between(creep.loc, goal) == 1,
             string.format("Side %d creep stopped at (%d,%d) on turn %d; target at (%d,%d)",
                 side, creep.x, creep.y, turn, goal.x, goal.y))
-        if side == 8 and turn == 11 then wesnoth.log("warn", "Crownstone Lake checks passed") end
+        if side == 8 and turn == 14 then wesnoth.log("warn", "Crownstone Lake checks passed") end
         return
     end
     for lane, record in pairs(initial[side]) do
