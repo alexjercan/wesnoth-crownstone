@@ -1098,6 +1098,38 @@ local function check_revised_damage_reduction()
     clear()
 end
 
+local function check_winter_dread_radius()
+    for rank = 1, 5 do
+        for distance = 1, 4 do
+            local attacker = spawn("Pyromancer", 1, at(), nil, "rework")
+            local defender = spawn("Pyromancer", 2, at("s"), nil, "rework")
+            for _, unit in ipairs { attacker, defender } do
+                object(unit, "cp_test_dread_weapon", {
+                    tag.effect { apply_to = "attack", set_damage = 20 },
+                    tag.effect { apply_to = "resistance", replace = true, tag.resistance { fire = 100 } },
+                })
+                force(unit, true)
+                toughen(unit)
+            end
+            local base = forecast(attacker, defender)
+            assert(base.a_dmg == 20 and base.d_dmg == 20, "Expected neutral fire damage in Winter Dread fixture")
+            local frost_a = at(table.unpack({ "n", "n", "n", "n" }, 1, distance))
+            local frost_d = at(table.unpack({ "s", "s", "s", "s", "s" }, 1, distance + 1))
+            spawn("Frostcaller", 2, frost_a, { winter_dread = rank }, "rework")
+            spawn("Frostcaller", 1, frost_d, { winter_dread = rank }, "rework")
+            local expected = 20
+            if distance <= (rank == 5 and 3 or 1) then expected = 20 - (rank == 5 and 6 or rank) end
+            local live = forecast(attacker, defender)
+            local label = string.format("Winter Dread rank %d at distance %d", rank, distance)
+            assert(live.a_dmg == expected and live.d_dmg == expected, label .. " forecast mismatch")
+            local result = attack(attacker, defender)
+            expect_strikes(result.attacker, expected, base.a_blows, label .. " on offense")
+            expect_strikes(result.defender, expected, base.d_blows, label .. " on retaliation")
+            clear()
+        end
+    end
+end
+
 local function check_pinpoint_throw()
     local combat = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_combat.lua")
     for rank = 1, 4 do
@@ -1183,6 +1215,7 @@ return function()
     check_item_critical_and_drain()
     check_conditional_specials()
     check_secondary_damage()
+    check_winter_dread_radius()
     check_pinpoint_throw()
     check_revised_strike_effects()
     check_revised_killing_frenzy()
