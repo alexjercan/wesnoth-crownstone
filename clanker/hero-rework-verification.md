@@ -4,9 +4,28 @@ Audit baseline: `a87281d`, staged opt-in rework on Wesnoth 1.18.8. The catalog g
 
 ## Release blockers
 
-- Rework variations now have generated descriptions listing the revised branches and no inherited perks. Tests check all ten heroes at all three tiers, including unchanged Javelineer art. Wesnoth 1.18.8 GUI checks verified Javelineer's Upgrade Branches preview and native Help at draft and rank 10. Native Help opened the variation, not the legacy base page.
+- Rework variations now have generated descriptions listing the revised branches and no inherited perks. Tests check all ten heroes at draft and ranks 10 and 20, including unchanged Javelineer art. Wesnoth 1.18.8 GUI checks verified Javelineer's Upgrade Branches preview and native Help at draft and rank 10. Native Help opened the variation, not the legacy base page.
 - Fix the reproduced gameplay discrepancies below. Use actual combat events for regressions; helper-only tests can miss event order and engine forecast differences.
 - Verify combat, shop transactions, and mandatory offensive and defensive rank-up choices across two clients and replay before switching standard matches to the new catalog.
+
+## Fixed rework art (#308/#309-310)
+
+Rework heroes use the former rank-10 sprite from draft through rank 20. The draft preview uses the same sprite. The existing variation IDs and the rank-10 and rank-20 native level transitions remain unchanged. No legacy art changes.
+
+| Hero | Standing art and weapon frames |
+| --- | --- |
+| Vanguard | Pikeman with directional spear thrusts. |
+| Archer | Elven Marksman with matching bow frames and all four arrow styles. |
+| Pyromancer | Red Mage with matching fireball casting frames. |
+| Shieldbearer | Shock Trooper with mace swings. |
+| Duelist | Duelist with saber lunge frames. |
+| Rider | Knight with four stock lance-charge sequences covering all six facings on offense and retaliation. No Cavalryman body frames. |
+| Javelineer | Existing Javelineer art and throw frames. |
+| General | Lieutenant with sword slashes. |
+| Frostcaller | Dark Sorcerer with matching casting frames and the existing chill wave. |
+| Lightkeeper | White Mage with existing lightbeam casting frames. |
+
+Attack animations for both catalogs live on the base type and are filtered by the rework flag where they differ. This prevents inherited variations from merging legacy body frames into rework attacks. Engine checks verify one eligible animation per facing, loadable frames from the correct sprite family, unchanged projectile tracks, and fixed art on purchase and after serialization. The Lance Charge recapture needs a frame-by-frame check from the ready pose through impact and recovery.
 
 ## Gameplay decisions for #277
 
@@ -31,13 +50,13 @@ No gameplay rule decisions remain open. The branch checks below record remaining
 | --- | --- |
 | Chain Arrow | Bounces now require adjacency (#292). Native combat and replay verify Tenfold revisits and no hop when the only other enemy is two hexes away. Native strikes check the lower rank limits and that Steady Aim changes launch damage without adding streaks from bounces. All six projectile directions use a 360 ms flight; capture review is pending. |
 | Aimed Shot | Native forecasts cover no free rank-0 floor, every purchased rank on offense, unchanged retaliation, and Good Fortune stacking up to 90% without lowering an existing 95% chance. |
-| Woodcraft | Fixed forest accuracy against melee and ranged heroes and on retaliation. Forecast tests cover each rank and open ground. Elven variations now use matching bow frames. Engine tests check exactly one matching arrow style for each upgrade mix at every sprite tier. Tests cover forest vision on purchase and hex entry, removal outside forest, and Ambush activation at rank 4. Actual concealment and adjacent-enemy reveal still need coverage. |
+| Woodcraft | Fixed forest accuracy against melee and ranged heroes and on retaliation. Forecast tests cover each rank and open ground. Engine tests check exactly one Marksman bow animation for each upgrade mix at draft and ranks 10 and 20. Tests cover forest vision on purchase and hex entry, removal outside forest, and Ambush activation at rank 4. Actual concealment and adjacent-enemy reveal still need coverage. |
 | Steady Aim | Fixed base bow damage and retaliation streaks. Native strikes check all ranks in both roles, including caps and resets on miss or combat end. Chain Arrow uses the launch strike's bonus without adding to the streak. |
 | Quiet Draw | Forecasts check every rank on forest, village, and open ground in both roles. Native forest retaliation matches the forecast. Composite terrain still needs coverage. |
 
 ## Pyromancer
 
-Fireball uses stock casting frames that match Mage, Red Mage, and Arch Mage standing art at ranks 0, 10, and 20 (#294). Engine tests verify one matching animation per tier and for the legacy Red Mage, with unchanged timing and projectile offsets.
+The tier-matched Fireball fix from #294 now uses stock Red Mage casting frames at all ranks under #308. Engine tests verify one matching animation per variation and for the legacy Red Mage, with unchanged timing and projectile offsets.
 
 | Branch | Finding or remaining check |
 | --- | --- |

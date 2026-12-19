@@ -89,8 +89,8 @@ local function check_bow_styles()
         end
     end
     check()
-    for rank, sprite in pairs { [0] = "archer", [10] = "marksman", [20] = "sharpshooter" } do
-        check("cp_rework_" .. rank, sprite)
+    for _, rank in ipairs { 0, 10, 20 } do
+        check("cp_rework_" .. rank, "marksman")
     end
 end
 
@@ -120,9 +120,124 @@ local function check_fireball_frames()
         assert(matched == 1, "Expected one fireball animation for " .. (variation or "legacy"))
     end
     check(nil, "red-mage", "red-mage-attack-magic-")
-    check("cp_rework_0", "mage", "mage-attack-magic")
-    check("cp_rework_10", "red-mage", "red-mage-attack-magic-")
-    check("cp_rework_20", "arch-mage", "arch-mage-attack-magic-")
+    for _, rank in ipairs { 0, 10, 20 } do
+        check("cp_rework_" .. rank, "red-mage", "red-mage-attack-magic-")
+    end
+end
+
+local FIXED_ART = {
+    Vanguard = "human-loyalists/pikeman", Archer = "elves-wood/marksman", Pyromancer = "human-magi/red-mage",
+    Shieldbearer = "human-loyalists/shocktrooper", Duelist = "human-loyalists/duelist",
+    Rider = "human-loyalists/knight/knight", Javelineer = "human-loyalists/javelineer",
+    General = "human-loyalists/lieutenant", Frostcaller = "undead-necromancers/dark-sorcerer",
+    Lightkeeper = "human-magi/white-mage",
+}
+
+local function active_attack(unit, cfg, weapon, dir)
+    local found
+    for _, anim in ipairs(attack_anims(cfg, "name", weapon)) do
+        local filter = wml.get_child(anim, "filter")
+        if (not filter or unit:matches(filter)) and (not anim.direction
+            or ("," .. anim.direction .. ","):find("," .. dir .. ",", 1, true)) then
+            assert(not found, "Overlapping attack animations for " .. unit.type .. " facing " .. dir)
+            found = anim
+        end
+    end
+    return assert(found, "Missing attack animation for " .. unit.type .. " facing " .. dir)
+end
+
+local function check_fixed_art()
+    local progression = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_progression.lua")
+    local checked_paths = {}
+    local function check_images(image, prefix)
+        local count = 0
+        for path in image:gmatch("units/.-%.png") do
+            count = count + 1
+            local swoosh = prefix == "units/human-loyalists/pikeman"
+                and path:match("^units/human%-loyalists/spearman%-swoosh%-%a+%.png$")
+            assert(swoosh or path:sub(1, #prefix) == prefix, "Wrong sprite family: " .. path .. " for " .. prefix)
+            if not checked_paths[path] then
+                local function load(asset)
+                    assert(filesystem.image_size(asset), "Missing combat pose " .. asset)
+                end
+                local left, group, right = path:match("^(.-)%[(.-)%](.*)$")
+                if group then
+                    for value in group:gmatch("[^,]+") do
+                        local first, last = value:match("^(%d+)~(%d+)$")
+                        if first then
+                            for i = tonumber(first), tonumber(last) do load(left .. i .. right) end
+                        else
+                            load(left .. value .. right)
+                        end
+                    end
+                else
+                    load(path)
+                end
+                checked_paths[path] = true
+            end
+        end
+        return count
+    end
+    local function tracks(anim, found)
+        for _, tag in ipairs(anim) do
+            if tag[1] == "missile_frame" then
+                found[#found + 1] = wml.tostring(tag[2])
+            elseif tag[1] == "if" or tag[1] == "else" then
+                tracks(tag[2], found)
+            end
+        end
+        return table.concat(found, "\n")
+    end
+    local function check_frames(anim, prefix)
+        local count = 0
+        for _, tag in ipairs(anim) do
+            local name, frame = table.unpack(tag)
+            if name == "frame" and frame.image then
+                count = count + check_images(frame.image, prefix)
+            elseif name == "if" or name == "else" then
+                count = count + check_frames(frame, prefix)
+            end
+        end
+        return count
+    end
+    for name, sprite in pairs(FIXED_ART) do
+        local id, prefix = "CP_Hero_" .. name, "units/" .. sprite
+        local base = wesnoth.unit_types[id]
+        local legacy = units.create { type = id, random_traits = false }
+        local unit = units.create { type = id, random_traits = false }
+        local legacy_prefix = base.image:gsub("%.png$", "")
+        progression.initialize(unit, true)
+        assert(progression.rework_catalog[id].sprite == prefix .. ".png")
+        for _, rank in ipairs { 0, 10, 20 } do
+            local variant = "cp_rework_" .. rank
+            if rank > 0 then unit:transform(id, variant) end
+            local cfg = base.variations[variant].__cfg
+            assert(unit.variables.cp_hero_rework, id .. " lost the rework flag at " .. variant)
+            assert(cfg.image == prefix .. ".png" and filesystem.image_size(cfg.image), id .. " standing art mismatch")
+            for _, dir in ipairs(directions) do
+                local anim = active_attack(unit, cfg, WEAPONS[name], dir)
+                local prev = active_attack(legacy, base.__cfg, WEAPONS[name], dir)
+                assert(anim.start_time == prev.start_time and anim.missile_start_time == prev.missile_start_time
+                    and tracks(anim, {}) == tracks(prev, {}), id .. " changed attack or projectile timing")
+                assert(check_frames(anim, prefix) > 0, id .. " has no matching attack poses")
+                assert(check_frames(prev, legacy_prefix) > 0, id .. " lost its legacy attack poses")
+                if name == "Rider" then
+                    local lance = unit.attacks[1]
+                    assert(lance.name == "saber" and lance.type == "pierce" and lance.icon == "attacks/lance.png")
+                    local facing = ({ nw = "ne", sw = "se" })[dir] or dir
+                    local frames = wml.child_array(anim, "frame")
+                    local charge = prefix .. "-" .. facing .. "-attack"
+                    assert(frames[1].image:find(charge .. "1.png", 1, true)
+                        and frames[2].image:find(charge .. "[", 1, true)
+                        and frames[3].image:find(charge .. "12.png", 1, true),
+                        "Knight lance needs stock charge frames throughout the strike")
+                    local weapon_filter = wml.get_child(anim, "filter_attack")
+                    assert(not anim.active_on and not weapon_filter.active_on and not wml.get_child(anim, "filter_second_attack"),
+                        "Knight lance frames must match on offense and retaliation")
+                end
+            end
+        end
+    end
 end
 
 -- Hex centers at zoom 1. Columns with an even 1-based x sit half a hex lower.
@@ -242,6 +357,7 @@ return function()
     check_attack_animations()
     check_bow_styles()
     check_fireball_frames()
+    check_fixed_art()
     check_flights()
     check_images()
     check_fog()

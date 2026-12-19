@@ -3,11 +3,7 @@
     {
       "id": "CP_Hero_Vanguard",
       "role": "Frontline tank",
-      "sprites": {
-        "0": "units/human-loyalists/spearman.png",
-        "10": "units/human-loyalists/pikeman.png",
-        "20": "units/human-loyalists/halberdier.png"
-      },
+      "sprite": "units/human-loyalists/pikeman.png",
       "branches": [
         {
           "id": "sweeping_spear",
@@ -138,11 +134,7 @@
     {
       "id": "CP_Hero_Archer",
       "role": "Ricochet marksman",
-      "sprites": {
-        "0": "units/elves-wood/archer.png",
-        "10": "units/elves-wood/marksman.png",
-        "20": "units/elves-wood/sharpshooter.png"
-      },
+      "sprite": "units/elves-wood/marksman.png",
       "branches": [
         {
           "id": "chain_arrow",
@@ -273,11 +265,7 @@
     {
       "id": "CP_Hero_Pyromancer",
       "role": "Cluster damage",
-      "sprites": {
-        "0": "units/human-magi/mage.png",
-        "10": "units/human-magi/red-mage.png",
-        "20": "units/human-magi/arch-mage.png"
-      },
+      "sprite": "units/human-magi/red-mage.png",
       "branches": [
         {
           "id": "fireburst",
@@ -408,11 +396,7 @@
     {
       "id": "CP_Hero_Shieldbearer",
       "role": "Counter-tank",
-      "sprites": {
-        "0": "units/human-loyalists/heavyinfantry.png",
-        "10": "units/human-loyalists/shocktrooper.png",
-        "20": "units/human-loyalists/siegetrooper.png"
-      },
+      "sprite": "units/human-loyalists/shocktrooper.png",
       "branches": [
         {
           "id": "aftershock",
@@ -543,11 +527,7 @@
     {
       "id": "CP_Hero_Duelist",
       "role": "Single-target assassin",
-      "sprites": {
-        "0": "units/human-loyalists/fencer-stand-1.png",
-        "10": "units/human-loyalists/duelist.png",
-        "20": "units/human-loyalists/master-at-arms.png"
-      },
+      "sprite": "units/human-loyalists/duelist.png",
       "branches": [
         {
           "id": "critical_strike",
@@ -678,11 +658,7 @@
     {
       "id": "CP_Hero_Rider",
       "role": "Mounted finisher",
-      "sprites": {
-        "0": "units/human-loyalists/horseman/horseman.png",
-        "10": "units/human-loyalists/knight/knight.png",
-        "20": "units/human-loyalists/grand-knight/grand-knight.png"
-      },
+      "sprite": "units/human-loyalists/knight/knight.png",
       "branches": [
         {
           "id": "momentum",
@@ -813,11 +789,7 @@
     {
       "id": "CP_Hero_Javelineer",
       "role": "Ranged skirmisher",
-      "sprites": {
-        "0": "units/human-loyalists/javelineer.png",
-        "10": "units/human-loyalists/javelineer.png",
-        "20": "units/human-loyalists/javelineer.png"
-      },
+      "sprite": "units/human-loyalists/javelineer.png",
       "branches": [
         {
           "id": "javelin_fan",
@@ -948,11 +920,7 @@
     {
       "id": "CP_Hero_General",
       "role": "Army commander",
-      "sprites": {
-        "0": "units/human-loyalists/sergeant.png",
-        "10": "units/human-loyalists/lieutenant.png",
-        "20": "units/human-loyalists/general.png"
-      },
+      "sprite": "units/human-loyalists/lieutenant.png",
       "branches": [
         {
           "id": "leadership",
@@ -1083,11 +1051,7 @@
     {
       "id": "CP_Hero_Frostcaller",
       "role": "Damage suppression and sustained healing",
-      "sprites": {
-        "0": "units/undead-necromancers/adept.png",
-        "10": "units/undead-necromancers/dark-sorcerer.png",
-        "20": "units/undead-necromancers/necromancer.png"
-      },
+      "sprite": "units/undead-necromancers/dark-sorcerer.png",
       "branches": [
         {
           "id": "winter_dread",
@@ -1218,11 +1182,7 @@
     {
       "id": "CP_Hero_Lightkeeper",
       "role": "Group healer and accuracy suppression",
-      "sprites": {
-        "0": "units/human-magi/mage.png",
-        "10": "units/human-magi/white-mage.png",
-        "20": "units/human-magi/white-cleric.png"
-      },
+      "sprite": "units/human-magi/white-mage.png",
       "branches": [
         {
           "id": "blinding_light",

@@ -18,7 +18,7 @@ return function(available, side, catalog)
             local color = wesnoth.sides[side].color
             local function sprite(id)
                 local entry = catalog[id]
-                local image = entry.sprites and entry.sprites[0] or wesnoth.unit_types[id].image
+                local image = entry.sprite or wesnoth.unit_types[id].image
                 return image .. "~RC(magenta>" .. color .. ")"
             end
             for _, id in ipairs(available) do
@@ -32,12 +32,12 @@ return function(available, side, catalog)
                 local entry = catalog[id]
                 local hero_type = wesnoth.unit_types[id]
                 local attack = hero_type.attacks[1]
-                local lance = id == "CP_Hero_Rider" and entry.sprites[0]
-                local bow = id == "CP_Hero_Archer" and entry.sprites[0]
+                local lance = id == "CP_Hero_Rider" and entry.sprite
+                local bow = id == "CP_Hero_Archer" and entry.sprite
                 dialog.preview.label = sprite(id) .. "~XBRZ(2)"
                 dialog.hero_title.label = hero_type.name
                 dialog.hero_role.label = roles[entry.role] or entry.role
-                dialog.unit_info.label = entry.sprites[0] and _ "Upgrade Branches" or _ "Unit Description"
+                dialog.unit_info.label = entry.sprite and _ "Upgrade Branches" or _ "Unit Description"
                 dialog.vitals.label = stringx.vformat(_ "<b>$hp HP</b>     <b>$moves moves</b>", {
                     hp = hero_type.max_hitpoints, moves = hero_type.max_moves,
                 })
@@ -54,7 +54,7 @@ return function(available, side, catalog)
             function dialog.unit_info.on_button_click()
                 local id = available[dialog.heroes.selected_index]
                 local entry = catalog[id]
-                if entry.sprites[0] then
+                if entry.sprite then
                     upgrade_dialog.preview(id, entry.branches)
                 else
                     gui.show_help("unit_" .. id)

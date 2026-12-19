@@ -14,8 +14,13 @@ return function()
         progression.initialize(hero, true)
         assert(progression.hero_rank(hero) == 0 and hero.level == 1)
         local base_type = wesnoth.unit_types[id]
+        assert(hero.variation == "cp_rework_0" and hero.__cfg.image == spec.sprite, id .. " draft sprite mismatch")
+        local legacy = wesnoth.units.create { type = id, side = 1 }
+        progression.initialize(legacy, false)
+        assert(not progression.catalog[id].sprite and legacy.__cfg.image == base_type.image, id .. " legacy art changed")
         for _, rank in ipairs { 0, 10, 20 } do
             local variation = base_type.variations["cp_rework_" .. rank]
+            assert(variation.image == spec.sprite, id .. " rework sprite changed at rank " .. rank)
             local description = tostring(variation.__cfg.description)
             for _, branch in ipairs(spec.branches) do
                 assert(description:find(tostring(branch.title), 1, true), id .. " help lacks " .. branch.id)
@@ -43,13 +48,13 @@ return function()
             assert(progression.hero_rank(hero) == target_rank)
             assert(hero.experience == xp - progression.cost(target_rank - 1))
             assert(hero.level == 1 + target_rank // 10)
+            assert(hero.type == id and hero.__cfg.image == spec.sprite, id .. " art or hero type changed on purchase")
             if target_rank == 10 or target_rank == 20 then
-                assert(hero.type == id, "Sprite tier changed the hero's type")
                 local tier = "cp_rework_" .. target_rank
-                assert(hero.variation == tier, id .. " missing sprite tier " .. target_rank)
+                assert(hero.variation == tier, id .. " missing variation ID " .. tier)
                 local copy = wesnoth.units.create(hero.__cfg)
-                assert(copy.variation == tier and copy.level == hero.level,
-                    "Sprite tier or combat level did not survive serialization")
+                assert(copy.variation == tier and copy.level == hero.level and copy.__cfg.image == spec.sprite,
+                    "Variation, art, or combat level did not survive serialization")
             end
         end
         assert(#progression.options(hero) == 0)

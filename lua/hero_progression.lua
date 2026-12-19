@@ -15,7 +15,7 @@ local function load_catalog(path)
                 icon = branch.icon, ranks = wml.child_array(branch, "rank") }
         end
         catalog[hero.id] = { role = hero.role, inherited = hero.inherited, branches = branches,
-            sprites = { [0] = hero.sprite_0, [10] = hero.sprite_10, [20] = hero.sprite_20 } }
+            sprite = hero.sprite }
     end
     return catalog
 end
@@ -28,7 +28,7 @@ local function active_catalog(unit)
     return unit.variables.cp_hero_rework and rework_catalog or catalog
 end
 
-local function apply_rework_sprite(unit, tier)
+local function apply_rework_variation(unit, tier)
     unit:transform(unit.type, "cp_rework_" .. tier)
 end
 
@@ -57,7 +57,7 @@ function progression.initialize(unit, use_rework)
                 tags.effect { apply_to = "attack", name = "bow", set_damage = 8 },
             })
         end
-        apply_rework_sprite(unit, 0)
+        apply_rework_variation(unit, 0)
         auras.attach(unit)
         unit.max_experience = progression.cost(0)
         return
@@ -111,7 +111,7 @@ function progression.purchase(unit, id)
             unit.variables[trait_id] = choice.rank
             unit.variables.cp_hero_rank = new_rank
             if rework then
-                if new_rank == 10 or new_rank == 20 then apply_rework_sprite(unit, new_rank) end
+                if new_rank == 10 or new_rank == 20 then apply_rework_variation(unit, new_rank) end
             else
                 traits.update(unit)
             end
