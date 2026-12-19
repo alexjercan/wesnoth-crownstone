@@ -1,0 +1,54 @@
+local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
+
+local function offer(hero, id)
+    for _, choice in ipairs(progression.options(hero)) do
+        if choice.id == id then return choice end
+    end
+end
+
+return function()
+    local count = 0
+    for id, spec in pairs(progression.rework_catalog) do
+        count = count + 1
+        local hero = wesnoth.units.create { type = id, side = 1 }
+        progression.initialize(hero, true)
+        assert(progression.hero_rank(hero) == 0 and hero.level == 1)
+        hero.experience = 1000
+        assert(#progression.options(hero) == 5)
+        local capstone
+        for _, branch in ipairs(spec.branches) do
+            if #branch.ranks == 5 then capstone = branch.id end
+        end
+        for step = 1, 4 do
+            local choice = assert(offer(hero, capstone))
+            assert(choice.rank == step and choice.icon)
+            assert(progression.purchase(hero, capstone))
+        end
+        assert(not offer(hero, capstone), "Capstone available before hero rank 10")
+        for target_rank = 5, 20 do
+            local options = progression.options(hero)
+            local choice = target_rank == 11 and assert(offer(hero, capstone)) or assert(options[1])
+            local xp = hero.experience
+            assert(progression.purchase(hero, choice.id))
+            assert(progression.hero_rank(hero) == target_rank)
+            assert(hero.experience == xp - progression.cost(target_rank - 1))
+            assert(hero.level == 1 + target_rank // 10)
+            if target_rank == 10 or target_rank == 20 then
+                local sprite = spec.sprites[target_rank]
+                local has_sprite = hero.image_mods:find(sprite, 1, true) ~= nil
+                assert(has_sprite == (id ~= "CP_Hero_Javelineer"), id .. " missing sprite tier " .. target_rank)
+            end
+        end
+        assert(#progression.options(hero) == 0)
+        local mods = wml.get_child(hero.__cfg, "modifications")
+        local purchased = {}
+        for trait in wml.child_range(mods, "trait") do
+            assert(trait.id ~= "cp_inherited")
+            if trait.id and trait.id:match("^cp_upgrade_") then
+                assert(not purchased[trait.id], "Duplicate rank trait: " .. trait.id)
+                purchased[trait.id] = true
+            end
+        end
+    end
+    assert(count == 10)
+end

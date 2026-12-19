@@ -1010,6 +1010,7 @@ function actions.cp_test_refresh()
             if side == 1 then
                 check_hero_roles()
                 check_progression()
+                wesnoth.dofile("~add-ons/wesnoth_moba/tests/hero_rework_progression.lua")()
                 check_hero_combat()
                 wesnoth.dofile("~add-ons/wesnoth_moba/tests/combat_forecast.lua")()
                 wesnoth.dofile("~add-ons/wesnoth_moba/tests/combat_visuals.lua")()
