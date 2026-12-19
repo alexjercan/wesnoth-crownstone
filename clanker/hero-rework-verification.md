@@ -16,7 +16,7 @@ Audit baseline: `a87281d`, staged opt-in rework on Wesnoth 1.18.8. The catalog g
 | Iron Constitution | Rank 4 covered. Check lower ranks and no healing on purchase. |
 | Anchor Stance | Check all physical types, unchanged offense and magic, and interaction with Guard Aura. |
 | Intercept | Rank-4 forecast covered. Check lower ranks, creep targets, overlap, and adjacency. |
-| Hold Ground | Buffer helpers covered. Check first landed initiating hit, once per turn, spend, and expiry. |
+| Hold Ground | Native combat checks misses grant nothing, a multi-hit attack grants one buffer, a second combat cannot reapply it, and expiry preserves base HP. |
 
 ## Archer
 
@@ -45,7 +45,7 @@ Audit baseline: `a87281d`, staged opt-in rework on Wesnoth 1.18.8. The catalog g
 | Aftershock | Check rings around both origins, one hit per overlap, rank scales, structure scope, and Shock contribution. |
 | Guard Aura | Aura field covered. Check native weapon and splash damage on heroes and creeps, with physical and magical attacks. |
 | Shock | Fixed retaliation streaks. Native strikes check all ranks in both roles and resets on miss or combat end. Confirm whether Aftershock should use the Shock-boosted primary damage as well as the separate flat rider. |
-| Shield Lock | Check once per round on defense, including no reply or all misses, lethal combat, and expiry. |
+| Shield Lock | Native combat checks survival with no reply and all misses, damage spending the buffer, expiry only on the owner's side, and no second grant in the same round. Lethal combat still needs coverage. |
 | Heavy Footing | Rank-4 forecast and later strikes covered. Check lower ranks, miss before hit, magic bypass, and repeat combat. |
 
 ## Duelist

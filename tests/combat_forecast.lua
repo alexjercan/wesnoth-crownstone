@@ -161,10 +161,10 @@ local function record_events()
     end
 end
 
-local function attack(a, d, on_hit)
+local function attack(a, d, on_hit, defender_weapon)
     log = { attacker = {}, defender = {}, on_hit = on_hit }
     a.attacks_left = 1
-    wesnoth.sync.invoke_command("attack", { weapon = 0, defender_weapon = 0,
+    wesnoth.sync.invoke_command("attack", { weapon = 0, defender_weapon = defender_weapon or 0,
         tag.source { x = a.x, y = a.y }, tag.destination { x = d.x, y = d.y } })
     local result = log
     log = nil
@@ -1101,6 +1101,53 @@ local function check_revised_damage_reduction()
     clear()
 end
 
+local function check_combat_buffers()
+    local support = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_rework_support.lua")
+    local jav = spawn("Javelineer", 1, at(), nil, "rework")
+    local shield = spawn("Shieldbearer", 2, at("s"), nil, "rework")
+    buy(shield, "shield_lock", 4)
+    force(jav, false)
+    local hp = shield.hitpoints
+    local result = attack(jav, shield, nil, -1)
+    assert(#result.attacker == 0 and #result.defender == 0,
+        string.format("Shield Lock fixture had a landed strike (%d/%d)", #result.attacker, #result.defender))
+    assert(shield.variables.cp_temporary_hp == 8 and shield.hitpoints == hp + 8,
+        "Shield Lock must trigger after surviving without a reply")
+    support.expire(1)
+    assert(shield.variables.cp_temporary_hp == 8, "Shield Lock expired on the wrong side")
+    jav:remove_modifications { id = "cp_test_force" }
+    object(jav, "cp_test_buffer_hit", { tag.effect { apply_to = "attack", set_damage = 2, set_attacks = 1 } })
+    force(jav, true)
+    local hit = forecast(jav, shield).a_dmg
+    assert(hit > 0 and hit < 8, "Expected the test strike to spend some, but not all, of the buffer")
+    expect_strikes(attack(jav, shield, nil, -1).attacker, hit, 1, "Shield Lock buffer spend")
+    assert(shield.variables.cp_temporary_hp == 8 - hit and shield.hitpoints == hp + 8 - hit)
+    support.expire(2)
+    assert(not shield.variables.cp_temporary_hp and shield.hitpoints == hp, "Shield Lock expiration changed base HP")
+    attack(jav, shield, nil, -1)
+    assert(not shield.variables.cp_temporary_hp, "Shield Lock triggered twice in one round")
+    clear()
+
+    local vanguard = spawn("Vanguard", 1, at(), nil, "rework")
+    local enemy = spawn("Duelist", 2, at("s"), nil, "rework")
+    buy(vanguard, "hold_ground", 4)
+    force(vanguard, false)
+    force(enemy, false)
+    toughen(enemy)
+    attack(vanguard, enemy)
+    assert(not vanguard.variables.cp_temporary_hp, "Hold Ground triggered on a miss")
+    vanguard:remove_modifications { id = "cp_test_force" }
+    force(vanguard, true)
+    local base = vanguard.hitpoints
+    result = attack(vanguard, enemy)
+    assert(#result.attacker > 1 and vanguard.variables.cp_temporary_hp == 8 and vanguard.hitpoints == base + 8)
+    support.expire(1)
+    assert(vanguard.hitpoints == base and not vanguard.variables.cp_temporary_hp)
+    attack(vanguard, enemy)
+    assert(not vanguard.variables.cp_temporary_hp, "Hold Ground triggered twice in one turn")
+    clear()
+end
+
 local function check_winter_dread_radius()
     for rank = 1, 5 do
         for distance = 1, 4 do
@@ -1218,6 +1265,7 @@ return function()
     check_item_critical_and_drain()
     check_conditional_specials()
     check_secondary_damage()
+    check_combat_buffers()
     check_winter_dread_radius()
     check_pinpoint_throw()
     check_revised_strike_effects()
