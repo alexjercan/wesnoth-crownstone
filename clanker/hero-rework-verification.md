@@ -1,0 +1,109 @@
+# Hero rework verification
+
+Audit baseline: `a87281d`, staged opt-in rework on Wesnoth 1.18.8. The catalog generator and both smoke modes passed. The audit compares `data/hero-rework.json` to the Lua and WML used in matches. A passing smoke test is not full branch coverage.
+
+## Release blockers
+
+- Rework variations inherit legacy descriptions from `units/01_hero_profiles.cfg`. Native Help advertises removed starter perks and old rank effects. Replace those descriptions for rework units and check both preview and drafted-unit Help.
+- Fix the reproduced gameplay discrepancies below. Use actual combat events for regressions; helper-only tests can miss event order and engine forecast differences.
+- Verify combat, shop transactions, and mandatory offensive and defensive rank-up choices across two clients and replay before switching standard matches to the new catalog.
+
+## Vanguard
+
+| Branch | Finding or remaining check |
+| --- | --- |
+| Sweeping Spear | Geometry and scale match on inspection. Check all facings, no retaliation, and confirm whether secondary hits exclude structures. |
+| Iron Constitution | Rank 4 covered. Check lower ranks and no healing on purchase. |
+| Anchor Stance | Check all physical types, unchanged offense and magic, and interaction with Guard Aura. |
+| Intercept | Rank-4 forecast covered. Check lower ranks, creep targets, overlap, and adjacency. |
+| Hold Ground | Buffer helpers covered. Check first landed initiating hit, once per turn, spend, and expiry. |
+
+## Archer
+
+| Branch | Finding or remaining check |
+| --- | --- |
+| Chain Arrow | Replay covers Tenfold revisits. Check lower limits, range-two hops, early stop, and Steady Aim changing launch damage without building a streak on bounces. |
+| Aimed Shot | Check rework rank 0 without legacy accuracy floor, 90% cap, and interaction with other accuracy bonuses. |
+| Woodcraft | Reproduced: the forest penalty fails against melee because it is attached to the Archer's bow and there is no melee reply. Elven idle sprites retain human bow animations. Check vision, concealment, and both attack ranges. |
+| Steady Aim | Reproduced: rank 1 deals 7/8/9 rather than 8/9/10 in the approved example; retaliation deals 7/7/7. Check base bow damage, both roles, all caps, and reset on miss and combat end. |
+| Quiet Draw | Check defensive bonuses on forest and village, no double bonus on composite terrain, and none on offense. |
+
+## Pyromancer
+
+| Branch | Finding or remaining check |
+| --- | --- |
+| Fireburst | Check target-centered ring, exact ranks and resistances, no recursion, and structure scope. |
+| Ember Brand | Check rank-0 absence, first direct offensive hit, each rank's ticks, refresh without stacking, and no trigger from retaliation or splash. |
+| Cinderfield | Reproduced: a landed hit leaves no field if the caster dies in the same combat. Check death, misses, repeat combat, first enemy entry, and expiry. |
+| Backdraft | Check first landed retaliation hit, fire resistance, and no extra burn or splash. |
+| Spellshield | Check all four ranks for fire, cold, and arcane, in both roles. |
+
+## Shieldbearer
+
+| Branch | Finding or remaining check |
+| --- | --- |
+| Aftershock | Check rings around both origins, one hit per overlap, rank scales, structure scope, and Shock contribution. |
+| Guard Aura | Aura field covered. Check native weapon and splash damage on heroes and creeps, with physical and magical attacks. |
+| Shock | Reproduced: rank-4 retaliation deals 11/11 without a streak bonus. Check both roles and resets. Confirm whether Aftershock should use the Shock-boosted primary damage as well as the separate flat rider. |
+| Shield Lock | Check once per round on defense, including no reply or all misses, lethal combat, and expiry. |
+| Heavy Footing | Rank-4 forecast and later strikes covered. Check lower ranks, miss before hit, magic bypass, and repeat combat. |
+
+## Duelist
+
+| Branch | Finding or remaining check |
+| --- | --- |
+| Critical Strike | Killing Frenzy and item stacking covered. Check ranks 1 to 4, both roles, and kill credit. Native-lethal hits currently skip the roll. |
+| Flurry | Rank 4 covered. Check earlier damage and strike steps and native retaliation. |
+| Ghost Step | Native path preview does not show the scripted movement loss. Check multiple controlled hexes, rounding, impassable terrain, and concealment after combat. |
+| Evasion | Check all floors, terrains already above the floor, composite terrain, and unchanged passability. |
+| Riposte | First-rank offense tested. Check mixed hits and misses, absent or exhausted replies, and retaliation. |
+
+## Rider
+
+| Branch | Finding or remaining check |
+| --- | --- |
+| Momentum | Check offensive hero and creep kill chains, refund sequence, and turn reset. Exclude retaliation and structures. |
+| Recon | All rank stats covered at night. Check map visibility and day transition. |
+| Lance Charge | Rank-4 forecast probe passed. Check both combatants' actual damage at each rank, and no defensive bonus. |
+| Trailblazer | Probe matched shallow-water steps and impassable terrain. Cover the full terrain matrix. |
+| Second Wind | First kill healed without a Momentum purchase. Check repeat kills, turn reset, HP cap, and target scope. |
+
+## Javelineer
+
+| Branch | Finding or remaining check |
+| --- | --- |
+| Javelin Fan | All ranks and facings covered. Reproduced: lethal Cold Snap removes the primary before Fan can trigger. Check lethal ordering and multistrike attacks. |
+| Kite | Nonlethal recovery probe passed. Check interaction with item refunds and no added attacks. |
+| Javelin Quiver | Check all steps in both roles and interaction with item strikes and Fan. |
+| Set Javelin | Reproduced: rank 4 reduces melee pierce damage. Restrict its resistance to ranged combat and test both ranges and damage types. |
+| Pinpoint Throw | Check start of turn eligibility, hit and miss consumption, and expiry. Confirm whether the 90% cap applies before rank 4. |
+
+## General
+
+| Branch | Finding or remaining check |
+| --- | --- |
+| Leadership | Aura fields covered. Check native hero and creep strikes in both roles, with no self bonus. |
+| Formation | Aura field covered. Check actual defensive damage for all types and interaction with other resistance auras. |
+| Good Fortune | Check native forecast and strikes at the cap and with items and first-strike accuracy effects. |
+| Grand Rally | The temporary HP grant shares the Reserve Orders target rather than independently choosing the closest ally. Confirm target types and range, and test separate recipients. |
+| Reserve Orders | Reproduced: raw HP ordering picks a 19/20 hero over a 25/50 hero. Confirm whether missing HP or percentage sets priority when those disagree. Check ties and turn expiry. |
+
+## Frostcaller
+
+| Branch | Finding or remaining check |
+| --- | --- |
+| Winter Dread | Blue frost ring missing. Check native damage and radius, with fog-safe aura art. |
+| Frost Mend | Rank-4 amount and cleanse flag covered. Check actual refresh, full HP, cross-side targets, and no cleanse at ranks 1 to 3. |
+| Rime Armor | Aura field covered. Check physical resistance in both roles and no magical or out-of-range bonus. |
+| Frozen Crossing | Movement refunds can bypass the refresh-only penalty. Check first cold hit, next-turn movement including refunds, damage, and expiry. |
+| Cold Snap | A stronger mark discards an unexpired weaker mark. Lethal bonus damage credits the marker and can suppress direct-hit abilities. Check staggered expiry, native trigger order, and kill credit. Confirm structure scope. |
+
+## Lightkeeper
+
+| Branch | Finding or remaining check |
+| --- | --- |
+| Blinding Light | Reproduced: Daybreak gives 20% without Woodcraft but 5% with it. Warm halo missing. Check final floor in both roles without changing time of day. |
+| Radiant Mend | Rank-1 cross-side heal covered. Check rank-4 cleanse at full HP, including shop and rework debuffs, and no cleanse at ranks 1 to 3. |
+| Guiding Light | Helper and forecast covered. Check native hit, miss, mark consumption and expiry; confirm structure scope. |
+| Beacon | Aura field covered. Check actual magical defensive resistance, with creep, self, and out-of-range controls. |
+| Rescue Beacon | Correct Mend source and one movement grant covered. Confirm item-only healing scope. Check ties, exactly half HP, and next-turn application after reload. |
