@@ -37,7 +37,7 @@
         {
           "id": "iron_constitution",
           "title": "Iron Constitution",
-          "description": "Raise maximum HP. This is a substantial frontline investment, not +1 HP each rank.",
+          "description": "Raise maximum HP.",
           "icon": "icons/potion_red_medium.png",
           "ranks": [
             {
