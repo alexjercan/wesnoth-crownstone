@@ -1101,6 +1101,44 @@ local function check_revised_damage_reduction()
     clear()
 end
 
+local function check_rider_kill_chain()
+    local gold = wesnoth.sides[1].gold
+    for _, rank in ipairs { 4, 5 } do
+        local rider = spawn("Rider", 1, at(), nil, "rework")
+        rider.variables.cp_upgrade_momentum = rank
+        rider.variables.cp_upgrade_second_wind = 4
+        force(rider, true)
+        local full = rider.max_moves
+        local function kill_creep()
+            local target = spawn("CP_NE_Creep_0", 8, at("s"), nil, "creep")
+            target.hitpoints = 1
+            rider.experience, rider.moves = 0, 0
+            attack(rider, target)
+            assert(not target.valid, "Rider did not last-hit the creep")
+        end
+        rider.hitpoints = rider.max_hitpoints - 3
+        kill_creep()
+        assert(rider.hitpoints == rider.max_hitpoints, "Second Wind did not heal up to max HP")
+        assert(rider.attacks_left == 1 and rider.moves == (rank == 5 and full or full // 2))
+        local wounded = rider.max_hitpoints - 10
+        for index = 2, rank + 1 do
+            rider.hitpoints = wounded
+            kill_creep()
+            local expected = index > rank and 0 or (rank == 5 and full or math.max(1, full // 2 ^ index))
+            assert(rider.moves == expected and rider.attacks_left == (index > rank and 0 or 1),
+                string.format("Momentum rank %d refund mismatch on kill %d", rank, index))
+            assert(rider.hitpoints == wounded, "Second Wind healed more than once in a turn")
+        end
+        rider.variables.cp_momentum_turn = wesnoth.current.turn - 1
+        rider.variables.cp_second_wind_turn = wesnoth.current.turn - 1
+        kill_creep()
+        assert(rider.hitpoints == wounded + 8 and rider.attacks_left == 1
+            and rider.moves == (rank == 5 and full or full // 2), "Rider kill effects did not reset for the next turn")
+        clear()
+    end
+    wesnoth.sides[1].gold = gold
+end
+
 local function check_lance_charge()
     for rank = 0, 4 do
         for _, rider_attacks in ipairs { true, false } do
@@ -1298,6 +1336,7 @@ return function()
     check_item_critical_and_drain()
     check_conditional_specials()
     check_secondary_damage()
+    check_rider_kill_chain()
     check_lance_charge()
     check_combat_buffers()
     check_winter_dread_radius()
