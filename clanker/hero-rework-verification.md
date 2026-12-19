@@ -59,9 +59,11 @@ Fireball uses stock casting frames that match Mage, Red Mage, and Arch Mage stan
 
 ## Duelist
 
+For scripted revised Critical Strike (#295), the custom number is the full critical damage, capped at the target's HP before the strike. Wesnoth 1.18 renders the native number before Lua runs and does not expose a handle to replace it. The later number is labeled `total` to distinguish it from the original number. A Wesnoth 1.18.8 GUI run verified the native `6`, `Critical x2!`, `-12 total`, flash, and blood stain. Native Killing Frenzy offense already displays the doubled damage without a second number.
+
 | Branch | Finding or remaining check |
 | --- | --- |
-| Critical Strike | Fixed: native-lethal revised Critical Strike rolls without applying or crediting damage twice. Native strikes check ranks 1 to 4 at each chance boundary, double damage on success, and one roll and one kill XP award on a native-lethal strike in both roles. Killing Frenzy and item stacking remain covered. |
+| Critical Strike | Fixed: native-lethal revised Critical Strike rolls without applying or crediting damage twice. Native strikes check ranks 1 to 4 at each chance boundary, double damage on success, and one roll per hit. Checks in both roles cover the displayed total on surviving targets and the pre-hit HP cap and single kill XP award for both bonus-lethal and native-lethal criticals. Killing Frenzy and item stacking remain covered. |
 | Flurry | Native forecasts and strikes verify damage and strike counts at ranks 0 to 4, both initiating and retaliating. |
 | Ghost Step | Native path preview does not show the scripted movement loss. Check multiple controlled hexes, rounding, impassable terrain, and concealment after combat. |
 | Evasion | Check all floors, terrains already above the floor, composite terrain, and unchanged passability. |

@@ -517,6 +517,7 @@ function actions.cp_combat_damage(cfg)
     local defender = wesnoth.units.get(ctx.x2, ctx.y2)
     local source, victim = attacker, defender
     if not cfg.defender then source, victim = defender, attacker end
+    local pre_hit_hp = victim and victim.hitpoints + (amount or 0)
     if amount ~= nil then hero_combat.rework_strike(source, victim, true, cfg.defender) end
     if amount == 0 then return end
     mark_damage(victim, amount)
@@ -528,7 +529,7 @@ function actions.cp_combat_damage(cfg)
         hero_combat.direct_rework_hit(source, victim, amount, cfg.defender, strike and strike.type)
     end
     if not cfg.defender and victim and victim.valid then
-        hero_combat.retaliation_hit(source, victim, amount, strike and strike.range)
+        hero_combat.retaliation_hit(source, victim, amount, strike and strike.range, pre_hit_hp)
     end
 end
 

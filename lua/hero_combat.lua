@@ -272,8 +272,7 @@ end
 
 local DAMAGE_COLOR = { 255, 104, 79 }
 
--- EXTRA is the damage that a rank 1-4 Critical Strike adds after the hit.
-local function show_critical(target, extra)
+local function show_critical(target, number, is_total)
     if target.race == "human" then
         local stains = wml.array_access.get(STAIN_KEY)
         local mark
@@ -290,19 +289,22 @@ local function show_critical(target, extra)
     end
 
     if not sees(viewer(), target) then return end
+    local caption = _ "Critical x2!"
+    -- Wesnoth renders the native number before Lua receives the hit event.
+    -- Label our later number as a total, not a second damage amount.
+    local label = number and (is_total and string.format(tostring(_ "-%d total"), number) or "-" .. number)
     if target.hitpoints > 0 and mobile(target) then
-        -- The callout shows after the flash, apart from the native damage number.
         local animator = units.create_animator()
-        animator:add(target, "cp_critical_pulse", "hit", { text = _ "Critical x2!", color = DAMAGE_COLOR, with_bars = true })
+        animator:add(target, "cp_critical_pulse", "hit", { text = caption, color = DAMAGE_COLOR, with_bars = true })
         animator:run()
-        if extra and extra > 0 then
+        if label then
             animator = units.create_animator()
-            animator:add(target, "cp_critical_extra", "hit",
-                { text = "-" .. math.min(target.hitpoints, extra), color = DAMAGE_COLOR, with_bars = true })
+            animator:add(target, "cp_critical_extra", "hit", { text = label, color = DAMAGE_COLOR, with_bars = true })
             animator:run()
         end
     else
-        actions.floating_text { x = target.x, y = target.y, text = _ "Critical x2!", color = "255,104,79" }
+        if is_total and label then caption = tostring(caption) .. "\n" .. label end
+        actions.floating_text { x = target.x, y = target.y, text = caption, color = "255,104,79" }
     end
 end
 
@@ -772,7 +774,7 @@ function actions.cp_defensive_miss()
     end
 end
 
-local function critical_hit(source, target, damage, initiating)
+local function critical_hit(source, target, damage, initiating, pre_hit_hp)
     if not source or not target or not source.variables.cp_hero or not damage or damage <= 0
         or target.status.invulnerable then return end
     local level = source.type == "CP_Hero_Duelist" and rank(source, "critical_strike") or 0
@@ -786,7 +788,13 @@ local function critical_hit(source, target, damage, initiating)
     -- Keep native kill handling and do not apply or credit the damage again.
     if native_lethal and not (rework and level > 0) then return end
     local chance = shop_effects.crit_chance(source) + ((rework or initiating) and 10 * level or 0)
-    if chance == 0 or mathx.random(100) > chance or native_lethal then return end
+    if chance == 0 or mathx.random(100) > chance then return end
+    local revised_crit = rework and level > 0
+    local total = revised_crit and math.min(pre_hit_hp, 2 * damage)
+    if native_lethal then
+        show_critical(target, total ~= damage and total or nil, true)
+        return
+    end
     if target.hitpoints <= damage then
         local retreat = initiating and rank(source, "fleet_footwork") or 0
         if retreat > 0 then source.moves = retreat end
@@ -797,11 +805,11 @@ local function critical_hit(source, target, damage, initiating)
             if heal > 0 then source.hitpoints = math.min(source.max_hitpoints, source.hitpoints + heal) end
         end
     end
-    show_critical(target, damage)
+    show_critical(target, total or math.min(target.hitpoints, damage), revised_crit)
     harm(target, damage, source)
 end
 
-function combat.retaliation_hit(source, target, damage, range)
+function combat.retaliation_hit(source, target, damage, range, pre_hit_hp)
     if source and source.variables.cp_hero_rework then
         if rank(source, "steady_aim") > 0 then
             source.variables.cp_steady_hits = (source.variables.cp_steady_hits or 0) + 1
@@ -817,13 +825,14 @@ function combat.retaliation_hit(source, target, damage, range)
             harm(target, amount, source, true)
         end
     end
-    if target and target.valid then critical_hit(source, target, damage, false) end
+    if target and target.valid then critical_hit(source, target, damage, false, pre_hit_hp) end
 end
 
 function actions.cp_offensive_hit()
     local source, target = pair()
     local damage = tonumber(wml.variables.damage_inflicted)
     if not source or not target or not source.variables.cp_hero then return end
+    local pre_hit_hp = target.hitpoints + (damage or 0)
     control.hit(source, target, shop_effects.has_control)
     if not damage or damage <= 0 then return end
     local weapon = source.attacks[1]
@@ -901,7 +910,7 @@ function actions.cp_offensive_hit()
     end
     local strike = wml.get_child(wesnoth.current.event_context, "weapon")
     if target.valid then combat.direct_rework_hit(source, target, damage, true, strike and strike.type) end
-    if target.valid then critical_hit(source, target, damage, true) end
+    if target.valid then critical_hit(source, target, damage, true, pre_hit_hp) end
 end
 
 return combat
