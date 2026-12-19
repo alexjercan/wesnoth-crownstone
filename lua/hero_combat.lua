@@ -796,14 +796,14 @@ local function critical_hit(source, target, damage, initiating)
     harm(target, damage, source)
 end
 
-function combat.retaliation_hit(source, target, damage)
+function combat.retaliation_hit(source, target, damage, range)
     if source and source.variables.cp_hero_rework then
         if rank(source, "steady_aim") > 0 then
             source.variables.cp_steady_hits = (source.variables.cp_steady_hits or 0) + 1
         end
         if rank(source, "shock") > 0 then shock_effect(source, (source.variables.cp_shock_chain or 0) + 1) end
     end
-    if source and target and source.variables.cp_hero_rework and (damage or 0) > 0
+    if range == "ranged" and source and target and source.variables.cp_hero_rework and (damage or 0) > 0
         and target.hitpoints > 0 and not source.variables.cp_backdraft_used then
         local backdraft = rank(source, "backdraft")
         if backdraft > 0 then
@@ -864,7 +864,10 @@ function actions.cp_offensive_hit()
             apply_burn(target, source)
         end
         local scale = (revised and { .2, .3, .4, .5, .65 } or { .1, .25, .5, 1, 2 })[rank(source, "fireburst")]
-        if scale then splash(source, target, raw, "fire", function(unit) if distance(target, unit) == 1 then return scale end end, FIREBURST) end
+        local strike = wml.get_child(wesnoth.current.event_context, "weapon")
+        if scale and (not revised or (strike and strike.type == "fire")) then
+            splash(source, target, raw, "fire", function(unit) if distance(target, unit) == 1 then return scale end end, FIREBURST)
+        end
     elseif source_type == "CP_Hero_Shieldbearer" then
         local level = rank(source, "aftershock")
         local scales = ({ { 0.25 }, { 0.5 }, { 0.5, 0.25 }, { 0.5, 0.25, 0.125 }, { 1, 0.5, 0.25 } })[level]

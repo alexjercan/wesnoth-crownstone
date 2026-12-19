@@ -149,7 +149,9 @@ local function record_events()
         return units.get(ctx.x1, ctx.y1), units.get(ctx.x2, ctx.y2)
     end
     wesnoth.game_events.add { id = EVENTS[1], name = "attack", first_time_only = false, action = function()
-        if log then log.during = forecast(pair()) end
+        if not log then return end
+        local a, d = pair()
+        if d.attacks[1] then log.during = forecast(a, d) end
     end }
     for index, name in ipairs { "attacker_hits", "defender_hits" } do
         wesnoth.game_events.add { id = EVENTS[index + 1], name = name, first_time_only = false, action = function()
@@ -1010,6 +1012,163 @@ local function check_revised_streaks()
     end
 end
 
+local function check_ember_brand()
+    local combat = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_combat.lua")
+    local pyromancer = spawn("Pyromancer", 1, at(), nil, "rework")
+    local target = spawn("Pyromancer", 2, at("s"), nil, "rework")
+    target.halo = "misc/blank-hex.png"
+    local halo = target.halo
+    force(target, false)
+    force(pyromancer, true)
+    for rank = 0, 4 do
+        if rank > 0 then buy(pyromancer, "ember_brand", 1) end
+        local duration = rank == 1 and 1 or 2
+        local damage = math.max(3, rank + 1)
+        toughen(target)
+        if rank == 1 then
+            pyromancer:remove_modifications { id = "cp_test_force" }
+            force(pyromancer, false)
+            assert(#attack(pyromancer, target).attacker == 0 and not target.variables.cp_burn_turns,
+                "A missed attack applied Ember Brand")
+            pyromancer:remove_modifications { id = "cp_test_force" }
+            force(pyromancer, true)
+        end
+        local strikes = attack(pyromancer, target, function(role, strike)
+            if role == "attacker" and strike == 1 and rank > 0 then
+                assert(target.variables.cp_burn_turns == duration and target.variables.cp_burn_damage == damage
+                    and target.variables.cp_burn_source == pyromancer.id, "First hit did not apply Ember Brand")
+            end
+        end)
+        assert(#strikes.attacker > 1, "Ember Brand fixture needs multiple hits")
+        local hp = target.hitpoints
+        combat.burn_turn(1)
+        assert(target.hitpoints == hp, "Ember Brand ticked on the caster's side")
+        if rank > 0 then
+            assert(target.variables.cp_burn_turns == duration and target.variables.cp_burn_damage == damage,
+                "Additional hits changed Ember Brand")
+            if rank == 4 then
+                combat.burn_turn(2)
+                assert(target.hitpoints == hp - damage and target.variables.cp_burn_turns == 1)
+                attack(pyromancer, target)
+                assert(target.variables.cp_burn_turns == duration, "New combat did not refresh Ember Brand")
+                hp = target.hitpoints
+            end
+            for tick = 1, duration do
+                combat.burn_turn(2)
+                assert(target.hitpoints == hp - tick * damage, "Incorrect Ember Brand tick damage")
+            end
+            hp = hp - duration * damage
+        end
+        combat.burn_turn(2)
+        assert(target.hitpoints == hp and not target.variables.cp_burn_turns and not target.variables.cp_burn_damage
+            and not target.variables.cp_burn_source and target.halo == halo, "Ember Brand lingered or stacked")
+    end
+    clear()
+end
+
+local function check_backdraft()
+    for rank = 0, 4 do
+        local attacker = spawn("Pyromancer", 1, at(), nil, "rework")
+        local defender = spawn("Pyromancer", 2, at("s"), nil, "rework")
+        local bystander = spawn("CP_NE_Creep_0", 8, at("n"), nil, "creep")
+        buy(defender, "ember_brand", 1)
+        buy(defender, "fireburst", 1)
+        buy(defender, "backdraft", rank)
+        force(attacker, true)
+        specials(defender, "cp_test_delayed_backdraft", { tag.chance_to_hit {
+            id = "cp_test_delayed_backdraft", value = "(if(wml_vars.cp_test_backdraft_ready, 100, 0))",
+        } })
+        toughen(attacker)
+        toughen(defender)
+        local bystander_hp = bystander.hitpoints
+        local expected = ({ 0, 2, 3, 5, 6 })[rank + 1] -- The attacker resists 25% of fire damage.
+        local damage = forecast(attacker, defender).d_dmg
+        for _ = 1, 2 do
+            local hp = attacker.hitpoints
+            local result = attack(attacker, defender, function(role, strike)
+                if role == "attacker" and strike == 2 then
+                    assert(attacker.hitpoints == hp, "A missed retaliation triggered Backdraft")
+                    defender.variables.cp_test_backdraft_ready = true
+                elseif role == "defender" then
+                    assert(attacker.hitpoints == hp - strike * damage - expected,
+                        "Backdraft did not resolve exactly once on the first ranged retaliation hit")
+                end
+            end)
+            defender.variables.cp_test_backdraft_ready = nil
+            expect_strikes(result.defender, damage, 2, "Backdraft retaliation after a miss")
+            assert(attacker.hitpoints == hp - 2 * damage - expected and not attacker.variables.cp_burn_turns
+                and bystander.hitpoints == bystander_hp and not bystander.variables.cp_burn_turns,
+                "Backdraft added Ember Brand or Fireburst")
+        end
+        clear()
+    end
+
+    local attacker = spawn("Vanguard", 1, at(), nil, "rework")
+    local defender = spawn("Pyromancer", 2, at("s"), nil, "rework")
+    buy(defender, "backdraft", 4)
+    object(defender, "cp_test_melee_backdraft", { tag.effect { apply_to = "attack", set_range = "melee" } })
+    force(attacker, false)
+    force(defender, true)
+    toughen(attacker)
+    local damage = forecast(attacker, defender)
+    local result = attack(attacker, defender)
+    expect_strikes(result.defender, damage.d_dmg, damage.d_blows, "Melee retaliation")
+    assert(#result.defender > 0 and attacker.hitpoints == 400 - #result.defender * damage.d_dmg,
+        "Backdraft triggered on a melee retaliation")
+    clear()
+
+    attacker = spawn("Pyromancer", 1, at(), nil, "neutral")
+    defender = spawn("Pyromancer", 2, at("s"), nil, "rework")
+    buy(defender, "backdraft", 4)
+    force(attacker, false)
+    force(defender, true)
+    attacker.hitpoints = forecast(attacker, defender).d_dmg + 1
+    local xp = progression.kill_xp(attacker.level)
+    attack(attacker, defender)
+    assert(not attacker.valid and defender.experience == xp, "Lethal Backdraft did not award kill XP once")
+    clear()
+end
+
+local function check_revised_fireburst()
+    local pyromancer = spawn("Pyromancer", 1, at(), nil, "rework")
+    local target = spawn("Pyromancer", 2, at("s"), nil, "rework")
+    local far = spawn("CP_NE_Creep_0", 8, at("s", "s"), nil, "creep")
+    local flank = spawn("Pyromancer", 2, at("se"), nil, "rework")
+    local caster_only = spawn("CP_NE_Creep_0", 8, at("n"), nil, "creep")
+    local second_ring = spawn("CP_NE_Creep_0", 8, at("s", "s", "s"), nil, "creep")
+    local tower = spawn("CP_Outer_Tower", 8, at("sw"), nil, "neutral")
+    buy(pyromancer, "ember_brand", 4)
+    buy(pyromancer, "spellshield", 2)
+    object(pyromancer, "cp_test_fireburst_strike", { tag.effect { apply_to = "attack", set_damage = 20, set_attacks = 1 } })
+    force(pyromancer, true)
+    force(target, false)
+    for rank = 0, 5 do
+        if rank > 0 then buy(pyromancer, "fireburst", 1) end
+        for _, unit in ipairs { target, far, flank, caster_only, second_ring, tower } do toughen(unit) end
+        expect_strikes(attack(pyromancer, target).attacker, 15, 1, "Fireburst primary strike")
+        assert(target.hitpoints == 385 and target.variables.cp_burn_turns == 2, "Incorrect direct fire hit")
+        assert(far.hitpoints == 400 - ({ 0, 4, 6, 8, 10, 13 })[rank + 1]
+            and flank.hitpoints == 400 - ({ 0, 3, 5, 6, 8, 10 })[rank + 1],
+            "Fireburst did not use the target's ring, rank scale, or secondary fire resistance")
+        assert(not far.variables.cp_burn_turns and not flank.variables.cp_burn_turns,
+            "Fireburst splash applied Ember Brand")
+        assert(caster_only.hitpoints == 400 and second_ring.hitpoints == 400 and tower.hitpoints == 400,
+            "Fireburst splashed beyond its target ring, recursed, or hit a structure")
+    end
+    object(pyromancer, "cp_test_nonfire_strike", { tag.effect { apply_to = "attack", set_type = "cold" } })
+    local hp = far.hitpoints
+    local combat = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_combat.lua")
+    combat.clear_burn(target)
+    assert(pyromancer.attacks[1].type == "cold" and #attack(pyromancer, target).attacker == 1)
+    assert(far.hitpoints == hp, "A non-fire hit triggered Fireburst")
+    assert(target.variables.cp_burn_turns == 2, "A direct non-fire hit did not apply Ember Brand")
+    pyromancer:remove_modifications { id = "cp_test_nonfire_strike" }
+    local structure_hit = attack(pyromancer, tower, nil, -1)
+    assert(#structure_hit.attacker == 1, "Ember Brand structure fixture did not land a hit")
+    assert(not tower.variables.cp_burn_turns, "Ember Brand applied to a structure")
+    clear()
+end
+
 local function check_revised_cinderfield()
     local field_key = "cp_cinderfields"
     local pyromancer = spawn("Pyromancer", 1, at(), nil, "rework")
@@ -1508,6 +1667,9 @@ return function()
     check_cold_snap_fan_order()
     check_frozen_crossing_refunds()
     check_revised_set_javelin()
+    check_ember_brand()
+    check_backdraft()
+    check_revised_fireburst()
     check_revised_cinderfield()
     check_revised_streaks()
     check_revised_woodcraft()

@@ -32,10 +32,10 @@ Audit baseline: `a87281d`, staged opt-in rework on Wesnoth 1.18.8. The catalog g
 
 | Branch | Finding or remaining check |
 | --- | --- |
-| Fireburst | Check target-centered ring, exact ranks and resistances, no recursion, and structure scope. |
-| Ember Brand | Check rank-0 absence, first direct offensive hit, each rank's ticks, refresh without stacking, and no trigger from retaliation or splash. |
+| Fireburst | Fixed: non-fire hits no longer splash. Native combat checks ranks 0 to 5, secondary fire resistance, and the target-centered ring, including a hex outside the caster's ring. Splash does not recurse and currently excludes structures. |
+| Ember Brand | Native strikes check rank-0 absence, all misses, application on the first direct hit, and no application from retaliation, splash, or hits on structures. A direct non-fire hit still brands. The side-turn burn routine checks every rank's damage and duration, refresh without stacking, and no tick on the caster's side. |
 | Cinderfield | Fixed: a landed hit arms the field even if the caster dies. Native combat covers caster death and expiry on the caster's side. Native combat verifies no field on all misses and one field per turn. Hex-entry events verify allies leave it armed and the first enemy consumes it for fire damage. |
-| Backdraft | Check first landed retaliation hit, fire resistance, and no extra burn or splash. |
+| Backdraft | Fixed: melee retaliation no longer procs. Native combat checks rank-0 absence and each purchased rank against fire resistance, one proc on the first ranged retaliation hit after a miss, reset in the next combat, no burn or splash, and lethal kill XP. |
 | Spellshield | On-map engine checks cover fire, cold, and arcane resistance at every rank in both roles, including the base cold weakness and unchanged physical resistance. |
 
 ## Shieldbearer
