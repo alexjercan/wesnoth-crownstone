@@ -1,27 +1,36 @@
-# Javelin Fan rank 4 capture
+# In-engine ability captures
 
-Use Wesnoth 1.18.8, Python 3, Xvfb, and an FFmpeg build with `x11grab`, `libx264`, `libvpx-vp9`, and `libwebp`. Run from the repository root in Fish:
+Use Wesnoth 1.18.8, Python 3, Xvfb, Git, tar, and an FFmpeg build with `x11grab`, `libx264`, `libvpx-vp9`, and `libwebp`. Run from the repository root in Fish:
 
 ```fish
+set rank 1 # 1, 4, or 5
 set run (mktemp -d /tmp/crownstone-fan.XXXXXX)
-python3 clanker/capture/javelin-fan.py $run
+set ff ffmpeg # Set this to the full binary path if the default lacks x11grab.
+python3 clanker/capture/javelin-fan.py --rank $rank --ffmpeg $ff $run
 ```
 
-If the default FFmpeg lacks `x11grab`, pass `--ffmpeg /path/to/ffmpeg` to the driver. Use the same build for export.
+The driver archives the committed add-on inputs at `686426205ae3e072ca5620748ef1642b3ecac02b`. It does not read gameplay from the working tree. It copies the capture Lua into a separate profile on a private display and inserts events only in the staged scenario. `capture-inputs.txt` records the revision and case. The Wesnoth log must reach `JAVELIN FAN PASS` after the HP assertions.
 
-The driver makes a separate game profile and display. It copies `Crownstone_Pass.cfg` into that profile and adds two events to the copy only. The first sets `cp_hero_rework=yes` at prestart. The second runs the capture on side 1, turn 2. The public scenario does not load the fixture.
+## Javelin Fan
 
-The fixture clears a grass stage, initializes the rework Javelineer, and buys Javelin Fan four times with 52 XP. It sets one guaranteed javelin strike to show one fan clearly. It does not change weapon damage, target HP or resistances, or the live animations. It runs one native synced attack north. The five enemies are Northeast Skeleton lane creeps with no pierce resistance and no ranged retaliation. The primary target and both front flanks go from 28 to 18 HP. The rear target and the target two hexes forward-right stay at 28 HP. The driver requires `JAVELIN FAN PASS` in `$run/wesnoth.log` after these HP checks.
+All ranks use the same grass stage, facing, and five Northeast Skeleton lane creeps from the rank-4 reference (`8ebc85d`). The fixture buys the Fan ranks through progression. For rank 5, four Kite and two Set Javelin purchases unlock the capstone without changing initiated damage or hit chance. The fixture isolates one guaranteed strike. Weapon damage, target HP and resistance, and the animations are not modified. The creeps have no ranged retaliation.
 
-Review `$run/capture.mp4`. Export only the board area and make the poster from the first frame:
+| Fan rank | Primary | Each front flank | Rear | Forward-right, two hexes away |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 28 to 18 | 28 to 25 | 28 to 28 | 28 to 28 |
+| 4 | 28 to 18 | 28 to 18 | 28 to 28 | 28 to 28 |
+| 5 | 28 to 18 | 28 to 18 | 28 to 28 | 28 to 23 |
+
+Only one of the five forward ring-two hexes is occupied in this comparison. The full arc and all facings are covered by the native combat regressions in `tests/combat_forecast.lua`.
+
+Review `$run/capture.mp4`. Crop to the same board area for each rank. Make the poster from the first frame and provide silent H.264 and VP9 sources:
 
 ```fish
-ffmpeg -ss 0.6 -i $run/capture.mp4 -vf crop=488:646:360:30 \
-    -an -c:v libvpx-vp9 -b:v 0 -crf 27 -row-mt 1 $run/javelin-fan-rank-4.webm
-ffmpeg -i $run/javelin-fan-rank-4.webm -frames:v 1 \
-    -c:v libwebp -quality 76 $run/javelin-fan-rank-4.webp
+set clip $run/javelin-fan-rank-$rank
+$ff -ss 0.6 -i $run/capture.mp4 -vf crop=488:646:360:30 \
+    -an -c:v libvpx-vp9 -b:v 0 -crf 27 -row-mt 1 $clip.webm
+$ff -i $clip.webm -frames:v 1 -c:v libwebp -quality 76 $clip.webp
+$ff -i $clip.webm -an -c:v libx264 -crf 24 -pix_fmt yuv420p -movflags +faststart $clip.mp4
 ```
 
-Check the crop for all five health bars and the three hit labels. After review, replace the matching files under `clanker/media/`. The HTML links to these files by relative path. Keep `game-design.html` and `media/` together for offline use. The video is silent; the card caption describes the result without playback.
-
-Run `python3 scripts/smoke_test.py` to check the native combat regressions. They cover all ranks and facings, and the order of Javelin Fan and lethal Cold Snap. Run `python3 scripts/smoke_test.py --hero-rework` to check the opt-in match path.
+Check the crop for all five health bars and each damage label. The published rank-4 WebM and poster are the original reference; its MP4 is a transcode. Keep `game-design.html` and `media/` together for offline use. The visible captions describe each clip without playback.

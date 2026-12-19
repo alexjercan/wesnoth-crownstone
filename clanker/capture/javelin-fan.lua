@@ -20,7 +20,9 @@ local function creep(hex)
     return unit
 end
 
-function wesnoth.wml_actions.cp_capture_javelin_fan()
+function wesnoth.wml_actions.cp_capture_javelin_fan(cfg)
+    local rank = cfg.rank
+    local flank = assert(({ [1] = 3, [4] = 10, [5] = 10 })[rank], "Unknown capture rank")
     assert(wml.variables.cp_hero_rework == true, "Rework must be enabled")
     for _, unit in ipairs(units.find_on_map {}) do unit:erase() end
     for _, side in ipairs(wesnoth.sides) do
@@ -34,9 +36,20 @@ function wesnoth.wml_actions.cp_capture_javelin_fan()
     local hero = units.create { type = "CP_Hero_Javelineer", side = 1, random_traits = false, facing = "n" }
     hero.variables.cp_hero = true
     progression.initialize(hero, wml.variables.cp_hero_rework == true)
-    hero.experience = 10 + 12 + 14 + 16
-    for _ = 1, 4 do assert(progression.purchase(hero, "javelin_fan")) end
-    assert(hero.variables.cp_hero_rework and progression.rank(hero, "javelin_fan") == 4)
+    local function buy(branch, count)
+        for _ = 1, count do
+            hero.experience = progression.cost(progression.hero_rank(hero))
+            assert(progression.purchase(hero, branch))
+        end
+    end
+    buy("javelin_fan", math.min(rank, 4))
+    if rank == 5 then
+        -- Unlock the capstone without changing initiated damage or hit chance.
+        buy("kite", 4)
+        buy("set_javelin", 2)
+        buy("javelin_fan", 1)
+    end
+    assert(hero.variables.cp_hero_rework and progression.rank(hero, "javelin_fan") == rank)
     -- Isolate one strike and remove hit RNG. Keep live weapon damage and target HP.
     hero:add_modification("object", { id = "cp_capture_one_hit",
         tag.effect { apply_to = "attack", name = "javelin", set_attacks = 1,
@@ -48,12 +61,16 @@ function wesnoth.wml_actions.cp_capture_javelin_fan()
     local primary = creep(at("n"))
     local targets = {
         { "primary", primary, 10 },
-        { "left flank", creep(at("nw")), 10 },
-        { "right flank", creep(at("ne")), 10 },
+        { "left flank", creep(at("nw")), flank },
+        { "right flank", creep(at("ne")), flank },
         { "rear", creep(at("s")), 0 },
-        { "ring two", creep(at("ne", "ne")), 0 },
+        { "ring two", creep(at("ne", "ne")), rank == 5 and 5 or 0 },
     }
-    for _, entry in ipairs(targets) do entry[4] = entry[2].hitpoints end
+    std_print("JAVELIN FAN rank " .. rank)
+    for _, entry in ipairs(targets) do
+        entry[4] = entry[2].hitpoints
+        assert(entry[4] == 28, "Reference target HP changed")
+    end
 
     wesnoth.interface.zoom(2, false)
     wesnoth.interface.scroll_to_hex(x, y, false, true)

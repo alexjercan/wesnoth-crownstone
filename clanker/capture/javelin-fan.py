@@ -4,6 +4,7 @@ import argparse
 from contextlib import contextmanager, ExitStack
 import os
 from pathlib import Path
+from shutil import copyfile
 import select
 import subprocess
 import time
@@ -13,6 +14,8 @@ ROOT = FIXTURE.parents[1]
 SIZE = "1280x800"
 BEGIN = "JAVELIN FAN READY"
 END = "JAVELIN FAN PASS"
+PINNED_REF = "686426205ae3e072ca5620748ef1642b3ecac02b"
+INPUTS = ("_main.cfg", "scenarios", "data", "eras", "gui", "images", "lua", "maps", "units")
 EVENTS = """
     [event]
         name=prestart
@@ -27,21 +30,25 @@ EVENTS = """
             code=<<wesnoth.dofile("~add-ons/wesnoth_moba/capture/javelin-fan.lua")>>
         [/lua]
         [cp_capture_javelin_fan]
+            rank={rank}
         [/cp_capture_javelin_fan]
     [/event]
 """
 
 
-def stage(out):
+def stage(out, rank):
     addon = out / "userdata/data/add-ons/wesnoth_moba"
-    (addon / "scenarios").mkdir(parents=True)
-    for name in ("_main.cfg", "eras", "gui", "images", "lua", "maps", "units"):
-        (addon / name).symlink_to(ROOT / name)
-    (addon / "capture").symlink_to(FIXTURE)
-    path = Path("scenarios/Crownstone_Pass.cfg")
-    scenario = (ROOT / path).read_text(encoding="utf-8")
+    addon.mkdir(parents=True)
+    # Archive committed inputs, never link into the work tree being verified in parallel.
+    archive = subprocess.check_output(["git", "archive", PINNED_REF, *INPUTS], cwd=ROOT)
+    subprocess.run(["tar", "-xf", "-", "-C", str(addon)], input=archive, check=True)
+    (addon / "capture").mkdir()
+    copyfile(FIXTURE / "javelin-fan.lua", addon / "capture/javelin-fan.lua")
+    (out / "capture-inputs.txt").write_text(f"{PINNED_REF}\njavelin-fan rank {rank}\n", encoding="utf-8")
+    path = addon / "scenarios/Crownstone_Pass.cfg"
+    scenario = path.read_text(encoding="utf-8")
     assert scenario.count("[/multiplayer]") == 1
-    (addon / path).write_text(scenario.replace("[/multiplayer]", EVENTS + "[/multiplayer]"), encoding="utf-8")
+    path.write_text(scenario.replace("[/multiplayer]", EVENTS.format(rank=rank) + "[/multiplayer]"), encoding="utf-8")
     config = out / "config"
     config.mkdir()
     (config / "preferences").write_text(
@@ -119,6 +126,7 @@ def capture(out, ffmpeg):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path, help="empty output directory for the profile, logs, and raw recording")
+    parser.add_argument("--rank", type=int, choices=(1, 4, 5), default=4)
     parser.add_argument("--ffmpeg", default="ffmpeg", help="FFmpeg executable with x11grab and libx264")
     args = parser.parse_args()
     version = subprocess.run(["wesnoth", "--version"], capture_output=True, text=True, check=True)
@@ -128,7 +136,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     if any(out.iterdir()):
         parser.error("The output directory must be empty")
-    stage(out)
+    stage(out, args.rank)
     capture(out, args.ffmpeg)
 
 

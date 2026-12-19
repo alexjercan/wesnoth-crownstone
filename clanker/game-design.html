@@ -77,6 +77,8 @@ footer { color: var(--muted); font-size: .92rem; }
 #hero-rework .cards figure { margin:0; }
 #hero-rework .ability-demo video { display:block; width:100%; height:auto; border-radius:.35rem; background:var(--bg); }
 #hero-rework .ability-demo figcaption { margin-top:.5rem; }
+#hero-rework .ability-comparison { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap:1rem; }
+#hero-rework .ability-comparison .ability-demo { margin:0; }
 #hero-rework figure svg { max-width:100%; width:12rem; display:block; margin:auto; }
 #hero-rework figure svg text { fill:#fff; font:bold 8px system-ui; }
 #hero-rework .aura-card { flex:1 1 11rem; }
@@ -638,20 +640,6 @@ footer { color: var(--muted); font-size: .92rem; }
 <li>100% front damage</li>
 <li>Javelin Barrage: add five forward ring-two hexes at 50%, keeping the front flanks at 100%.</li>
 </ol>
-<figure class="ability-demo" id="javelin-fan-demo">
-<video controls playsinline preload="none" width="488" height="646"
-       poster="media/javelin-fan-rank-4.webp"
-       aria-labelledby="javelin-fan-demo-title" aria-describedby="javelin-fan-demo-summary">
-  <source src="media/javelin-fan-rank-4.webm" type="video/webm">
-  <track kind="captions" srclang="en" label="English"
-         src="data:text/vtt,WEBVTT%0A%0A00%3A00.000%20--%3E%2000%3A01.600%0AThe%20Javelineer%20aims%20north.%0A%0A00%3A01.600%20--%3E%2000%3A04.950%0AThe%20target%20and%20both%20front%20flanks%20each%20lose%2010%20HP.%0A">
-</video>
-<figcaption class="meta">
-  <strong id="javelin-fan-demo-title">Rank 4 in Wesnoth 1.18.8 (silent)</strong><br>
-  <span id="javelin-fan-demo-summary">One throw hits the primary target and both front flanks for 10 HP each. The rear and ring-two creeps take no damage.</span>
-  <a href="media/javelin-fan-rank-4.webm">Open video file</a>
-</figcaption>
-</figure>
 </article>
 <article class="card attack"><h3><img class="skill-icon" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADwAAAA8CAYAAAA6/NlyAAAACXBIWXMAAC4jAAAuIwF4pT92AAAAB3RJTUUH5QwFECgbs235lAAADphJREFUaN7tm1mQW2V2x393kXS1tNbe3G63ezFtG4PHxjbLYBYTYEhqCCQpUuQllUBNKg8JlUrylMpDmIe8uHiYvISiUlMJmYRkisEbzADjZfASjLFNY3cbt7rb7ZbU3VIvWq+kq6u75EFu0bJlxx48DO3Mv0pV93767r06/3PO951FF36DOxvC0kEo3GK7XC4qlQqCIGCaJrZtU61W8fl82LZNpVLB7XYjSRKqquJ0OjEMA1Ut4nYrWJaF1+ulWCwC4HQ6UVWVcDhMpVKhUqngdNTmiaKIrut4PB4sy6JarSJJEqZpIooiPp+PcrmMZVkoikKpVEIQBCRJQhRFRFFE0zQ8Hg+iKJLNZvF4PACIoohlWZimiWVZFArFuqzyksAOh4NHdz5CLBHD7XZfuVBCEAQCgQC5XI7Z2VkGBwfRNI3JyUm6u7sJBoPkcjn8fj+ZTIZwOEwmkyEYDNLR0UE0Gq3/sIGBAbLpDIZhIAhCfZ6qqlSrVWwB2lvbSMxM43YpzC3MY5sWoUgYXavQ3bOG9EKGQDCIKAgsptO0tbbiDwRIxOMUyyqSILN+4yATY+NY2LR4fRw9foz0Yr5Rw4Gg1/72gw/xPyc/rjO90jWsVUrcc/cmhi+MUCrqjRqWJAmXy4UkSXU2llAuZerHhXx5+Tf1I7WgAVAq6vWxpeO5VLo+ppXVhntrmt7U166YIQD5vHpdn1TV0nXvFQi04Pf7ccguoPad+OVkjZmZGTRNu6MWqbm5uYbzusAO2bWMjTsDlmWheNxYlnWtwM3YuBMQaPE313AzNlY6RFHEwkYUxeYavpqNlQ5JkhCprezXCNyMjTtBwwN3rWuu4WZs3AmL1ugX0eaLVjM27gSYtnH9RetqNlY6SqUSXrePUqnUfNG6mo2vA52dnb+yeweDQbrXrCEYDNbH5Bux8XVh+/btmKaJqqqMjY3dVh/O53INVis3YyOZvD0ByLPPfpe9e/cBEIvFGRr6jGg0ytmzQwwNnWV0dJRkMkkymWTr1q2sW7eOLVu2EIlEeP3112+LSc8vLDQoUb4RG18VBw68y2uvvcaW+7bxW7sexx/w8+hjj9USglyeaDQKwCenznD06C/IZrPE43F27tzJ7t27UVWVV199lRdeeIHZ2VmOHz9+S89XFIVIOIyiKPUko54e+nwe+/777+fUqVMNGcjtwP79+8hfyZyWCG2LhAHYtGkjxVKpNm5bCKLIwnyaaHQM0zTo6elmYX6OUqlEIpEglUrxxhtv3NRzw+Egu3bt4siRI6TT2cb0sBkbtwt79x7gpZf+lE/PjgAwNTWJYRiEQiE++XQIh8NBZ0cEv9+PIAisWtXB889/F13XsW0bp8OJZVvoldr5K6+8QiaTYffu3ezfv/+GPpzLZpv7sGVZWLb9K9mWfvjDf0GURH77O89w9rMhxr44h2nbBPwBwqEQskMmMz9NIBikUCyhV6r09vWiKG7u3rie1tYwra0RIpEwTqeT1au7ANizZw+CIPDmm2+yb98+9uzZ07gHmybh1hCmaV5b0woG/fb2bds4feYM2Wz+tgv94h+9yMjwCOfPn7/hvLbONYSCITra21jb20tXVxeKonDvvXezccMg7e1thENhBEFAEIQvSxHlMgsLC0Sjo5w8+QmxWIy33voPNt+7iXPnR1DVUqNJN2Pjq8DbsYliaqR+XlRVdj78MK2trUxNxglHAjz44EO8/d97UNwyLcEAAjZGtUq5nGP4XJwzp07Q3rWWSGsbRw59RHfPWto7WhkcXMcTux7BMKp4PR4CgQCFQoFMNsd9921jYGAdhw8fYd++PTgVFx6Pp+6mdYFt2yYRi2Pb9i0L98jOnShePyfOJWnzudj743/m5Cen2HvgQz54723+6Qc/4Mknn+TS5CRPPf00O3bsqNfIXn75JY4eO4qmlRkbGyMWi9Pb28fwyHmwIZ/PUczPo9o26fQ0gWCIqVic8Yk483MpRMHicmwSQ6/yzDNPsW3rFvRqlQ9/fhBN08gsphuqOHWbaG9vte/etIELIxcZ6HCzuiOCZVkYpoXfHyYYrq2qToeE4nQSDIexqyWe/eO/YeLSZX6y530233sXv/97zyEIAt///j9y+MRZJscLLKaOceHCBRwOFw888ACLi4scPXqMgqryxK5dKIqLWGwKrVxCLZQoFAtU9SqFQoHLl6eYnk7Q1t6OKIr84uhRBtdvJZPJcHlynOlEHMXj5eGHdvD444+STmd574PDnDpxiGDQT29fD5cnY2Sz+UaTXs7GzoefAgQUlwtJqlUXTctGEiEQjtAaCVPVdR77nT8nGI4wc+Jjnnn6cVat6qCjo4O/+uu/Zdt9m9mxfQumaQECP/rRf7Fu3TpSqTnGx8fI5wtUq1XOfT5ELq/i83opFApEIhHy+TyFUplyqcTQ+REuTSVAUxm8+x4237uF2ZlZomMXmZ25THfPANvv+xZbt36L9z88znv736pr0+12097aRio5X1+X5OXZkiDVyp9TsWnawx42bHyQgL8Wh2qVMqIoUqlUCAaDmIZJe2cXBw68x7cfehC/30+5XGJ0dJRTn55BccjkC3kUt5t8Lksul+fgwUO8884eLl0ax6EozM1nQRAQbXDKEAgEMGwBySFjGJBOp0GS8fpa6NuwgfXrN5BITDOVmEJT8wzctZG7BtbR4m/l8JFPOPThO1dVNFXKFQ1VVa/dlpazMbi2FdnpJZ9JI9g2brcbWZKxzGqtQJ5MMZWYZdtjOf79rXf44OAJHA6Zl//kD0mlkszNL/LRsSMkEnOs6e7m/Q8Pc+jj81RMm819bfQP3AW2TWdbJ9PTCfr7+8nl8ti2ycjIeZC8yIqCS1HwKU661/TQ3tbFuaFzZHPzWIZFX+86+vr70W2ZA+/+lIXkeNN9uLtrNWfPDF0r8HI2zpz8CMu2EIAWjxPFUZvmifRj6BpafoZU0cUDTzzHheg403NpIkE/3/vLv+eVP3uRxYUMhUyKUknH4XRx+NBBMuk5+lcFCYdCOBwy5XIJwzA5ffoks7OJL8PBYAciMoFQbY9WXLUq6vDwZyzOzeDxeOjtX8/qtQNEJ0Y5f/bEDUs8cwvzDUUNuRkbPeu3kcukyRTKlGVIplJ4PRJy4QuW1nAJi5mZWaqaQVFVyWUzOB1O4rEEbW0hsul5bAzy+Uzt3hGFaPQi/f0DXLw4QTR68aqf52RNbx8WNl6vn2AojEOSSM1OMzMdxzB1etYM0NM7QKStk88+Pcb42PCNk3/TRLBp2GqlL01a+YdgKMDsbJKQvUC5uIhoFKkUMwiCSalcQRc9aLaH6LTK9KKGuyWIyyGQTGUolYvYlkm2oOJWXMymUtiGjlGtkkym6OvvJR6PI4oSiUSMarVaE1MJ0tbRRSAYwulWaO/ooqWlhWpVJ5WaIb04j8Mls3btBvrXbUQrF/nZgf8knf6/Mzqv18PatT3MzCbRtMqr1wQeS2zMpXNUTciqJgKgG2ABolDBtG08ioOybvD550Ns2bKNyUSSkqpR0FQmJgx2bLmHVZ2rSEzV/CqXy5JMzdPRuZroxCVavC1IsoHX50eUHbg9XmRJxuvzgW0zPzdLoZBDwGb1mh4UdwuSKJGIj1EsqrdUxPP5fA1lq4bu4dInU7QpVgxEBASHjOyqbdgCIlXboqhZ6AZMxhcoVi8QDgSYn1/AqJQomBVOD4/S4g/hCXZRyM4gA5ZpIjtcSJKDQrFAW3sXwVAISXYgSRKSKGGYJonEKLZtEw5FCIQieH0B5mbjyLLMTGKKxYXkLeXD2Wy2eT68nA0LcDlqrJQ1g0yl5rkVG5bHYVI2RUxNI7lbMPUKtlnBNCEzO04pF8IpC2CayE4nrZEw/kCYts41OJy17EewbQxdR68axGJjuFwuAv4AikvB5wviUtyouQyVisYXwyO3HAE6nU5CoRBOp7PeaJObsaEZOrotIQtgLCt8idRMW74Sn1lYVI0KWqaIJMsNi0OllMWSaldWdZ1QuBVZCfHQprWUiiqarjH8+RCJRAzF7cEfCOFRPDhdCl6PB0l2kkhMcmls5JeO5y3Lwr4qA5SbseFAp6SZXK+ktzQuyyCICrIiI1qw/ArTNFiS3wR+97k/YHpmmrHxSUYvjjA9PY3T6SQYDGNZFm7Fg9ut0NnVw+xMgvjU8C2Z7/V8WJbl5j68nI3Fm+yYGgbArbVXT548BRj4A7UuvsfjxeF04VG8eLweDn2wF12/PS1bvaoRDIfQq1pzH76ajduFt3+yj4nJGD/92SE6OldhmQaSJNC9eg2hcCuJ+CTRixeIxyaw7dtXgHC5XExMTOByudDKRqPAzdi4HfjeX/wdE5Mxxi/P8uRT3yGTXiC9OI/b7eXSZJTjR39OenHul0pLb0bgUqmEy+UCio0CN2PjOgHbFa+8MZ5//nm237+Txx5/lNOnz9Pi9ZDNLDIzE2f0i2Hy2cxNBQ9fBel0GkVRaknI1SbdjI1GOWUwjZsSFuDdA3vJqQb/9q9vousVqrpGMpnAsky+Lvh8PgYHBzl9+jTZjNoocDM2lgJw0zSvCHvzMEw4cvDdX2tvSdd1UqkUuq5f21taYsPn8zVkF7erxvXrQjabbd49XM6GaZosybyS+8Ver5dQKITX623ePVxioyaktOI1XCwWSafT9T/KNQi8nA3TNFe8KS/FFqFQqPlfHpqxsdJRLmvk83nKZe1agZuxsdLh83kJBAL4fE18uBkbKx2yLJPNZpFludm2dC0bKx26rpNIJJrvw83YWPkm7aOvrw+fz9d8H76ajZUO0zRRFKVhxxFvxMbKX6XLRKNRyuXytQI3Y2Olw+VysWrVqisJ0VXZ0nI2PF7nN/JljaUxgKpRqSvI5XJRrVaRr9TVTNPE4XDU39dY3jiXr2YjlUqxefPmb9zLGiICuUIerVSmvb2dfD5PV1cXlUqFlpYWFjPppnNyuVxDM63hJY9v+us4t6rhTCaLwyEvFTQEfoP/B/hf1x9xjumooLwAAAAASUVORK5CYII=" alt="">Kite</h3><p>After initiated combat, even if the target survives, regain up to the stated moves. Does not restore attacks. Use the best recovery, not a sum.</p><ol>
 <li>1 move</li>
@@ -677,7 +665,55 @@ footer { color: var(--muted); font-size: .92rem; }
 <li>+15% hit chance</li>
 <li>+20% hit chance</li>
 </ol></article>
-</div></section>
+</div>
+<div id="javelin-fan-demo">
+<h3>Javelin Fan: Rank comparison</h3>
+<p>Silent clips from Wesnoth 1.18.8. Each shows one throw against the same five creeps. The creep behind the Javelineer takes no damage in any clip.</p>
+<div class="ability-comparison">
+<figure class="card ability-demo" id="javelin-fan-rank-1">
+  <video controls playsinline preload="none" width="488" height="646"
+         poster="media/javelin-fan-rank-1.webp"
+         aria-labelledby="fan-rank-1-title" aria-describedby="fan-rank-1-summary">
+    <source src="media/javelin-fan-rank-1.mp4" type="video/mp4">
+    <source src="media/javelin-fan-rank-1.webm" type="video/webm">
+  </video>
+  <figcaption class="meta">
+    <strong id="fan-rank-1-title">Javelin Fan rank 1</strong><br>
+    <span id="fan-rank-1-summary">The target loses 10 HP. Each front flank loses 3 HP. The creep two hexes forward-right takes no damage.</span>
+    <a href="media/javelin-fan-rank-1.mp4">Open rank 1 video</a>
+  </figcaption>
+</figure>
+<figure class="card ability-demo" id="javelin-fan-rank-4">
+  <video controls playsinline preload="none" width="488" height="646"
+         poster="media/javelin-fan-rank-4.webp"
+         aria-labelledby="fan-rank-4-title" aria-describedby="fan-rank-4-summary">
+    <source src="media/javelin-fan-rank-4.mp4" type="video/mp4">
+    <source src="media/javelin-fan-rank-4.webm" type="video/webm">
+    <track kind="captions" srclang="en" label="English"
+           src="data:text/vtt,WEBVTT%0A%0A00%3A00.000%20--%3E%2000%3A01.600%0AThe%20Javelineer%20aims%20north.%0A%0A00%3A01.600%20--%3E%2000%3A04.950%0AThe%20target%20and%20both%20front%20flanks%20each%20lose%2010%20HP.%0A">
+  </video>
+  <figcaption class="meta">
+    <strong id="fan-rank-4-title">Javelin Fan rank 4</strong><br>
+    <span id="fan-rank-4-summary">The target and each front flank lose 10 HP. The creep two hexes forward-right takes no damage.</span>
+    <a href="media/javelin-fan-rank-4.mp4">Open rank 4 video</a>
+  </figcaption>
+</figure>
+<figure class="card ability-demo" id="javelin-fan-rank-5">
+  <video controls playsinline preload="none" width="488" height="646"
+         poster="media/javelin-fan-rank-5.webp"
+         aria-labelledby="fan-rank-5-title" aria-describedby="fan-rank-5-summary">
+    <source src="media/javelin-fan-rank-5.mp4" type="video/mp4">
+    <source src="media/javelin-fan-rank-5.webm" type="video/webm">
+  </video>
+  <figcaption class="meta">
+    <strong id="fan-rank-5-title">Javelin Fan rank 5</strong><br>
+    <span id="fan-rank-5-summary">The target and each front flank lose 10 HP. The creep two hexes forward-right loses 5 HP.</span>
+    <a href="media/javelin-fan-rank-5.mp4">Open rank 5 video</a>
+  </figcaption>
+</figure>
+</div>
+</div>
+</section>
 <section id="rework-general"><div class="hero-head"><div><h2>General</h2><p class="tag">Army commander | Sword</p></div><div class="roster" aria-label="Proposed visual progression">
 <div class="stage"><img class="sprite" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAABICAMAAABiM0N1AAAABGdBTUEAALGPC/xhBQAAACBjSFJNAAB6JgAAgIQAAPoAAACA6AAAdTAAAOpgAAA6mAAAF3CculE8AAAAYFBMVEUAAAAXADU/ABZpADmeAF3vW6H2rc3WAH8YKTExUmvG5+cQEBBjjJSUxsb///9RKhOAQBhCIRBzSimYWBDOlFLAgAj44Ij/zENVACosJiPGewJSUjlGISWTjW3W1px4ZVoiEYUDAAAAAnRSTlMAmf9A5tgAAAABYktHRA5vvTBPAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAB3RJTUUH5gcKFyQC19tbNAAAAuRJREFUWMPtlutu2zAMhRNarihR8iWyk3V2kvd/yx3K7tBhwGBV3b8QaNAa1ReeI158Or3iFf8IIvoeTmNMLYkyp317qwY1kGVMWw3Kshoytt4kytFWm7QFO/8tIJEQg0g9JwQffXS1JA4udl3sYjWIOcbOd6EyJXbMLkKdC4GrHAIFDkUPl+pAAZwOAWl1IOmHkS8ITlUmgZPGi0yT1IGk74d5nGS6Cs9VoDQMt/EyXa/T5Sb8RZdwkCXNNwFpuowphK9dnLjgnBPHAtJlFO5iRE5S3HaizYFaZAcSOOxQAwEdXNgtEhWEWnRofocPkHyUchIRskFJA+G97zwMIshyBsXuXQGnaQgl7Rk0rWwfA2OGi1hjQxcLODqtSRgJbSAfuNFH1rQFKSnHGoxrx1kZpHm3gci0JnQHQdBlsRYhRKdI7tuISsBjbBSx5LqDdiOh1sIQLSZVp4FyImpsc50MmYMZgWPbbQcJA+RgCrwW1QVx1+MgdYfsDtpTsihq0t17Beig2UQjmksot0mA7Vj/LQedTohpIuePeQQO2v1HBuH6hd+155AFzAfJUDgIOgGEHGhbjh7HUZgUIylYcJ1YmAdBqJX8ViS9iukHzLdBX7g0JWPC0WbD+wfMgUdADGD1qe9lUBRGghg5nBAuDDfuNJWUKWkAKClJtP0P70oy+GcPEA6DAlzqJX+C5Ep2LikoYMzOelyGOQ2SMHRvP6lwQgLUhWzzjJkNUJK577WPCyAaWNSdFmBjevgst9ss7+94mWxNIUh2kPaczfWM3/WP0sEPh7aMbGvNdliWdV3wUwqKaHC5N9aaZgfdEY9HMcgDtD4ej/vyoUZWcIpB2Gh8WjPpN0gWSCs0SXQqM0yBHDmdNWRd1uVZToqQkjOQ8xayPJ/APhc8KEPpyeUDoyRIU5f00XGMZoCvf34CqTq9tyKQnrqr0ec/IpdmYUI49TdojxKH9u+vIHwmVSJe8YpX/I/4BfaeMM171IdvAAAAJXRFWHRkYXRlOmNyZWF0ZQAyMDIyLTA3LTA0VDIwOjMzOjI1KzAwOjAwP2VZywAAACV0RVh0ZGF0ZTptb2RpZnkAMjAyMi0wNy0wNFQyMDozMzoyNSswMDowME444XcAAAAASUVORK5CYII=" alt="General Draft preview: sergeant">Draft</div>
 <div class="stage"><img class="sprite" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAABICAMAAABiM0N1AAAABGdBTUEAALGPC/xhBQAAACBjSFJNAAB6JgAAgIQAAPoAAACA6AAAdTAAAOpgAAA6mAAAF3CculE8AAAAS1BMVEUAAAAXADU/ABZpADmeAF3vW6H2rc3WAH8QEBAYKTExUmvG5+djjJSUxsb///9zSinOlFL44IhCIRBVACosJiNRKhOYWBCAQBjAgAihw0QjAAAAAnRSTlMAmf9A5tgAAAABYktHRA5vvTBPAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAB3RJTUUH5gcKFyUla8rfHgAAAuRJREFUWMPtlsFu4zAMRBNHjocUpbhN7eT/v3RnHBTJAnuwqmJPIVD4Er2SwyGlw+Ed7/gPMQwD/36Bc0ppSKdu0nAaz+fTeewHpTSO05g6QQMLO6Vf4FCf05C6OSKdBpjn/qax70CUALpRiMglF+8lWXiutdTSDXKBco3OlOCMwuo8vA9UPKhQyblYHygIqYzO0hCsLOzCsOggsfXklAvmGdbjABSB8oz5Q/7uSSlTo3qZPz7mi8F+qrebgTr752WeL59w8x+RWAwLo5GAzws5lkOtQ+vYwUKNp0YikWNe6Uz5oYmkhhXORtCR6l0uQbkLmknaHTyi2aCtc6W7uUsAn+Alt4wLIsvSRhw/ZDERKoYppailgeNEQIIXgUilIaX2lMamlHiohglHyXPQCbatSgdXeNS9IJ5BKS4QzaOs1Duqw7SQktedcoNZbAZihZBKxBg2reUBpL0ZqYgMDSnPm1abui/QNnuxH6TlIbewrgQZKWKyR/s9E7RTbOZTt6UBqZN4057Po2leFNJr5yIg6Hq9aqyoMzOzL81c9iIfUWxabB/IyzCeJ9WRtbLZu5pNHSvqQEpcUzszSuMZaWHvs/aRKRXiMk0FgWLvsF0nFsciZO7IdBIXCEHQ8BO0O6HrNLDhflAKnm1dCfKgEZbNlNid0EA1KS215tSSs1hwSJbb4stB/d9/M8l3OfTluXXFjSUSeL8t29uk4Tbhj2vou9zW+x231Wy9L0vis5TWalhrvO0F0qAvywLc7yu+vtjLMR2aVjYeoGE7isfCZ9u50xoXPxUiyFzP0O8MoPXfem3T0ZxvXtIS5TtLjn3d66AnKFc3Lf2Xk6xXm7INpOlnz+vrw2FbRtb23AKXshZaPPI5KuhETUxjbSja/rwSH5ANpEHjq6vgeGxCcemwsOMzVFrRsDSRmABfsngFCcXlXZtAPMTGlb85GwpoS0gZbUX8K1okevzzHsKT1I14xzve8Rp/AAC4K5x6i0ZcAAAAJXRFWHRkYXRlOmNyZWF0ZQAyMDIyLTA3LTAzVDIzOjExOjM0KzAwOjAwSRKvpgAAACV0RVh0ZGF0ZTptb2RpZnkAMjAyMi0wNy0wM1QyMzoxMTozNCswMDowMDhPFxoAAAAASUVORK5CYII=" alt="General Rank 10 preview: lieutenant">Rank 10</div>
