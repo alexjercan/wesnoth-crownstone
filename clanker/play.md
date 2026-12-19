@@ -51,7 +51,7 @@ The first upgrade costs 10 XP, the second 12, and each later upgrade costs 2 XP 
 
 An orange glow and a **Burning** icon mark units that will take burn damage. Hover over the icon to see the remaining ticks. A Duelist critical hit shows **Critical x2!** and leaves a temporary stain on human targets. Sweeping Spear, Chain Arrow, and Javelin Fan show where their extra hits land.
 
-[Game design reference](game-design.html): [Hero branches and rank demos](game-design.html#hero-rework), [Items](game-design.html#items), and [Economy](game-design.html#economy).
+[Game design reference](game-design.html): [Hero branches and rank demos](game-design.html#hero-rework), [Items](game-design.html#items), and [Game Mechanics](game-design.html#game-mechanics).
 
 ## Match rules
 
