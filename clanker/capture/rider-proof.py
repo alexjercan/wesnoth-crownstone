@@ -12,6 +12,7 @@ import time
 from record import FIXTURE, INPUTS, ROOT, process, wait_for
 
 REF = "cbe274aa83f16ed7ae176159af6fb3fe5ac00a9e"
+SECOND_WIND_R4_REF = "6eaca012cf55eab03e381f511b59af729f01964c"
 SIZE = "1024x768"
 CASES = {"momentum": (4, 5), "recon": (0, 1), "trailblazer": (0, 4), "second_wind": (0, 4)}
 SCENARIO = '''
@@ -89,7 +90,8 @@ SCENARIO = '''
 def stage(out, case, rank):
     addon = out / "userdata/data/add-ons/wesnoth_moba"
     addon.mkdir(parents=True)
-    archive = subprocess.check_output(["git", "archive", REF, *INPUTS], cwd=ROOT)
+    ref = SECOND_WIND_R4_REF if (case, rank) == ("second_wind", 4) else REF
+    archive = subprocess.check_output(["git", "archive", ref, *INPUTS], cwd=ROOT)
     subprocess.run(["tar", "-xf", "-", "-C", str(addon)], input=archive, check=True)
     (addon / "capture").mkdir()
     shutil.copyfile(FIXTURE / "rider-proof.lua", addon / "capture/rider-proof.lua")
@@ -112,7 +114,7 @@ def stage(out, case, rank):
     for x, label in ((1, "1"), (2, "sw_fountain"), (13, "ne_fountain"), (14, "2")):
         terrain[1][x] = label + " " + fill
     (addon / "maps/rider-proof.map").write_text("\n".join(", ".join(row) for row in terrain) + "\n")
-    (out / "capture-inputs.txt").write_text(f"{REF}\nWesnoth 1.18.8\n{case} R{rank}\n")
+    (out / "capture-inputs.txt").write_text(f"{ref}\nWesnoth 1.18.8\n{case} R{rank}\n")
     config = out / "config"
     config.mkdir()
     (config / "preferences").write_text(
