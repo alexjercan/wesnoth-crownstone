@@ -1658,17 +1658,36 @@ local function check_rider_kill_chain()
             local target = spawn("CP_NE_Creep_0", 8, at("s"), nil, "creep")
             target.hitpoints = 1
             rider.experience, rider.moves = 0, 0
-            attack(rider, target)
+            local create_animator, get_viewing_side = units.create_animator, wesnoth.interface.get_viewing_side
+            wesnoth.interface.get_viewing_side = function() return 0, true end
+            local ticks = {}
+            units.create_animator = function()
+                local animator = create_animator()
+                return {
+                    add = function(_, unit, flag, hit, opts)
+                        if unit.id == rider.id and flag == "healed" then
+                            ticks[#ticks + 1] = { text = opts.text, value = opts.value }
+                        end
+                        animator:add(unit, flag, hit, opts)
+                    end,
+                    run = function() animator:run() end,
+                }
+            end
+            local ok, err = pcall(attack, rider, target)
+            units.create_animator, wesnoth.interface.get_viewing_side = create_animator, get_viewing_side
+            assert(ok, err)
             assert(not target.valid, "Rider did not last-hit the creep")
+            return ticks
         end
         rider.hitpoints = rider.max_hitpoints - 3
-        kill_creep()
+        local ticks = kill_creep()
+        assert(#ticks == 1 and ticks[1].text == "+3" and ticks[1].value == 3, "Wrong capped Second Wind tick")
         assert(rider.hitpoints == rider.max_hitpoints, "Second Wind did not heal up to max HP")
         assert(rider.attacks_left == 1 and rider.moves == (rank == 5 and full or full // 2))
         local wounded = rider.max_hitpoints - 10
         for index = 2, rank + 1 do
             rider.hitpoints = wounded
-            kill_creep()
+            assert(#kill_creep() == 0, "Second Wind showed a second tick in the same turn")
             local expected = index > rank and 0 or (rank == 5 and full or math.max(1, full // 2 ^ index))
             assert(rider.moves == expected and rider.attacks_left == (index > rank and 0 or 1),
                 string.format("Momentum rank %d refund mismatch on kill %d", rank, index))
@@ -1676,9 +1695,14 @@ local function check_rider_kill_chain()
         end
         rider.variables.cp_momentum_turn = wesnoth.current.turn - 1
         rider.variables.cp_second_wind_turn = wesnoth.current.turn - 1
-        kill_creep()
+        ticks = kill_creep()
+        assert(#ticks == 1 and ticks[1].text == "+8" and ticks[1].value == 8, "Missing Second Wind tick")
         assert(rider.hitpoints == wounded + 8 and rider.attacks_left == 1
             and rider.moves == (rank == 5 and full or full // 2), "Rider kill effects did not reset for the next turn")
+        rider.hitpoints = rider.max_hitpoints
+        rider.variables.cp_second_wind_turn = wesnoth.current.turn - 1
+        assert(#kill_creep() == 0 and rider.hitpoints == rider.max_hitpoints
+            and rider.variables.cp_second_wind_turn == wesnoth.current.turn, "Second Wind changed the full-HP result")
         clear()
     end
     wesnoth.sides[1].gold = gold

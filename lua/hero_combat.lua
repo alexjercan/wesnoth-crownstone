@@ -559,7 +559,17 @@ end
 local function self_heal(hero, amount)
     local before = hero.hitpoints
     hero.hitpoints = math.min(hero.max_hitpoints, before + amount)
-    scoreboard.heal(hero, hero.hitpoints - before)
+    local gained = hero.hitpoints - before
+    scoreboard.heal(hero, gained)
+    return gained
+end
+
+local function show_second_wind(unit, gained)
+    if gained <= 0 or not sees(viewer(), unit) then return end
+    local animator = units.create_animator()
+    animator:add(unit, "healed", "hit", { value = gained, text = "+" .. gained, color = { 0, 255, 0 },
+        with_bars = true })
+    animator:run()
 end
 
 function combat.momentum(killer, victim)
@@ -575,7 +585,7 @@ function combat.momentum(killer, victim)
         local second_wind = rank(killer, "second_wind")
         if second_wind > 0 and killer.variables.cp_second_wind_turn ~= turn then
             killer.variables.cp_second_wind_turn = turn
-            self_heal(killer, 2 * second_wind)
+            show_second_wind(killer, self_heal(killer, 2 * second_wind))
         end
     end
     if purchased == 0 then return end
