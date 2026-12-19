@@ -123,9 +123,9 @@ local function choose_upgrade(unit, options)
     return options[result.index] and result.index or 1
 end
 
-function progression.advance(unit)
+function progression.advance(unit, max_ranks)
     if not unit or not unit.variables.cp_hero or unit.hitpoints <= 0 then return end
-    for _ = 1, RANK_LIMIT do
+    for _ = 1, max_ranks or RANK_LIMIT do
         local options = progression.options(unit)
         if not options[1] then return end
         local choice = options[choose_upgrade(unit, options)]
