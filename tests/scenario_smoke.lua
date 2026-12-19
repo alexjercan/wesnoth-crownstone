@@ -236,6 +236,11 @@ local function check_restoration(side)
         assert(burning_hero.hitpoints == 16 and not burning_hero.variables.cp_burn_turns
             and (burning_hero.halo or "") == "", "Restoration must heal and cleanse off-side heroes on the healer's turn")
         assert(not burning_hero.variables.cp_rescue_moves, "Rescue Beacon triggered for an ally healed by Frostcaller")
+        local item_ally = assert(units.get("restoration_item_ally"))
+        assert(item_ally.hitpoints == 13 and item_ally.variables.cp_rescue_moves == 2,
+            "Lightkeeper item healing did not activate Rescue Beacon")
+        item_ally:erase()
+        units.get("restoration_item_healer"):erase()
         local rescued = units.get("restoration_rescue_ally")
         assert(rescued.hitpoints == 12 and rescued.variables.cp_rescue_moves == 3,
             "Rescue Beacon did not find the lowest-HP ally Lightkeeper actually healed")
@@ -258,6 +263,16 @@ function actions.cp_test_before_refresh()
     local side, turn = wesnoth.current.side, wesnoth.current.turn
     if side == 1 and turn == 3 then setup_restoration() end
     if side == 7 and turn == 3 then
+        local healer = units.create { type = "CP_Hero_Lightkeeper", side = 7, id = "restoration_item_healer" }
+        healer.variables.cp_hero = true
+        healer.variables.cp_hero_rework = true
+        healer.variables.cp_upgrade_rescue_beacon = 2
+        healer.variables.cp_shop_inventory = { slot1 = "cp254-banner-buckler" }
+        local recipient = units.create { type = "CP_Hero_Rider", side = 1, id = "restoration_item_ally", hitpoints = 10 }
+        recipient.variables.cp_hero = true
+        assert(not units.get(25, 26) and not units.get(25, 27))
+        units.to_map(healer, 25, 26)
+        units.to_map(recipient, 25, 27)
         local combat = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_combat.lua")
         for _, spec in ipairs {
             { "restoration_radiant", "CP_Hero_Lightkeeper", 29, 22, "radiant_mend", 4 },

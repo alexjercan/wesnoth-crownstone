@@ -1024,8 +1024,11 @@ local function check_cold_snap_fan_order()
     local damage = forecast(jav, target).a_dmg
     target.hitpoints = damage + 1
     local gold = wesnoth.sides[1].gold
+    jav.experience, frost.experience = 0, 0
     expect_strikes(attack(jav, target).attacker, damage, 1, "Cold Snap and Javelin Fan")
     assert(not target.valid and flank.hitpoints == 400 - damage, "Lethal Cold Snap suppressed Javelin Fan")
+    assert(jav.experience == progression.kill_xp(0) and frost.experience == 0,
+        "Lethal Cold Snap did not give kill XP to the ally who landed the hit")
     wesnoth.sides[1].gold = gold
     clear()
 end

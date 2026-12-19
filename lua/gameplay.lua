@@ -554,7 +554,7 @@ local function hero_recovery(unit, fx, fy)
     return heal
 end
 
-local function item_healing(unit, side)
+local function item_healing(unit, side, rescues)
     local heal, cleanse_burn = 0, false
     if wesnoth.sides.is_enemy(unit.side, side) then return heal, cleanse_burn end
     for x, y in wesnoth.map.iter_adjacent(wesnoth.current.map, unit.x, unit.y) do
@@ -563,6 +563,7 @@ local function item_healing(unit, side)
             local hp, cleanse = shop_effects.ally_healing(source)
             heal = heal + hp
             cleanse_burn = cleanse_burn or cleanse
+            if rescues and hp > 0 then rework_support.rescue_candidate(rescues, source, unit) end
         end
     end
     return heal, cleanse_burn
@@ -611,7 +612,7 @@ local function apply_pulses(side)
         if hero or unit.variables.cp_lane then
             local support, cleanse, healer = hero_traits.restoration(unit, side)
             if hero and healer then rework_support.rescue_candidate(rescues, healer, unit) end
-            local item_heal, cleanse_burn = item_healing(unit, side)
+            local item_heal, cleanse_burn = item_healing(unit, side, hero and rescues)
             if cleanse or (hero and unit.side == side and at_fountain(unit, fx, fy)) then
                 shop_control.cleanse(unit)
             end

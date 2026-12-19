@@ -76,7 +76,7 @@ Audit baseline: `a87281d`, staged opt-in rework on Wesnoth 1.18.8. The catalog g
 | Kite | Nonlethal recovery probe passed. Check interaction with item refunds and no added attacks. |
 | Javelin Quiver | Check all steps in both roles and interaction with item strikes and Fan. |
 | Set Javelin | Fixed melee pierce resistance leak. Native forecast and strikes now test each rank against melee pierce, ranged pierce, and ranged fire. |
-| Pinpoint Throw | Native combat checks all four forecast bonuses, start-of-turn adjacency, hit and miss consumption, no retaliation bonus, defensive combat consumption, and turn-end expiry. Confirm whether the 90% cap applies before rank 4. |
+| Pinpoint Throw | Native combat checks all four forecast bonuses, start-of-turn adjacency, hit and miss consumption, no retaliation bonus, defensive combat consumption, and turn-end expiry. The 90% cap applies at every rank without lowering an already higher chance. |
 
 ## General
 
@@ -96,7 +96,7 @@ Audit baseline: `a87281d`, staged opt-in rework on Wesnoth 1.18.8. The catalog g
 | Frost Mend | Scenario refresh checks rank-4 healing and full-HP cleanse on another allied side, and verifies rank 3 does not cleanse. |
 | Rime Armor | Aura field covered. Check physical resistance in both roles and no magical or out-of-range bonus. |
 | Frozen Crossing | Fixed movement refunds bypassing the penalty. Native combat checks Kite and Momentum under the cap, preserves the Momentum attack refund, and checks expiry. A native cold attack applies the mark and movement penalty. A non-cold hit does neither. Check unchanged weapon damage separately. |
-| Cold Snap | Direct initiating hero effects resolve before Cold Snap can remove the target. Marks are tracked by source and expire on that source's side turn. Tests check serialization, strongest-only damage, and fallback to a weaker mark after expiry. Lethal bonus damage still credits the marker; confirm kill credit and structure scope. |
+| Cold Snap | Direct initiating hero effects resolve before Cold Snap can remove the target. Marks are tracked by source and expire on that source's side turn. Tests check serialization, strongest-only damage, and fallback to a weaker mark after expiry. Lethal bonus damage credits the ally who landed the hit; the native combat regression checks kill XP. Marks apply to heroes and creeps. |
 
 ## Lightkeeper
 
@@ -104,6 +104,6 @@ Audit baseline: `a87281d`, staged opt-in rework on Wesnoth 1.18.8. The catalog g
 | --- | --- |
 | Blinding Light | Fixed the combined Daybreak and Woodcraft floor; native forecasts check both combat roles. Warm halo renders without changing time of day. GUI checks covered movement, save/load, visibility, and overlap with burn and equipment. Both healer visuals survived respawn in a separate fixture. |
 | Radiant Mend | Rank-1 cross-side heal and rank-4 full-HP cleanse are covered in scenario refresh, including shop and rework debuffs. Check no cleanse at ranks 1 to 3. |
-| Guiding Light | Helper and forecast covered. Check native hit, miss, mark consumption and expiry; confirm structure scope. |
+| Guiding Light | Helper and forecast covered. Marks apply to heroes and creeps. Check native hit, miss, mark consumption and expiry. |
 | Beacon | Aura field covered. Check actual magical defensive resistance, with creep, self, and out-of-range controls. |
-| Rescue Beacon | Correct Mend source and one movement grant covered. Confirm item-only healing scope. Check ties, exactly half HP, and next-turn application after reload. |
+| Rescue Beacon | Correct Mend source and one movement grant covered. Item healing also qualifies; an active-side Banner Buckler test verifies a movement grant without Radiant Mend. Check ties, exactly half HP, and next-turn application after reload. |

@@ -493,7 +493,7 @@ function combat.direct_rework_hit(source, victim, damage, initiating, weapon_typ
     end
     if strongest then
         local amount = rounded(strongest.damage * (100 - victim:resistance_against("cold", not initiating)) / 100)
-        harm(victim, amount, units.get(strongest.source))
+        harm(victim, amount, source)
         if not victim.valid or victim.hitpoints <= 0 then return end
     end
     if not source.variables.cp_hero_rework or weapon_type ~= "cold" then return end

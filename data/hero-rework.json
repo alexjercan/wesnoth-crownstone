@@ -922,7 +922,7 @@
         {
           "id": "pinpoint_throw",
           "title": "Pinpoint Throw",
-          "description": "If you start your turn adjacent to no enemy, the first throw of your next attack gains accuracy. Combat or turn end consumes the bonus.",
+          "description": "If you start your turn adjacent to no enemy, the first throw of your next attack gains accuracy. Combat or turn end consumes the bonus. Cap at 90% without lowering higher existing accuracy.",
           "icon": "attacks/spear-simple.png",
           "ranks": [
             {
@@ -938,7 +938,7 @@
               "min_rank": 0
             },
             {
-              "description": "+20% hit chance; cap at 90% without lowering higher existing accuracy",
+              "description": "+20% hit chance",
               "min_rank": 0
             }
           ]
@@ -1192,7 +1192,7 @@
         {
           "id": "cold_snap",
           "title": "Cold Snap",
-          "description": "A direct cold hit marks the target until the start of your next turn. Each direct hit from another ally deals extra cold damage against the mark. Multiple marks use only the strongest; the extra damage cannot trigger another hit effect.",
+          "description": "A direct cold hit marks an enemy hero or creep until your next turn. Direct hits from other allies deal extra cold damage and those allies receive kill credit. Only the strongest mark applies. The bonus does not trigger other hit effects.",
           "icon": "attacks/lightning.png",
           "ranks": [
             {
@@ -1279,7 +1279,7 @@
         {
           "id": "guiding_light",
           "title": "Guiding Light",
-          "description": "The first direct hit from Lightkeeper when initiating marks an enemy until your next turn. The next strike against it by another allied hero gets bonus hit chance and consumes the mark, hit or miss. Cap at 90% without lowering higher existing accuracy.",
+          "description": "The first direct hit when you initiate combat marks an enemy hero or creep until your next turn. The next strike against it by another allied hero gets bonus hit chance and consumes the mark, hit or miss. Cap at 90% without lowering higher existing accuracy.",
           "icon": "attacks/faerie-fire.png",
           "ranks": [
             {
@@ -1327,7 +1327,7 @@
         {
           "id": "rescue_beacon",
           "title": "Rescue Beacon",
-          "description": "Once per turn, when you heal an allied hero below half HP, give that ally a movement bonus for its next turn. Targets the lowest-HP eligible ally. No extra attack granted.",
+          "description": "Once per turn, when Radiant Mend or your items heal an allied hero below half HP, give that ally a movement bonus for its next turn. Targets the lowest-HP eligible ally. No extra attack granted.",
           "icon": "attacks/staff-ruby.png",
           "ranks": [
             {
