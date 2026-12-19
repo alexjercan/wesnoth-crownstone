@@ -38,7 +38,7 @@ Check the crop for visible hex edges, all five health bars, and each damage labe
 
 ## Representative hero abilities
 
-Use the same pinned revision and capture tools. Each case buys the listed branch with real XP. The initial cases use one guaranteed strike against a creep with no weapon in retaliation range. The fixture never draws the displayed combat effects itself.
+Use the same pinned revision and capture tools. Each case buys the listed branch with real XP. The splash and critical-hit cases use one guaranteed strike against a creep with no weapon in retaliation range. Lance Charge allows one guaranteed retaliation to show both damage changes. The fixture never draws the displayed combat effects itself.
 
 ```fish
 set hero vanguard # See the hero keys below.
@@ -52,6 +52,9 @@ python3 clanker/capture/record.py --demo $hero --ffmpeg $ff $run
 | `vanguard` | `sweeping-spear` | 4 | `390:510:355:130` | Target loses 8 HP, both flanks lose 6 HP, rear creep unchanged. |
 | `archer` | `chain-arrow` | 2 | `414:474:430:26` | Target loses 12 HP in total, the lone two-hex bounce target loses 4 HP. |
 | `pyromancer` | `fireburst` | 4 | `400:610:355:28` | Target loses 8 HP, both neighbors lose 4 HP, creep adjacent only to caster unchanged. |
+| `shieldbearer` | `aftershock` | 3 | `522:480:365:26` | Target loses 10 HP, creep next to both sources loses 5 HP only once, second ring loses 3 HP. |
+| `duelist` | `killing-frenzy` | 5 | `380:436:360:80` | 6 base damage becomes a 12 HP hit; a critical stain is left on the target hex. |
+| `rider` | `lance-charge` | 4 | `352:390:373:120` | 11 lance damage becomes 22 HP, and 10 retaliation damage becomes 20 HP. |
 
 For these clips, start at 0.4 seconds in the raw capture. Use the crop from the table and review the native effect, damage numbers, and health bars. Encode both video formats from the raw capture to avoid transcoding. For example:
 

@@ -111,6 +111,52 @@ cases.pyromancer = function(log)
     })
 end
 
+cases.shieldbearer = function(log)
+    local unit = hero("Shieldbearer", at())
+    buy(unit, "aftershock", 3)
+    local target = creep(at("n"), "NE_Ranged_1")
+    return strike_case(log, unit, target, {
+        { "target", target, 23, 13 },
+        { "one hex from both sources (one hit)", creep(at("nw")), 28, 23 },
+        { "two hexes from closest source", creep(at("ne", "ne")), 28, 25 },
+    })
+end
+
+cases.duelist = function(log)
+    local unit = hero("Duelist", at())
+    buy(unit, "ghost_step", 4)
+    buy(unit, "evasion", 2)
+    buy(unit, "critical_strike", 5)
+    local target = creep(at("n"), "NE_Ranged_1")
+    local strike = strike_case(log, unit, target, { { "target", target, 23, 11 } })
+    return function()
+        assert(unit.attacks[1].damage == 6, "Unexpected base saber damage")
+        strike()
+        for _, stain in ipairs(wml.array_access.get("cp_critical_stains")) do
+            if stain.x == target.x and stain.y == target.y then
+                log("Critical x2: 6 base damage, 12 actual; stain on target hex")
+                return
+            end
+        end
+        error("Missing critical stain")
+    end
+end
+
+cases.rider = function(log)
+    local unit = hero("Rider", at())
+    local target = hero("Vanguard", at("n"), 8)
+    one_hit(unit)
+    one_hit(target)
+    local _, _, baseline_lance, baseline_spear = wesnoth.simulate_combat(unit, 1, target, 1)
+    assert(baseline_lance.damage == 11 and baseline_spear.damage == 10, "Unexpected baseline strikes")
+    buy(unit, "lance_charge", 4)
+    return function()
+        attack(unit, target, true)
+        check_hp(log, { { "Vanguard (lance hit)", target, 42, 20 }, { "Rider (spear reply)", unit, 39, 19 } })
+        log("Lance: 11 -> 22 damage; spear reply: 10 -> 20")
+    end
+end
+
 function actions.cp_capture_hero_demo(cfg)
     assert(wml.variables.cp_hero_rework == true, "Rework must be enabled")
     local setup = assert(cases[cfg.demo], "Unknown ability demo")

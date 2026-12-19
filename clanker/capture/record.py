@@ -12,7 +12,7 @@ import time
 FIXTURE = Path(__file__).resolve().parent
 ROOT = FIXTURE.parents[1]
 SIZE = "1280x800"
-HERO_DEMOS = ("vanguard", "archer", "pyromancer")
+HERO_DEMOS = ("vanguard", "archer", "pyromancer", "shieldbearer", "duelist", "rider")
 PINNED_REF = "686426205ae3e072ca5620748ef1642b3ecac02b"
 INPUTS = ("_main.cfg", "scenarios", "data", "eras", "gui", "images", "lua", "maps", "units")
 EVENTS = """
@@ -57,7 +57,7 @@ def stage(out, demo, rank):
     config = out / "config"
     config.mkdir()
     (config / "preferences").write_text(
-        "animate_map=yes\nturbo=no\nidle_anim=no\nshow_ai_moves=no\nfullscreen=no\n"
+        "animate_map=yes\ngrid=yes\nturbo=no\nidle_anim=no\nshow_ai_moves=no\nfullscreen=no\n"
         "xresolution=1280\nyresolution=800\nmaximized=no\n",
         encoding="utf-8",
     )
