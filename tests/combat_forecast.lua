@@ -608,9 +608,10 @@ local function check_inspect_attributes()
     local original, viewing = gui.show_dialog, wesnoth.interface.get_viewing_side
     local show_count = 0
     gui.show_dialog = function(cfg)
-        local count = 0
+        local count, labels = 0, {}
         local function visit(node, kind)
             if node.linked_group == "inventory_slot" then count = count + 1 end
+            if kind == "label" and node.label then labels[#labels + 1] = tostring(node.label) end
             local columns
             for _, child in ipairs(node) do
                 if child[1] == "row" and (kind == "grid" or kind == "definition") then
@@ -622,12 +623,27 @@ local function check_inspect_attributes()
         end
         visit(cfg)
         assert(count == 3, "Inspect did not show all three inventory slots")
+        local text = table.concat(labels, "\n")
+        local function has(needle) return text:find(needle, 1, true) ~= nil end
+        assert(not has("Critical damage") and has("Combat resistances") and has("0%"),
+            "Inspect should omit the fixed multiplier but keep zero resistances")
+        if show_count == 0 then
+            assert(has("Combat attributes") and has("Critical chance") and has("55%")
+                and has("Lifesteal") and has("25%") and has("Self recovery here"))
+            assert(has("Iron Constitution 2") and has("+8 HP") and has("Crownbreaker"),
+                "Inspect did not show the current learned rank or full inventory")
+        else
+            assert(not has("Combat attributes") and not has("Critical chance") and not has("Lifesteal")
+                and not has("Self recovery here") and has("No skills learned yet."),
+                "Inspect displayed zero stats, or showed hidden enemy recovery")
+        end
         show_count = show_count + 1
     end
     wesnoth.interface.get_viewing_side = function() return 1, true end
     local ok, err = pcall(function()
         local shop = wesnoth.require("~add-ons/wesnoth_moba/lua/shop.lua")
         equip(unit, "crownbreaker", "duelists-edge", "crimson-blade")
+        buy(unit, "iron_constitution", 2)
         local enemy = spawn("Archer", 2, at("s"), nil, "rework")
         wesnoth.sides.remove_fog(1, { unit.loc, enemy.loc }, true)
         inspect.show(unit, shop, 3)

@@ -75,11 +75,15 @@ local function overview(unit, cfg)
     rows[#rows + 1] = row(escape(unit.variables.cp_hero
         and vformat(_ "Hero Rank $n", { n = progression.hero_rank(unit) })
         or vformat(_ "Level $n", { n = unit.level })))
-    local stats = {}
-    stat(stats, _ "HP", unit.hitpoints .. " / " .. unit.max_hitpoints)
-    stat(stats, _ "Movement", unit.moves .. " / " .. unit.max_moves)
-    stat(stats, _ "Vision", unit.vision)
-    stat(stats, _ "Terrain defense", unit:defense_on(unit.loc) .. "%")
+    local function overview_cell(text)
+        return col(label(text), { border = "right,bottom", border_size = 8 })
+    end
+    local stats = {
+        tags.row { overview_cell(escape(_ "HP")), overview_cell(unit.hitpoints .. " / " .. unit.max_hitpoints),
+            overview_cell(escape(_ "Vision")), overview_cell(unit.vision) },
+        tags.row { overview_cell(escape(_ "Movement")), overview_cell(unit.moves .. " / " .. unit.max_moves),
+            overview_cell(escape(_ "Terrain defense")), overview_cell(unit:defense_on(unit.loc) .. "%") },
+    }
     return tags.grid { tags.row {
         col(image((cfg.image or "misc/blank-hex.png") .. "~RC(magenta>" .. wesnoth.sides[unit.side].color .. ")", 64),
             { border = "right", border_size = 10 }),
@@ -129,9 +133,9 @@ local function attacks(unit, weapons)
         local name = tostring(a.description or a.name)
         local weapon_rows = { row(bold(name) .. "  " .. escape(damage), 28), row(details, 28) }
         if entry.damage_bonus ~= 0 or entry.strikes_bonus ~= 0 then
-            weapon_rows[#weapon_rows + 1] = row(vformat(_ "$damage damage / $strikes strikes vs. base", {
+            weapon_rows[#weapon_rows + 1] = row(vformat(_ "$damage damage / $strikes strikes", {
                 damage = delta(entry.damage_bonus), strikes = delta(entry.strikes_bonus),
-            }), 30)
+            }), 29, _ "Difference from the weapon before equipment and learned upgrades.")
         end
         if #entry.names > 0 then
             weapon_rows[#weapon_rows + 1] = row(escape(table.concat(entry.names, ", ")), 28, table.concat(entry.tips, "\n"))
@@ -146,18 +150,21 @@ local function attacks(unit, weapons)
     local info = {}
     if unit.attacks_left ~= 1 then info[#info + 1] = row(escape(vformat(_ "Attacks left: $n", { n = unit.attacks_left }))) end
     info[#info + 1] = tags.row { col(tags.grid(rows)) }
-    info[#info + 1] = row(escape(_ "See the attack forecast for matchup effects."), 33)
+    info[#info + 1] = row(escape(_ "Matchup effects: see forecast."), 33)
     return section(title, info)
 end
 
 local function resistance_table(unit)
-    local rows = { tags.row { cell(bold(_ "Damage type")), cell(bold(_ "Offense")), cell(bold(_ "Defense")) } }
+    local function resistance_cell(text)
+        return col(label(text), { horizontal_alignment = "center", border = "left,right,bottom", border_size = 5 })
+    end
+    local rows = { tags.row { cell(bold(_ "Damage type")), resistance_cell(bold(_ "Offense")), resistance_cell(bold(_ "Defense")) } }
     for _index, entry in ipairs(damage_types) do
         local kind = tags.grid { tags.row {
             col(image("attacks/" .. entry[3] .. ".png", 17), { border = "right", border_size = 5 }), cell(escape(entry[2])),
         } }
-        rows[#rows + 1] = tags.row { col(kind), cell(delta(unit:resistance_against(entry[1], true), "%")),
-            cell(delta(unit:resistance_against(entry[1], false), "%")) }
+        rows[#rows + 1] = tags.row { col(kind), resistance_cell(delta(unit:resistance_against(entry[1], true), "%")),
+            resistance_cell(delta(unit:resistance_against(entry[1], false), "%")) }
     end
     return section(_ "Combat resistances", rows)
 end
@@ -174,13 +181,18 @@ end
 
 local function attributes(unit, recovery)
     local a, rows = inspect.attributes(unit, recovery), {}
-    local crit = a.crit_attack .. "%"
-    if a.crit_attack ~= a.crit_defense then crit = crit .. " / " .. a.crit_defense .. "%" end
-    local crit_tip = vformat(_ "Attack / retaliation when different. Equipment contributes $n percentage points before the cap. Random rolls are not in the forecast.", { n = a.item_crit })
-    stat(rows, _ "Critical chance", crit, crit_tip)
-    stat(rows, _ "Critical damage", "2x", _ "A critical hit deals double damage.")
-    stat(rows, _ "Lifesteal", a.vampirism .. "%", _ "Only the strongest item lifesteal applies. Works against drainable heroes and creeps.")
-    if a.recovery then stat(rows, _ "Self recovery here", a.recovery .. " HP", _ "Current passive and item recovery at this hex, before missing-HP limits. Excludes healing received from allies.") end
+    if a.crit_attack > 0 or a.crit_defense > 0 then
+        local crit = a.crit_attack .. "%"
+        if a.crit_attack ~= a.crit_defense then crit = crit .. " / " .. a.crit_defense .. "%" end
+        local tip = vformat(_ "Attack / retaliation when different. Equipment contributes $n percentage points before the cap. Random rolls are not in the forecast.", { n = a.item_crit })
+        stat(rows, _ "Critical chance", crit, tip)
+    end
+    if a.vampirism > 0 then
+        stat(rows, _ "Lifesteal", a.vampirism .. "%", _ "Only the strongest item lifesteal applies. Works against drainable heroes and creeps.")
+    end
+    if a.recovery and a.recovery > 0 then
+        stat(rows, _ "Self recovery here", a.recovery .. " HP", _ "Current passive and item recovery at this hex, before missing-HP limits. Excludes healing received from allies.")
+    end
     if a.safe_heal > 0 then stat(rows, _ "Safe recovery bonus", delta(a.safe_heal) .. " HP", _ "Applies while passive recovery is active outside the fountain.") end
     if a.outside_heal > 0 then stat(rows, _ "Outside fountain bonus", delta(a.outside_heal) .. " HP") end
     if a.ally_heal > 0 then
@@ -195,7 +207,7 @@ local function attributes(unit, recovery)
     if a.kill_moves > 0 then stat(rows, _ "Item movement on kill", delta(a.kill_moves)) end
     if a.pin then stat(rows, _ "Pin on attack", escape(_ "First hit"), _ "Limits movement. See the item tooltip for immunity and timing.") end
     if a.daze then stat(rows, _ "Daze on attack", escape(_ "First hit"), _ "See the item tooltip for eligible targets and timing.") end
-    return section(_ "Combat attributes", rows)
+    if #rows > 0 then return section(_ "Combat attributes", rows) end
 end
 
 local function modifiers(unit, values, sources, viewer)
@@ -243,6 +255,35 @@ local function modifiers(unit, values, sources, viewer)
     return section(_ "Active modifiers", rows)
 end
 
+local function summary(text, max_chars)
+    if not text then return nil end
+    text = tostring(text):gsub("%s+", " ")
+    local last = utf8.offset(text, max_chars - 2)
+    if not last then return text end
+    if not utf8.offset(text, max_chars + 1) then return text end
+    local prefix = text:sub(1, last - 1)
+    local words = prefix:match("^(.*)%s+%S*$")
+    return (words and #words >= #prefix / 2 and words or prefix):gsub("[%s.,;]+$", "") .. "..."
+end
+
+local function card(icon, name, effect, tip, group, width, limit)
+    local contents = tags.grid { tags.row {
+        col(image(icon, 22), { border = "right", border_size = 5 }), cell(name, width - 4, tip),
+    } }
+    local rows = { tags.row { col(contents, { vertical_alignment = "top", border = "top,left,right", border_size = 5 }) } }
+    if effect then
+        local detail = '<span size="small">' .. escape(summary(effect, limit)) .. '</span>'
+        rows[#rows + 1] = tags.row { grow_factor = 1, col(label(detail, width, tip),
+            { vertical_alignment = "top", border = "bottom,left,right", border_size = 5 }) }
+    end
+    return col(tags.panel { linked_group = group, definition = "box_display_no_blur_no_border", tags.grid(rows) },
+        { grow_factor = 1, horizontal_grow = true, vertical_grow = true, border = "right", border_size = 5 })
+end
+
+local function card_section(title, cells)
+    return tags.grid { row(bold(title)), tags.row { col(tags.grid { tags.row(cells) }, { horizontal_grow = true }) } }
+end
+
 local function learned(unit)
     local catalog = unit.variables.cp_hero_rework and progression.rework_catalog or progression.catalog
     local hero = catalog[unit.type]
@@ -252,11 +293,11 @@ local function learned(unit)
         if n > 0 then
             local desc = branch.ranks[n] and branch.ranks[n].description
             local name = vformat(_ "$skill $rank", { skill = branch.title, rank = n })
-            cells[#cells + 1] = col(tags.grid { tags.row { col(image(branch.icon or "attacks/blank-attack.png", 22),
-                { horizontal_alignment = "center" }) }, row(escape(name), 15, desc) }, { border = "right", border_size = 8 })
+            cells[#cells + 1] = card(branch.icon or "attacks/blank-attack.png", bold(name), desc, desc, nil, 15, 52)
         end
     end
-    return section(_ "Learned skills", { #cells > 0 and tags.row(cells) or row(escape(_ "No upgrades learned yet.")) })
+    if #cells == 0 then return section(_ "Learned skills", { row(escape(_ "No skills learned yet.")) }) end
+    return card_section(_ "Learned skills", cells)
 end
 
 local function inventory(unit, shop)
@@ -264,14 +305,12 @@ local function inventory(unit, shop)
     for i = 1, shop.capacity do
         local item = shop.item(slots[i])
         local description = item and item.effect_text:gsub(" pp", "%%") or nil
-        local tip = description
+        local tip = description or _ "Empty slot"
         if item and not item.stack_duplicates then tip = tip .. "\n" .. tostring(_ "Bonuses from duplicate copies do not stack.") end
-        cells[i] = col(tags.grid { linked_group = "inventory_slot", tags.row { col(image(item and item.image or "misc/blank-hex.png", 32),
-            { horizontal_alignment = "center" }) }, row(item and bold(item.name) or tint("--", "#999999"), 23, tip),
-            row(description and escape(description) or "", 25, tip),
-        }, { horizontal_alignment = "center", vertical_alignment = "top", border = "all", border_size = 5 })
+        cells[i] = card(item and item.image or "misc/blank-hex.png", item and bold(item.name) or tint("--", "#999999"),
+            description, tip, "inventory_slot", 28, 99)
     end
-    return tags.grid { row(bold(_ "Inventory")), tags.row { col(tags.grid { tags.row(cells) }, { horizontal_grow = true }) } }
+    return card_section(_ "Inventory", cells)
 end
 
 function inspect.show(unit, shop, recovery)
@@ -280,21 +319,25 @@ function inspect.show(unit, shop, recovery)
     local cfg = unit.__cfg
     local values, sources = aura_view.values(unit, viewer)
     local hero = unit.variables.cp_hero
-    local left = tags.grid { block(attacks(unit, inspect.weapons(unit, cfg))),
-        block(resistance_table(aura_view.resistance_unit(unit, values))) }
-    local right = { block(modifiers(unit, values, sources, viewer)) }
-    if hero then table.insert(right, 1, block(attributes(unit, recovery))) end
+    local active = { block(modifiers(unit, values, sources, viewer)) }
+    local combat_attributes = hero and attributes(unit, recovery)
+    if combat_attributes then table.insert(active, 1, block(combat_attributes)) end
     local body = { block(overview(unit, cfg)), block(tags.grid { tags.row {
-        col(left, { vertical_alignment = "top", border = "right", border_size = 16 }),
-        col(tags.grid(right), { vertical_alignment = "top" }),
+        col(attacks(unit, inspect.weapons(unit, cfg)), { vertical_alignment = "top", border = "right", border_size = 12 }),
+        col(tags.grid(active), { vertical_alignment = "top", border = "right", border_size = 12 }),
+        col(resistance_table(aura_view.resistance_unit(unit, values)), { vertical_alignment = "top" }),
     } }) }
-    if hero then body[#body + 1] = block(learned(unit)); body[#body + 1] = block(inventory(unit, shop)) end
+    if hero then
+        body[#body + 1] = tags.row { col(learned(unit), { horizontal_grow = true, border = "bottom", border_size = 9 }) }
+        body[#body + 1] = tags.row { col(inventory(unit, shop), { horizontal_grow = true }) }
+    end
     gui.show_dialog {
-        maximum_width = "(screen_width - 24)", maximum_height = "(screen_height - 24)",
-        tags.linked_group { id = "inventory_slot", fixed_width = true },
+        maximum_width = "(min(850, screen_width - 24))", maximum_height = "(screen_height - 24)",
+        tags.linked_group { id = "inventory_slot", fixed_width = true, fixed_height = true },
         tags.tooltip { id = "tooltip_large" }, tags.helptip { id = "tooltip_large" },
         tags.grid {
             row(bold(_ "Inspect Unit")),
+            tags.row { col(tags.spacer { width = "(min(820, screen_width - 54))", height = 1 }) },
             tags.row { col(tags.scrollbar_panel {
                 horizontal_scrollbar_mode = "initial_auto", vertical_scrollbar_mode = "initial_auto",
                 tags.definition(body),
