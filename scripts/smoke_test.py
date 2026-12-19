@@ -5,7 +5,8 @@ from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 
-ROOT = Path(__file__).resolve().parents[1]
+from dev_1v1 import COMPACT_CFG, COMPACT_ID, ROOT, profile_options, stage_compact
+
 BEFORE_REFRESH = """
     [event]
         name=turn refresh
@@ -43,26 +44,54 @@ REWORK_EVENTS = """
         [/cp_test_hero_rework]
     [/event]
 """
+GRANT_XP_EVENT = """
+    [event]
+        name=cp_smoke_grant_xp
+        first_time_only=no
+        [cp_test_grant_xp]
+        [/cp_test_grant_xp]
+    [/event]
+"""
+
+
+def check_normal_profile(profile):
+    addon = profile / "userdata/data/add-ons/wesnoth_moba"
+    addon.parent.mkdir(parents=True)
+    addon.symlink_to(ROOT)
+    result = subprocess.run(
+        ["wesnoth", "--nogui", *profile_options(profile), "--multiplayer", "--scenario", COMPACT_ID,
+         "--era", "Crownstone_Pass_Era", "--turns", "1", "--controller", "1:ai", "--controller", "2:ai"],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=60,
+    )
+    # Wesnoth 1.18 reports a missing scenario but can still exit with status 0.
+    if f"Could not find [multiplayer] '{COMPACT_ID}'" not in result.stdout or " error " in result.stdout:
+        raise SystemExit(result.stdout)
+    print("Normal Crownstone profile cannot load the compact scenario")
+
+
 parser = argparse.ArgumentParser(description=__doc__)
 mode = parser.add_mutually_exclusive_group()
 mode.add_argument("--hero-rework", action="store_true", help="test hero draft and progression on the standard map")
 mode.add_argument("--compact-rework", action="store_true", help="test hero draft and progression on the compact 1v1 map")
 args = parser.parse_args()
 acceptance = args.hero_rework or args.compact_rework
-scenario_id = "Crownstone_Pass_1v1" if args.compact_rework else "Crownstone_Pass"
+scenario_id = COMPACT_ID if args.compact_rework else "Crownstone_Pass"
 
 with TemporaryDirectory(prefix="crownstone-smoke-") as temp_dir:
-    temp = Path(temp_dir)
-    userdata = temp / "userdata"
-    addon = userdata / "data" / "add-ons" / "wesnoth_moba"
-    (addon / "scenarios").mkdir(parents=True)
-    for name in ("_main.cfg", "eras", "gui", "images", "lua", "maps", "tests", "units"):
-        (addon / name).symlink_to(ROOT / name)
-    path = Path(f"scenarios/{scenario_id}.cfg")
+    profile = Path(temp_dir) / "match"
     if args.compact_rework:
-        standard = Path("scenarios/Crownstone_Pass.cfg")
-        (addon / standard).symlink_to(ROOT / standard)
-    scenario = (ROOT / path).read_text(encoding="utf-8")
+        check_normal_profile(Path(temp_dir) / "normal")
+        addon = stage_compact(profile)
+        path = COMPACT_CFG
+        scenario = (addon / path).read_text(encoding="utf-8")
+    else:
+        addon = profile / "userdata/data/add-ons/wesnoth_moba"
+        (addon / "scenarios").mkdir(parents=True)
+        for name in ("_main.cfg", "eras", "gui", "images", "lua", "maps", "units"):
+            (addon / name).symlink_to(ROOT / name)
+        path = Path(f"scenarios/{scenario_id}.cfg")
+        scenario = (ROOT / path).read_text(encoding="utf-8")
+    (addon / "tests").symlink_to(ROOT / "tests")
     # --nogui uses the null theme. A scenario theme would override it and try
     # to load sidebar textures without a renderer.
     scenario = scenario.replace("    theme=CP_Equipment\n", "")
@@ -72,10 +101,11 @@ with TemporaryDirectory(prefix="crownstone-smoke-") as temp_dir:
         assert scenario.count(refresh) == 1
         scenario = scenario.replace(refresh, BEFORE_REFRESH + refresh)
     events = REWORK_EVENTS if acceptance else TEST_EVENTS
+    if args.compact_rework:
+        events += GRANT_XP_EVENT
     (addon / path).write_text(scenario.replace("[/multiplayer]", events + "[/multiplayer]"), encoding="utf-8")
     result = subprocess.run(
-        ["wesnoth", "--nogui", "--nocache", "--userdata-dir", str(userdata),
-         "--userconfig-dir", str(temp / "config"), "--usercache-dir", str(temp / "cache"),
+        ["wesnoth", "--nogui", *profile_options(profile),
          "--multiplayer", "--scenario", scenario_id, "--era", "Crownstone_Pass_Era", "--turns",
          "6" if acceptance else "26",
          "--controller", "1:ai", "--controller", "2:ai", "--controller", "3:null",

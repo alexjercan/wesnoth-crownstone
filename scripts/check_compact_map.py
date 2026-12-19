@@ -1,6 +1,7 @@
 """Check the generated compact map against the main map and lane rules."""
 
 from collections import deque
+from pathlib import Path
 from generate_compact_map import ARENA, HEIGHT, OUTPUT, WIDTH, generate, mirror, route_distance
 
 
@@ -51,7 +52,7 @@ def check():
     assert dimensions == (WIDTH, HEIGHT) == (25, 15)
     for p, tile in terrain.items():
         assert tile == terrain.get(mirror(p), "Mm^Xm"), (p, tile)
-    _, main_markers, (main_width, main_height) = load(OUTPUT.with_name("Crownstone_Pass.map"))
+    _, main_markers, (main_width, main_height) = load(Path(__file__).resolve().parents[1] / "maps/Crownstone_Pass.map")
     assert markers.keys() == main_markers.keys(), "Marker schema differs from the main map"
     main_names = {p: name for name, p in main_markers.items()}
     for name, (x, y) in main_markers.items():

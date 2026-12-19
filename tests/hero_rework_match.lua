@@ -10,7 +10,17 @@ function actions.cp_test_hero_rework()
     local hero = assert(wesnoth.units.find_on_map { side = side, canrecruit = true }[1])
     assert(wml.variables.cp_hero_rework == true, "Scenario did not enable the revised hero catalog")
     assert(hero.variables.cp_hero_rework == true, "Draft did not use the revised hero catalog")
+    local compact = wesnoth.scenario.id == "Crownstone_Pass_1v1"
     if turn == 1 then
+        if compact then
+            local map = wesnoth.current.map
+            assert(map.playable_width == 25 and map.playable_height == 15, "Wrong compact map")
+            for i = 3, 6 do assert(wesnoth.sides[i].controller == "null") end
+            for i = 7, 8 do assert(wesnoth.sides[i].controller == "ai") end
+        else
+            assert(rawget(_G, "cp_can_grant_test_xp") == nil and actions.cp_test_grant_xp == nil,
+                "Standard match loaded the compact XP helper")
+        end
         assert(hero.attacks_left == 0 and hero.moves == 0, "Rework changed draft turn restrictions")
         assert(progression.hero_rank(hero) == 0 and hero.max_experience == 10)
         assert(hero.variation == "cp_rework_0")
@@ -23,10 +33,18 @@ function actions.cp_test_hero_rework()
         assert(shop.apply(hero.id, SHIELD))
         effects.refresh(hero)
         assert(hero.max_hitpoints > hp)
-        local xp = 0
-        for rank = 0, 9 do xp = xp + progression.cost(rank) end
+        if compact then
+            local overflow = side - 1
+            hero.experience = side == 1 and 0 or progression.cost(0) + overflow
+            assert(cp_can_grant_test_xp(hero.x, hero.y), "XP shortcut rejected the active hero")
+            wesnoth.game_events.fire("cp_smoke_grant_xp", hero.x, hero.y)
+            assert(progression.hero_rank(hero) == 1 and hero.experience == overflow,
+                "XP shortcut did not grant exactly one rank and preserve overflow")
+        end
+        local xp, current = 0, progression.hero_rank(hero)
+        for rank = current, 9 do xp = xp + progression.cost(rank) end
         hero.experience = xp + 1
-        progression.advance(hero, 10)
+        progression.advance(hero, 10 - current)
         assert(progression.hero_rank(hero) == 10 and hero.level == 2 and hero.variation == "cp_rework_10")
         assert(hero.experience == 1 and hero.max_experience == 30 and hero.attacks_left == armed)
         assert(shop.inventory(hero)[1] == SHIELD and hero.max_hitpoints >= hp + 3)

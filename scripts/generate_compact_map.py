@@ -5,7 +5,7 @@ from math import hypot, sqrt
 from pathlib import Path
 
 WIDTH, HEIGHT = 25, 15
-OUTPUT = Path(__file__).resolve().parents[1] / "maps" / "Crownstone_Pass_1v1.map"
+OUTPUT = Path(__file__).resolve().parents[1] / "dev" / "maps" / "Crownstone_Pass_1v1.map"
 
 # Entries are ordered from the west base toward each lane's midpoint.
 NORTH = {

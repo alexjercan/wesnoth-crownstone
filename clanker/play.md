@@ -14,10 +14,15 @@ New standard matches use the [reworked hero catalog](game-design.html#hero-rewor
 
 The 25 x 15 test map places bases at the west and east ends. Two creep lanes flank the central dueling area. New compact matches use the same hero catalog and upgrade branches as standard matches.
 
-1. Open **Multiplayer**, select **Local Game**, and click **OK**.
-2. In **Create Game**, search for `Crownstone` and select **Crownstone Pass (1v1 Test)**. Use the **Crownstone Pass** era. If Wesnoth prompts you to change the era, accept it. Click **Create Game**.
-3. The lobby shows two slots, one per team. Leave both on **Local Player** to take turns on the same computer, or set slot 2 to **Computer Player** for a solo test. Leave **Undrafted Hero** selected. Click **I'm Ready**.
-4. After you pick a hero, right-click your live hero during your turn and select **Grant XP for Next Rank**. Select an upgrade and click **Choose Upgrade**. Repeat to test more ranks.
+From the repository root, run:
+
+```fish
+nix develop --command python3 scripts/dev_1v1.py
+```
+
+This opens the test match directly, with both sides controlled on the same computer. It uses a temporary Wesnoth profile and removes that profile when Wesnoth exits, including any saves made there. The compact scenario does not appear in Create Game and does not load in the normal add-on.
+
+After you pick a hero, right-click your live hero during your turn and select **Grant XP for Next Rank**. Select an upgrade and click **Choose Upgrade**. Repeat to test more ranks.
 
 Each use adds only the XP needed for one rank and keeps any excess XP. The standard upgrade dialog requires a choice once it opens. The shortcut is not available in **Crownstone Pass (up to 3v3)**.
 
