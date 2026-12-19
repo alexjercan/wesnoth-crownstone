@@ -76,7 +76,7 @@ Audit baseline: `a87281d`, staged opt-in rework on Wesnoth 1.18.8. The catalog g
 | Kite | Nonlethal recovery probe passed. Check interaction with item refunds and no added attacks. |
 | Javelin Quiver | Check all steps in both roles and interaction with item strikes and Fan. |
 | Set Javelin | Fixed melee pierce resistance leak. Native forecast and strikes now test each rank against melee pierce, ranged pierce, and ranged fire. |
-| Pinpoint Throw | Check start of turn eligibility, hit and miss consumption, and expiry. Confirm whether the 90% cap applies before rank 4. |
+| Pinpoint Throw | Native combat checks all four forecast bonuses, start-of-turn adjacency, hit and miss consumption, no retaliation bonus, defensive combat consumption, and turn-end expiry. Confirm whether the 90% cap applies before rank 4. |
 
 ## General
 

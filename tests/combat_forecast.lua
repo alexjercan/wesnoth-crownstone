@@ -1098,6 +1098,44 @@ local function check_revised_damage_reduction()
     clear()
 end
 
+local function check_pinpoint_throw()
+    local combat = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_combat.lua")
+    for rank = 1, 4 do
+        local jav = spawn("Javelineer", 1, at(), nil, "rework")
+        buy(jav, "pinpoint_throw", rank)
+        local enemy = spawn("Pyromancer", 8, at("s"), nil, "rework")
+        combat.refresh_rework_control(1)
+        assert(not jav.variables.cp_pinpoint_ready, "Adjacent enemy did not prevent Pinpoint Throw")
+        local base = forecast(jav, enemy).a_cth
+        local far = at("s", "s")
+        units.to_map(enemy, far.x, far.y)
+        combat.refresh_rework_control(1)
+        assert(jav.variables.cp_pinpoint_ready, "Pinpoint Throw did not arm without adjacent enemies")
+        local near = at("s")
+        units.to_map(enemy, near.x, near.y)
+        assert(forecast(jav, enemy).a_cth == base + 5 * rank, "Pinpoint Throw forecast bonus mismatch")
+        local defense = forecast(enemy, jav).d_cth
+        combat.end_rework_control(1)
+        assert(not jav.variables.cp_pinpoint_ready and forecast(jav, enemy).a_cth == base)
+        assert(forecast(enemy, jav).d_cth == defense, "Pinpoint Throw also affected retaliation")
+        jav.variables.cp_pinpoint_ready = true
+        force(jav, rank % 2 == 0)
+        force(enemy, false)
+        toughen(enemy)
+        local result = attack(jav, enemy, function(role)
+            if role == "attacker" then
+                assert(not jav.variables.cp_pinpoint_ready, "Pinpoint Throw persisted after landing a strike")
+            end
+        end)
+        assert((#result.attacker > 0) == (rank % 2 == 0), "Pinpoint Throw fixture did not force the expected result")
+        assert(not jav.variables.cp_pinpoint_ready, "Pinpoint Throw persisted after combat")
+        jav.variables.cp_pinpoint_ready = true
+        attack(enemy, jav)
+        assert(not jav.variables.cp_pinpoint_ready, "Defensive combat did not consume Pinpoint Throw")
+        clear()
+    end
+end
+
 local function check_revised_strike_effects()
     local a = spawn("Duelist", 1, at())
     local d = spawn("Vanguard", 2, at("s"))
@@ -1145,6 +1183,7 @@ return function()
     check_item_critical_and_drain()
     check_conditional_specials()
     check_secondary_damage()
+    check_pinpoint_throw()
     check_revised_strike_effects()
     check_revised_killing_frenzy()
     check_revised_damage_reduction()
