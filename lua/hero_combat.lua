@@ -349,6 +349,20 @@ function actions.cp_consume_cinderfield()
     harm(unit, amount, units.get(field.source), true)
 end
 
+local function cold_marks(unit)
+    local value = unit.variables.cp_cold_snap
+    if not value then return {} end
+    local marks = {}
+    for mark in wml.child_range(value, "mark") do marks[#marks + 1] = mark end
+    return marks
+end
+
+local function save_cold_marks(unit, marks)
+    local value = {}
+    for _, mark in ipairs(marks) do value[#value + 1] = tags.mark(mark) end
+    unit.variables.cp_cold_snap = #value > 0 and value or nil
+end
+
 local function clear_guiding(unit)
     unit.variables.cp_guiding_source = nil
     unit.variables.cp_guiding_side = nil
@@ -367,8 +381,13 @@ function combat.refresh_rework_control(side)
     for _, field in ipairs(fields) do if field.side ~= side then remaining[#remaining + 1] = field end end
     if #remaining ~= #fields then wml.array_access.set(CINDERFIELDS, remaining) end
     for _, unit in ipairs(units.find_on_map {}) do
-        local mark = unit.variables.cp_cold_snap
-        if mark and mark.side == side then unit.variables.cp_cold_snap = nil end
+        if unit.variables.cp_cold_snap then
+            local keep = {}
+            for _, mark in ipairs(cold_marks(unit)) do
+                if mark.side ~= side then keep[#keep + 1] = mark end
+            end
+            save_cold_marks(unit, keep)
+        end
         if unit.variables.cp_guiding_side == side then clear_guiding(unit) end
         if unit.side == side and unit.variables.cp_hero_rework and rank(unit, "pinpoint_throw") > 0 then
             local threatened = false
@@ -451,10 +470,18 @@ function combat.direct_rework_hit(source, victim, damage, initiating)
         end
     end
     if not mobile(victim) or victim.hitpoints <= 0 then return end
-    local existing = victim.variables.cp_cold_snap
-    if existing and source.id ~= existing.source and not wesnoth.sides.is_enemy(source.side, existing.side) then
-        local amount = rounded(existing.damage * (100 - victim:resistance_against("cold", not initiating)) / 100)
-        harm(victim, amount, units.get(existing.source))
+    local marks = cold_marks(victim)
+    local strongest
+    for _, mark in ipairs(marks) do
+        if source.id ~= mark.source and not wesnoth.sides.is_enemy(source.side, mark.side)
+            and (not strongest or mark.damage > strongest.damage
+                or (mark.damage == strongest.damage and mark.source < strongest.source)) then
+            strongest = mark
+        end
+    end
+    if strongest then
+        local amount = rounded(strongest.damage * (100 - victim:resistance_against("cold", not initiating)) / 100)
+        harm(victim, amount, units.get(strongest.source))
         if not victim.valid or victim.hitpoints <= 0 then return end
     end
     if not source.variables.cp_hero_rework then return end
@@ -466,8 +493,13 @@ function combat.direct_rework_hit(source, victim, damage, initiating)
         end
     end
     local cold = rank(source, "cold_snap")
-    if cold > 0 and (not existing or existing.damage <= cold) then
-        victim.variables.cp_cold_snap = { source = source.id, side = source.side, damage = cold }
+    if cold > 0 then
+        local index = #marks + 1
+        for i, mark in ipairs(marks) do
+            if mark.source == source.id then index = i; break end
+        end
+        marks[index] = { source = source.id, side = source.side, damage = cold }
+        save_cold_marks(victim, marks)
     end
 end
 

@@ -245,13 +245,25 @@ local function check_aura_parity()
     amount, cleanse = traits.restoration(target, 1)
     assert(amount == 6 and not cleanse)
     local revised_combat = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_combat.lua")
+    local weaker = spawn("Frostcaller", 7, at("s"), { cold_snap = 2 }, "rework")
     frost.variables.cp_upgrade_cold_snap = 4
     frost.variables.cp_upgrade_frozen_crossing = 3
+    revised_combat.direct_rework_hit(weaker, enemy, 1, true)
     revised_combat.direct_rework_hit(frost, enemy, 1, true)
-    assert(enemy.variables.cp_cold_snap.damage == 4 and enemy.variables.cp_frozen_crossing == 3)
-    local hp = enemy.hitpoints
-    revised_combat.direct_rework_hit(guard, enemy, 1, false)
-    assert(enemy.hitpoints == hp - math.floor(4 * (100 - enemy:resistance_against("cold", true)) / 100 + .5))
+    assert(enemy.variables.cp_frozen_crossing == 3)
+    local variables = wml.get_child(enemy.__cfg, "variables")
+    local serialized_marks = wml.get_child(variables, "cp_cold_snap")
+    local count = 0
+    for _ in wml.child_range(serialized_marks, "mark") do count = count + 1 end
+    assert(count == 2, "Cold Snap did not serialize both sources")
+    for _, strength in ipairs { 4, 2, 0 } do
+        local hp = enemy.hitpoints
+        revised_combat.direct_rework_hit(guard, enemy, 1, false)
+        local damage = math.floor(strength * (100 - enemy:resistance_against("cold", true)) / 100 + .5)
+        assert(enemy.hitpoints == hp - damage, "Cold Snap did not use the strongest active mark")
+        if strength == 4 then revised_combat.refresh_rework_control(1) end
+        if strength == 2 then revised_combat.refresh_rework_control(7) end
+    end
     enemy.moves = 2
     revised_combat.apply_frozen_moves(enemy.side)
     assert(enemy.moves == 1)

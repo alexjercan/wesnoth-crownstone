@@ -96,7 +96,7 @@ Audit baseline: `a87281d`, staged opt-in rework on Wesnoth 1.18.8. The catalog g
 | Frost Mend | Rank-4 amount and cleanse flag covered. Check actual refresh, full HP, cross-side targets, and no cleanse at ranks 1 to 3. |
 | Rime Armor | Aura field covered. Check physical resistance in both roles and no magical or out-of-range bonus. |
 | Frozen Crossing | Movement refunds can bypass the refresh-only penalty. Check first cold hit, next-turn movement including refunds, damage, and expiry. |
-| Cold Snap | Direct initiating hero effects now resolve before Cold Snap can remove the target. A stronger mark still discards an unexpired weaker mark. Lethal bonus damage credits the marker. Check staggered expiry and confirm kill credit and structure scope. |
+| Cold Snap | Direct initiating hero effects resolve before Cold Snap can remove the target. Marks are tracked by source and expire on that source's side turn. Tests check serialization, strongest-only damage, and fallback to a weaker mark after expiry. Lethal bonus damage still credits the marker; confirm kill credit and structure scope. |
 
 ## Lightkeeper
 
