@@ -2,6 +2,18 @@
 
 **Result:** Pass for the tested opt-in path on Wesnoth 1.18.8, before and after the fixed-art integration. Both human peers and playback of the host save matched in each run, with 25 baseline checkpoints and 32 post-art checkpoints. No gameplay or synchronization defect was reproduced. This does not approve enabling the rework in standard matches.
 
+## Ghost Step delta (#313)
+
+**Pass for the tested rank 2 to 3 transition and movement under visible enemy control.** Tested `868395bf902ac455483cee799b3bd00e78064080` from a fresh read-only Git export (archive SHA-256 `473359291412f5ff89ac6534a5a18f530e3b678505ab9f2a60a84819e6810a40`). Two stock Wesnoth 1.18.8 GUI clients, `CP278GhostA` and `CP278GhostB`, played human sides on Wesnothd at `127.0.0.1:15280` in a private loopback-only namespace. Only the private fixture opted in.
+
+1. Drafted Duelist against Vanguard. The fixture placed them in a flat corridor on turn 2, exposed the level-1 Vanguard at `(14,9)`, and used the normal progression API to buy Ghost Step 1 and 2 with seeded XP. Both peers recorded 8/8 movement, vision 8, and no Skirmisher. The stock preview showed turn stops on the route to `(13,11)`; engine reach excluded that goal this turn. A native click from `(13,8)` to the first controlled hex `(13,9)` left 0/8 movement on both peers.
+2. A synced fixture menu reset Duelist to the same start with 8/8 movement and supplied 14 XP. The human owner selected Ghost Step 3 in the normal rank-up dialog. Both peers recorded 6/6 movement, vision 6, and native Skirmisher. The fixture did not set those stats or the ability.
+3. The stock preview now showed the goal reachable in the same turn with 3 movement left. A native click moved Duelist through both controlled hexes to `(13,11)` with 3/6 movement. Both peers agreed at move completion and turn end. Host-save replay (`CP278-ghost-T2.gz`, `--with-replay`) reproduced all six synced checkpoints without another choice. No runtime error or out-of-sync report occurred.
+
+Evidence: `/tmp/claude-1000/cp278-ghost.Civo6d/`. See `fixture/Crownstone_278.cfg`, `evidence/{A,B,replay}.checkpoints`, `evidence/rank3-selected.png`, and `evidence/rank{2,3}-goal-hover.png`. All three checkpoint files have SHA-256 `0af8780c2d25de9384fd2977ffe4798cf1a7a66e4006d56cae854ccb190a786a`.
+
+**Coverage limits:** The [engine and GUI acceptance](hero-rework-verification.md#duelist) already covers the full rank range, previews and movement, terrain detours and blockage, fog, dawn, and concealment. This loopback adds synchronized rank 2 to 3 purchase and native movement against one visible enemy, plus replay. It does not repeat rank 0, 1, or 4 movement, cliff detours, fog clearing during movement, the dawn transition, or rank-4 forest and village concealment and reveal in multiplayer. It does not repeat the comprehensive shop and combat run below or approve standard-match enablement.
+
 ## Post-art repeat
 
 Tested `f7ab6f48e6a998010f57e1643ab8a0282de69cdb`, which contains fixed-art integration `6e2599e` and the scoreboard update `ccf4e2f`. The fresh read-only Git export had archive SHA-256 `bd151671a0d8bd22db89a101ee0597a9eaf9b69f8c1604ad85c1cd2c52dbedb5`. Two separate human GUI profiles, `CP278ArtA` and `CP278ArtB`, used Wesnothd on `127.0.0.1:15279` in a private loopback-only namespace. Only the private fixture opted in.
