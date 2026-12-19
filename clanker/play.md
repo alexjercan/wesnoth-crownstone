@@ -8,6 +8,15 @@ Each player must install the same checkout as `wesnoth_moba` in their Wesnoth 1.
 2. Leave the fixed **Crownstone Heroes** faction and its placeholder leader selected in the lobby.
 3. Play 1v1, 2v2, or 3v3. Leave at least one player on each team and set unused hero slots to **Nobody**. Southwest uses slots 1, 3, and 5; northeast uses 2, 4, and 6. The scenario runs the army sides.
 
+## Run a compact 1v1 test
+
+1. Open **Multiplayer**, select **Local Game**, and click **OK**.
+2. In **Create Game**, search for `Crownstone` and select **Crownstone Pass (1v1 Test)**. Use the **Crownstone Pass** era. If Wesnoth prompts you to change the era, accept it. Click **Create Game**.
+3. The lobby shows two slots, one per team. Leave both on **Local Player** to take turns on the same computer, or set slot 2 to **Computer Player** for a solo test. Leave **Undrafted Hero** selected. Click **I'm Ready**.
+4. After you pick a hero, right-click your live hero during your turn and select **Grant XP for Next Rank**. Select an upgrade and click **Choose Upgrade**. Repeat to test more ranks.
+
+Each use adds only the XP needed for one rank and keeps any excess XP. The standard upgrade dialog requires a choice once it opens. The shortcut is not available in **Crownstone Pass (up to 3v3)**.
+
 ## Hero pool
 
 Choose a hero in **Hero Selection** on turn 1. The preview shows the hero's role. Open **Unit Description** for the hero's profile, resistances, inherited perk, and upgrade ranks. A pick removes that hero from the pool for both teams. End your turn after picking. Movement, combat, and the shop open on turn 2. Each hero has one weapon and one inherited perk.
