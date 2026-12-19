@@ -1448,6 +1448,107 @@ local function check_revised_damage_reduction()
     clear()
 end
 
+local function check_heavy_footing()
+    local attackers = { "Duelist", "Vanguard", "Shieldbearer", "Pyromancer", "Frostcaller", "Lightkeeper" }
+    for i, name in ipairs(attackers) do
+        local physical = i <= 3
+        local a = spawn(name, 1, at(), nil, "rework")
+        local d = spawn("Shieldbearer", 2, at("s"), nil, "rework")
+        object(a, "cp_test_footing_weapon", {
+            tag.effect { apply_to = "attack", set_damage = 40, set_attacks = 3 },
+        })
+        object(d, "cp_test_footing_resistance", {
+            tag.effect { apply_to = "resistance", replace = true,
+                tag.resistance { blade = 100, pierce = 100, impact = 100, cold = 100, fire = 100, arcane = 100 } },
+        })
+        force(d, true)
+        if physical then
+            specials(a, "cp_test_footing_hit", { tag.chance_to_hit {
+                id = "cp_test_footing_hit", value = "(if(wml_vars.cp_test_first_reply, 100, 0))",
+            } })
+        else
+            force(a, true)
+        end
+        for rank = 0, 4 do
+            if rank > 0 then buy(d, "heavy_footing", 1) end
+            local first = physical and 40 - 2 * rank or 40
+            for _ = 1, 2 do
+                toughen(a)
+                toughen(d)
+                a.variables.cp_test_first_reply = nil
+                assert(forecast(a, d).a_dmg == first, "Heavy Footing forecast at wrong rank or weapon type")
+                local result = attack(a, d, function(role, strike)
+                    if role == "defender" and strike == 1 and physical then
+                        assert(not d.variables.cp_heavy_footing_used, "A miss spent Heavy Footing")
+                        a.variables.cp_test_first_reply = true
+                    elseif role == "attacker" then
+                        assert((not not d.variables.cp_heavy_footing_used) == (physical and rank > 0),
+                            "Heavy Footing did not distinguish physical hits from magic")
+                    end
+                end, physical and 0 or -1)
+                if physical then
+                    assert(#result.attacker == 2 and result.attacker[1] == first and result.attacker[2] == 40,
+                        "Heavy Footing must reduce only the first landed physical hit, even after a miss")
+                else
+                    expect_strikes(result.attacker, 40, 3, "Heavy Footing magic bypass")
+                end
+                assert(not d.variables.cp_heavy_footing_used, "Heavy Footing did not reset after combat")
+            end
+        end
+        if physical then
+            toughen(a)
+            toughen(d)
+            local retaliation = forecast(d, a).d_dmg
+            assert(retaliation == 40, "Heavy Footing reduced retaliation damage in the forecast")
+            expect_strikes(attack(d, a).defender, 40, 3, "Heavy Footing must not reduce retaliation")
+        end
+        clear()
+    end
+end
+
+local function check_anchor_guard()
+    local attackers = { "Duelist", "Vanguard", "Shieldbearer", "Pyromancer", "Frostcaller", "Lightkeeper" }
+    for i, name in ipairs(attackers) do
+        local physical = i <= 3
+        local a = spawn(name, 1, at(), nil, "rework")
+        local d = spawn("Vanguard", 2, at("s"), nil, "rework")
+        local guard = spawn("Shieldbearer", 2, at("s", "s"), nil, "rework")
+        local weaker = spawn("Shieldbearer", 2, at("s", "se"), { guard_aura = 1 }, "rework")
+        object(a, "cp_test_anchor_guard_weapon", {
+            tag.effect { apply_to = "attack", set_damage = 40, set_attacks = 1 },
+        })
+        object(d, "cp_test_anchor_guard_resistance", {
+            tag.effect { apply_to = "resistance", replace = true,
+                tag.resistance { blade = 100, pierce = 100, impact = 100, cold = 100, fire = 100, arcane = 100 } },
+        })
+        force(a, true)
+        force(d, false)
+        local function strike(expected, defending, label)
+            toughen(a)
+            toughen(d)
+            if defending then
+                assert(forecast(a, d).a_dmg == expected, label .. " forecast")
+                expect_strikes(attack(a, d, nil, -1).attacker, expected, 1, label)
+            else
+                assert(forecast(d, a).d_dmg == expected, label .. " forecast")
+                expect_strikes(attack(d, a).defender, expected, 1, label)
+            end
+        end
+        -- Keep the weaker duplicate out of the Anchor-only probe.
+        local adjacent, distant = at("s", "se"), at("s", "s", "se")
+        units.to_map(weaker, distant.x, distant.y)
+        for rank = 1, 4 do
+            buy(d, "anchor_stance", 1)
+            strike(physical and 40 - 2 * rank or 40, true, "Anchor Stance alone")
+        end
+        buy(guard, "guard_aura", 3)
+        units.to_map(weaker, adjacent.x, adjacent.y)
+        strike(physical and 26 or 40, true, "Anchor Stance plus strongest Guard Aura")
+        if physical then strike(34, false, "Guard Aura without offensive Anchor Stance") end
+        clear()
+    end
+end
+
 local function check_rider_kill_chain()
     local gold = wesnoth.sides[1].gold
     for _, rank in ipairs { 4, 5 } do
@@ -1930,6 +2031,8 @@ return function()
     check_revised_critical_strike()
     check_revised_killing_frenzy()
     check_revised_damage_reduction()
+    check_heavy_footing()
+    check_anchor_guard()
     check_revised_javelin_fan()
     check_quiver_item_fan()
     check_cold_snap_fan_order()

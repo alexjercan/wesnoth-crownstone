@@ -25,14 +25,14 @@ Rework heroes use the former rank-10 sprite from draft through rank 20. The draf
 | Frostcaller | Dark Sorcerer with matching casting frames and the existing chill wave. |
 | Lightkeeper | White Mage with existing lightbeam casting frames. |
 
-Attack animations for both catalogs live on the base type and are filtered by the rework flag where they differ. This prevents inherited variations from merging legacy body frames into rework attacks. Engine checks verify one eligible animation per facing, loadable frames from the correct sprite family, unchanged projectile tracks, and fixed art on purchase and after serialization. The Lance Charge recapture needs a frame-by-frame check from the ready pose through impact and recovery.
+Attack animations for both catalogs live on the base type and are filtered by the rework flag where they differ. This prevents inherited variations from merging legacy body frames into rework attacks. Engine checks verify one eligible animation per facing, loadable frames from the correct sprite family, unchanged projectile tracks, and fixed art on purchase and after serialization. The fixed-art recapture (`ed9e366`) checked Lance Charge frame by frame in both formats from ready pose through impact, spear reply, and recovery. No Horseman or Cavalryman frames appeared.
 
 ## Gameplay decisions for #277
 
 - Sweeping Spear, Fireburst, and Aftershock never deal secondary damage to structures. Native combat verifies the shared filter for all three branches.
 - Shock adds only the flat wave bonus to Aftershock. Native combat against a primary with 50% impact resistance verifies that Shock still increases the direct hit but does not increase the scaled part of the wave.
 
-No gameplay rule decisions remain open. The branch checks below record remaining coverage. Ghost Step's inaccurate path preview is a separate UI acceptance question. Two-client verification and standard-match enablement are separate from #277.
+No reproduced combat-rule discrepancy or undecided gameplay rule remains open in this audit. Ghost Step has a known UI discrepancy: native path preview does not show the scripted movement loss. It needs a UI acceptance decision, not a combat-rule change. The remaining branch checks below are coverage gaps, not known failures. Two-client verification and standard-match enablement are separate from #277.
 
 ## Vanguard
 
@@ -40,7 +40,7 @@ No gameplay rule decisions remain open. The branch checks below record remaining
 | --- | --- |
 | Sweeping Spear | Native rank-4 combat checks all six facings, structure exclusion, and no retaliation cleave. |
 | Iron Constitution | All four ranks increase maximum HP by the expected amount without healing on purchase. |
-| Anchor Stance | Check all physical types, unchanged offense and magic, and interaction with Guard Aura. |
+| Anchor Stance | Native forecasts and strikes cover ranks 1 to 4, all three physical types, no effect against magic or on incoming retaliation, and additive stacking with the strongest Guard Aura while defending. |
 | Intercept | Rank-4 forecast covered. Check lower ranks, creep targets, overlap, and adjacency. |
 | Hold Ground | Native combat checks misses grant nothing, a multi-hit attack grants one buffer, a second combat cannot reapply it, and expiry preserves base HP. |
 
@@ -48,7 +48,7 @@ No gameplay rule decisions remain open. The branch checks below record remaining
 
 | Branch | Finding or remaining check |
 | --- | --- |
-| Chain Arrow | Bounces now require adjacency (#292). Native combat and replay verify Tenfold revisits and no hop when the only other enemy is two hexes away. Native strikes check the lower rank limits and that Steady Aim changes launch damage without adding streaks from bounces. All six projectile directions use a 360 ms flight; capture review is pending. |
+| Chain Arrow | Bounces now require adjacency (#292). Native combat and replay verify Tenfold revisits and no hop when the only other enemy is two hexes away. Native strikes check the lower rank limits and that Steady Aim changes launch damage without adding streaks from bounces. All six projectile directions use a 360 ms flight. The fixed-art recapture (`ed9e366`) shows two adjacent flights and verifies that the two-hex decoy takes no damage. |
 | Aimed Shot | Native forecasts cover no free rank-0 floor, every purchased rank on offense, unchanged retaliation, and Good Fortune stacking up to 90% without lowering an existing 95% chance. |
 | Woodcraft | Fixed forest accuracy against melee and ranged heroes and on retaliation. Forecast tests cover each rank and open ground. Engine tests check exactly one Marksman bow animation for each upgrade mix at draft and ranks 10 and 20. Tests cover forest vision on purchase and hex entry, removal outside forest, and Ambush activation at rank 4. Actual concealment and adjacent-enemy reveal still need coverage. |
 | Steady Aim | Fixed base bow damage and retaliation streaks. Native strikes check all ranks in both roles, including caps and resets on miss or combat end. Chain Arrow uses the launch strike's bonus without adding to the streak. |
@@ -71,10 +71,10 @@ The tier-matched Fireball fix from #294 now uses stock Red Mage casting frames a
 | Branch | Finding or remaining check |
 | --- | --- |
 | Aftershock | Native strikes check ranks 0 to 5, falloff from both origins, one hit in overlap, and no extra damage to the primary target. A tower inside the first ring takes no splash. With Shock, the inner and outer rings scale the unboosted hit, then receive the same flat wave bonus. |
-| Guard Aura | Aura field covered. Check native weapon and splash damage on heroes and creeps, with physical and magical attacks. |
+| Guard Aura | Native hero combat verifies strongest-only stacking for overlapping Guard Auras, physical resistance in both roles, and no magic reduction while defending. Creep and revised splash coverage remains open. |
 | Shock | Fixed retaliation streaks. Native strikes check all ranks in both roles and resets on miss or combat end. Native rank-1 and rank-3 tests verify the +1 and +2 flat wave bonuses on the second hit, with no contribution from Shock's direct bonus to wave scaling. |
 | Shield Lock | Native combat checks survival with no reply and all misses, damage spending the buffer, expiry only on the owner's side, and no second grant in the same round. A lethal incoming strike still kills the defender; a defender that kills the attacker on retaliation still gets the buffer. |
-| Heavy Footing | Rank-4 forecast and later strikes covered. Check lower ranks, miss before hit, magic bypass, and repeat combat. |
+| Heavy Footing | Native forecasts and strikes cover ranks 0 to 4, a miss before the first physical hit, all three physical types, all three magic bypasses, and rearming in the next combat. Checks verify that it does not reduce retaliation damage and that it works with Intercept. |
 
 ## Duelist
 
