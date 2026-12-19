@@ -46,7 +46,7 @@ local function spawn(name, side, hex, ranks, kind)
         auras.attach(unit)
     elseif kind ~= "neutral" then
         unit.variables.cp_hero = true
-        progression.initialize(unit)
+        progression.initialize(unit, kind == "rework")
     end
     for id, rank in pairs(ranks or {}) do unit.variables["cp_upgrade_" .. id] = rank end
     units.to_map(unit, hex.x, hex.y)
@@ -681,6 +681,59 @@ local function check_item_critical_and_drain()
     wesnoth.sides[1].gold, wesnoth.sides[2].gold = gold1, gold2
 end
 
+local function check_revised_killing_frenzy()
+    local function train(unit)
+        buy(unit, "critical_strike", 4)
+        buy(unit, "flurry", 4)
+        buy(unit, "evasion", 2)
+        buy(unit, "critical_strike", 1)
+        equip(unit, "crownbreaker")
+    end
+    local function combat_with_roll(a, d, value)
+        local count, random = 0, mathx.random
+        mathx.random = function(limit)
+            assert(limit == 100, "Unexpected random roll during Killing Frenzy test")
+            count = count + 1
+            return value
+        end
+        local ok, result = pcall(attack, a, d)
+        mathx.random = random
+        assert(ok, result)
+        return result, count
+    end
+    local duelist = spawn("Duelist", 1, at(), nil, "rework")
+    local target = spawn("Vanguard", 2, at("s"))
+    train(duelist)
+    force(duelist, true)
+    force(target, false)
+    toughen(target)
+    local predicted = forecast(duelist, target)
+    local native = duelist.attacks[1].number
+    local result, rolls = combat_with_roll(duelist, target, 1)
+    assert(predicted.a_blows == native and rolls == 0)
+    expect_strikes(result.attacker, predicted.a_dmg, native, "Killing Frenzy offense")
+    assert(400 - target.hitpoints == predicted.a_dmg * native, "Killing Frenzy doubled an already critical hit or added combat rounds")
+    clear()
+
+    local attacker = spawn("Vanguard", 1, at())
+    duelist = spawn("Duelist", 2, at("s"), nil, "rework")
+    train(duelist)
+    force(attacker, false)
+    force(duelist, true)
+    toughen(duelist)
+    local strike = forecast(attacker, duelist).d_dmg
+    local strikes = duelist.attacks[1].number
+    for _, value in ipairs { 85, 86 } do
+        toughen(attacker)
+        result, rolls = combat_with_roll(attacker, duelist, value)
+        expect_strikes(result.defender, strike, strikes, "Killing Frenzy retaliation")
+        local multiplier = value == 85 and 2 or 1
+        assert(rolls == strikes and 400 - attacker.hitpoints == strike * strikes * multiplier,
+            "Killing Frenzy's 50% retaliation chance did not add Crownbreaker's 35%")
+    end
+    clear()
+end
+
 -- Shock and critical hits are the strike-dependent exceptions. The forecast
 -- shows the first strike, and each special says so.
 local function check_conditional_specials()
@@ -888,6 +941,7 @@ return function()
     check_conditional_specials()
     check_secondary_damage()
     check_revised_strike_effects()
+    check_revised_killing_frenzy()
     check_revised_damage_reduction()
     check_revised_javelin_fan()
     for _, id in ipairs(EVENTS) do wesnoth.game_events.remove(id) end

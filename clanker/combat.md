@@ -49,7 +49,8 @@ On defense, only the attacker's Sanctuary applies, with the same 20% floor.
 These effects change between strikes. The forecast shows only the next strike.
 
 - **Shock**: each consecutive hit adds the Shock rank to the next strike. A miss or the end of combat resets the streak. The engine reads `cp_shock_chain` after each strike, so each strike uses the correct value. The special description says that the forecast shows the next strike only.
-- **Critical Strike** (ranks 1 to 4): each offensive hit can deal its damage again. A description-only special says that the forecast does not include this roll. Rank 5 (Killing Frenzy) is a native damage and berserk special, so the forecast includes it.
+- **Critical Strike** (standard matches): ranks 1 to 4 roll on offensive hits only. Rank 5 (Killing Frenzy) uses native damage and berserk specials. The forecast includes those specials, but not critical rolls.
+- **Critical Strike** (hero rework in testing): ranks 1 to 4 roll on every hit, including retaliation. Killing Frenzy doubles initiating damage in the forecast without adding combat rounds. On retaliation it adds 50% critical chance to any item bonuses. The forecast does not include this roll.
 
 A kill by a critical hit pays the normal kill XP once. A level-1 kill pays 8 XP.
 

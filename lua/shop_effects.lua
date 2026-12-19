@@ -142,10 +142,10 @@ local function attack_effects(unit, cfg)
         end
     end
     if effects.crit_chance(unit) > 0 then
-        specials[#specials + 1] = tags.cp_item_crit {
-            id = "cp_item_crit", name = _ "Item critical hit",
-            description = _ "Critical hits deal double damage. The forecast does not include critical hit rolls. Killing Frenzy disables these rolls.",
-        }
+        local description = unit.variables.cp_hero_rework
+            and _ "Critical hits deal double damage. The forecast does not include critical hit rolls. With Killing Frenzy, item critical chance adds to the retaliation roll."
+            or _ "Critical hits deal double damage. The forecast does not include critical hit rolls. Killing Frenzy disables these rolls."
+        specials[#specials + 1] = tags.cp_item_crit { id = "cp_item_crit", name = _ "Item critical hit", description = description }
     end
     if effects.has_control(unit, "slow") then
         specials[#specials + 1] = tags.slow {
