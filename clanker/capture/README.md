@@ -9,7 +9,7 @@ set ff ffmpeg # Set this to the full binary path if the default lacks x11grab.
 python3 clanker/capture/javelin-fan.py --rank $rank --ffmpeg $ff $run
 ```
 
-The driver archives the committed add-on inputs at `686426205ae3e072ca5620748ef1642b3ecac02b`. It does not read gameplay from the working tree. It copies the capture Lua into a separate profile on a private display and inserts events only in the staged scenario. `capture-inputs.txt` records the revision and case. The Wesnoth log must reach `JAVELIN FAN PASS` or `ABILITY DEMO <hero> PASS` after the assertions.
+The driver archives the committed add-on inputs at `686426205ae3e072ca5620748ef1642b3ecac02b`. It does not read gameplay from the working tree. It copies the capture Lua into a separate profile on a private display, enables the native Wesnoth hex grid, and inserts events only in the staged scenario. `capture-inputs.txt` records the revision and case. The Wesnoth log must reach `JAVELIN FAN PASS` or `ABILITY DEMO <hero> PASS` after the assertions.
 
 ## Javelin Fan
 
@@ -28,12 +28,13 @@ Review `$run/capture.mp4`. Crop to the same board area for each rank. Make the p
 ```fish
 set clip $run/javelin-fan-rank-$rank
 $ff -ss 0.6 -i $run/capture.mp4 -vf crop=488:646:360:30 \
-    -an -c:v libvpx-vp9 -b:v 0 -crf 27 -row-mt 1 $clip.webm
+    -an -c:v libvpx-vp9 -b:v 0 -crf 28 -row-mt 1 $clip.webm
 $ff -i $clip.webm -frames:v 1 -c:v libwebp -quality 76 $clip.webp
-$ff -i $clip.webm -an -c:v libx264 -crf 24 -pix_fmt yuv420p -movflags +faststart $clip.mp4
+$ff -ss 0.6 -i $run/capture.mp4 -vf crop=488:646:360:30 \
+    -an -c:v libx264 -crf 24 -pix_fmt yuv420p -movflags +faststart $clip.mp4
 ```
 
-Check the crop for all five health bars and each damage label. The published rank-4 WebM and poster are the original reference; its MP4 is a transcode. Keep `game-design.html` and `media/` together for offline use. The visible captions describe each clip without playback.
+Check the crop for visible hex edges, all five health bars, and each damage label. All three ranks were recaptured with the grid on; the original rank-4 reference remains in `8ebc85d`. Keep `game-design.html` and `media/` together for offline use. The visible captions describe each clip without playback.
 
 ## Representative hero abilities
 
