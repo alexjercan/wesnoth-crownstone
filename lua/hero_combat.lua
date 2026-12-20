@@ -34,6 +34,7 @@ function combat.clear_combat_state(unit)
     unit.variables.cp_riposte_strikes_left = nil
     unit.variables.cp_guiding_used = nil
     unit.variables.cp_ember_brand_used = nil
+    unit.variables.cp_fireburst_brand_used = nil
     unit.variables.cp_backdraft_used = nil
     unit.variables.cp_crossing_hit = nil
     unit.variables.cp_before_attack_moves = nil
@@ -755,7 +756,7 @@ local function show_hits(source, target, hits, style)
     return shown
 end
 
-local function splash(source, target, damage, type_id, reach, style, extra)
+local function splash(source, target, damage, type_id, reach, style, extra, on_surviving_hit)
     local target_id = target.id
     local function amount(unit, scale)
         return rounded((damage * scale + (extra or 0)) * (100 - unit:resistance_against(type_id, false)) / 100)
@@ -778,6 +779,7 @@ local function splash(source, target, damage, type_id, reach, style, extra)
         end
     end
     local shown = show_hits(source, target, batch, style)
+    local damaged = false
     for i, hit in ipairs(hits) do
         local unit = hit.unit
         if unit.valid then
@@ -789,9 +791,14 @@ local function splash(source, target, damage, type_id, reach, style, extra)
             elseif fresh > 0 and inflicted ~= shown[i] and unit.hitpoints > 0 and combat.visual_origin(viewer(), unit) then
                 actions.floating_text { x = unit.x, y = unit.y, text = "-" .. inflicted, color = "255,104,79" }
             end
-            harm(unit, fresh, source)
+            if inflicted > 0 and not unit.status.invulnerable then
+                damaged = true
+                harm(unit, fresh, source)
+                if on_surviving_hit and unit.valid and unit.hitpoints > 0 then on_surviving_hit(unit) end
+            end
         end
     end
+    return damaged
 end
 
 local function show_hop(unit, origin, amount)
@@ -951,12 +958,16 @@ local function critical_hit(source, target, damage, initiating)
     harm(target, damage, source)
 end
 
+local function apply_ember_brand(source, target, rank)
+    apply_burn(target, source, rank == 1 and 1 or 2, math.max(3, rank + 1))
+end
+
 local function ember_brand(source, target)
     local brand = rank(source, "ember_brand")
     if brand == 0 or source.variables.cp_ember_brand_used or not mobile(target) then return end
     source.variables.cp_ember_brand_used = true
     if target.hitpoints > 0 then
-        apply_burn(target, source, brand == 1 and 1 or 2, math.max(3, brand + 1))
+        apply_ember_brand(source, target, brand)
     end
 end
 
@@ -1033,7 +1044,14 @@ function actions.cp_offensive_hit()
         local scale = (revised and { .2, .3, .4, .5, .65 } or { .1, .25, .5, 1, 2 })[rank(source, "fireburst")]
         local strike = wml.get_child(wesnoth.current.event_context, "weapon")
         if scale and (not revised or (strike and strike.type == "fire")) then
-            splash(source, target, raw, "fire", function(unit) if distance(target, unit) == 1 then return scale end end, FIREBURST)
+            local brand = revised and rank(source, "ember_brand") or 0
+            local brand_splash
+            if brand > 0 and not source.variables.cp_fireburst_brand_used then
+                brand_splash = function(unit) apply_ember_brand(source, unit, brand) end
+            end
+            local damaged = splash(source, target, raw, "fire",
+                function(unit) if distance(target, unit) == 1 then return scale end end, FIREBURST, nil, brand_splash)
+            if damaged and brand_splash then source.variables.cp_fireburst_brand_used = true end
         end
     elseif source_type == "CP_Hero_Shieldbearer" then
         local level = rank(source, "aftershock")

@@ -271,7 +271,7 @@
         {
           "id": "fireburst",
           "title": "Fireburst",
-          "description": "On offensive fire hits, deal splash damage to enemy heroes and creeps adjacent to the target.",
+          "description": "On offensive fire hits, deal splash damage to enemy heroes and creeps adjacent to the target. If you have Ember Brand, the first damaging splash per combat also brands the enemies that survive it.",
           "icon": "attacks/fire-blast.png",
           "ranks": [
             {
@@ -299,7 +299,7 @@
         {
           "id": "ember_brand",
           "title": "Ember Brand",
-          "description": "Replaces Ember Trail and the inherited burn. The first direct hit per combat brands a mobile enemy, on attack or retaliation. Burn deals damage at the start of the target's turns. It refreshes but does not stack.",
+          "description": "Replaces Ember Trail and the inherited burn. The first direct hit per combat brands a mobile enemy, on attack or retaliation. The first Fireburst splash that deals damage in that combat also brands each surviving enemy hero or creep it damages. Burn deals damage at the start of the target's turns. It refreshes but does not stack.",
           "icon": "attacks/sword-flaming.png",
           "ranks": [
             {

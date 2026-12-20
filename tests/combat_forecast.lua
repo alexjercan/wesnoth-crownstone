@@ -1451,8 +1451,16 @@ local function check_revised_fireburst()
         assert(far.hitpoints == 400 - ({ 0, 4, 6, 8, 10, 13 })[rank + 1]
             and flank.hitpoints == 400 - ({ 0, 3, 5, 6, 8, 10 })[rank + 1],
             "Fireburst did not use the target's ring, rank scale, or secondary fire resistance")
-        assert(not far.variables.cp_burn_turns and not flank.variables.cp_burn_turns,
-            "Fireburst splash applied Ember Brand")
+        for _, unit in ipairs { far, flank } do
+            if rank > 0 then
+                assert(unit.variables.cp_burn_turns == 2 and unit.variables.cp_burn_damage == 5
+                    and unit.variables.cp_burn_source == pyromancer.id, "Fireburst target did not inherit Ember Brand 4")
+            else
+                assert(not unit.variables.cp_burn_turns, "Rank-0 Fireburst applied splash burn")
+            end
+        end
+        assert(not caster_only.variables.cp_burn_turns and not second_ring.variables.cp_burn_turns
+            and not tower.variables.cp_burn_turns, "Fireburst applied Ember Brand outside its eligible targets")
         assert(caster_only.hitpoints == 400 and second_ring.hitpoints == 400 and tower.hitpoints == 400,
             "Fireburst splashed beyond its target ring, recursed, or hit a structure")
     end
@@ -1467,6 +1475,43 @@ local function check_revised_fireburst()
     local structure_hit = attack(pyromancer, tower, nil, -1)
     assert(#structure_hit.attacker == 1, "Ember Brand structure fixture did not land a hit")
     assert(not tower.variables.cp_burn_turns, "Ember Brand applied to a structure")
+    clear()
+end
+
+local function check_fireburst_brand_limit()
+    local combat = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_combat.lua")
+    local pyro = spawn("Pyromancer", 1, at(), nil, "rework")
+    local primary = spawn("Archer", 2, at("s"), nil, "rework")
+    local secondary = spawn("CP_NE_Creep_0", 8, at("s", "s"), nil, "creep")
+    buy(pyro, "fireburst", 1)
+    object(pyro, "cp_test_burst_two_hits", { tag.effect { apply_to = "attack", set_damage = 20, set_attacks = 2 } })
+    force(pyro, true)
+    force(primary, false)
+    toughen(primary)
+    toughen(secondary)
+    attack(pyro, primary)
+    assert(secondary.hitpoints < 400 and not secondary.variables.cp_burn_turns,
+        "Fireburst applied burn without learning Ember Brand")
+    buy(pyro, "ember_brand", 1)
+    local after_first
+    local strikes = attack(pyro, primary, function(role, strike)
+        if role == "attacker" and strike == 1 then
+            assert(secondary.variables.cp_burn_turns == 1 and secondary.variables.cp_burn_damage == 3,
+                "First splash did not apply Ember Brand 1")
+            after_first = secondary.hitpoints
+            combat.clear_burn(secondary)
+        end
+    end)
+    assert(#strikes.attacker == 2 and secondary.hitpoints < after_first and not secondary.variables.cp_burn_turns,
+        "Second splash did not deal damage or incorrectly reapplied Ember Brand")
+    assert(primary.variables.cp_burn_source == pyro.id, "Fireburst changed the direct Ember Brand trigger")
+    attack(pyro, primary)
+    assert(secondary.variables.cp_burn_source == pyro.id, "A new combat did not rearm Fireburst burn")
+    local xp, gold = pyro.experience, wesnoth.sides[1].gold
+    secondary.hitpoints = 1
+    combat.burn_turn(8)
+    assert(not secondary.valid and pyro.experience == xp + 4 and wesnoth.sides[1].gold == gold + 5,
+        "A lethal splash burn did not credit the Pyromancer as the original source")
     clear()
 end
 
@@ -2664,6 +2709,7 @@ return function()
     check_ember_brand()
     check_backdraft()
     check_revised_fireburst()
+    check_fireburst_brand_limit()
     check_revised_cinderfield()
     check_revised_streaks()
     check_revised_woodcraft()
