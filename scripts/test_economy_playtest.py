@@ -67,7 +67,9 @@ def check_launcher_commands() -> None:
 
     cmd_lobby = build_launch_command(dummy, "main", "1v1", set(), lobby=True)
     assert "--multiplayer" not in cmd_lobby and "--scenario" not in cmd_lobby
-    assert set(VARIANTS.keys()) == {"baseline", "main", "income1"}, "No +2 rollout variant allowed"
+    assert "income2" not in VARIANTS and set(VARIANTS.keys()) == {
+        "baseline", "main", "income1", "utility"
+    }, "No +2 rollout variant allowed"
     print("PASS launcher_cli: 1v1/2v2/3v3, AI overrides, lobby mode, and no +2 variant verified")
 
 
