@@ -56,6 +56,12 @@ local function check_attack_animations()
     end
     assert(custom_anims(type_cfg("CP_Hero_Vanguard"), "cp_cleave_arc")[6], "The cleave arc needs all six facings")
     assert(custom_anims(type_cfg("CP_Hero_Javelineer"), "cp_fan_release")[1], "No Javelin Fan release")
+    local spread = custom_anims(type_cfg("CP_Hero_Javelineer"), "cp_fan_spread")
+    assert(#spread == 6, "Javelin Fan spread needs all six facings")
+    for _, animation in ipairs(spread) do
+        assert(wml.get_child(animation, "left_spear_frame") and wml.get_child(animation, "right_spear_frame"),
+            "Javelin Fan needs both flank projectiles")
+    end
 end
 
 local function check_creep_animations()
@@ -73,6 +79,9 @@ local function check_creep_animations()
             local cfg = type_cfg(id)
             local unit = units.create { type = id, random_traits = false }
             assert(#unit.attacks == 1 and unit.attacks[1].range == range, "Wrong lane weapon for " .. id)
+            local specials = wml.get_child(wml.get_child(unit.__cfg, "attack"), "specials") or {}
+            assert(#specials == 1 and specials[1][1] == "damage"
+                and specials[1][2].id == "cp_creep_hero_damage", "Inherited stock weapon specials on " .. id)
             assert(not wml.get_child(cfg, "variation") and not wml.get_child(cfg, "abilities")
                 and not wml.get_child(cfg, "trait"), "Inherited stock variants or abilities on " .. id)
             local weapon = unit.attacks[1].name

@@ -430,6 +430,17 @@ local function check_creep_damage()
     assert(weapon.damage == 8, "Barracks forecast reduced creep damage")
     local enemy_creep = spawn("CP_NE_Creep_1", 2, at("s"), nil, "creep")
     confirm_combat(creep, enemy_creep, 8, 9, "Creep versus creep control")
+
+    local corpse = spawn("CP_NE_Creep_0", 8, at(), nil, "creep")
+    local victim = spawn("CP_SW_Creep_0", 7, at("s"), nil, "creep")
+    -- Simulate a saved corpse from the stock-animation regression.
+    specials(corpse, "cp_test_saved_plague", { tag.plague { id = "plague" } })
+    force(corpse, true)
+    victim.hitpoints = 1
+    local x, y = victim.x, victim.y
+    attack(corpse, victim)
+    assert(not victim.valid and not units.get(x, y), "A saved creep kill spawned a Walking Corpse")
+    clear()
 end
 
 -- A source that dies or arrives during combat must not change that combat.
@@ -1769,6 +1780,27 @@ local function check_revised_javelin_fan()
     end
 end
 
+local function check_javelin_fan_on_miss()
+    local jav = spawn("Javelineer", 1, at(), nil, "rework")
+    local primary = spawn("CP_NE_Creep_0", 8, at("n"), nil, "creep")
+    local flank = spawn("CP_NE_Creep_0", 8, at("ne"), nil, "creep")
+    local rear = spawn("CP_NE_Creep_0", 8, at("s"), nil, "creep")
+    buy(jav, "javelin_fan", 2)
+    buy(jav, "javelin_quiver", 4)
+    equip(jav, "twinfang-blade")
+    force(jav, false)
+    toughen(primary)
+    toughen(flank)
+    toughen(rear)
+    local live = forecast(jav, primary)
+    local damage = math.floor(live.a_dmg / 2 + 0.5)
+    assert(live.a_cth == 0 and live.a_blows == 5, "Javelin Fan miss fixture")
+    assert(#attack(jav, primary).attacker == 0 and primary.hitpoints == 400, "A missed throw hit the primary target")
+    assert(flank.hitpoints == 400 - damage * live.a_blows, "Missed throws did not deal 50% flank damage")
+    assert(rear.hitpoints == 400, "Javelin Fan hit the rear on a miss")
+    clear()
+end
+
 local function check_revised_damage_reduction()
     local a = spawn("Duelist", 1, at())
     local d = spawn("Shieldbearer", 2, at("s"))
@@ -2702,6 +2734,7 @@ return function()
     check_heavy_footing()
     check_anchor_guard()
     check_revised_javelin_fan()
+    check_javelin_fan_on_miss()
     check_quiver_item_fan()
     check_cold_snap_fan_order()
     check_frozen_crossing_refunds()

@@ -809,7 +809,7 @@
         {
           "id": "javelin_fan",
           "title": "Javelin Fan",
-          "description": "Offensive throws only. Alongside the primary hit, hit the two front flank hexes. Never attack the rear arc.",
+          "description": "Each throw when you initiate combat hits enemy heroes and creeps in the two front flank hexes, even if the primary throw misses.",
           "icon": "attacks/trishula.png",
           "ranks": [
             {
@@ -861,7 +861,7 @@
         {
           "id": "javelin_quiver",
           "title": "Javelin Quiver",
-          "description": "Increase javelin damage and strikes. Each rank keeps or improves both bonuses. Every landed throw when you initiate combat can trigger Javelin Fan, including extra throws from upgrades and items.",
+          "description": "Increase javelin damage and strikes. Each rank keeps or improves both bonuses.",
           "icon": "attacks/javelin-human.png",
           "ranks": [
             {

@@ -81,6 +81,8 @@ function actions.cp_pre_attack()
     combat.clear_combat_state(defender)
     creeps.restore_level(attacker)
     creeps.restore_level(defender)
+    creeps.remove_stock_special(attacker)
+    creeps.remove_stock_special(defender)
     restore_creep_weapon_art(attacker)
     restore_creep_weapon_art(defender)
     attacker.variables.cp_before_attack_moves = attacker.moves
@@ -756,7 +758,7 @@ local function show_hits(source, target, hits, style)
         if amount > 0 and visible then
             local cfg = damage_label(unit, amount)
             local flag = style.hit
-            if origin then
+            if origin and (not style.source_flanks or distance(source, unit) > 1) then
                 cfg.value = combat.flight_value(unit, origin)
                 if cfg.value then flag = style.flight end
             end
@@ -764,8 +766,11 @@ local function show_hits(source, target, hits, style)
             any = true
         end
     end
+    if (any or style.source_flanks) and style.source and source.hitpoints > 0 and sees(side, source) then
+        animator:add(source, style.source, "hit", {})
+        any = true
+    end
     if not any then return shown end
-    if style.source and source.hitpoints > 0 and sees(side, source) then animator:add(source, style.source, "hit", {}) end
     if style.core and target.hitpoints > 0 and sees(side, target) then animator:add(target, style.core, "hit", {}) end
     animator:run()
     return shown
@@ -802,7 +807,8 @@ local function splash(source, target, damage, type_id, reach, style, extra, on_s
             local fresh = amount(unit, hit.scale)
             local inflicted = math.min(unit.hitpoints, fresh)
             if style.actual and not shown[i] then
-                show_hits(source, target, { { unit = unit, amount = fresh } }, { hit = style.hit, flight = style.flight })
+                show_hits(source, target, { { unit = unit, amount = fresh } },
+                    { hit = style.hit, flight = style.flight, source_flanks = style.source_flanks })
             elseif fresh > 0 and inflicted ~= shown[i] and unit.hitpoints > 0 and combat.visual_origin(viewer(), unit) then
                 actions.floating_text { x = unit.x, y = unit.y, text = "-" .. inflicted, color = "255,104,79" }
             end
@@ -854,6 +860,7 @@ local function chain(source, target, damage, hops)
 end
 
 local FAN = { hit = "cp_cleave_impact", flight = "cp_fan_flight", source = "cp_fan_release", actual = true }
+local REVISED_FAN = { hit = FAN.hit, flight = FAN.flight, source = "cp_fan_spread", actual = true, source_flanks = true }
 local SWEEP = { hit = "cp_sweep_hit", source = "cp_cleave_arc", actual = true }
 local FIREBURST = { hit = "cp_fireburst_hit", core = "cp_fireburst_core" }
 local AFTERSHOCK = { hit = "cp_aftershock_hit" }
@@ -887,7 +894,7 @@ local function revised_fan(source, target, raw, level)
         elseif ring[unit.x .. ":" .. unit.y] then
             return 0.5
         end
-    end, FAN)
+    end, REVISED_FAN)
 end
 
 local function fan(source, target, damage, level)
@@ -911,8 +918,22 @@ local function fan(source, target, damage, level)
     end, FAN)
 end
 
+local function missed_javelin_fan(source, target)
+    if not source or not target or source.type ~= "CP_Hero_Javelineer" or not source.variables.cp_hero_rework then return end
+    local level = rank(source, "javelin_fan")
+    if level == 0 then return end
+    local a = event_weapon_index(source, "weapon")
+    if not a or source.attacks[a].name ~= "javelin" then return end
+    local d = event_weapon_index(target, "second_weapon")
+    local _, _, weapon = wesnoth.simulate_combat(source, a, target, d)
+    local resistance = target:resistance_against("pierce", false)
+    local raw = resistance < 100 and weapon.damage * 100 / (100 - resistance) or source.attacks[a].damage
+    revised_fan(source, target, raw, level)
+end
+
 function actions.cp_offensive_miss()
     local attacker, defender = pair()
+    missed_javelin_fan(attacker, defender)
     combat.rework_strike(attacker, defender, false, true)
     if attacker then
         shock_effect(attacker, 0)
@@ -1011,7 +1032,10 @@ function actions.cp_offensive_hit()
     local damage = tonumber(wml.variables.damage_inflicted)
     if not source or not target or not source.variables.cp_hero then return end
     control.hit(source, target, shop_effects.has_control)
-    if not damage or damage <= 0 then return end
+    if not damage or damage <= 0 then
+        missed_javelin_fan(source, target)
+        return
+    end
     local weapon = source.attacks[1]
     local defense = target:resistance_against(weapon.type, false)
     local raw = defense < 100 and damage * 100 / (100 - defense) or weapon.damage

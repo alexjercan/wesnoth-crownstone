@@ -847,7 +847,14 @@ end
 
 function actions.cp_before_refresh()
     scoreboard.before_refresh(wesnoth.current.side)
-    for _, unit in ipairs(wesnoth.units.find_on_map { side = "7,8" }) do creeps.restore_level(unit) end
+    for _, unit in ipairs(wesnoth.units.find_on_map { side = "7,8" }) do
+        creeps.restore_level(unit)
+        creeps.remove_stock_special(unit)
+    end
+    -- Older saves can contain stock units spawned by the inherited Plague.
+    for _, unit in ipairs(wesnoth.units.find_on_map { side = 8, type = "Walking Corpse" }) do
+        unit:erase()
+    end
 end
 
 function actions.cp_refresh()
