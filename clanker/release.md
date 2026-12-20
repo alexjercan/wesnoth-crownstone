@@ -21,7 +21,13 @@ python3 scripts/package_release.py v0.1.0-beta.1
 
 ## Upload to the Wesnoth 1.18 Add-ons server
 
-1. Close Wesnoth. From the source checkout, run:
+1. Close Wesnoth. To build a ZIP from the current checkout and prepare it for upload in one step, run:
+
+   ```fish
+   scripts/prepare_upload.fish --build v0.1.0-beta.1
+   ```
+
+   This names the ZIP in `dist/`. It does not create a Git tag or publish a GitHub Release. To prepare an existing release ZIP instead, pass its path:
 
    ```fish
    scripts/prepare_upload.fish ~/Downloads/wesnoth-crownstone-v0.1.0-beta.1.zip

@@ -1,18 +1,25 @@
 #!/usr/bin/env fish
 # Install a release for manual upload from the normal Wesnoth profile.
 
-if contains -- --help $argv
-    echo 'Usage: scripts/prepare_upload.fish [release.zip]'
+argparse --max-args=1 'h/help' 'b/build=' -- $argv; or exit 1
+set -l usage 'Usage: scripts/prepare_upload.fish [release.zip | --build vMAJOR.MINOR.PATCH]'
+if set -q _flag_help
+    echo "$usage"
+    echo '--build packages the checkout into dist/ before preparing the upload.'
     echo 'Prompts for the Wesnoth upload version and forum username. Does not publish.'
     exit 0
 end
-if test (count $argv) -gt 1
-    echo 'Usage: scripts/prepare_upload.fish [release.zip]' >&2
+if set -q _flag_build; and test (count $argv) -gt 0
+    echo "$usage" >&2
     exit 1
 end
 
+set -l script_dir (path dirname (status filename))
 set -l zip "$argv[1]"
-if test -z "$zip"
+if set -q _flag_build
+    set zip (python3 "$script_dir/package_release.py" "$_flag_build"); or exit 1
+    echo "Built: $zip"
+else if test -z "$zip"
     read --prompt-str 'Release ZIP path: ' zip; or exit 1
 end
 if not test -f "$zip"
@@ -20,7 +27,6 @@ if not test -f "$zip"
     exit 1
 end
 set zip (realpath -- "$zip"); or exit 1
-set -l script_dir (path dirname (status filename))
 set -l userdata (wesnoth --userdata-path); or exit 1
 if not string match -q '/*' -- "$userdata"
     echo 'Wesnoth did not report an absolute userdata directory.' >&2
