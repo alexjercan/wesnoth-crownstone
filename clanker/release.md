@@ -33,7 +33,9 @@ python3 scripts/package_release.py v0.1.0-beta.1
    scripts/prepare_upload.fish ~/Downloads/wesnoth-crownstone-v0.1.0-beta.1.zip
    ```
 
-   The script prompts for your **Wesnoth forum username** and upload version. Use a higher `X.Y.Z` version for each update. Do not derive it by stripping the beta suffix from the GitHub tag.
+   The script prompts for your **Wesnoth forum username**. It uses the GitHub release version from the ZIP name, including any beta suffix, and removes only the leading `v`. For example, `v0.1.0-beta.4` uploads as `0.1.0-beta.4`. If you renamed the ZIP, enter the release version at the prompt.
+
+   Choose a version higher than the last Wesnoth upload. Wesnoth sorts suffixes as text and treats a suffix as newer than the same number without a suffix. After `0.1.0-beta.4`, `0.1.0-beta.5` and `0.1.1` are both newer.
 
    The script unpacks the ZIP, generates `_server.pbl` from [`packaging/_server.pbl.in`](../packaging/_server.pbl.in), and installs the release in your normal Wesnoth profile. It prints the backup path if it replaced a previous install. It refuses to replace a development symlink. Keep `_server.pbl` out of Git and the public ZIP.
 

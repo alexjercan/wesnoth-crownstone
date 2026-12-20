@@ -3,29 +3,27 @@
 
 import argparse
 from pathlib import Path
-import re
 from string import Template
 
-from package_release import ADDON, ROOT
+from package_release import ADDON, ROOT, VERSION
 
 
 TEMPLATE = ROOT / "packaging/_server.pbl.in"
-VERSION = re.compile(r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("addon_dir", type=Path, help=f"unpacked {ADDON} directory")
     parser.add_argument("--author", required=True, help="your Wesnoth forum username")
-    parser.add_argument("--version", required=True, help="Wesnoth upload version (X.Y.Z), not the Git tag")
+    parser.add_argument("--version", required=True, help="release version without the leading v")
     parser.add_argument("--replace", action="store_true", help="replace existing local _server.pbl metadata")
     args = parser.parse_args()
 
     author = args.author.strip()
     if not author or not author.isprintable() or any(char in author for char in '",'):
         parser.error("--author must be one forum username without quotes, commas, or control characters")
-    if not VERSION.fullmatch(args.version):
-        parser.error("--version must be X.Y.Z, for example 0.1.1")
+    if not VERSION.fullmatch("v" + args.version):
+        parser.error("--version must be X.Y.Z with an optional -alpha.N, -beta.N, or -rc.N suffix")
 
     addon = args.addon_dir
     if (addon.name != ADDON or addon.is_symlink() or addon.resolve().is_relative_to(ROOT)

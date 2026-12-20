@@ -6,7 +6,7 @@ set -l usage 'Usage: scripts/prepare_upload.fish [release.zip | --build vMAJOR.M
 if set -q _flag_help
     echo "$usage"
     echo '--build packages the checkout into dist/ before preparing the upload.'
-    echo 'Prompts for the Wesnoth upload version and forum username. Does not publish.'
+    echo 'Prompts for the forum username and uses the version in the release ZIP name.'
     exit 0
 end
 if set -q _flag_build; and test (count $argv) -gt 0
@@ -44,7 +44,13 @@ if test -e "$installed"; and not test -f "$installed/_main.cfg"
 end
 
 read --prompt-str 'Wesnoth forum username: ' -l author; or exit 1
-read --prompt-str 'Wesnoth upload version (X.Y.Z): ' -l upload_version; or exit 1
+set -l release_zip_pattern '^wesnoth-crownstone-v([0-9]+\.[0-9]+\.[0-9]+(?:-(?:alpha|beta|rc)\.[0-9]+)?)\.zip$'
+set -l upload_version (string match -r --groups-only "$release_zip_pattern" -- (path basename -- "$zip"))
+if test -z "$upload_version"
+    read --prompt-str 'Wesnoth release version (for example 0.1.0-beta.4): ' upload_version; or exit 1
+else
+    echo "Wesnoth release version: $upload_version"
+end
 mkdir -p -- "$addons"; or exit 1
 # Keep the staged and previous copies outside the add-on search path.
 set -l staging (mktemp -d "$userdata/crownstone-upload.XXXXXXXX"); or exit 1
