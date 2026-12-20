@@ -44,6 +44,17 @@ local function check_plans()
     end
 end
 
+local function check_full_inventory_quote()
+    local hero = wesnoth.units.create { type = "CP_Hero_Javelineer", side = 1, random_traits = false }
+    hero.variables.cp_shop_inventory = {
+        slot1 = "cp254-blade", slot2 = "cp254-wooden-shield", slot3 = "cp254-wooden-shield",
+    }
+    assert(plan.next_price(hero) == nil, "AI planned a shop trip for a purchase with no free slot")
+
+    hero.variables.cp_ai_shop_step = 1
+    assert(plan.next_price(hero) == 32, "AI did not quote Breaker Blade with credit for the held Blade")
+end
+
 local function sorted_roles(roles)
     local copy = {}
     for _, role in ipairs(roles) do copy[#copy + 1] = role end
@@ -139,6 +150,7 @@ function wesnoth.wml_actions.cp_test_hero_ai_end_turn()
     if turn == 1 then
         if side == 1 then
             check_plans()
+            check_full_inventory_quote()
             check_draft()
         end
         if side == 6 then check_live_draft() end

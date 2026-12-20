@@ -288,7 +288,8 @@ end
 -- Net price of the next item, after credit for held ingredients.
 function plan.next_price(hero)
     local id = plan.next_item(hero)
-    local quote, reason = id and shop.quote(hero, id)
+    if not id then return end
+    local quote, reason = shop.quote(hero, id)
     if not quote or reason == "inventory_full" then return end
     return quote.net_price
 end
