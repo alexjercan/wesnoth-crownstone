@@ -22,7 +22,16 @@ python3 scripts/package_release.py v0.1.0-beta.1
 ## Upload to the Wesnoth 1.18 Add-ons server
 
 1. Unpack the release ZIP into `data/add-ons/` under the path printed by `wesnoth --userdata-path`. Use a clean copy, not a symlink to the developer checkout. Keep the directory name `wesnoth-crownstone`. Use a [separate development profile](development.md) for the source checkout.
-2. In that copy, set up `_server.pbl` with the Wesnoth editor's add-on publishing settings or follow the [Wesnoth publishing guide](https://wiki.wesnoth.org/PblWML). Set the title, author, description, type, and version. Keep metadata and credentials local. Do not copy `_server.pbl` into the repository or ZIP.
-3. Open **Add-ons** in Wesnoth 1.18, connect to the official server, and select **Publish add-on** for Crownstone Pass. Confirm the upload. Check that a clean profile can download it and open both maps.
+2. From the source checkout, generate `_server.pbl` in the unpacked copy. Enter your **Wesnoth forum username**, not your GitHub username unless they match. Set the Wesnoth upload version explicitly. For an update, use a higher `X.Y.Z` version than the last Wesnoth upload. Do not derive it by stripping the beta suffix from the GitHub tag.
 
-GitHub never uploads to the Wesnoth server. For updates, release a new version tag and update the local publishing metadata before uploading the new package.
+   ```fish
+   set -l addons (wesnoth --userdata-path)/data/add-ons
+   read --prompt-str 'Wesnoth forum username: ' -l author
+   python3 scripts/prepare_pbl.py "$addons/wesnoth-crownstone" --author "$author" --version 0.1.0
+   ```
+
+   The script reads [`packaging/_server.pbl.in`](../packaging/_server.pbl.in) and refuses to replace an existing file unless you pass `--replace`. It does not ask for or store your password. Keep the generated `_server.pbl` out of Git and the public ZIP.
+
+3. Open **Add-ons** in Wesnoth 1.18, connect to the official server, and select **Publish add-on** for Crownstone. Enter your forum password when Wesnoth prompts for it. Check that a clean profile can download the add-on and open both maps.
+
+GitHub never uploads to the Wesnoth server. For updates, release a new GitHub tag and generate metadata for the new Wesnoth version before uploading the new package.

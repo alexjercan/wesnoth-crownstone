@@ -1,0 +1,9 @@
+title="Crownstone"
+author="${author}"
+version="${version}"
+type="scenario_mp"
+icon="scenery/monolith1.png"
+forum_auth=true
+description="Crownstone is a two-lane MOBA for 1v1, 2v2, or 3v3. Draft one of ten heroes, choose skill upgrades, and buy equipment at the Fountain Shop. Push with your creep waves, take down enemy towers, and destroy the enemy Crownstone to win.
+
+Play the full-size Crownstone Pass or the faster Crownstone Lake. This is a public beta. Balance feedback and replays are welcome."
