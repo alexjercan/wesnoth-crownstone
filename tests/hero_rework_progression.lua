@@ -200,7 +200,9 @@ return function()
     distant:erase(); general:erase()
 
     local duelist, saber = train("Duelist", "flurry", 4)
-    assert(duelist.attacks[1].damage == saber.damage + 2 and duelist.attacks[1].number == saber.strikes + 2)
+    assert(saber.strikes == 3, "Duelist must start with three saber strikes")
+    assert(duelist.attacks[1].damage == saber.damage + 2 and duelist.attacks[1].number == 5,
+        "Flurry 4 must retain both bonus strikes")
     local traits = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_traits.lua")
     local rider = wesnoth.units.create { type = "CP_Hero_Rider", side = 1 }
     progression.initialize(rider, true)
@@ -241,7 +243,9 @@ return function()
         assert(ghost.moves == remaining, "Removing the night penalty changed remaining movement")
     end
     wml.variables.cp_night = was_night
-    local evasive = train("Duelist", "evasion", 4)
-    assert(evasive:defense_on("Gg") == 80, "Evasion did not set the flat-ground defense floor")
-    assert(evasive:defense_on("Ww") == 80, "Evasion did not set the shallow-water defense floor")
+    for rank, defense in ipairs { 50, 55, 60, 70 } do
+        local evasive = train("Duelist", "evasion", rank)
+        assert(evasive:defense_on("Gg") == defense, "Evasion did not set the flat-ground defense floor")
+        assert(evasive:defense_on("Ww") == defense, "Evasion did not set the shallow-water defense floor")
+    end
 end

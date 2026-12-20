@@ -185,7 +185,7 @@ function traits.rework_effects(id, rank)
         end
         return values
     elseif id == "evasion" then
-        local cap = 60 - 10 * rank
+        local cap = ({ 50, 45, 40, 30 })[rank]
         local defense = { shallow_water = 80, reef = 70, swamp_water = 80, flat = 60, sand = 70,
             forest = 50, hills = 50, mountains = 40, village = 40, castle = 40, cave = 60, frozen = 80, fungus = 50 }
         for terrain, value in pairs(defense) do defense[terrain] = math.min(value, cap) end

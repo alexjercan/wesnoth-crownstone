@@ -9,11 +9,15 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
-import shutil
 import subprocess
+import tarfile
+from io import BytesIO
 from tempfile import TemporaryDirectory
 
 from dev_1v1 import ROOT, profile_options
+
+# Reproduce the reported pre-nerf comparisons even after live balance changes.
+BASE_REVISION = "ea4523d"
 
 EXP_EVENTS = """
     [event]
@@ -183,18 +187,19 @@ def run_one(variant: str, mode: str, patch_fn) -> list[dict]:
         profile = Path(temp_dir) / "match"
         addon = profile / "userdata/data/add-ons/wesnoth_moba"
         (addon / "scenarios").mkdir(parents=True)
-        # Symlink read-only assets; copy lua/ and units/ so variant patches
-        # remain strictly inside the disposable temporary profile.
-        for name in ("_main.cfg", "eras", "gui", "images", "maps", "tests"):
-            (addon / name).symlink_to(ROOT / name)
-        shutil.copytree(ROOT / "lua", addon / "lua")
-        shutil.copytree(ROOT / "units", addon / "units")
+        scenario_path = Path("scenarios/Crownstone_Pass.cfg")
+        archive = subprocess.check_output(
+            ["git", "archive", BASE_REVISION, "_main.cfg", "eras", "gui", "images", "maps",
+             "lua", "units", scenario_path.as_posix(), "tests/stage_hero_pick.lua"], cwd=ROOT,
+        )
+        with tarfile.open(fileobj=BytesIO(archive)) as files:
+            files.extractall(addon, filter="data")
+        (addon / "tests/combat_balance_experiments.lua").symlink_to(ROOT / "tests/combat_balance_experiments.lua")
 
         if patch_fn is not None:
             patch_fn(addon)
 
-        scenario_path = Path("scenarios/Crownstone_Pass.cfg")
-        scenario = (ROOT / scenario_path).read_text(encoding="utf-8")
+        scenario = (addon / scenario_path).read_text(encoding="utf-8")
         scenario = scenario.replace("    theme=CP_Equipment\n", "")
         assert scenario.count("[/multiplayer]") == 1
         events = EXP_EVENTS.format(mode=mode, variant=variant)
