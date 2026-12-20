@@ -32,7 +32,7 @@ CF_EVENTS = """
         [/set_variable]
     [/event]
     [lua]
-        code=<<wesnoth.dofile("~add-ons/wesnoth_moba/tests/cinderfield_delayed_experiment.lua")>>
+        code=<<wesnoth.dofile("~add-ons/wesnoth-crownstone/tests/cinderfield_delayed_experiment.lua")>>
     [/lua]
     [event]
         name=turn refresh
@@ -184,7 +184,7 @@ EXPERIMENTS = [
 def run_one(variant: str, mode: str, patch_fn) -> list[dict]:
     with TemporaryDirectory(prefix=f"crownstone-cf-{variant}-{mode}-") as temp_dir:
         profile = Path(temp_dir) / "match"
-        addon = profile / "userdata/data/add-ons/wesnoth_moba"
+        addon = profile / "userdata/data/add-ons/wesnoth-crownstone"
         (addon / "scenarios").mkdir(parents=True)
         scenario_path = Path("scenarios/Crownstone_Pass.cfg")
         archive = subprocess.check_output(

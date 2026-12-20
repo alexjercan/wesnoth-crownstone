@@ -3,7 +3,7 @@
 -- Viewer-local selected-source coverage. This never tests a hex's occupant.
 local _ = wesnoth.textdomain("wesnoth-crownstone-pass")
 local interface, units, sides, map = wesnoth.interface, wesnoth.units, wesnoth.sides, wesnoth.map
-local root = "~add-ons/wesnoth_moba/lua/"
+local root = "~add-ons/wesnoth-crownstone/lua/"
 local view = wesnoth.require(root .. "aura_view.lua")
 local rank = wesnoth.require(root .. "hero_traits.lua").rank
 local overlay = {}

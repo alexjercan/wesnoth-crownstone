@@ -38,7 +38,7 @@ def event(name, action, attrs=""):
 
 
 def stage(out, branch, rank, take, ref):
-    addon = out / "userdata/data/add-ons/wesnoth_moba"
+    addon = out / "userdata/data/add-ons/wesnoth-crownstone"
     addon.mkdir(parents=True)
     compact = "dev/scenarios/Crownstone_Pass_1v1.cfg"
     has_compact = subprocess.check_output(["git", "ls-tree", ref, compact], cwd=ROOT)
@@ -54,7 +54,7 @@ def stage(out, branch, rank, take, ref):
     text = scenario.read_text(encoding="utf-8")
     events = """
     [lua]
-        code=<<wesnoth.dofile("~add-ons/wesnoth_moba/capture/duelist-proof.lua")>>
+        code=<<wesnoth.dofile("~add-ons/wesnoth-crownstone/capture/duelist-proof.lua")>>
     [/lua]
     [event]
         name=prestart

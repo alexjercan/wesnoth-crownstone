@@ -1,7 +1,7 @@
 -- Only loaded by the private Fireburst capture scenario.
 local units, actions, tag = wesnoth.units, wesnoth.wml_actions, wml.tag
-local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
-local auras = wesnoth.dofile("~add-ons/wesnoth_moba/lua/combat_auras.lua")
+local progression = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
+local auras = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/combat_auras.lua")
 local x, y = 16, 24
 local red_mage = "units/human-magi/red-mage.png"
 

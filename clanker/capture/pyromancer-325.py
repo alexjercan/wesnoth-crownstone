@@ -17,7 +17,7 @@ CASES = (("cinderfield", 4), ("ember_brand", 4), ("backdraft", 0), ("backdraft",
 
 
 def stage(out, case, rank, revision):
-    addon = out / "userdata/data/add-ons/wesnoth_moba"
+    addon = out / "userdata/data/add-ons/wesnoth-crownstone"
     (addon / "capture").mkdir(parents=True)
     archive = subprocess.check_output(["git", "archive", revision, *INPUTS], cwd=ROOT)
     subprocess.run(["tar", "-xf", "-", "-C", str(addon)], input=archive, check=True)
@@ -32,7 +32,7 @@ def stage(out, case, rank, revision):
         name=prestart
         [lua]
             code=<<
-                wesnoth.dofile("~add-ons/wesnoth_moba/capture/pyromancer-325.lua")
+                wesnoth.dofile("~add-ons/wesnoth-crownstone/capture/pyromancer-325.lua")
                 for _, unit in ipairs(wesnoth.units.find_on_map {{}}) do unit:erase() end
             >>
         [/lua]

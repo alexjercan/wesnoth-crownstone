@@ -6,11 +6,11 @@
 -- strike-dependent exceptions.
 
 local units, tag = wesnoth.units, wml.tag
-local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
-local traits = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_traits.lua")
-local auras = wesnoth.dofile("~add-ons/wesnoth_moba/lua/combat_auras.lua")
-local aura_view = wesnoth.require("~add-ons/wesnoth_moba/lua/aura_view.lua")
-local shop_effects = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop_effects.lua")
+local progression = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
+local traits = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_traits.lua")
+local auras = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/combat_auras.lua")
+local aura_view = wesnoth.require("~add-ons/wesnoth-crownstone/lua/aura_view.lua")
+local shop_effects = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/shop_effects.lua")
 local damage_types = { "blade", "pierce", "impact", "fire", "cold", "arcane" }
 
 local placed, center = {}, nil
@@ -55,7 +55,7 @@ local function spawn(name, side, hex, ranks, kind)
     return unit
 end
 
-local stage_pick = wesnoth.require("~add-ons/wesnoth_moba/tests/stage_hero_pick.lua")
+local stage_pick = wesnoth.require("~add-ons/wesnoth-crownstone/tests/stage_hero_pick.lua")
 local function buy(unit, id, ranks)
     unit.experience = 700
     for _ = 1, ranks do
@@ -251,7 +251,7 @@ local function check_aura_parity()
     frost.variables.cp_upgrade_frost_mend = 0
     amount, cleanse = traits.restoration(target, 1)
     assert(amount == 6 and not cleanse)
-    local revised_combat = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_combat.lua")
+    local revised_combat = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_combat.lua")
     local weaker = spawn("Frostcaller", 7, at("s"), { cold_snap = 2 }, "rework")
     frost.variables.cp_upgrade_cold_snap = 4
     frost.variables.cp_upgrade_frozen_crossing = 3
@@ -579,7 +579,7 @@ local function equip(unit, ...)
 end
 
 local function check_inspect_attributes()
-    local inspect = wesnoth.require("~add-ons/wesnoth_moba/lua/inspect_unit.lua")
+    local inspect = wesnoth.require("~add-ons/wesnoth-crownstone/lua/inspect_unit.lua")
     local unit = spawn("Vanguard", 1, at(), nil, "rework")
     local native = unit.attacks[1].damage
     local a = inspect.attributes(unit, 3)
@@ -635,7 +635,7 @@ local function check_inspect_attributes()
     end
     wesnoth.interface.get_viewing_side = function() return 1, true end
     local ok, err = pcall(function()
-        local shop = wesnoth.require("~add-ons/wesnoth_moba/lua/shop.lua")
+        local shop = wesnoth.require("~add-ons/wesnoth-crownstone/lua/shop.lua")
         equip(unit, "crownbreaker", "duelists-edge", "crimson-blade")
         buy(unit, "iron_constitution", 2)
         local enemy = spawn("Archer", 2, at("s"), nil, "rework")
@@ -1246,7 +1246,7 @@ local function check_chain_arrow()
 end
 
 local function check_ember_brand()
-    local combat = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_combat.lua")
+    local combat = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_combat.lua")
     local pyromancer = spawn("Pyromancer", 1, at(), nil, "rework")
     local target = spawn("Pyromancer", 2, at("s"), nil, "rework")
     target.halo = "misc/blank-hex.png"
@@ -1349,7 +1349,7 @@ local function check_ember_brand()
 end
 
 local function check_backdraft()
-    local combat = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_combat.lua")
+    local combat = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_combat.lua")
     for rank = 0, 4 do
         local attacker = spawn("Pyromancer", 1, at(), nil, "rework")
         local defender = spawn("Pyromancer", 2, at("s"), nil, "rework")
@@ -1466,7 +1466,7 @@ local function check_revised_fireburst()
     end
     object(pyromancer, "cp_test_nonfire_strike", { tag.effect { apply_to = "attack", set_type = "cold" } })
     local hp = far.hitpoints
-    local combat = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_combat.lua")
+    local combat = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_combat.lua")
     combat.clear_burn(target)
     assert(pyromancer.attacks[1].type == "cold" and #attack(pyromancer, target).attacker == 1)
     assert(far.hitpoints == hp, "A non-fire hit triggered Fireburst")
@@ -1479,7 +1479,7 @@ local function check_revised_fireburst()
 end
 
 local function check_fireburst_brand_limit()
-    local combat = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_combat.lua")
+    local combat = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_combat.lua")
     local pyro = spawn("Pyromancer", 1, at(), nil, "rework")
     local primary = spawn("Archer", 2, at("s"), nil, "rework")
     local secondary = spawn("CP_NE_Creep_0", 8, at("s", "s"), nil, "creep")
@@ -1541,7 +1541,7 @@ local function check_revised_cinderfield()
     local field = fields[1]
     assert(#fields == 1 and field.x == x and field.y == y and field.damage == 8 and field.side == 1,
         "Cinderfield did not arm after the caster died")
-    local combat = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_combat.lua")
+    local combat = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_combat.lua")
     combat.refresh_rework_control(2)
     assert(#wml.array_access.get(field_key) == 1, "Cinderfield expired on the wrong side")
     expect_marker(x, y, 1)
@@ -1620,7 +1620,7 @@ local function check_revised_set_javelin()
 end
 
 local function check_frozen_crossing_refunds()
-    local combat = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_combat.lua")
+    local combat = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_combat.lua")
     local gold = wesnoth.sides[1].gold
     for _, name in ipairs { "Javelineer", "Rider" } do
         local hero = spawn(name, 1, at(), nil, "rework")
@@ -2085,7 +2085,7 @@ local function check_lance_charge()
 end
 
 local function check_combat_buffers()
-    local support = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_rework_support.lua")
+    local support = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_rework_support.lua")
     local jav = spawn("Javelineer", 1, at(), nil, "rework")
     local shield = spawn("Shieldbearer", 2, at("s"), nil, "rework")
     buy(shield, "shield_lock", 4)
@@ -2242,7 +2242,7 @@ local function check_kite_move_budget()
 end
 
 local function check_pinpoint_throw()
-    local combat = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_combat.lua")
+    local combat = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_combat.lua")
     for rank = 1, 4 do
         local jav = spawn("Javelineer", 1, at(), nil, "rework")
         buy(jav, "pinpoint_throw", rank)
@@ -2452,7 +2452,7 @@ local function check_revised_critical_strike()
 end
 
 local function check_guiding_light()
-    local combat = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_combat.lua")
+    local combat = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_combat.lua")
     for _, hits in ipairs { true, false } do
         local light = spawn("Lightkeeper", 1, at("n"), nil, "rework")
         local ally = spawn("Archer", 1, at("s"), nil, "rework")
@@ -2530,7 +2530,7 @@ local function check_riposte()
 end
 
 local function check_coverage_radii()
-    local overlay = wesnoth.require("~add-ons/wesnoth_moba/lua/aura_overlay.lua")
+    local overlay = wesnoth.require("~add-ons/wesnoth-crownstone/lua/aura_overlay.lua")
     local cases = {
         { "General", "rework", { grand_rally = 5 }, 0, 0 },
         { "General", "rework", { leadership = 1 }, 1, 0 },

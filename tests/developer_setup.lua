@@ -1,4 +1,4 @@
-local root = "~add-ons/wesnoth_moba/"
+local root = "~add-ons/wesnoth-crownstone/"
 local units, actions, t = wesnoth.units, wesnoth.wml_actions, wml.tag
 local shop = wesnoth.dofile(root .. "lua/shop.lua")
 local progression = wesnoth.dofile(root .. "lua/hero_progression.lua")

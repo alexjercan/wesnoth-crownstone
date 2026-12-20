@@ -75,7 +75,7 @@ def check_geometry():
 def run(team_size, public_addon):
     events = f"""
     [lua]
-        code=<<wesnoth.dofile("~add-ons/wesnoth_moba/tests/lake_map.lua")>>
+        code=<<wesnoth.dofile("~add-ons/wesnoth-crownstone/tests/lake_map.lua")>>
     [/lua]
     [event]
         name=turn refresh
@@ -93,7 +93,7 @@ def run(team_size, public_addon):
 """
     with TemporaryDirectory(prefix="crownstone-lake-") as temp_dir:
         profile = Path(temp_dir)
-        addon = profile / "userdata/data/add-ons/wesnoth_moba"
+        addon = profile / "userdata/data/add-ons/wesnoth-crownstone"
         (addon / "scenarios").mkdir(parents=True)
         for name in ("_main.cfg", "eras", "gui", "images", "lua", "maps", "units"):
             (addon / name).symlink_to(public_addon / name)

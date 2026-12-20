@@ -2,12 +2,12 @@
 -- Crownstone Pass playtest (todo #449).
 
 local actions = wesnoth.wml_actions
-local shop = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop.lua")
-local effects = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop_effects.lua")
-local shop_status = wesnoth.require("~add-ons/wesnoth_moba/lua/shop_status.lua")
-local aura_view = wesnoth.require("~add-ons/wesnoth_moba/lua/aura_view.lua")
-local scoreboard = wesnoth.require("~add-ons/wesnoth_moba/lua/scoreboard.lua")
-local utility = wesnoth.require("~add-ons/wesnoth_moba/dev/lua/utility_slot_playtest.lua")
+local shop = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/shop.lua")
+local effects = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/shop_effects.lua")
+local shop_status = wesnoth.require("~add-ons/wesnoth-crownstone/lua/shop_status.lua")
+local aura_view = wesnoth.require("~add-ons/wesnoth-crownstone/lua/aura_view.lua")
+local scoreboard = wesnoth.require("~add-ons/wesnoth-crownstone/lua/scoreboard.lua")
+local utility = wesnoth.require("~add-ons/wesnoth-crownstone/dev/lua/utility_slot_playtest.lua")
 
 local EXPECTED_UTILITY_IDS = {
     ["cp254-marching-boots"] = true,

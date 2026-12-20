@@ -8,10 +8,10 @@ local equipped_hero_hp, equipped_hero_blade
 local aura_defeated_hero
 local respawn_blade
 local pursuit_position
-local shop = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop.lua")
-local shop_effects = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop_effects.lua")
-local shop_ui = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop_ui.lua")
-local shop_regression = wesnoth.dofile("~add-ons/wesnoth_moba/tests/shop_regression.lua")
+local shop = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/shop.lua")
+local shop_effects = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/shop_effects.lua")
+local shop_ui = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/shop_ui.lua")
+local shop_regression = wesnoth.dofile("~add-ons/wesnoth-crownstone/tests/shop_regression.lua")
 
 local function creeps(side, lane, wave)
     local found = {}
@@ -153,7 +153,7 @@ local function aura_creep(id, x, y, hp, side)
 end
 
 local function setup_restoration()
-    local combat = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_combat.lua")
+    local combat = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_combat.lua")
     local function burn(unit)
         unit.variables.cp_burn_previous_halo = ""
         unit.variables.cp_burn_turns = 2
@@ -245,7 +245,7 @@ local function check_restoration(side)
         local rescued = units.get("restoration_rescue_ally")
         assert(rescued.hitpoints == 12 and rescued.variables.cp_rescue_moves == 3,
             "Rescue Beacon did not find the lowest-HP ally Lightkeeper actually healed")
-        local support = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_rework_support.lua")
+        local support = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_rework_support.lua")
         rescued.canrecruit = true
         local moves, attacks = rescued.moves, rescued.attacks_left
         support.moves(1)
@@ -274,7 +274,7 @@ function actions.cp_test_before_refresh()
         assert(not units.get(25, 26) and not units.get(25, 27))
         units.to_map(healer, 25, 26)
         units.to_map(recipient, 25, 27)
-        local combat = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_combat.lua")
+        local combat = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_combat.lua")
         for _, spec in ipairs {
             { "restoration_radiant", "CP_Hero_Lightkeeper", 29, 22, "radiant_mend", 4 },
             { "restoration_frost_low", "CP_Hero_Frostcaller", 29, 18, "frost_mend", 3 },
@@ -465,7 +465,7 @@ local function check_day_night(turn)
 end
 
 local function check_progression()
-    local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
+    local progression = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
     local unit = units.create { type = "CP_Hero_Vanguard", random_traits = false }
     progression.initialize(unit)
     assert(unit.max_experience == 10 and unit.level == 1)
@@ -526,9 +526,9 @@ local function check_progression()
 end
 
 local function check_hero_combat()
-    local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
-    local traits = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_traits.lua")
-    local combat = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_combat.lua")
+    local progression = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
+    local traits = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_traits.lua")
+    local combat = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_combat.lua")
     local function spawn(name, side, x, y)
         assert(not units.get(x, y), "Occupied combat fixture")
         local unit = units.create { type = "CP_Hero_" .. name, side = side, random_traits = false }
@@ -1109,14 +1109,14 @@ function actions.cp_test_refresh()
             assert(scout.vision == 1, "Night vision fell below its minimum")
             scout:erase()
         elseif side == 2 and turn == 5 then
-            local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
+            local progression = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
             unit.experience = 28
             assert(progression.purchase(unit, branch) and unit.vision == (rework and 3 or 4),
                 "First night upgrade changed sight incorrectly")
             assert(progression.purchase(unit, branch) and unit.vision == (rework and 3 or 5),
                 "Second night upgrade changed sight incorrectly")
         elseif side == 2 and turn == 6 then
-            local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
+            local progression = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
             assert(unit.id == defeated_hero and progression.rank(unit, branch) == 2
                 and unit.experience == 6 and unit.max_experience == 14, "Night respawn did not preserve the upgraded hero")
             if rework then assert(unit.variation == "cp_rework_0", "Respawn lost the revised hero variation") end
@@ -1131,7 +1131,7 @@ function actions.cp_test_refresh()
             assert(unit.max_experience == 14 and unit.upkeep == upgraded_upkeep, "Dawn changed non-vision hero stats")
         end
         if turn == 1 then
-            wesnoth.require("~add-ons/wesnoth_moba/tests/first_turn_shop.lua")(unit)
+            wesnoth.require("~add-ons/wesnoth-crownstone/tests/first_turn_shop.lua")(unit)
             check_inventory(unit, {})
             local expected = side == 1 and "CP_Hero_Vanguard" or "CP_Hero_Archer"
             assert(unit.type == expected and not unit.status.invulnerable, "Selected hero not placed: " .. unit.type)
@@ -1140,10 +1140,10 @@ function actions.cp_test_refresh()
             if side == 1 then
                 check_hero_roles()
                 check_progression()
-                wesnoth.dofile("~add-ons/wesnoth_moba/tests/hero_rework_progression.lua")()
+                wesnoth.dofile("~add-ons/wesnoth-crownstone/tests/hero_rework_progression.lua")()
                 check_hero_combat()
-                wesnoth.dofile("~add-ons/wesnoth_moba/tests/combat_forecast.lua")()
-                wesnoth.dofile("~add-ons/wesnoth_moba/tests/combat_visuals.lua")()
+                wesnoth.dofile("~add-ons/wesnoth-crownstone/tests/combat_forecast.lua")()
+                wesnoth.dofile("~add-ons/wesnoth-crownstone/tests/combat_visuals.lua")()
                 check_terrain_parity()
                 for name, alignment in pairs { Frostcaller = "chaotic", Lightkeeper = "lawful", Archer = "neutral" } do
                     local probe = units.create { type = "CP_Hero_" .. name, random_traits = false }

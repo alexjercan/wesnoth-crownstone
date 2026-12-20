@@ -1,6 +1,6 @@
 local child, children = wml.get_child, wml.child_array
 local test = {}
-local scoreboard = wesnoth.dofile("~add-ons/wesnoth_moba/lua/scoreboard.lua")
+local scoreboard = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/scoreboard.lua")
 local metrics = { "last_hits", "gold_earned", "hero_damage_dealt", "damage_taken", "healing_done" }
 
 local function text(column)

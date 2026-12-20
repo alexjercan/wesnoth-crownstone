@@ -41,7 +41,7 @@ def main():
 
     # Reuse the shared recorder and profile layout. Substitute only the private fixture.
     stage(out, "shieldbearer", None)
-    fixture = out / "userdata/data/add-ons/wesnoth_moba/capture/hero-demos.lua"
+    fixture = out / "userdata/data/add-ons/wesnoth-crownstone/capture/hero-demos.lua"
     code = (FIXTURE / "aftershock.lua").read_text(encoding="utf-8")
     fixture.write_text(f"local rank = {args.rank}\n{code}", encoding="utf-8")
     stem = f"aftershock-rank-{args.rank}"

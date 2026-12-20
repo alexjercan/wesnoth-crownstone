@@ -1,6 +1,6 @@
-local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
+local progression = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
 
-local stage_pick = wesnoth.require("~add-ons/wesnoth_moba/tests/stage_hero_pick.lua")
+local stage_pick = wesnoth.require("~add-ons/wesnoth-crownstone/tests/stage_hero_pick.lua")
 
 local function offer(hero, id)
     for _, choice in ipairs(progression.options(hero)) do
@@ -155,7 +155,7 @@ return function()
         assert(vanguard.max_hitpoints == original.hp + 4 * rank and vanguard.hitpoints == original.hp - rank,
             "Iron Constitution should raise max HP without healing")
     end
-    local support = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_rework_support.lua")
+    local support = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_rework_support.lua")
     vanguard.hitpoints = 12
     support.grant(vanguard, 8, 1)
     support.grant(vanguard, 2, 1)
@@ -203,7 +203,7 @@ return function()
     assert(saber.strikes == 3, "Duelist must start with three saber strikes")
     assert(duelist.attacks[1].damage == saber.damage + 2 and duelist.attacks[1].number == 5,
         "Flurry 4 must retain both bonus strikes")
-    local traits = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_traits.lua")
+    local traits = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_traits.lua")
     local rider = wesnoth.units.create { type = "CP_Hero_Rider", side = 1 }
     progression.initialize(rider, true)
     local base_vision, base_moves = rider.vision, rider.max_moves

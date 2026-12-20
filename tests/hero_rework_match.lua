@@ -1,7 +1,7 @@
 local actions = wesnoth.wml_actions
-local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
-local shop = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop.lua")
-local effects = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop_effects.lua")
+local progression = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
+local shop = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/shop.lua")
+local effects = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/shop_effects.lua")
 local SHIELD = "cp254-wooden-shield"
 
 function actions.cp_test_hero_rework()
@@ -21,7 +21,7 @@ function actions.cp_test_hero_rework()
             assert(rawget(_G, "cp_can_grant_test_xp") == nil and actions.cp_test_grant_xp == nil,
                 "Standard match loaded the compact XP helper")
         end
-        wesnoth.require("~add-ons/wesnoth_moba/tests/first_turn_shop.lua")(hero)
+        wesnoth.require("~add-ons/wesnoth-crownstone/tests/first_turn_shop.lua")(hero)
         assert(progression.hero_rank(hero) == 0 and hero.max_experience == 10)
         assert(hero.variation == "cp_rework_0")
         for trait in wml.child_range(wml.get_child(hero.__cfg, "modifications"), "trait") do

@@ -1,7 +1,7 @@
 -- Loaded only in the staged Rider proof scenario.
 local actions, units, tag = wesnoth.wml_actions, wesnoth.units, wml.tag
-local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
-local auras = wesnoth.dofile("~add-ons/wesnoth_moba/lua/combat_auras.lua")
+local progression = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
+local auras = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/combat_auras.lua")
 local cases = { momentum = "Momentum", recon = "Recon", trailblazer = "Trailblazer", second_wind = "Second Wind" }
 local case, rank, rider, enemy, day_vision, kills, steps, total
 

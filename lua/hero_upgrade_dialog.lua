@@ -1,8 +1,8 @@
 --! #textdomain wesnoth-crownstone-pass
 
 local _ = wesnoth.textdomain("wesnoth-crownstone-pass")
-local icons = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_upgrade_icons.lua")
-local path = "~add-ons/wesnoth_moba/gui/hero_upgrades.cfg"
+local icons = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_upgrade_icons.lua")
+local path = "~add-ons/wesnoth-crownstone/gui/hero_upgrades.cfg"
 local dialog = {}
 
 local function escape(text)

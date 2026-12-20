@@ -10,7 +10,7 @@ COMPACT_CFG = Path(f"scenarios/{COMPACT_ID}.cfg")
 
 
 def stage_compact(profile):
-    addon = profile / "userdata/data/add-ons/wesnoth_moba"
+    addon = profile / "userdata/data/add-ons/wesnoth-crownstone"
     (addon / "scenarios").mkdir(parents=True)
     for name in ("_main.cfg", "eras", "gui", "images", "lua", "maps", "units", "dev"):
         (addon / name).symlink_to(ROOT / name)

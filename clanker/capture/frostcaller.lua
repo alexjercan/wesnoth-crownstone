@@ -1,7 +1,7 @@
 -- Only loaded by frostcaller.py in the staged 1v1 scenario.
 local units, actions, tag = wesnoth.units, wesnoth.wml_actions, wml.tag
-local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
-local traits = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_traits.lua")
+local progression = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
+local traits = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_traits.lua")
 local branch = capture_case:gsub("-", "_")
 local frost, target, ally, distant, attacker, destination
 local attacks = 0

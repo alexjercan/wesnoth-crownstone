@@ -2,7 +2,7 @@
 
 ## Set up a game
 
-Each player must install the same checkout as `wesnoth_moba` in their Wesnoth 1.18 add-ons directory. See the [quick start](../README.md).
+Each player must install the same checkout as `wesnoth-crownstone` in their Wesnoth 1.18 add-ons directory. See the [quick start](../README.md).
 
 1. Open Multiplayer and select **Crownstone Pass (up to 3v3)** or **Crownstone Lake (up to 3v3)** with the **Crownstone Pass** era.
 2. Leave the fixed **Crownstone Heroes** faction and its placeholder leader selected in the lobby.

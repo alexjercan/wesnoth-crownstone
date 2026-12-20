@@ -3,12 +3,12 @@
 -- Wesnoth profile; never referenced by public scenarios or live profiles.
 
 local units, tag, actions = wesnoth.units, wml.tag, wesnoth.wml_actions
-local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
-local traits = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_traits.lua")
-local auras = wesnoth.dofile("~add-ons/wesnoth_moba/lua/combat_auras.lua")
-local shop_effects = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop_effects.lua")
-local combat = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_combat.lua")
-local stage_pick = wesnoth.require("~add-ons/wesnoth_moba/tests/stage_hero_pick.lua")
+local progression = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
+local traits = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_traits.lua")
+local auras = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/combat_auras.lua")
+local shop_effects = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/shop_effects.lua")
+local combat = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_combat.lua")
+local stage_pick = wesnoth.require("~add-ons/wesnoth-crownstone/tests/stage_hero_pick.lua")
 
 local mode, variant = "all", "baseline"
 

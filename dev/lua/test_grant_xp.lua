@@ -1,6 +1,6 @@
 --! #textdomain wesnoth-crownstone-pass
 
-local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
+local progression = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
 
 local function active_hero(x, y)
     local side = wesnoth.current.side

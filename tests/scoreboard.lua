@@ -1,14 +1,14 @@
 local units, actions, tag = wesnoth.units, wesnoth.wml_actions, wml.tag
 local state = wml.variables
-local scoreboard = wesnoth.dofile("~add-ons/wesnoth_moba/lua/scoreboard.lua")
-local scoreboard_ui_test = wesnoth.dofile("~add-ons/wesnoth_moba/tests/scoreboard_ui.lua")
-local kill_chat_test = wesnoth.dofile("~add-ons/wesnoth_moba/tests/kill_chat.lua")
+local scoreboard = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/scoreboard.lua")
+local scoreboard_ui_test = wesnoth.dofile("~add-ons/wesnoth-crownstone/tests/scoreboard_ui.lua")
+local kill_chat_test = wesnoth.dofile("~add-ons/wesnoth-crownstone/tests/kill_chat.lua")
 local _ = wesnoth.textdomain("wesnoth-crownstone-pass")
-local combat = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_combat.lua")
-local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
-local shop = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop.lua")
-local shop_effects = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop_effects.lua")
-local support = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_rework_support.lua")
+local combat = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_combat.lua")
+local progression = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
+local shop = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/shop.lua")
+local shop_effects = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/shop_effects.lua")
+local support = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_rework_support.lua")
 
 local function hero(side)
     return assert(units.find_on_map { side = side, canrecruit = true }[1])

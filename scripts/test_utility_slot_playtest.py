@@ -15,7 +15,7 @@ from dev_economy_playtest import VARIANTS, build_launch_command, stage_economy_p
 
 TEST_EVENTS = """
     [lua]
-        code=<<wesnoth.dofile("~add-ons/wesnoth_moba/tests/utility_slot_playtest.lua")>>
+        code=<<wesnoth.dofile("~add-ons/wesnoth-crownstone/tests/utility_slot_playtest.lua")>>
     [/lua]
     [event]
         name=turn refresh
@@ -30,7 +30,7 @@ GUI_EVENTS = """
         name=side 1 turn 1 refresh
         [lua]
             code=<<
-                local root = "~add-ons/wesnoth_moba/lua/"
+                local root = "~add-ons/wesnoth-crownstone/lua/"
                 local shop = wesnoth.require(root .. "shop.lua")
                 local ui = wesnoth.require(root .. "shop_ui.lua")
                 local effects = wesnoth.require(root .. "shop_effects.lua")
@@ -104,7 +104,7 @@ def check_public_exclusion() -> None:
     scenario_id = VARIANTS["utility"]["scenario_id"]
     with TemporaryDirectory(prefix="crownstone-util-public-") as temp_dir:
         profile = Path(temp_dir)
-        addon = profile / "userdata/data/add-ons/wesnoth_moba"
+        addon = profile / "userdata/data/add-ons/wesnoth-crownstone"
         addon.parent.mkdir(parents=True)
         addon.symlink_to(ROOT)
         result = subprocess.run(
@@ -206,8 +206,8 @@ def run_replay_check() -> None:
         macros_prefix = macros_prefix.replace("controller=human", "controller=ai\n        no_leader=yes")
 
         main_cfg.write_text(
-            "[binary_path]\n    path=data/add-ons/wesnoth_moba\n[/binary_path]\n"
-            "[units]\n    {~add-ons/wesnoth_moba/units}\n[/units]\n"
+            "[binary_path]\n    path=data/add-ons/wesnoth-crownstone\n[/binary_path]\n"
+            "[units]\n    {~add-ons/wesnoth-crownstone/units}\n[/units]\n"
             + macros_prefix
             + test_scenario,
             encoding="utf-8",

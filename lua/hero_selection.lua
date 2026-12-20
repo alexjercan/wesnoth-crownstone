@@ -1,8 +1,8 @@
 --! #textdomain wesnoth-crownstone-pass
 
 local _ = wesnoth.textdomain("wesnoth-crownstone-pass")
-local dialog_cfg = "~add-ons/wesnoth_moba/gui/hero_selection.cfg"
-local upgrade_dialog = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_upgrade_dialog.lua")
+local dialog_cfg = "~add-ons/wesnoth-crownstone/gui/hero_selection.cfg"
+local upgrade_dialog = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_upgrade_dialog.lua")
 local damage_types = {
     blade = _ "Blade", pierce = _ "Pierce", impact = _ "Impact",
     fire = _ "Fire", cold = _ "Cold", arcane = _ "Arcane",

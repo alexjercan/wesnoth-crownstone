@@ -2,7 +2,7 @@
 
 local _ = wesnoth.textdomain("wesnoth-crownstone-pass")
 local vformat = stringx.vformat
-local dialog_path = "~add-ons/wesnoth_moba/gui/fountain_shop.cfg"
+local dialog_path = "~add-ons/wesnoth-crownstone/gui/fountain_shop.cfg"
 local shop_ui = {}
 
 local color = {

@@ -21,7 +21,7 @@ def event(name, code):
 
 
 def stage(out, case, take, ref):
-    addon = out / "userdata/data/add-ons/wesnoth_moba"
+    addon = out / "userdata/data/add-ons/wesnoth-crownstone"
     addon.mkdir(parents=True)
     archive = sp.check_output(["git", "archive", ref, *record.INPUTS], cwd=record.ROOT)
     sp.run(["tar", "-xf", "-", "-C", str(addon)], input=archive, check=True)
@@ -31,7 +31,7 @@ def stage(out, case, take, ref):
     text = scenario.read_text(encoding="utf-8")
     assert text.count("[/multiplayer]") == 1 and text.count("theme=CP_Equipment") == 1
     events = event("prestart", f"""    [lua]
-        code=<<wesnoth.dofile('~add-ons/wesnoth_moba/capture/javelineer-proof.lua')>>
+        code=<<wesnoth.dofile('~add-ons/wesnoth-crownstone/capture/javelineer-proof.lua')>>
     [/lua]
     [cp_javelineer_stage]
         proof={case}

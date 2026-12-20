@@ -1,6 +1,6 @@
 -- Only loaded by the temporary Lightkeeper capture scenario.
 local actions, units, tag = wesnoth.wml_actions, wesnoth.units, wml.tag
-local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
+local progression = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
 local case = wml.variables.cp_lightkeeper_capture
 local blind = case == "blind4" or case == "blind5"
 local rescue = case == "rescue0" or case == "rescue4"

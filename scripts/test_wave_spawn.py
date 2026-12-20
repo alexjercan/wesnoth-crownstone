@@ -11,7 +11,7 @@ REFRESH = "        [cp_refresh]\n        [/cp_refresh]"
 SPAWN = "            spawn_wave(side, turn // WAVE_INTERVAL)"
 EVENTS = """
     [lua]
-        code=<<wesnoth.dofile("~add-ons/wesnoth_moba/tests/wave_spawn.lua")>>
+        code=<<wesnoth.dofile("~add-ons/wesnoth-crownstone/tests/wave_spawn.lua")>>
     [/lua]
     [event]
         name=pre attack
@@ -50,7 +50,7 @@ def run(case):
 
     with TemporaryDirectory(prefix="crownstone-wave-") as temp_dir:
         profile = Path(temp_dir)
-        addon = profile / "userdata/data/add-ons/wesnoth_moba"
+        addon = profile / "userdata/data/add-ons/wesnoth-crownstone"
         (addon / "scenarios").mkdir(parents=True)
         for name in ("_main.cfg", "eras", "gui", "images", "maps", "tests", "units"):
             (addon / name).symlink_to(ROOT / name)

@@ -1,7 +1,7 @@
 -- Shop control state lives on the unit so it survives saves and unit rebuilds.
 -- Turn numbers refer to the target's side, not the side that landed the hit.
 local control = {}
-local status = wesnoth.require("~add-ons/wesnoth_moba/lua/shop_status.lua")
+local status = wesnoth.require("~add-ons/wesnoth-crownstone/lua/shop_status.lua")
 
 local function next_turn(unit)
     local turn = wesnoth.current.turn

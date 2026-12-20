@@ -28,11 +28,11 @@ jobs:
           TAG: ${{ github.ref_type == 'tag' && github.ref_name || 'v0.0.0' }}
         run: |
           python3 scripts/package_release.py "$TAG" --output-dir dist
-          python3 -m zipfile -e "dist/wesnoth_moba-$TAG.zip" "$RUNNER_TEMP/crownstone"
+          python3 -m zipfile -e "dist/wesnoth-crownstone-$TAG.zip" "$RUNNER_TEMP/crownstone"
       - name: Test release package in Wesnoth 1.18
         run: |
-          nix develop --command python3 scripts/smoke_test.py --public-addon "$RUNNER_TEMP/crownstone/wesnoth_moba"
-          nix develop --command python3 scripts/test_lake_map.py --public-addon "$RUNNER_TEMP/crownstone/wesnoth_moba"
+          nix develop --command python3 scripts/smoke_test.py --public-addon "$RUNNER_TEMP/crownstone/wesnoth-crownstone"
+          nix develop --command python3 scripts/test_lake_map.py --public-addon "$RUNNER_TEMP/crownstone/wesnoth-crownstone"
       - uses: actions/upload-artifact@v4
         with:
           name: crownstone-addon
@@ -58,4 +58,4 @@ jobs:
         run: |
           options=()
           if [[ "$TAG" == *-* ]]; then options+=(--prerelease); fi
-          gh release create --verify-tag --generate-notes "${options[@]}" "$TAG" "dist/wesnoth_moba-$TAG.zip"
+          gh release create --verify-tag --generate-notes "${options[@]}" "$TAG" "dist/wesnoth-crownstone-$TAG.zip"

@@ -66,9 +66,9 @@ def _wire_main_trial_hooks(addon: Path) -> None:
     hero_combat = addon / "lua/hero_combat.lua"
     _replace_once(
         hero_combat,
-        'local support = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_rework_support.lua")\n',
-        'local support = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_rework_support.lua")\n'
-        'local economy_playtest = wesnoth.require("~add-ons/wesnoth_moba/dev/lua/economy_playtest.lua")\n',
+        'local support = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_rework_support.lua")\n',
+        'local support = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_rework_support.lua")\n'
+        'local economy_playtest = wesnoth.require("~add-ons/wesnoth-crownstone/dev/lua/economy_playtest.lua")\n',
     )
     _replace_once(
         hero_combat,
@@ -86,9 +86,9 @@ def _wire_main_trial_hooks(addon: Path) -> None:
     gameplay = addon / "lua/gameplay.lua"
     _replace_once(
         gameplay,
-        'local announce_kill = wesnoth.dofile("~add-ons/wesnoth_moba/lua/kill_chat.lua")\n',
-        'local announce_kill = wesnoth.dofile("~add-ons/wesnoth_moba/lua/kill_chat.lua")\n'
-        'local economy_playtest = wesnoth.require("~add-ons/wesnoth_moba/dev/lua/economy_playtest.lua")\n',
+        'local announce_kill = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/kill_chat.lua")\n',
+        'local announce_kill = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/kill_chat.lua")\n'
+        'local economy_playtest = wesnoth.require("~add-ons/wesnoth-crownstone/dev/lua/economy_playtest.lua")\n',
     )
     _replace_once(
         gameplay,
@@ -176,7 +176,7 @@ def _wire_utility_slot_hooks(addon: Path) -> None:
     _replace_once(
         shop_catalog,
         "return { items = items, by_id = by_id }\n",
-        'local utility_playtest = wesnoth.require("~add-ons/wesnoth_moba/dev/lua/utility_slot_playtest.lua")\n'
+        'local utility_playtest = wesnoth.require("~add-ons/wesnoth-crownstone/dev/lua/utility_slot_playtest.lua")\n'
         "return utility_playtest.tag_catalog({ items = items, by_id = by_id })\n",
     )
 
@@ -186,7 +186,7 @@ def _wire_utility_slot_hooks(addon: Path) -> None:
         "local CAPACITY = 3\n"
         "local FOUNTAIN_RADIUS = 2 -- Match the Fountain Shop menu in gameplay.lua.\n"
         "local shop = { catalog = catalog, capacity = CAPACITY }\n",
-        'local utility_playtest = wesnoth.require("~add-ons/wesnoth_moba/dev/lua/utility_slot_playtest.lua")\n'
+        'local utility_playtest = wesnoth.require("~add-ons/wesnoth-crownstone/dev/lua/utility_slot_playtest.lua")\n'
         "local function capacity()\n"
         "    return utility_playtest.capacity()\n"
         "end\n"
@@ -260,9 +260,9 @@ def _wire_utility_slot_hooks(addon: Path) -> None:
     shop_effects = addon / "lua/shop_effects.lua"
     _replace_once(
         shop_effects,
-        'local shop = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop.lua")\n',
-        'local shop = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop.lua")\n'
-        'local utility_playtest = wesnoth.require("~add-ons/wesnoth_moba/dev/lua/utility_slot_playtest.lua")\n',
+        'local shop = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/shop.lua")\n',
+        'local shop = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/shop.lua")\n'
+        'local utility_playtest = wesnoth.require("~add-ons/wesnoth-crownstone/dev/lua/utility_slot_playtest.lua")\n',
     )
     _replace_once(
         shop_effects,
@@ -300,10 +300,10 @@ def _wire_utility_slot_hooks(addon: Path) -> None:
     shop_ui = addon / "lua/shop_ui.lua"
     _replace_once(
         shop_ui,
-        'local dialog_path = "~add-ons/wesnoth_moba/gui/fountain_shop.cfg"\n',
-        'local dialog_path = "~add-ons/wesnoth_moba/gui/fountain_shop.cfg"\n'
-        'local utility_dialog_path = "~add-ons/wesnoth_moba/dev/gui/fountain_shop_utility.cfg"\n'
-        'local utility_playtest = wesnoth.require("~add-ons/wesnoth_moba/dev/lua/utility_slot_playtest.lua")\n',
+        'local dialog_path = "~add-ons/wesnoth-crownstone/gui/fountain_shop.cfg"\n',
+        'local dialog_path = "~add-ons/wesnoth-crownstone/gui/fountain_shop.cfg"\n'
+        'local utility_dialog_path = "~add-ons/wesnoth-crownstone/dev/gui/fountain_shop_utility.cfg"\n'
+        'local utility_playtest = wesnoth.require("~add-ons/wesnoth-crownstone/dev/lua/utility_slot_playtest.lua")\n',
     )
     _replace_once(
         shop_ui,
@@ -476,7 +476,7 @@ def _wire_utility_slot_hooks(addon: Path) -> None:
         inspect_unit,
         'local progression = wesnoth.require(root .. "hero_progression.lua")\n',
         'local progression = wesnoth.require(root .. "hero_progression.lua")\n'
-        'local utility_playtest = wesnoth.require("~add-ons/wesnoth_moba/dev/lua/utility_slot_playtest.lua")\n',
+        'local utility_playtest = wesnoth.require("~add-ons/wesnoth-crownstone/dev/lua/utility_slot_playtest.lua")\n',
     )
     _replace_once(
         inspect_unit,
@@ -524,9 +524,9 @@ def _wire_utility_slot_hooks(addon: Path) -> None:
     gameplay = addon / "lua/gameplay.lua"
     _replace_once(
         gameplay,
-        'local economy_playtest = wesnoth.require("~add-ons/wesnoth_moba/dev/lua/economy_playtest.lua")\n',
-        'local economy_playtest = wesnoth.require("~add-ons/wesnoth_moba/dev/lua/economy_playtest.lua")\n'
-        'local utility_playtest = wesnoth.require("~add-ons/wesnoth_moba/dev/lua/utility_slot_playtest.lua")\n',
+        'local economy_playtest = wesnoth.require("~add-ons/wesnoth-crownstone/dev/lua/economy_playtest.lua")\n',
+        'local economy_playtest = wesnoth.require("~add-ons/wesnoth-crownstone/dev/lua/economy_playtest.lua")\n'
+        'local utility_playtest = wesnoth.require("~add-ons/wesnoth-crownstone/dev/lua/utility_slot_playtest.lua")\n',
     )
     _replace_once(
         gameplay,
@@ -560,7 +560,7 @@ def _wire_utility_slot_hooks(addon: Path) -> None:
 
 def stage_economy_playtest(profile: Path) -> Path:
     """Stage an isolated Wesnoth profile with all isolated Pass playtest variants."""
-    addon = profile / "userdata/data/add-ons/wesnoth_moba"
+    addon = profile / "userdata/data/add-ons/wesnoth-crownstone"
     (addon / "scenarios").mkdir(parents=True)
     for name in ("_main.cfg", "eras", "images", "maps", "units", "dev"):
         (addon / name).symlink_to(ROOT / name)

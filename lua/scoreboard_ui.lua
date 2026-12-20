@@ -2,7 +2,7 @@
 
 local _ = wesnoth.textdomain("wesnoth-crownstone-pass")
 local tags = wml.tag
-local scoreboard = wesnoth.dofile("~add-ons/wesnoth_moba/lua/scoreboard.lua")
+local scoreboard = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/scoreboard.lua")
 local ui = {}
 local hero_names = {
     CP_Hero_Vanguard = _ "Vanguard",

@@ -1,7 +1,7 @@
 --! #textdomain wesnoth-crownstone-pass
 
 local _ = wesnoth.textdomain("wesnoth-crownstone-pass")
-local root = "~add-ons/wesnoth_moba/lua/"
+local root = "~add-ons/wesnoth-crownstone/lua/"
 local traits = wesnoth.require(root .. "hero_traits.lua")
 local auras = wesnoth.require(root .. "combat_auras.lua")
 local tags = wml.tag

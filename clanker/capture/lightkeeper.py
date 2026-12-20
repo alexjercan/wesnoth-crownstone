@@ -28,7 +28,7 @@ EVENTS = """
             value={case}
         [/set_variable]
         [lua]
-            code=<<wesnoth.dofile("~add-ons/wesnoth_moba/capture/lightkeeper.lua")>>
+            code=<<wesnoth.dofile("~add-ons/wesnoth-crownstone/capture/lightkeeper.lua")>>
         [/lua]
         [cp_lightkeeper_board][/cp_lightkeeper_board]
     [/event]
@@ -69,7 +69,7 @@ EVENTS = """
 
 
 def stage(out, case, seed, revision):
-    addon = out / "userdata/data/add-ons/wesnoth_moba"
+    addon = out / "userdata/data/add-ons/wesnoth-crownstone"
     addon.mkdir(parents=True)
     ref = resolve_revision(ROOT, revision or REF)
     archive = subprocess.check_output(["git", "archive", ref, *INPUTS], cwd=ROOT)

@@ -15,7 +15,7 @@ CROP = "448:624:328:32"
 
 
 def stage(out, rank, archive):
-    addon = out / "userdata/data/add-ons/wesnoth_moba"
+    addon = out / "userdata/data/add-ons/wesnoth-crownstone"
     addon.mkdir(parents=True)
     subprocess.run(["tar", "-xf", "-", "-C", str(addon)], input=archive, check=True)
     (addon / "capture").mkdir()

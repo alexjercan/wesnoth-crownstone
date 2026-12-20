@@ -1,7 +1,7 @@
 --! #textdomain wesnoth-crownstone-pass
 
 local _ = wesnoth.textdomain("wesnoth-crownstone-pass")
-local root = "~add-ons/wesnoth_moba/"
+local root = "~add-ons/wesnoth-crownstone/"
 local shop = wesnoth.dofile(root .. "lua/shop.lua")
 local effects = wesnoth.dofile(root .. "lua/shop_effects.lua")
 local progression = wesnoth.dofile(root .. "lua/hero_progression.lua")

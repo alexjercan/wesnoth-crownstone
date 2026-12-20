@@ -1,7 +1,7 @@
 -- General and Guard Aura: stage the board and observe stock commands.
 local actions, units = wesnoth.wml_actions, wesnoth.units
-local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
-local traits = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_traits.lua")
+local progression = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
+local traits = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_traits.lua")
 local stage = {}
 
 local function log(message, ...)

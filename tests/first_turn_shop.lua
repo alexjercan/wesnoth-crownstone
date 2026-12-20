@@ -1,6 +1,6 @@
 -- Run on each drafted hero's first turn, at its real spawn point.
-local shop = wesnoth.require("~add-ons/wesnoth_moba/lua/shop.lua")
-local effects = wesnoth.require("~add-ons/wesnoth_moba/lua/shop_effects.lua")
+local shop = wesnoth.require("~add-ons/wesnoth-crownstone/lua/shop.lua")
+local effects = wesnoth.require("~add-ons/wesnoth-crownstone/lua/shop_effects.lua")
 local boots = "cp254-marching-boots"
 
 return function(hero)

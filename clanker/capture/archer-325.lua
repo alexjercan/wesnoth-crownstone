@@ -1,6 +1,6 @@
 -- Private Archer proof stage. Loaded only by archer-325.py.
 local units, actions, ui = wesnoth.units, wesnoth.wml_actions, wesnoth.interface
-local progress = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
+local progress = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
 local x, y = 16, 24
 local archer, target, case, rank
 local strike, hp = 0, nil

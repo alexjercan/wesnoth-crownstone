@@ -1,5 +1,5 @@
 local _ = wesnoth.textdomain("wesnoth-crownstone-pass")
-local announce = wesnoth.dofile("~add-ons/wesnoth_moba/lua/kill_chat.lua")
+local announce = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/kill_chat.lua")
 local test, messages = {}, {}
 local add_chat_message = wesnoth.interface.add_chat_message
 

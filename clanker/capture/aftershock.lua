@@ -1,8 +1,8 @@
 -- Only loaded by the temporary Aftershock capture profile.
 -- aftershock.py supplies the local rank when it stages this file.
 local units, actions, tag = wesnoth.units, wesnoth.wml_actions, wml.tag
-local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
-local auras = wesnoth.dofile("~add-ons/wesnoth_moba/lua/combat_auras.lua")
+local progression = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
+local auras = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/combat_auras.lua")
 local x, y = 16, 24
 local expected = {
     { 3, 0, 0 },

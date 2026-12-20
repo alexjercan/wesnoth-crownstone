@@ -20,7 +20,7 @@ POSTER_SEC = {"hold_ground": "4.55", "iron_constitution": "12.6",
 
 
 def stage(out, case, rank, ref):
-    addon = out / "userdata/data/add-ons/wesnoth_moba"
+    addon = out / "userdata/data/add-ons/wesnoth-crownstone"
     (addon / "capture").mkdir(parents=True)
     archive = subprocess.check_output(["git", "archive", ref, *INPUTS], cwd=ROOT)
     subprocess.run(["tar", "-xf", "-", "-C", str(addon)], input=archive, check=True)
@@ -35,7 +35,7 @@ def stage(out, case, rank, ref):
         name=prestart
         [lua]
             code=<<
-                wesnoth.dofile("~add-ons/wesnoth_moba/capture/vanguard-325.lua")
+                wesnoth.dofile("~add-ons/wesnoth-crownstone/capture/vanguard-325.lua")
                 for _, unit in ipairs(wesnoth.units.find_on_map {{}}) do unit:erase() end
             >>
         [/lua]

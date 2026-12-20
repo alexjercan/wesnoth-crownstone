@@ -1,7 +1,7 @@
 -- Only loaded by the temporary Duelist proof profile.
 local units, actions, tag = wesnoth.units, wesnoth.wml_actions, wml.tag
 local interface = wesnoth.interface
-local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
+local progression = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
 local start = { x = 14, y = 7 }
 local function south(n) return { x = start.x, y = start.y + n } end
 local gate, goal = south(1), south(3)

@@ -1,6 +1,6 @@
 -- Private Vanguard proof stage. Loaded only by vanguard-325.py.
 local units, actions, tag = wesnoth.units, wesnoth.wml_actions, wml.tag
-local progress = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
+local progress = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
 local x, y = 16, 24
 local vanguard, enemy, ally, case, rank
 local hits, initial_hp = 0, 30

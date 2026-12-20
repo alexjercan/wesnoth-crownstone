@@ -11,7 +11,7 @@ PINNED_REF = "6e2599e5e33c34eb782b2342726da71e361a2a19"
 
 
 def stage(out, rank):
-    addon = out / "userdata/data/add-ons/wesnoth_moba"
+    addon = out / "userdata/data/add-ons/wesnoth-crownstone"
     addon.mkdir(parents=True)
     archive = subprocess.check_output(
         ["git", "archive", PINNED_REF, *record.INPUTS], cwd=record.ROOT,

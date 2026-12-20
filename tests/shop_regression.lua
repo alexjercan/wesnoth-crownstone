@@ -1,7 +1,7 @@
 -- Fountain Shop regressions that need the scenario's synced shop or turn events.
-local shop = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop.lua")
-local effects = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop_effects.lua")
-local combat = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_combat.lua")
+local shop = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/shop.lua")
+local effects = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/shop_effects.lua")
+local combat = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_combat.lua")
 local units = wesnoth.units
 local tests = {}
 

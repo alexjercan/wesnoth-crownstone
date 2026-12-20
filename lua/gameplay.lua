@@ -4,20 +4,20 @@ local _ = wesnoth.textdomain("wesnoth-crownstone-pass")
 local actions = wesnoth.wml_actions
 local tags = wml.tag
 local state = wml.variables
-local select_hero = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_selection.lua")
-local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
-local hero_traits = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_traits.lua")
-local hero_combat = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_combat.lua")
-local rework_support = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_rework_support.lua")
-local shop = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop.lua")
-local shop_control = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop_control.lua")
-local shop_effects = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop_effects.lua")
-local shop_ui = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop_ui.lua")
-local combat_auras = wesnoth.dofile("~add-ons/wesnoth_moba/lua/combat_auras.lua")
-local inspect_ui = wesnoth.dofile("~add-ons/wesnoth_moba/lua/inspect_unit.lua")
-local scoreboard = wesnoth.dofile("~add-ons/wesnoth_moba/lua/scoreboard.lua")
-local scoreboard_ui = wesnoth.dofile("~add-ons/wesnoth_moba/lua/scoreboard_ui.lua")
-local announce_kill = wesnoth.dofile("~add-ons/wesnoth_moba/lua/kill_chat.lua")
+local select_hero = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_selection.lua")
+local progression = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
+local hero_traits = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_traits.lua")
+local hero_combat = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_combat.lua")
+local rework_support = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_rework_support.lua")
+local shop = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/shop.lua")
+local shop_control = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/shop_control.lua")
+local shop_effects = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/shop_effects.lua")
+local shop_ui = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/shop_ui.lua")
+local combat_auras = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/combat_auras.lua")
+local inspect_ui = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/inspect_unit.lua")
+local scoreboard = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/scoreboard.lua")
+local scoreboard_ui = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/scoreboard_ui.lua")
+local announce_kill = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/kill_chat.lua")
 
 local HERO_SLOTS = 6
 local WAVE_INTERVAL = 5
@@ -192,7 +192,7 @@ function actions.cp_open_shop()
     actions.redraw { clear_shroud = false }
 end
 
-local aura_view = wesnoth.require("~add-ons/wesnoth_moba/lua/aura_view.lua")
+local aura_view = wesnoth.require("~add-ons/wesnoth-crownstone/lua/aura_view.lua")
 
 local function visible_to(unit, side)
     return not side or not wesnoth.sides[side] or unit:matches {
@@ -412,7 +412,7 @@ local function respawn_hero(side, turn)
     end
 end
 
-local aura_overlay = wesnoth.require("~add-ons/wesnoth_moba/lua/aura_overlay.lua")
+local aura_overlay = wesnoth.require("~add-ons/wesnoth-crownstone/lua/aura_overlay.lua")
 local sidebar = wesnoth.interface.game_display
 local in_planned_map, actual_report = false, {}
 
@@ -490,7 +490,7 @@ local function show_aura_status(status, column, tooltip)
 end
 
 -- This preview is local UI only. Do not reveal a tower through fog or change unit state.
-local shop_status = wesnoth.require("~add-ons/wesnoth_moba/lua/shop_status.lua")
+local shop_status = wesnoth.require("~add-ons/wesnoth-crownstone/lua/shop_status.lua")
 local stock_unit_status = wesnoth.interface.game_display.unit_status
 function wesnoth.interface.game_display.unit_status()
     local unit = wesnoth.interface.get_displayed_unit()

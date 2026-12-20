@@ -20,7 +20,7 @@ SCENARIO = '''
 [multiplayer]
     id=CP_Rider_Proof
     name="Rider Proof"
-    map_file="~add-ons/wesnoth_moba/maps/rider-proof.map"
+    map_file="~add-ons/wesnoth-crownstone/maps/rider-proof.map"
     turns=-1
     random_start_time=no
     victory_when_enemies_defeated=no
@@ -47,7 +47,7 @@ SCENARIO = '''
     [/side]
     {{CP_MATCH_EVENTS 1,2}}
     [lua]
-        code=<<wesnoth.dofile("~add-ons/wesnoth_moba/capture/rider-proof.lua")>>
+        code=<<wesnoth.dofile("~add-ons/wesnoth-crownstone/capture/rider-proof.lua")>>
     [/lua]
     [event]
         name=side 1 turn 1 refresh
@@ -89,7 +89,7 @@ SCENARIO = '''
 
 
 def stage(out, case, rank, revision):
-    addon = out / "userdata/data/add-ons/wesnoth_moba"
+    addon = out / "userdata/data/add-ons/wesnoth-crownstone"
     addon.mkdir(parents=True)
     ref = resolve_revision(ROOT, revision or (SECOND_WIND_R4_REF if (case, rank) == ("second_wind", 4) else REF))
     archive = subprocess.check_output(["git", "archive", ref, *INPUTS], cwd=ROOT)

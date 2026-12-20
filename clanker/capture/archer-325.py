@@ -33,7 +33,7 @@ def event(name, action, settings=""):
 
 
 def stage(out, case, rank, seed):
-    addon = out / "userdata/data/add-ons/wesnoth_moba"
+    addon = out / "userdata/data/add-ons/wesnoth-crownstone"
     (addon / "capture").mkdir(parents=True)
     archive = subprocess.check_output(["git", "archive", REF, *INPUTS], cwd=ROOT)
     subprocess.run(["tar", "-xf", "-", "-C", str(addon)], input=archive, check=True)
@@ -56,7 +56,7 @@ def stage(out, case, rank, seed):
         priority=-10
         [lua]
             code=<<
-                wesnoth.dofile("~add-ons/wesnoth_moba/capture/archer-325.lua")
+                wesnoth.dofile("~add-ons/wesnoth-crownstone/capture/archer-325.lua")
                 for _, unit in ipairs(wesnoth.units.find_on_map {}) do unit:erase() end
             >>
         [/lua]

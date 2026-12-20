@@ -2,7 +2,7 @@
 
 local _ = wesnoth.textdomain("wesnoth-crownstone-pass")
 local tags = wml.tag
-local traits = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_traits.lua")
+local traits = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_traits.lua")
 local support = {}
 local OBJECT = "cp_temporary_hp"
 

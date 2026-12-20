@@ -17,7 +17,7 @@ EVENTS = """
     [event]
         name=side 1 turn 2
         [lua]
-            code=<<wesnoth.dofile("~add-ons/wesnoth_moba/capture/shop-feedback-370.lua")>>
+            code=<<wesnoth.dofile("~add-ons/wesnoth-crownstone/capture/shop-feedback-370.lua")>>
         [/lua]
         [cp_shop_feedback_capture_setup]
             mode={mode}
@@ -39,7 +39,7 @@ EVENTS = """
 
 
 def stage(out, mode, seed):
-    addon = out / "userdata/data/add-ons/wesnoth_moba"
+    addon = out / "userdata/data/add-ons/wesnoth-crownstone"
     addon.mkdir(parents=True)
     for name in record.INPUTS:
         source = record.ROOT / name

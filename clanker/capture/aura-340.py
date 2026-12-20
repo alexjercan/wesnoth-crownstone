@@ -11,7 +11,7 @@ import time
 import record
 
 def stage(out):
-    addon = out / "userdata/data/add-ons/wesnoth_moba"
+    addon = out / "userdata/data/add-ons/wesnoth-crownstone"
     addon.mkdir(parents=True)
     for name in record.INPUTS:
         source = record.ROOT / name
@@ -56,10 +56,10 @@ def stage(out):
         share_vision=none
     [/side]
     [lua]
-        code=<<wesnoth.dofile("~add-ons/wesnoth_moba/lua/gameplay.lua")>>
+        code=<<wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/gameplay.lua")>>
     [/lua]
     [lua]
-        code=<<wesnoth.dofile("~add-ons/wesnoth_moba/capture/aura-340-fixture.lua")>>
+        code=<<wesnoth.dofile("~add-ons/wesnoth-crownstone/capture/aura-340-fixture.lua")>>
     [/lua]
     [event]
         name=start

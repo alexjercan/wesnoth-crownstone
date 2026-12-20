@@ -103,7 +103,7 @@ function actions.cp_lake_verify_refresh(cfg)
         if turn == 1 then
             local marker = locations[tostring(side)]
             assert(hero.x == marker.x and hero.y == marker.y, "Wrong spawn location")
-            wesnoth.require("~add-ons/wesnoth_moba/tests/first_turn_shop.lua")(hero)
+            wesnoth.require("~add-ons/wesnoth-crownstone/tests/first_turn_shop.lua")(hero)
         end
         hero.moves, hero.attacks_left = 0, 0
     elseif turn == 1 and side == 8 then

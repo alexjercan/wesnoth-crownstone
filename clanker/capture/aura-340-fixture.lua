@@ -1,7 +1,7 @@
 -- Private GUI fixture. The CP_Equipment theme drives the production reports.
 local units, sides, map = wesnoth.units, wesnoth.sides, wesnoth.map
 local interface = wesnoth.interface
-local root = "~add-ons/wesnoth_moba/lua/"
+local root = "~add-ons/wesnoth-crownstone/lua/"
 local progression = wesnoth.require(root .. "hero_progression.lua")
 local auras = wesnoth.require(root .. "combat_auras.lua")
 local overlay = wesnoth.require(root .. "aura_overlay.lua")

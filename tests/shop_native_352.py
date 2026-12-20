@@ -25,7 +25,7 @@ FIXTURE = '''
 [multiplayer]
     id=CP_Shop_Native_352
     name="Shop #352 Native Fixture"
-    map_file="~add-ons/wesnoth_moba/maps/Crownstone_Pass.map"
+    map_file="~add-ons/wesnoth-crownstone/maps/Crownstone_Pass.map"
     victory_when_enemies_defeated=no
     [side]
         side=1
@@ -62,7 +62,7 @@ FIXTURE = '''
         name=side 1 turn 2
         [lua]
             code=<<
-                local root = "~add-ons/wesnoth_moba/lua/"
+                local root = "~add-ons/wesnoth-crownstone/lua/"
                 local shop = wesnoth.require(root .. "shop.lua")
                 local ui = wesnoth.require(root .. "shop_ui.lua")
                 local player = wesnoth.sides[1]
@@ -128,7 +128,7 @@ def running(command, **kwargs):
 
 
 def stage(profile, baseline_ref):
-    addon = profile / "data/add-ons/wesnoth_moba"
+    addon = profile / "data/add-ons/wesnoth-crownstone"
     (addon / "scenarios").mkdir(parents=True)
     if baseline_ref:
         archive = subprocess.check_output(["git", "-C", str(ROOT), "archive", baseline_ref, "--", *ADDON_FILES])

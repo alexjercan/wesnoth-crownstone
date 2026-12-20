@@ -816,10 +816,10 @@ def run_assertions(items: list[dict[str, Any]], by_id: dict[str, dict[str, Any]]
 
 ECON_VERIFY_LUA = r"""
 local actions, tag, units = wesnoth.wml_actions, wml.tag, wesnoth.units
-local shop = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop.lua")
-local shop_effects = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop_effects.lua")
-local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
-local scoreboard = wesnoth.dofile("~add-ons/wesnoth_moba/lua/scoreboard.lua")
+local shop = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/shop.lua")
+local shop_effects = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/shop_effects.lua")
+local progression = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
+local scoreboard = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/scoreboard.lua")
 
 local variant = "income_0"
 local ran_mechanics = false
@@ -945,7 +945,7 @@ ECON_EVENTS_WML = """
         [/set_variable]
     [/event]
     [lua]
-        code=<<wesnoth.dofile("~add-ons/wesnoth_moba/lua/economy_verify.lua")>>
+        code=<<wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/economy_verify.lua")>>
     [/lua]
     [event]
         name=turn refresh
@@ -959,7 +959,7 @@ ECON_EVENTS_WML = """
 def run_engine_variant(variant: str, income_setting: int) -> list[dict[str, Any]]:
     with TemporaryDirectory(prefix=f"crownstone-econ-{variant}-") as temp_dir:
         profile = Path(temp_dir) / "match"
-        addon = profile / "userdata/data/add-ons/wesnoth_moba"
+        addon = profile / "userdata/data/add-ons/wesnoth-crownstone"
         (addon / "scenarios").mkdir(parents=True)
         for name in ("_main.cfg", "eras", "gui", "images", "maps", "units"):
             (addon / name).symlink_to(ROOT / name)

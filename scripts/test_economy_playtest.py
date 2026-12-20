@@ -12,7 +12,7 @@ from dev_economy_playtest import VARIANTS, build_launch_command, stage_economy_p
 
 TEST_EVENTS = """
     [lua]
-        code=<<wesnoth.dofile("~add-ons/wesnoth_moba/tests/economy_playtest.lua")>>
+        code=<<wesnoth.dofile("~add-ons/wesnoth-crownstone/tests/economy_playtest.lua")>>
     [/lua]
     [event]
         name=turn refresh
@@ -27,7 +27,7 @@ def check_public_exclusion() -> None:
     """Verify none of the isolated playtest scenarios exist in a normal public profile."""
     with TemporaryDirectory(prefix="crownstone-econ-public-") as temp_dir:
         profile = Path(temp_dir)
-        addon = profile / "userdata/data/add-ons/wesnoth_moba"
+        addon = profile / "userdata/data/add-ons/wesnoth-crownstone"
         addon.parent.mkdir(parents=True)
         addon.symlink_to(ROOT)
         for variant, info in VARIANTS.items():

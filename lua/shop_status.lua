@@ -1,7 +1,7 @@
 --! #textdomain wesnoth-crownstone-pass
 
 local _ = wesnoth.textdomain("wesnoth-crownstone-pass")
-local root = "~add-ons/wesnoth_moba/lua/"
+local root = "~add-ons/wesnoth-crownstone/lua/"
 local aura_view = wesnoth.require(root .. "aura_view.lua")
 local effects = wesnoth.require(root .. "shop_effects.lua")
 local vformat = stringx.vformat

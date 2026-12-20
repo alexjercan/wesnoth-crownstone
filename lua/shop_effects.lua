@@ -1,9 +1,9 @@
 --! #textdomain wesnoth-crownstone-pass
 
 local _ = wesnoth.textdomain("wesnoth-crownstone-pass")
-local shop = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop.lua")
-local auras = wesnoth.dofile("~add-ons/wesnoth_moba/lua/combat_auras.lua")
-local traits = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_traits.lua")
+local shop = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/shop.lua")
+local auras = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/combat_auras.lua")
+local traits = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_traits.lua")
 local tags = wml.tag
 local OBJECT = "cp_shop_effects"
 local NIGHT = "cp_night_vision"

@@ -15,7 +15,7 @@
 -- "not" has the lowest precedence, so always put it in parentheses.
 
 local tags = wml.tag
-local forest_terrain = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_traits.lua").woodcraft_terrain
+local forest_terrain = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_traits.lua").woodcraft_terrain
 local auras = {}
 local OBJECT = "cp_combat_auras"
 local FIELDS = { "leadership", "resistance", "fortune", "sanctuary", "frost_ward", "blind", "dread",

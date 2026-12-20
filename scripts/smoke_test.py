@@ -18,7 +18,7 @@ BEFORE_REFRESH = """
 TEST_EVENTS = """
     [lua]
         code=<<
-            wesnoth.dofile("~add-ons/wesnoth_moba/tests/scenario_smoke.lua")
+            wesnoth.dofile("~add-ons/wesnoth-crownstone/tests/scenario_smoke.lua")
             -- --nogui cannot close a native Lua dialog. Check that the engine
             -- dispatches the real match result action, without opening a window.
             gui.show_dialog = function(cfg)
@@ -45,7 +45,7 @@ TEST_EVENTS = """
 
 REWORK_EVENTS = """
     [lua]
-        code=<<wesnoth.dofile("~add-ons/wesnoth_moba/tests/hero_rework_match.lua")>>
+        code=<<wesnoth.dofile("~add-ons/wesnoth-crownstone/tests/hero_rework_match.lua")>>
     [/lua]
     [event]
         name=turn refresh
@@ -65,7 +65,7 @@ GRANT_XP_EVENT = """
 
 
 def check_normal_profile(profile):
-    addon = profile / "userdata/data/add-ons/wesnoth_moba"
+    addon = profile / "userdata/data/add-ons/wesnoth-crownstone"
     addon.parent.mkdir(parents=True)
     addon.symlink_to(ROOT)
     result = subprocess.run(
@@ -100,7 +100,7 @@ with TemporaryDirectory(prefix="crownstone-smoke-") as temp_dir:
         path = COMPACT_CFG
         scenario = (addon / path).read_text(encoding="utf-8")
     else:
-        addon = profile / "userdata/data/add-ons/wesnoth_moba"
+        addon = profile / "userdata/data/add-ons/wesnoth-crownstone"
         (addon / "scenarios").mkdir(parents=True)
         for name in ("_main.cfg", "eras", "gui", "images", "lua", "maps", "units"):
             (addon / name).symlink_to(public_addon / name)

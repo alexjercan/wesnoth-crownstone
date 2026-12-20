@@ -1,6 +1,6 @@
 -- Capture-only actions. The staged scenario keeps Crownstone's combat and refresh events.
 local actions, units, tag = wesnoth.wml_actions, wesnoth.units, wml.tag
-local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
+local progression = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
 local case, rank, strikes, defender, post_combat, initial, attacker
 
 local function say(text)

@@ -30,7 +30,7 @@ EVENTS = """
     [event]
         name=side 1 turn 2
         [lua]
-            code=<<wesnoth.dofile("~add-ons/wesnoth_moba/capture/{fixture}.lua")>>
+            code=<<wesnoth.dofile("~add-ons/wesnoth-crownstone/capture/{fixture}.lua")>>
         [/lua]
         [{action}]
             {parameter}
@@ -43,7 +43,7 @@ def stage(out, demo, rank, revision=None):
     is_fan = demo == "javelin-fan"
     fixture = "javelin-fan" if is_fan else "hero-demos"
     action = "cp_capture_javelin_fan" if is_fan else "cp_capture_hero_demo"
-    addon = out / "userdata/data/add-ons/wesnoth_moba"
+    addon = out / "userdata/data/add-ons/wesnoth-crownstone"
     addon.mkdir(parents=True)
     # Archive committed inputs, never link into the work tree being verified in parallel.
     ref = resolve_revision(ROOT, revision or PINNED_REF)

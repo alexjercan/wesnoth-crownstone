@@ -2,13 +2,13 @@
 
 local _ = wesnoth.textdomain("wesnoth-crownstone-pass")
 local actions, tags = wesnoth.wml_actions, wml.tag
-local traits = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_traits.lua")
-local upgrade_dialog = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_upgrade_dialog.lua")
-local auras = wesnoth.dofile("~add-ons/wesnoth_moba/lua/combat_auras.lua")
+local traits = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_traits.lua")
+local upgrade_dialog = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_upgrade_dialog.lua")
+local auras = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/combat_auras.lua")
 local RANK_LIMIT = 20
 local function load_catalog(path)
     local catalog = {}
-    for hero in wml.child_range(wml.load("~add-ons/wesnoth_moba/lua/" .. path), "hero") do
+    for hero in wml.child_range(wml.load("~add-ons/wesnoth-crownstone/lua/" .. path), "hero") do
         local branches = {}
         for branch in wml.child_range(hero, "branch") do
             branches[#branches + 1] = { id = branch.id, title = branch.title, description = branch.description,

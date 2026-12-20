@@ -8,15 +8,15 @@ from tempfile import TemporaryDirectory
 ROOT = Path(__file__).resolve().parents[1]
 TEST_ADDON = """
 [binary_path]
-    path=data/add-ons/wesnoth_moba
+    path=data/add-ons/wesnoth-crownstone
 [/binary_path]
 [units]
-    {~add-ons/wesnoth_moba/units}
+    {~add-ons/wesnoth-crownstone/units}
 [/units]
 """
 TEST_EVENTS = """
     [lua]
-        code=<<wesnoth.dofile("~add-ons/wesnoth_moba/tests/scoreboard.lua")>>
+        code=<<wesnoth.dofile("~add-ons/wesnoth-crownstone/tests/scoreboard.lua")>>
     [/lua]
     [event]
         name=turn refresh
@@ -29,7 +29,7 @@ TEST_EVENTS = """
 with TemporaryDirectory(prefix="crownstone-scoreboard-") as temp_dir:
     temp = Path(temp_dir)
     userdata = temp / "userdata"
-    addon = userdata / "data" / "add-ons" / "wesnoth_moba"
+    addon = userdata / "data" / "add-ons" / "wesnoth-crownstone"
     addon.mkdir(parents=True)
     for name in ("gui", "images", "lua", "maps", "tests", "units"):
         (addon / name).symlink_to(ROOT / name)

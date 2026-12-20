@@ -2,11 +2,11 @@
 -- Runs real Wesnoth combat, Burn/harm delayed attribution, scoreboard, and income paths.
 
 local actions, tag, units = wesnoth.wml_actions, wml.tag, wesnoth.units
-local scoreboard = wesnoth.dofile("~add-ons/wesnoth_moba/lua/scoreboard.lua")
-local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
-local shop = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop.lua")
-local hero_combat = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_combat.lua")
-local economy_playtest = wesnoth.require("~add-ons/wesnoth_moba/dev/lua/economy_playtest.lua")
+local scoreboard = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/scoreboard.lua")
+local progression = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
+local shop = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/shop.lua")
+local hero_combat = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_combat.lua")
+local economy_playtest = wesnoth.require("~add-ons/wesnoth-crownstone/dev/lua/economy_playtest.lua")
 
 local done = false
 

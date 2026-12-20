@@ -1,6 +1,6 @@
 -- Private Pyromancer proof stage. Loaded only by pyromancer-325.py.
 local units, actions, tag = wesnoth.units, wesnoth.wml_actions, wml.tag
-local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
+local progression = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
 local x, y = 16, 24
 local caster, target, first, second, witness
 local case

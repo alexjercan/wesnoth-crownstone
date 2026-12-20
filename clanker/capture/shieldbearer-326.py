@@ -18,7 +18,7 @@ EVENTS = """
     [event]
         name=side 1 turn 1 refresh
         [lua]
-            code=<<wesnoth.dofile("~add-ons/wesnoth_moba/capture/shieldbearer-326.lua")>>
+            code=<<wesnoth.dofile("~add-ons/wesnoth-crownstone/capture/shieldbearer-326.lua")>>
         [/lua]
         [cp_capture_shield_setup]
             case={case}
@@ -45,7 +45,7 @@ EVENTS = """
 
 
 def stage(out, case, rank):
-    addon = out / "userdata/data/add-ons/wesnoth_moba"
+    addon = out / "userdata/data/add-ons/wesnoth-crownstone"
     addon.mkdir(parents=True)
     archive = sp.check_output(["git", "archive", REF, *INPUTS], cwd=ROOT)
     sp.run(["tar", "-xf", "-", "-C", addon], input=archive, check=True)

@@ -4,7 +4,7 @@
 -- variants, the Lua tables that select them and the fog rules in step.
 
 local units, tag = wesnoth.units, wml.tag
-local combat = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_combat.lua")
+local combat = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_combat.lua")
 local directions = { "n", "ne", "se", "s", "sw", "nw" }
 
 local WEAPONS = {
@@ -147,7 +147,7 @@ local function active_attack(unit, cfg, weapon, dir)
 end
 
 local function check_fixed_art()
-    local progression = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_progression.lua")
+    local progression = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
     local checked_paths = {}
     local function check_images(image, prefix)
         local count = 0

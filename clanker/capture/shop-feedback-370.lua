@@ -1,7 +1,7 @@
 -- Only loaded in the private #370 capture profile.
 local actions, units, tag = wesnoth.wml_actions, wesnoth.units, wml.tag
 local ui = wesnoth.interface
-local root = "~add-ons/wesnoth_moba/lua/"
+local root = "~add-ons/wesnoth-crownstone/lua/"
 local shop = wesnoth.dofile(root .. "shop.lua")
 local effects = wesnoth.dofile(root .. "shop_effects.lua")
 local progression = wesnoth.dofile(root .. "hero_progression.lua")

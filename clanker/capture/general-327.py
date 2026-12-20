@@ -23,7 +23,7 @@ CASES = {
 MARKER = "GENERAL #327 "
 EVENTS = """
     [lua]
-        code=<<wesnoth.dofile("~add-ons/wesnoth_moba/capture/general-327.lua")>>
+        code=<<wesnoth.dofile("~add-ons/wesnoth-crownstone/capture/general-327.lua")>>
     [/lua]
     [event]
         name=start
@@ -52,7 +52,7 @@ EVENTS = """
 
 def stage(out, stem, revision):
     case, rank = CASES[stem]
-    addon = out / "userdata/data/add-ons/wesnoth_moba"
+    addon = out / "userdata/data/add-ons/wesnoth-crownstone"
     addon.mkdir(parents=True)
     archive = sp.check_output(["git", "archive", revision, *record.INPUTS], cwd=record.ROOT)
     sp.run(["tar", "-xf", "-", "-C", str(addon)], input=archive, check=True)

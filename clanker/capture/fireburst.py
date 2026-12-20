@@ -25,7 +25,7 @@ EVENTS = """
     [event]
         name=side 1 turn 2
         [lua]
-            code=<<wesnoth.dofile("~add-ons/wesnoth_moba/capture/fireburst.lua")>>
+            code=<<wesnoth.dofile("~add-ons/wesnoth-crownstone/capture/fireburst.lua")>>
         [/lua]
         [cp_capture_fireburst]
             rank={rank}
@@ -35,7 +35,7 @@ EVENTS = """
 
 
 def stage(out, rank):
-    addon = out / "userdata/data/add-ons/wesnoth_moba"
+    addon = out / "userdata/data/add-ons/wesnoth-crownstone"
     addon.mkdir(parents=True)
     archive = subprocess.check_output(["git", "archive", REF, *INPUTS], cwd=ROOT)
     subprocess.run(["tar", "-xf", "-", "-C", str(addon)], input=archive, check=True)

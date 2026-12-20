@@ -9,7 +9,7 @@ from dev_1v1 import COMPACT_ID, ROOT, profile_options, stage_compact
 
 LOAD_TEST = '''
     [lua]
-        code=<<wesnoth.dofile("~add-ons/wesnoth_moba/tests/developer_setup.lua")>>
+        code=<<wesnoth.dofile("~add-ons/wesnoth-crownstone/tests/developer_setup.lua")>>
     [/lua]
 '''
 PRIVATE_EVENTS = LOAD_TEST + '''
@@ -58,10 +58,10 @@ with TemporaryDirectory(prefix="crownstone-developer-setup-") as temp_dir:
     (addon / "_main.cfg").unlink()
     (addon / "_main.cfg").write_text('''
 [binary_path]
-    path=data/add-ons/wesnoth_moba
+    path=data/add-ons/wesnoth-crownstone
 [/binary_path]
 [units]
-    {~add-ons/wesnoth_moba/units}
+    {~add-ons/wesnoth-crownstone/units}
 [/units]
 ''' + standard + compact)
     output = run(profile, "--unit", COMPACT_ID, "--log-strict", "error")

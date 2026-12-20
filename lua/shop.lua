@@ -1,8 +1,8 @@
 --! #textdomain wesnoth-crownstone-pass
 
 local _ = wesnoth.textdomain("wesnoth-crownstone-pass")
-local catalog = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop_catalog.lua")
-local legacy = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop_catalog_legacy.lua")
+local catalog = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/shop_catalog.lua")
+local legacy = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/shop_catalog_legacy.lua")
 local CAPACITY = 3
 local FOUNTAIN_RADIUS = 2 -- Match the Fountain Shop menu in gameplay.lua.
 local shop = { catalog = catalog, capacity = CAPACITY }

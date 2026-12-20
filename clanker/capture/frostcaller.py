@@ -18,14 +18,14 @@ EVENTS = """
     [lua]
         code=<<
             capture_case, capture_rank, capture_lethal = "{case}", {rank}, {lethal}
-            wesnoth.dofile("~add-ons/wesnoth_moba/capture/frostcaller.lua")
+            wesnoth.dofile("~add-ons/wesnoth-crownstone/capture/frostcaller.lua")
         >>
     [/lua]
 """
 
 
 def stage(out, case, rank, revision, lethal):
-    addon = out / "userdata/data/add-ons/wesnoth_moba"
+    addon = out / "userdata/data/add-ons/wesnoth-crownstone"
     addon.mkdir(parents=True)
     dev = ("dev",) if subprocess.run(["git", "cat-file", "-e", f"{revision}:dev"], cwd=ROOT).returncode == 0 else ()
     archive = subprocess.check_output(["git", "archive", revision, *INPUTS, *dev], cwd=ROOT)

@@ -1,6 +1,6 @@
 -- Only loaded by the temporary Javelineer proof profile.
 local actions, units, tag = wesnoth.wml_actions, wesnoth.units, wml.tag
-local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
+local progression = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
 local jav, target, spare, attacker, defender
 local proof, control, rank, start, firing, aim, retreat
 local hits, damage, forecast_checked, ready, passed = {}, {}, false, false, false

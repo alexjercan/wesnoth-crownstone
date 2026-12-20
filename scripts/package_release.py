@@ -8,7 +8,7 @@ import subprocess
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-ADDON = "wesnoth_moba"
+ADDON = "wesnoth-crownstone"
 PUBLIC_PATHS = ("_main.cfg", "eras", "gui", "images", "lua", "maps", "scenarios", "units")
 LEGAL_FILES = ("LICENSE", "LICENSE.txt", "COPYING", "COPYING.txt", "NOTICE", "NOTICE.txt")
 VERSION = re.compile(r"v(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-(?:alpha|beta|rc)\.[1-9][0-9]*)?")

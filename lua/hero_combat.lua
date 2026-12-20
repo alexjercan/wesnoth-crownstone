@@ -2,13 +2,13 @@
 
 local _ = wesnoth.textdomain "wesnoth-crownstone-pass"
 local tags, units, actions = wml.tag, wesnoth.units, wesnoth.wml_actions
-local traits = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_traits.lua")
-local progression = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_progression.lua")
-local auras = wesnoth.dofile("~add-ons/wesnoth_moba/lua/combat_auras.lua")
-local scoreboard = wesnoth.dofile("~add-ons/wesnoth_moba/lua/scoreboard.lua")
-local shop_effects = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop_effects.lua")
-local control = wesnoth.dofile("~add-ons/wesnoth_moba/lua/shop_control.lua")
-local support = wesnoth.dofile("~add-ons/wesnoth_moba/lua/hero_rework_support.lua")
+local traits = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_traits.lua")
+local progression = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
+local auras = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/combat_auras.lua")
+local scoreboard = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/scoreboard.lua")
+local shop_effects = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/shop_effects.lua")
+local control = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/shop_control.lua")
+local support = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_rework_support.lua")
 local rank = traits.rank
 -- Objects from earlier versions that added effects only during combat.
 local LEGACY_OBJECTS = { "cp_battle_effects", "cp_shock_strike" }
