@@ -3,6 +3,7 @@
     {
       "id": "CP_Hero_Vanguard",
       "role": "Frontline tank",
+      "description": "Hold the front line with extra HP and defensive resistance. Stand beside allies to protect them, then use Sweeping Spear when enemies line up in front of you.",
       "sprite": "units/human-loyalists/pikeman.png",
       "branches": [
         {
@@ -135,6 +136,7 @@
     {
       "id": "CP_Hero_Archer",
       "role": "Ricochet marksman",
+      "description": "Pick fights from forests or villages. Chain Arrow punishes adjacent enemies, and Steady Aim rewards strings of direct hits.",
       "sprite": "units/elves-wood/marksman.png",
       "branches": [
         {
@@ -266,6 +268,7 @@
     {
       "id": "CP_Hero_Pyromancer",
       "role": "Cluster damage",
+      "description": "Aim Fireburst at enemies in the middle of a group. Ember Brand applies damage over time, and Cinderfield makes a hex dangerous to enter.",
       "sprite": "units/human-magi/red-mage.png",
       "branches": [
         {
@@ -397,6 +400,7 @@
     {
       "id": "CP_Hero_Shieldbearer",
       "role": "Counter-tank",
+      "description": "Absorb the first hit and protect nearby allies. Initiate with your mace to send Aftershock through enemies near you or your target.",
       "sprite": "units/human-loyalists/shocktrooper.png",
       "branches": [
         {
@@ -533,6 +537,7 @@
     {
       "id": "CP_Hero_Duelist",
       "role": "Single-target assassin",
+      "description": "Focus on one target with critical saber hits and extra strikes. Use Ghost Step to get past enemy lines and Evasion to stay safe on exposed terrain.",
       "sprite": "units/human-loyalists/duelist.png",
       "branches": [
         {
@@ -665,6 +670,7 @@
     {
       "id": "CP_Hero_Rider",
       "role": "Mounted finisher",
+      "description": "Finish weakened enemies to move and attack again. Use Lance Charge when the extra damage is worth taking a harder counterattack.",
       "sprite": "units/human-loyalists/knight/knight.png",
       "branches": [
         {
@@ -797,6 +803,7 @@
     {
       "id": "CP_Hero_Javelineer",
       "role": "Ranged skirmisher",
+      "description": "Hit a front line with Javelin Fan, then use Kite to reposition. Leave space around your starting hex to set up Pinpoint Throw.",
       "sprite": "units/human-loyalists/javelineer.png",
       "branches": [
         {
@@ -928,6 +935,7 @@
     {
       "id": "CP_Hero_General",
       "role": "Army commander",
+      "description": "Fight near allies so they benefit from your damage, resistance and accuracy auras. Grand Rally extends their reach.",
       "sprite": "units/human-loyalists/lieutenant.png",
       "branches": [
         {
@@ -1060,6 +1068,7 @@
     {
       "id": "CP_Hero_Frostcaller",
       "role": "Damage suppression and sustained healing",
+      "description": "Stay beside allies to heal and protect them. Move close enough to weaken enemy weapon damage with Winter Dread, or mark a target for allies to finish.",
       "sprite": "units/undead-necromancers/dark-sorcerer.png",
       "branches": [
         {
@@ -1191,6 +1200,7 @@
     {
       "id": "CP_Hero_Lightkeeper",
       "role": "Group healer and accuracy suppression",
+      "description": "Stay near allies to heal and cleanse them. Weaken enemy accuracy with Blinding Light and set up an allied hero's next strike with Guiding Light.",
       "sprite": "units/human-magi/white-mage.png",
       "branches": [
         {

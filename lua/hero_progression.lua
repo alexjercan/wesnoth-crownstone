@@ -14,8 +14,7 @@ local function load_catalog(path)
             branches[#branches + 1] = { id = branch.id, title = branch.title, description = branch.description,
                 icon = branch.icon, ranks = wml.child_array(branch, "rank") }
         end
-        catalog[hero.id] = { role = hero.role, inherited = hero.inherited, branches = branches,
-            sprite = hero.sprite }
+        catalog[hero.id] = { role = hero.role, inherited = hero.inherited, branches = branches }
     end
     return catalog
 end
@@ -26,10 +25,6 @@ local progression = { catalog = catalog, rework_catalog = rework_catalog }
 
 local function active_catalog(unit)
     return unit.variables.cp_hero_rework and rework_catalog or catalog
-end
-
-local function apply_rework_variation(unit, tier)
-    unit:transform(unit.type, "cp_rework_" .. tier)
 end
 
 function progression.hero_rank(unit)
@@ -47,19 +42,7 @@ function progression.initialize(unit, use_rework)
     unit.max_experience = progression.cost(0)
     if use_rework then
         unit.variables.cp_hero_rework = true
-        if unit.type == "CP_Hero_Rider" then
-            unit:add_modification("object", { id = "cp_rework_lance", silent = true,
-                tags.effect { apply_to = "attack", set_description = _ "lance", set_type = "pierce",
-                    set_icon = "attacks/lance.png", set_damage = 11 },
-            })
-        elseif unit.type == "CP_Hero_Archer" then
-            unit:add_modification("object", { id = "cp_rework_bow", silent = true,
-                tags.effect { apply_to = "attack", name = "bow", set_damage = 8 },
-            })
-        end
-        apply_rework_variation(unit, 0)
         auras.attach(unit)
-        unit.max_experience = progression.cost(0)
         return
     end
     local hero = assert(catalog[unit.type])
@@ -111,11 +94,7 @@ function progression.purchase(unit, id)
             unit:add_modification("trait", trait)
             unit.variables[trait_id] = choice.rank
             unit.variables.cp_hero_rank = new_rank
-            if rework then
-                if new_rank == 10 or new_rank == 20 then apply_rework_variation(unit, new_rank) end
-            else
-                traits.update(unit)
-            end
+            if not rework then traits.update(unit) end
             unit.level = 1 + new_rank // 10
             unit.experience = xp
             unit.max_experience = new_rank < RANK_LIMIT and progression.cost(new_rank) or 99999

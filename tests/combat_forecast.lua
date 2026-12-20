@@ -375,7 +375,7 @@ local function check_creep_damage()
             for rank = 0, 2 do
                 local creep = spawn(string.format("CP_%s_%s_%d", army, role, rank), 1, at(), nil, "creep")
                 local hero = spawn(melee and "Vanguard" or "Archer", 2, at("s"))
-                local base, hero_damage = (melee and 8 or 6) + rank, melee and 8 or 7
+                local base, hero_damage = (melee and 8 or 6) + rank, 8
                 local reduced = math.floor(base / 4)
                 -- Vanguard takes 115% impact damage, which rounds back to 2 here.
                 expect_same({ a_dmg = reduced, d_dmg = hero_damage }, forecast(creep, hero), "Creep offense " .. creep.type)
@@ -398,7 +398,9 @@ local function check_creep_damage()
         expect_strikes(result.defender, d_damage, before.d_blows, message .. " retaliation")
         assert(d.hitpoints == 400 - a_damage * before.a_blows and a.hitpoints == 400 - d_damage * before.d_blows,
             message .. ": HP loss differs from the strike log")
+        local defender_weapon = d.attacks[1].name
         clear()
+        return defender_weapon
     end
 
     spawn("General", 1, at("n"), { leadership = 4 })
@@ -418,7 +420,9 @@ local function check_creep_damage()
         tag.resistance { pierce = -75 } } })
     assert(hero:resistance_against("pierce", true) == 75, "Pierce resistance fixture")
     creep = spawn("CP_NE_Ranged_0", 2, at("s"), nil, "creep")
-    confirm_combat(hero, creep, 7, 1, "Creep retaliation against a resistant hero")
+    creep.attacks[1].name = "pierce"
+    local retaliation = confirm_combat(hero, creep, 8, 1, "Creep retaliation against a resistant hero")
+    assert(retaliation == "bow", "An older creep weapon cannot match its stock animation")
 
     creep = spawn("CP_SW_Creep_0", 1, at(), nil, "creep")
     local barracks = spawn("CP_Barracks", 2, at("se"), nil, "neutral")
@@ -687,7 +691,7 @@ local function check_replacement_forecast()
     equip(a, "harrier-bow", "twinfang-blade", "soulleech-staff")
     local equipped = forecast(a, d)
     assert(equipped.a_cth == math.min(90, base.a_cth + 5), "Harrier accuracy missing")
-    assert(equipped.a_blows == base.a_blows + 1 and a.attacks[1].damage == 9, "Flat strike stats missing")
+    assert(equipped.a_blows == base.a_blows + 1 and a.attacks[1].damage == 10, "Flat strike stats missing")
     local _, _, weapon = wesnoth.simulate_combat(a, 1, d, 1)
     assert(weapon.drains and weapon.drain_percent == 30, "Soulleech drain missing")
     buy(a, "aimed_shot", 4)

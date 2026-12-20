@@ -17,9 +17,7 @@ return function(available, side, catalog)
         local function preshow(dialog)
             local color = wesnoth.sides[side].color
             local function sprite(id)
-                local entry = catalog[id]
-                local image = entry.sprite or wesnoth.unit_types[id].image
-                return image .. "~RC(magenta>" .. color .. ")"
+                return wesnoth.unit_types[id].image .. "~RC(magenta>" .. color .. ")"
             end
             for _, id in ipairs(available) do
                 local hero_type = wesnoth.unit_types[id]
@@ -32,33 +30,25 @@ return function(available, side, catalog)
                 local entry = catalog[id]
                 local hero_type = wesnoth.unit_types[id]
                 local attack = hero_type.attacks[1]
-                local lance = id == "CP_Hero_Rider" and entry.sprite
-                local bow = id == "CP_Hero_Archer" and entry.sprite
                 dialog.preview.label = sprite(id) .. "~XBRZ(2)"
                 dialog.hero_title.label = hero_type.name
                 dialog.hero_role.label = roles[entry.role] or entry.role
-                dialog.unit_info.label = entry.sprite and _ "Upgrade Branches" or _ "Unit Description"
                 dialog.vitals.label = stringx.vformat(_ "<b>$hp HP</b>     <b>$moves moves</b>", {
                     hp = hero_type.max_hitpoints, moves = hero_type.max_moves,
                 })
-                dialog.weapon_icon.label = lance and "attacks/lance.png" or attack.icon
+                dialog.weapon_icon.label = attack.icon
                 dialog.weapon.label = stringx.vformat(_ "$weapon: $damage x $strikes", {
-                    weapon = lance and _ "lance" or attack.description, damage = lance and 11 or (bow and 8 or attack.damage),
+                    weapon = attack.description, damage = attack.damage,
                     strikes = attack.number,
                 })
                 dialog.weapon_type.label = stringx.vformat(_ "$range | $type", {
-                    range = ranges[attack.range], type = damage_types[lance and "pierce" or attack.type],
+                    range = ranges[attack.range], type = damage_types[attack.type],
                 })
             end
             dialog.heroes.on_modified = update_preview
             function dialog.unit_info.on_button_click()
                 local id = available[dialog.heroes.selected_index]
-                local entry = catalog[id]
-                if entry.sprite then
-                    upgrade_dialog.preview(id, entry.branches)
-                else
-                    gui.show_help("unit_" .. id)
-                end
+                upgrade_dialog.preview(id, catalog[id].branches)
             end
             dialog.heroes.selected_index = index or 1
             update_preview()

@@ -23,7 +23,8 @@ function actions.cp_test_hero_rework()
         end
         wesnoth.require("~add-ons/wesnoth-crownstone/tests/first_turn_shop.lua")(hero)
         assert(progression.hero_rank(hero) == 0 and hero.max_experience == 10)
-        assert(hero.variation == "cp_rework_0")
+        local unit_type = wesnoth.unit_types[hero.type]
+        assert(hero.__cfg.image == unit_type.image and not wml.get_child(unit_type.__cfg, "variation"))
         for trait in wml.child_range(wml.get_child(hero.__cfg, "modifications"), "trait") do
             assert(trait.id ~= "cp_inherited")
         end
@@ -45,7 +46,7 @@ function actions.cp_test_hero_rework()
         for rank = current, 9 do xp = xp + progression.cost(rank) end
         hero.experience = xp + 1
         progression.advance(hero, 10 - current)
-        assert(progression.hero_rank(hero) == 10 and hero.level == 2 and hero.variation == "cp_rework_10")
+        assert(progression.hero_rank(hero) == 10 and hero.level == 2)
         assert(hero.experience == 1 and hero.max_experience == 30 and hero.attacks_left == armed)
         assert(shop.inventory(hero)[1] == SHIELD and hero.max_hitpoints >= hp + 3)
         if side == 2 then wesnoth.log("warning", "Crownstone hero rework match test passed.") end

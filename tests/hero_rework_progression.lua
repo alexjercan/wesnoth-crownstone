@@ -16,20 +16,14 @@ return function()
         progression.initialize(hero, true)
         assert(progression.hero_rank(hero) == 0 and hero.level == 1)
         local base_type = wesnoth.unit_types[id]
-        assert(hero.variation == "cp_rework_0" and hero.__cfg.image == spec.sprite, id .. " draft sprite mismatch")
-        local legacy = wesnoth.units.create { type = id, side = 1 }
-        progression.initialize(legacy, false)
-        assert(not progression.catalog[id].sprite and legacy.__cfg.image == base_type.image, id .. " legacy art changed")
-        for _, rank in ipairs { 0, 10, 20 } do
-            local variation = base_type.variations["cp_rework_" .. rank]
-            assert(variation.image == spec.sprite, id .. " rework sprite changed at rank " .. rank)
-            local description = tostring(variation.__cfg.description)
-            for _, branch in ipairs(spec.branches) do
-                assert(description:find(tostring(branch.title), 1, true), id .. " help lacks " .. branch.id)
-            end
-            assert(not description:find("Inherited", 1, true), id .. " help includes a legacy perk")
-            if id == "CP_Hero_Javelineer" then assert(variation.image == base_type.image) end
+        assert(not wml.get_child(base_type.__cfg, "variation"), id .. " has a Help variation")
+        assert(hero.__cfg.image == base_type.image, id .. " draft sprite mismatch")
+        local description = tostring(base_type.__cfg.description)
+        assert(description:find(tostring(spec.role), 1, true), id .. " Help lacks the hero role")
+        for _, branch in ipairs(spec.branches) do
+            assert(description:find(tostring(branch.title), 1, true), id .. " Help lacks " .. branch.id)
         end
+        assert(not description:find("Inherited", 1, true), id .. " Help includes a legacy perk")
         hero.experience = 1000
         local signature, other = nil, {}
         for _, branch in ipairs(spec.branches) do
@@ -68,13 +62,11 @@ return function()
             assert(progression.hero_rank(hero) == target_rank)
             assert(hero.experience == xp - progression.cost(target_rank - 1))
             assert(hero.level == 1 + target_rank // 10)
-            assert(hero.type == id and hero.__cfg.image == spec.sprite, id .. " art or hero type changed on purchase")
+            assert(hero.type == id and hero.__cfg.image == base_type.image, id .. " art or hero type changed on purchase")
             if target_rank == 10 or target_rank == 20 then
-                local tier = "cp_rework_" .. target_rank
-                assert(hero.variation == tier, id .. " missing variation ID " .. tier)
                 local copy = wesnoth.units.create(hero.__cfg)
-                assert(copy.variation == tier and copy.level == hero.level and copy.__cfg.image == spec.sprite,
-                    "Variation, art, or combat level did not survive serialization")
+                assert(copy.type == id and copy.level == hero.level and copy.__cfg.image == base_type.image,
+                    "Hero type, art, or combat level did not survive serialization")
             end
         end
         assert(#progression.options(hero) == 0)

@@ -62,6 +62,15 @@ local function pair()
     return units.get(ctx.x1, ctx.y1), units.get(ctx.x2, ctx.y2)
 end
 
+local function restore_creep_weapon_art(unit)
+    if not unit.variables.cp_lane then return end
+    local attack = unit.attacks[1]
+    -- Older saves can retain the generic attack ID, which cannot match the stock animation.
+    if not attack or (attack.name ~= "impact" and attack.name ~= "pierce") then return end
+    local weapon = wesnoth.unit_types[unit.type].attacks[1]
+    attack.name, attack.description, attack.icon = weapon.name, weapon.description, weapon.icon
+end
+
 -- Freeze both combatants' aura values for this combat. The forecast before
 -- this point used the same values from live positions.
 function actions.cp_pre_attack()
@@ -69,6 +78,8 @@ function actions.cp_pre_attack()
     if not attacker or not defender then return end
     combat.clear_combat_state(attacker)
     combat.clear_combat_state(defender)
+    restore_creep_weapon_art(attacker)
+    restore_creep_weapon_art(defender)
     attacker.variables.cp_before_attack_moves = attacker.moves
     if attacker.variables.cp_hero_rework and rank(attacker, "ghost_step") == 4 then
         attacker.variables.cp_ghost_revealed = true

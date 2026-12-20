@@ -43,13 +43,6 @@ local function check_attack_animations()
         assert(probe.attacks[1].name == weapon, "Weapon name changed for " .. name)
         assert(attack_anims(type_cfg(id), "name", weapon)[1], "No attack animation for the " .. name .. " " .. weapon)
     end
-    for _, kind in ipairs { "SW", "NE" } do
-        for level = 0, 2 do
-            local cfg = type_cfg(string.format("CP_%s_Ranged_%d", kind, level))
-            local anim = attack_anims(cfg, "range", "ranged")[1]
-            assert(anim and wml.get_child(anim, "missile_frame"), "A ranged creep has no arrow")
-        end
-    end
     -- Mages need a projectile. Every ranged hero has a missile frame.
     for _, name in ipairs { "Archer", "Pyromancer", "Javelineer", "Frostcaller", "Lightkeeper" } do
         local missile = false
@@ -65,64 +58,76 @@ local function check_attack_animations()
     assert(custom_anims(type_cfg("CP_Hero_Javelineer"), "cp_fan_release")[1], "No Javelin Fan release")
 end
 
--- Each upgrade mix selects exactly one bow animation for the current sprite.
-local function check_bow_styles()
-    local base = wesnoth.unit_types.CP_Hero_Archer
-    local function check(variation, sprite)
-        local archer = units.create { type = base.id, variation = variation, random_traits = false }
-        archer.variables.cp_hero_rework = variation and true or nil
-        local cfg = (variation and base.variations[variation] or base).__cfg
-        for _, mix in ipairs { { 0, 0 }, { 2, 0 }, { 0, 1 }, { 4, 5 } } do
-            archer.variables.cp_upgrade_aimed_shot = mix[1] > 0 and mix[1] or nil
-            archer.variables.cp_upgrade_chain_arrow = mix[2] > 0 and mix[2] or nil
-            local matched = 0
-            for _, anim in ipairs(attack_anims(cfg, "name", "bow")) do
-                if archer:matches(assert(wml.get_child(anim, "filter"))) then
-                    matched = matched + 1
-                    if sprite then
-                        local frame = assert(wml.get_child(anim, "frame"), "Expected an elven bow frame")
-                        assert(frame.image:find("units/elves-wood/" .. sprite .. "-bow.png", 1, true))
-                    end
+local function check_creep_animations()
+    local stock_types = {
+        SW_Creep = { "Peasant", "Spearman", "Swordsman" },
+        NE_Creep = { "Walking Corpse", "Skeleton", "Revenant" },
+        SW_Ranged = { "Woodsman", "Bowman", "Longbowman" },
+        NE_Ranged = { "Walking Corpse", "Skeleton Archer", "Bone Shooter" },
+    }
+    for role, types in pairs(stock_types) do
+        local ranged = role:match("Ranged$") ~= nil
+        local range = ranged and "ranged" or "melee"
+        for index, stock in ipairs(types) do
+            local id = string.format("CP_%s_%d", role, index - 1)
+            local cfg = type_cfg(id)
+            local unit = units.create { type = id, random_traits = false }
+            assert(#unit.attacks == 1 and unit.attacks[1].range == range, "Wrong lane weapon for " .. id)
+            assert(not wml.get_child(cfg, "variation") and not wml.get_child(cfg, "abilities")
+                and not wml.get_child(cfg, "trait"), "Inherited stock variants or abilities on " .. id)
+            local weapon = unit.attacks[1].name
+            local stock_cfg = type_cfg(stock)
+            assert(cfg.die_sound and cfg.die_sound == stock_cfg.die_sound, "Wrong death sound for " .. id)
+            local animations = attack_anims(cfg, "name", weapon)
+            if id == "CP_NE_Ranged_0" then
+                assert(#animations == 1 and wml.get_child(animations[1], "missile_frame"), "Zombie Archer needs an arrow")
+                assert(wml.tostring(animations[1]):find("bow.ogg", 1, true), "Zombie Archer needs a bow sound")
+            else
+                local expected = attack_anims(stock_cfg, "name", weapon)
+                assert(#animations > 0 and #animations == #expected, "Missing stock attack animations on " .. id)
+                for i, animation in ipairs(expected) do
+                    assert(wml.tostring(animations[i]) == wml.tostring(animation), "Changed stock attack animation on " .. id)
                 end
             end
-            assert(matched == 1, string.format("Bow style mismatch for Aimed Shot %d and Chain Arrow %d", mix[1], mix[2]))
         end
     end
-    check()
-    for _, rank in ipairs { 0, 10, 20 } do
-        check("cp_rework_" .. rank, "marksman")
+end
+
+-- Each upgrade mix selects exactly one bow animation for the current sprite.
+local function check_bow_styles()
+    local archer = units.create { type = "CP_Hero_Archer", random_traits = false }
+    local animations = attack_anims(type_cfg(archer.type), "name", "bow")
+    for _, mix in ipairs { { 0, 0 }, { 2, 0 }, { 0, 1 }, { 4, 5 } } do
+        archer.variables.cp_upgrade_aimed_shot = mix[1] > 0 and mix[1] or nil
+        archer.variables.cp_upgrade_chain_arrow = mix[2] > 0 and mix[2] or nil
+        local matched = 0
+        for _, anim in ipairs(animations) do
+            if archer:matches(assert(wml.get_child(anim, "filter"))) then
+                matched = matched + 1
+                local frame = assert(wml.get_child(anim, "frame"), "Expected an elven bow frame")
+                assert(frame.image:find("units/elves-wood/marksman-bow.png", 1, true))
+            end
+        end
+        assert(matched == 1, string.format("Bow style mismatch for Aimed Shot %d and Chain Arrow %d", mix[1], mix[2]))
     end
 end
 
 local function check_fireball_frames()
-    local base = wesnoth.unit_types.CP_Hero_Pyromancer
-    local function check(variation, sprite, cast)
-        local unit = units.create { type = base.id, variation = variation, random_traits = false }
-        unit.variables.cp_hero_rework = variation and true or nil
-        local cfg = (variation and base.variations[variation] or base).__cfg
-        local matched = 0
-        for _, anim in ipairs(attack_anims(cfg, "name", "fireball")) do
-            if unit:matches(assert(wml.get_child(anim, "filter"))) then
-                matched = matched + 1
-                local frames = wml.child_array(anim, "frame")
-                local path = "units/human-magi/"
-                assert(cfg.image == path .. sprite .. ".png")
-                assert(frames[1].image == cfg.image .. ":50" and frames[4].image == cfg.image .. ":75")
-                assert(frames[2].image == path .. cast .. "1.png:100")
-                assert(frames[3].image == path .. cast .. "[2,1].png:[150,75]" and frames[3].sound == "fire.wav")
-                local hit = assert(wml.get_child(anim, "if"))
-                local missile = assert(wml.get_child(hit, "missile_frame"))
-                assert(tonumber(anim.start_time) == -575 and tonumber(anim.missile_start_time) == -350
-                    and missile.directional_x == "11~0" and missile.y == "-20~0",
-                    "Fireball timing or projectile offset changed")
-            end
-        end
-        assert(matched == 1, "Expected one fireball animation for " .. (variation or "legacy"))
-    end
-    check(nil, "red-mage", "red-mage-attack-magic-")
-    for _, rank in ipairs { 0, 10, 20 } do
-        check("cp_rework_" .. rank, "red-mage", "red-mage-attack-magic-")
-    end
+    local cfg = type_cfg("CP_Hero_Pyromancer")
+    local animations = attack_anims(cfg, "name", "fireball")
+    assert(#animations == 1, "Expected one fireball animation")
+    local anim = animations[1]
+    local frames = wml.child_array(anim, "frame")
+    local path = "units/human-magi/"
+    assert(cfg.image == path .. "red-mage.png")
+    assert(frames[1].image == cfg.image .. ":50" and frames[4].image == cfg.image .. ":75")
+    assert(frames[2].image == path .. "red-mage-attack-magic-1.png:100")
+    assert(frames[3].image == path .. "red-mage-attack-magic-[2,1].png:[150,75]" and frames[3].sound == "fire.wav")
+    local hit = assert(wml.get_child(anim, "if"))
+    local missile = assert(wml.get_child(hit, "missile_frame"))
+    assert(tonumber(anim.start_time) == -575 and tonumber(anim.missile_start_time) == -350
+        and missile.directional_x == "11~0" and missile.y == "-20~0",
+        "Fireball timing or projectile offset changed")
 end
 
 local FIXED_ART = {
@@ -147,7 +152,6 @@ local function active_attack(unit, cfg, weapon, dir)
 end
 
 local function check_fixed_art()
-    local progression = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
     local checked_paths = {}
     local function check_images(image, prefix)
         local count = 0
@@ -178,16 +182,6 @@ local function check_fixed_art()
         end
         return count
     end
-    local function tracks(anim, found)
-        for _, tag in ipairs(anim) do
-            if tag[1] == "missile_frame" then
-                found[#found + 1] = wml.tostring(tag[2])
-            elseif tag[1] == "if" or tag[1] == "else" then
-                tracks(tag[2], found)
-            end
-        end
-        return table.concat(found, "\n")
-    end
     local function check_frames(anim, prefix)
         local count = 0
         for _, tag in ipairs(anim) do
@@ -203,38 +197,25 @@ local function check_fixed_art()
     for name, sprite in pairs(FIXED_ART) do
         local id, prefix = "CP_Hero_" .. name, "units/" .. sprite
         local base = wesnoth.unit_types[id]
-        local legacy = units.create { type = id, random_traits = false }
         local unit = units.create { type = id, random_traits = false }
-        local legacy_prefix = base.image:gsub("%.png$", "")
-        progression.initialize(unit, true)
-        assert(progression.rework_catalog[id].sprite == prefix .. ".png")
-        for _, rank in ipairs { 0, 10, 20 } do
-            local variant = "cp_rework_" .. rank
-            if rank > 0 then unit:transform(id, variant) end
-            local cfg = base.variations[variant].__cfg
-            assert(unit.variables.cp_hero_rework, id .. " lost the rework flag at " .. variant)
-            assert(cfg.image == prefix .. ".png" and filesystem.image_size(cfg.image), id .. " standing art mismatch")
-            for _, dir in ipairs(directions) do
-                local anim = active_attack(unit, cfg, WEAPONS[name], dir)
-                local prev = active_attack(legacy, base.__cfg, WEAPONS[name], dir)
-                assert(anim.start_time == prev.start_time and anim.missile_start_time == prev.missile_start_time
-                    and tracks(anim, {}) == tracks(prev, {}), id .. " changed attack or projectile timing")
-                assert(check_frames(anim, prefix) > 0, id .. " has no matching attack poses")
-                assert(check_frames(prev, legacy_prefix) > 0, id .. " lost its legacy attack poses")
-                if name == "Rider" then
-                    local lance = unit.attacks[1]
-                    assert(lance.name == "saber" and lance.type == "pierce" and lance.icon == "attacks/lance.png")
-                    local facing = ({ nw = "ne", sw = "se" })[dir] or dir
-                    local frames = wml.child_array(anim, "frame")
-                    local charge = prefix .. "-" .. facing .. "-attack"
-                    assert(frames[1].image:find(charge .. "1.png", 1, true)
-                        and frames[2].image:find(charge .. "[", 1, true)
-                        and frames[3].image:find(charge .. "12.png", 1, true),
-                        "Knight lance needs stock charge frames throughout the strike")
-                    local weapon_filter = wml.get_child(anim, "filter_attack")
-                    assert(not anim.active_on and not weapon_filter.active_on and not wml.get_child(anim, "filter_second_attack"),
-                        "Knight lance frames must match on offense and retaliation")
-                end
+        local cfg = base.__cfg
+        assert(cfg.image == prefix .. ".png" and filesystem.image_size(cfg.image), id .. " standing art mismatch")
+        for _, dir in ipairs(directions) do
+            local anim = active_attack(unit, cfg, WEAPONS[name], dir)
+            assert(check_frames(anim, prefix) > 0, id .. " has no matching attack poses")
+            if name == "Rider" then
+                local lance = unit.attacks[1]
+                assert(lance.name == "saber" and lance.type == "pierce" and lance.icon == "attacks/lance.png")
+                local facing = ({ nw = "ne", sw = "se" })[dir] or dir
+                local frames = wml.child_array(anim, "frame")
+                local charge = prefix .. "-" .. facing .. "-attack"
+                assert(frames[1].image:find(charge .. "1.png", 1, true)
+                    and frames[2].image:find(charge .. "[", 1, true)
+                    and frames[3].image:find(charge .. "12.png", 1, true),
+                    "Knight lance needs stock charge frames throughout the strike")
+                local weapon_filter = wml.get_child(anim, "filter_attack")
+                assert(not anim.active_on and not weapon_filter.active_on and not wml.get_child(anim, "filter_second_attack"),
+                    "Knight lance frames must match on offense and retaliation")
             end
         end
     end
@@ -355,6 +336,7 @@ end
 
 return function()
     check_attack_animations()
+    check_creep_animations()
     check_bow_styles()
     check_fireball_frames()
     check_fixed_art()

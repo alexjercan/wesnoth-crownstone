@@ -784,7 +784,10 @@ local function check_hero_roles()
         check_sprite(unit)
         assert(#unit.attacks == 1 and unit.attacks[1].name == weapon, "Hero lacks a single signature weapon: " .. id)
         local mods = wml.get_child(unit.__cfg, "modifications") or {}
-        assert(not wml.get_child(mods, "trait") and not wml.get_child(cfg, "abilities"), "Hero is not a blank slate: " .. id)
+        assert(not wml.get_child(mods, "trait"), "Hero starts with a trait: " .. id)
+        for _, ability in ipairs(wml.get_child(cfg, "abilities") or {}) do
+            assert(ability[1] == "cp_support_visual", "Hero starts with an ability: " .. id)
+        end
         assert(#tostring(cfg.description) > 40 and filesystem.image_size(cfg.profile), "Missing hero profile: " .. id)
         local res = assert(wml.get_child(cfg, "resistance"))
         local key = table.concat({ res.blade, res.pierce, res.impact, res.fire, res.cold, res.arcane }, ",")
@@ -1119,7 +1122,7 @@ function actions.cp_test_refresh()
             local progression = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
             assert(unit.id == defeated_hero and progression.rank(unit, branch) == 2
                 and unit.experience == 6 and unit.max_experience == 14, "Night respawn did not preserve the upgraded hero")
-            if rework then assert(unit.variation == "cp_rework_0", "Respawn lost the revised hero variation") end
+            assert(unit.__cfg.image == wesnoth.unit_types[unit.type].image, "Respawn changed the hero sprite")
             check_inventory(unit, { "cp254-bastion-shield", "cp254-bulwark-shield" })
             check_equipment_overlay(unit, { "cp254-bastion-shield", "cp254-bulwark-shield" })
             assert(unit.max_hitpoints == equipped_hero_hp
