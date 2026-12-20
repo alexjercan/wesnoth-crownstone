@@ -13,3 +13,7 @@ venv/
 /.direnv/
 /result
 /result-*
+
+# Release output and local Wesnoth publishing metadata
+/dist/
+*.pbl

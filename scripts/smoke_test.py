@@ -83,7 +83,12 @@ parser = argparse.ArgumentParser(description=__doc__)
 mode = parser.add_mutually_exclusive_group()
 mode.add_argument("--hero-rework", action="store_true", help="test hero draft and progression on the standard map")
 mode.add_argument("--compact-rework", action="store_true", help="test hero draft and progression on the compact 1v1 map")
+parser.add_argument("--public-addon", type=Path, default=ROOT,
+                    help="test an unpacked public release instead of the source tree")
 args = parser.parse_args()
+if args.compact_rework and args.public_addon != ROOT:
+    parser.error("--public-addon cannot be used with --compact-rework")
+public_addon = args.public_addon.resolve()
 acceptance = args.hero_rework or args.compact_rework
 scenario_id = COMPACT_ID if args.compact_rework else "Crownstone_Pass"
 
@@ -98,9 +103,9 @@ with TemporaryDirectory(prefix="crownstone-smoke-") as temp_dir:
         addon = profile / "userdata/data/add-ons/wesnoth_moba"
         (addon / "scenarios").mkdir(parents=True)
         for name in ("_main.cfg", "eras", "gui", "images", "lua", "maps", "units"):
-            (addon / name).symlink_to(ROOT / name)
+            (addon / name).symlink_to(public_addon / name)
         path = Path(f"scenarios/{scenario_id}.cfg")
-        scenario = (ROOT / path).read_text(encoding="utf-8")
+        scenario = (public_addon / path).read_text(encoding="utf-8")
     (addon / "tests").symlink_to(ROOT / "tests")
     # --nogui uses the null theme. A scenario theme would override it and try
     # to load sidebar textures without a renderer.

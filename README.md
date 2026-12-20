@@ -12,3 +12,5 @@ mkdir -p "$addons"
 ln -s "$PWD" "$addons/wesnoth_moba"
 nix develop --command wesnoth
 ```
+
+[Release and publishing guide](clanker/release.md)

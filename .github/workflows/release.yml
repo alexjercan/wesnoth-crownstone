@@ -1,0 +1,61 @@
+name: Test and package Crownstone
+
+on:
+  pull_request:
+  push:
+    branches: [master, main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@v31
+      - name: Check generated hero data
+        run: |
+          python3 scripts/generate_hero_upgrades.py --check
+          python3 scripts/generate_hero_rework.py --check
+      - name: Build and extract public ZIP
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || 'v0.0.0' }}
+        run: |
+          python3 scripts/package_release.py "$TAG" --output-dir dist
+          python3 -m zipfile -e "dist/wesnoth_moba-$TAG.zip" "$RUNNER_TEMP/crownstone"
+      - name: Test release package in Wesnoth 1.18
+        run: |
+          nix develop --command python3 scripts/smoke_test.py --public-addon "$RUNNER_TEMP/crownstone/wesnoth_moba"
+          nix develop --command python3 scripts/test_lake_map.py --public-addon "$RUNNER_TEMP/crownstone/wesnoth_moba"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: crownstone-addon
+          path: dist/*.zip
+          if-no-files-found: error
+
+  release:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: crownstone-addon
+          path: dist
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          options=()
+          if [[ "$TAG" == *-* ]]; then options+=(--prerelease); fi
+          gh release create --verify-tag --generate-notes "${options[@]}" "$TAG" "dist/wesnoth_moba-$TAG.zip"

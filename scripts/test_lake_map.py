@@ -1,5 +1,6 @@
 """Verify Crownstone Lake geometry and play in the public scenario."""
 
+import argparse
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import subprocess
@@ -71,7 +72,7 @@ def check_geometry():
     print(f"Crownstone Lake geometry passed: {len(locations)} markers, {len(water)} lake hexes, four lane routes.")
 
 
-def run(team_size):
+def run(team_size, public_addon):
     events = f"""
     [lua]
         code=<<wesnoth.dofile("~add-ons/wesnoth_moba/tests/lake_map.lua")>>
@@ -94,11 +95,12 @@ def run(team_size):
         profile = Path(temp_dir)
         addon = profile / "userdata/data/add-ons/wesnoth_moba"
         (addon / "scenarios").mkdir(parents=True)
-        for name in ("_main.cfg", "eras", "gui", "images", "lua", "maps", "tests", "units"):
-            (addon / name).symlink_to(ROOT / name)
+        for name in ("_main.cfg", "eras", "gui", "images", "lua", "maps", "units"):
+            (addon / name).symlink_to(public_addon / name)
+        (addon / "tests").symlink_to(ROOT / "tests")
         for scenario in ("Crownstone_Pass", SCENARIO):
             path = Path("scenarios") / (scenario + ".cfg")
-            text = (ROOT / path).read_text(encoding="utf-8").replace("    theme=CP_Equipment\n", "")
+            text = (public_addon / path).read_text(encoding="utf-8").replace("    theme=CP_Equipment\n", "")
             if scenario == SCENARIO:
                 text = text.replace("[/multiplayer]", events + "[/multiplayer]")
             (addon / path).write_text(text, encoding="utf-8")
@@ -114,7 +116,11 @@ def run(team_size):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--public-addon", type=Path, default=ROOT,
+                        help="test an unpacked public release instead of the source tree")
+    public_addon = parser.parse_args().public_addon.resolve()
     check_geometry()
     with ThreadPoolExecutor(max_workers=3) as pool:
-        for evidence in pool.map(run, (1, 2, 3)):
+        for evidence in pool.map(run, (1, 2, 3), (public_addon,) * 3):
             print(evidence)
