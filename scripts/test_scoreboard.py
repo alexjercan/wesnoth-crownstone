@@ -15,6 +15,14 @@ TEST_ADDON = """
 [/units]
 """
 TEST_EVENTS = """
+    # Keep the stock RCA AI and the fixed draft. These checks script the heroes themselves.
+    [event]
+        name=prestart
+        [set_variable]
+            name=cp_hero_ai_off
+            value=yes
+        [/set_variable]
+    [/event]
     [lua]
         code=<<wesnoth.dofile("~add-ons/wesnoth-crownstone/tests/scoreboard.lua")>>
     [/lua]

@@ -46,4 +46,4 @@ Creep weapons deal a quarter of their damage to heroes, and the AI counts creep 
 - It does not plan around day and night, ganks, or ability timing.
 - The retreat or shop trip is stored in the hero variable `cp_ai_return` through the synced command `cp_hero_ai_return`, because AI evaluation must not change game state.
 - When a Computer Player takes a slot, Wesnoth adds the stock RCA stage. `cp_refresh` removes it so that only the hero action moves the hero.
-- Tests that script the economy set `cp_hero_ai_off=yes` in a prestart event. Then the stock RCA AI plays those heroes as before.
+- Tests that script the economy or the heroes set `cp_hero_ai_off=yes` in a prestart event. Then AI slots draft the first free hero, and the stock RCA AI plays them as before.
