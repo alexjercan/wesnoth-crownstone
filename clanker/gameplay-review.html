@@ -106,6 +106,7 @@ footer { color: var(--muted); font-size: .88rem; margin-top: 2rem; }
     <li><span class="badge badge-proposal">Proposal</span> Recommended change, new item, or tuning target; not live in the add-on.</li>
   </ul>
   <nav aria-label="On this page">
+    <a href="#follow-up-results">Follow-up Results</a>
     <a href="#playtest-direction">Current Playtest Direction</a>
     <a href="#summary">Executive Summary</a>
     <a href="#recent">Recent Releases</a>
@@ -158,6 +159,34 @@ footer { color: var(--muted); font-size: .88rem; margin-top: 2rem; }
         <p>Keep 3 core combat slots and add <strong>1 restricted utility slot</strong> (Boots, vision, anti-control, or recovery only). Avoid 6 slots, which double the stat ceiling, widen snowballs, and overflow the 72px unit icon overlay.</p>
       </article>
     </div>
+  </section>
+
+  <section id="follow-up-results">
+    <h2>Crownstone Pass: Follow-up Results</h2>
+    <p>These are isolated Wesnoth 1.18.8 engine fixtures and computed economy scenarios, not human match results. No variant is live. See the <a href="combat-balance-playtest.md">combat measurements</a> and <a href="economy-balance-playtest.md">economy and inventory measurements</a> for setups, commands and limits.</p>
+    <div class="cards compact">
+      <article class="card attack">
+        <h3>Duelist: lower Evasion first</h3>
+        <p>Test the 70% top Evasion floor on Pass first, with damage unchanged. It makes normal attacks hit 30% rather than 20% without reducing Duelist's damage in a favorable duel. If early saber pressure still dominates, try three base strikes separately; it trims an opening from four strikes to three and a late Flurry/Twinfang build from seven to six. Do not start with two strikes or stack several nerfs before measuring.</p>
+      </article>
+      <article class="card tank">
+        <h3>Keep Daze; test Slow and Pin separately</h3>
+        <p>Without immunity, Slow landed on five consecutive tested turns instead of affecting three of five. A one-turn Pin cooldown on the user matched the 1v1 baseline but let two alternating users Pin the same target all five turns. Test that team interaction before replacing Pin immunity. For Heavy Footing, prototype flat 1/2/3/4 reduction after charge multipliers, minimum one damage, physical strikes only. The simple engine prototype applied the reduction before the multiplier and saved seven per hit against Rider, not four.</p>
+      </article>
+      <article class="card support">
+        <h3>Pyromancer: reward resistance, improve Cinderfield separately</h3>
+        <p>Fire-resisted Ember Brand preserved attack and retaliation triggers. It left neutral targets unchanged and moved Frostcaller's rank-4 burn total from 10 to 12 in the fixture. Test that matchup before rollout. Prototype a Cinderfield that pressures an occupied hex instead of depending on voluntary entry. For Mender's Staff, test removing its Burn-only cleanse before considering full cleanse; keep item resistance bonuses grouped.</p>
+      </article>
+      <article class="card support">
+        <h3>Economy: start with flatter XP and assist sharing</h3>
+        <p>Flat four kill XP per creep preserves the basic wave's XP and removes the modeled defender rank acceleration from upgraded creeps. Keep tier gold at 5/3/1. Trial a 70/30 killer/assist split with rounding residue to the killer, no change to total payout or last-hit and structure rewards. Compare +1 gold per hero turn with zero in a separate test. +2 bought Wayfinder Boots by turn 9 for a hero with no last hits in the model.</p>
+      </article>
+      <article class="card support">
+        <h3>Inventory: label a broad Utility slot</h3>
+        <p>Test three general slots and one clearly labeled Utility slot. Tag eligible items explicitly in the shop: include mobility, vision, recovery and counter-control, and exclude hero damage, extra strikes, crit, offensive accuracy and hit control. The broad list preserved weapon stat ceilings but raised maximum physical resistance from 38% to 48%. Start with the list that excludes Bastion Shield and track survival as well as burst. Do not use blanket price hikes to absorb late surplus; the model still left gold unspent and delayed early recipes.</p>
+      </article>
+    </div>
+    <p>For human validation, start with matched Pass games: swap sides and players in the same matchup, change one rule at a time, and record turns to rank 11, first finished item, consecutive turns under control, and who wins fights at equal rank versus a gold or rank lead. Include 2v2 and 3v3 before changing support kits or Pin.</p>
   </section>
 
   <section id="playtest-direction">
