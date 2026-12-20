@@ -30,6 +30,10 @@ jobs:
           python3 scripts/package_release.py "$TAG" --output-dir dist
           python3 -m zipfile -e "dist/wesnoth-crownstone-$TAG.zip" "$RUNNER_TEMP/crownstone"
       - name: Test release package in Wesnoth 1.18
+        # Wesnoth initializes SDL video even with --nogui.
+        env:
+          SDL_VIDEODRIVER: dummy
+          SDL_AUDIODRIVER: dummy
         run: |
           nix develop --command python3 scripts/smoke_test.py --public-addon "$RUNNER_TEMP/crownstone/wesnoth-crownstone"
           nix develop --command python3 scripts/test_lake_map.py --public-addon "$RUNNER_TEMP/crownstone/wesnoth-crownstone"
