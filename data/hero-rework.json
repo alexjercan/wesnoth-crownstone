@@ -140,7 +140,7 @@
         {
           "id": "chain_arrow",
           "title": "Chain Arrow",
-          "description": "Each bow hit when you initiate combat starts a chain. Each bounce strikes a random enemy hero or creep adjacent to the last target for 50% damage. The chain can revisit targets, including the first target. It stops when all bounces are used or no eligible enemy is adjacent.",
+          "description": "Each bow hit when you initiate combat starts a chain. Each bounce strikes a random enemy hero or creep adjacent to the last target for 50% damage. At every rank, the chain can revisit targets, including the first target. It stops when all bounces are used or no eligible enemy is adjacent.",
           "icon": "attacks/bow-elven-magic.png",
           "ranks": [
             {
@@ -854,7 +854,7 @@
         {
           "id": "javelin_quiver",
           "title": "Javelin Quiver",
-          "description": "Increase javelin damage and strikes. Each rank keeps or improves both bonuses. Only the original throws can trigger Javelin Fan.",
+          "description": "Increase javelin damage and strikes. Each rank keeps or improves both bonuses. Every landed throw when you initiate combat can trigger Javelin Fan, including extra throws from upgrades and items.",
           "icon": "attacks/javelin-human.png",
           "ranks": [
             {

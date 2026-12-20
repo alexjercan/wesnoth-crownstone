@@ -106,6 +106,7 @@ footer { color: var(--muted); font-size: .88rem; margin-top: 2rem; }
     <li><span class="badge badge-proposal">Proposal</span> Recommended change, new item, or tuning target; not live in the add-on.</li>
   </ul>
   <nav aria-label="On this page">
+    <a href="#playtest-direction">Current Playtest Direction</a>
     <a href="#summary">Executive Summary</a>
     <a href="#recent">Recent Releases</a>
     <a href="#heroes">Ten-Hero Audit</a>
@@ -132,9 +133,9 @@ footer { color: var(--muted); font-size: .88rem; margin-top: 2rem; }
         <p>Unlike Slow and Pin, <a href="../lua/shop_control.lua">shop_control.lua</a> tracks no immunity turn for Daze. A faster or kiting hero with <strong>Breaker Blade (56g)</strong> can strip an opponent's attack action on consecutive turns in 1v1 if it keeps landing initiating hits and Daze is not cleared. That is a lockout risk, not guaranteed immobilization.</p>
       </article>
       <article class="card attack">
-        <div class="card-header"><span class="tag">Priority 2 / Code Mismatch</span><span class="badge badge-verified">Source-verified</span></div>
-        <h3>Javelin Fan fires on all throws</h3>
-        <p><a href="../data/hero-rework.json">hero-rework.json</a> states only the two original throws trigger Javelin Fan, but <a href="../lua/hero_combat.lua">hero_combat.lua</a> has no strike-count guard: all 4 Quiver throws (or 5 with Twinfang) can fan out on hit. The <a href="../tests/combat_forecast.lua">native combat regression</a> explicitly expects the live behavior. Decide which rule to keep before changing either the code or the description.</p>
+        <div class="card-header"><span class="tag">Priority 2 / Description Corrected</span><span class="badge badge-verified">Source-verified</span></div>
+        <h3>Javelin Fan uses all offensive hits</h3>
+        <p>Every landed initiating throw can trigger Fan, including extra throws from Quiver and Twinfang. The <a href="../tests/combat_forecast.lua">native combat regression</a> expects this. The <a href="../data/hero-rework.json">skill description</a> now matches that rule; no gameplay change is needed.</p>
       </article>
       <article class="card attack">
         <div class="card-header"><span class="tag">Priority 3 / Late Burst Ceiling</span><span class="badge badge-derived">Derived estimate</span></div>
@@ -157,6 +158,18 @@ footer { color: var(--muted); font-size: .88rem; margin-top: 2rem; }
         <p>Keep 3 core combat slots and add <strong>1 restricted utility slot</strong> (Boots, vision, anti-control, or recovery only). Avoid 6 slots, which double the stat ceiling, widen snowballs, and overflow the 72px unit icon overlay.</p>
       </article>
     </div>
+  </section>
+
+  <section id="playtest-direction">
+    <h2>Playtest Direction After Design Review</h2>
+    <p>The audit below records the reviewed build. Treat its recommendations as hypotheses; this section supersedes the ones that conflict with the current design direction.</p>
+    <ul>
+      <li><strong>Control:</strong> Keep Daze as is. Test Slow without target immunity. For Pin, compare no immunity with a one-turn cooldown on the user, not blanket immunity on the target.</li>
+      <li><strong>Hero roles:</strong> Pass is the balance target. Supports can be weak in 1v1, useful in 2v2, and strong in 3v3. A late carry can win a duel decisively; fighting two should need a meaningful lead, and fighting three should stay difficult. Lake is a compact turbo duel and test map. Keep its layout simple and treat visual polish separately. Do not add villages to fix a skill matchup.</li>
+      <li><strong>Combat:</strong> Compare a 70% top Evasion floor and a lower base saber strike count separately before combining Duelist nerfs. Test flat Heavy Footing reduction on each physical hit, minimum one damage, and evaluate Shock without requiring Twinfang. Test Ember Brand against fire resistance without changing its retaliation trigger. Explore a more useful Cinderfield and evaluate Inferno, Guiding Light, and Rescue Beacon. Intercept is low priority; being ally-facing is not a defect.</li>
+      <li><strong>Item rules:</strong> Keep resistance grants grouped as physical or magical; native hero profiles can differ by damage type. Replace Burn-only item cleansing with full cleanse or no cleanse, not another single-status exception. Consider thorns as a distinct effect. Test meaningful item price changes alongside spending data, not a blanket price increase.</li>
+      <li><strong>Economy and inventory:</strong> Compare zero, +1 and +2 gold per hero turn; test flat four kill XP for all creep tiers while retaining declining gold. Test splitting the existing hero bounty between the killer and eligible assists, not structure or creep bounties. Compare the current three slots with three general slots and one clearly marked Utility slot. Use a visible eligibility tag and a broad list of mobility, vision, recovery and counter-control items.</li>
+    </ul>
   </section>
 
   <section id="recent">
@@ -366,7 +379,7 @@ footer { color: var(--muted); font-size: .88rem; margin-top: 2rem; }
           <dt>Weak / trap choices</dt>
           <dd><strong>Quiet Draw</strong> (+1 to +4 ranged retaliation dmg in village/forest) is extremely narrow: there are <em>0 villages</em> on both maps, and Lake has only 48 forest hexes. <strong>Woodcraft</strong> may see less use on Lake's open roads; terrain counts alone do not measure where fights happen.</dd>
           <dt>Breakpoints</dt>
-          <dd><em>Early:</em> 8x3 bow + Aimed Shot 2 (+20% hit) gives reliable 80% flat accuracy and Steady Aim streaks. <em>Mid:</em> Chain Arrow 1–4 clears clumped creep waves quickly. <em>Late:</em> Tenfold Volley (10 bounces per hit, revisiting targets!) shreds any pair of adjacent enemies.</dd>
+          <dd><em>Early:</em> 8x3 bow + Aimed Shot 2 (+20% hit) gives reliable 80% flat accuracy and Steady Aim streaks. <em>Mid:</em> Chain Arrow 1–4 can revisit targets while clearing clumped waves. <em>Late:</em> Tenfold Volley keeps the same revisit rule and increases the bounce budget to 10 per landed initiating shot.</dd>
           <dt>Counterplay &amp; context</dt>
           <dd>No melee retaliation makes Archer prime prey for Rider and Duelist (-15% blade). Aimed Shot is the best built-in counter to Duelist's Evasion and Lightkeeper's Blinding Light. Strong in both 1v1 and 3v3 on Pass; more fragile on Lake.</dd>
           <dt>Actionable tuning</dt>
@@ -438,7 +451,7 @@ footer { color: var(--muted); font-size: .88rem; margin-top: 2rem; }
           <dt>Counterplay &amp; context</dt>
           <dd>Zero melee retaliation and -20% impact (Shieldbearer) are nominal weaknesses, but Kite 3–4 prevents 4–5 MP melee from ever closing without Pin/Slow or Rider's 8 MP. Test whether full-strike Fan and Kite give Javelineer too much safety and wave clear in both formats.</dd>
           <dt>Actionable tuning</dt>
-          <dd><strong>Fix first:</strong> enforce the 2-original-throw cap on Javelin Fan in <code>hero_combat.lua</code> to match <code>hero-rework.json</code>. Second, test Kite at <code>1/1/2/3</code> moves (or cap post-combat retreat when slowed/dazed).</dd>
+          <dd>Keep Fan on all offensive hits. If tests show excessive safety, isolate the effect of Kite rather than silently removing Fan from extra throws.</dd>
         </dl>
       </article>
 
@@ -635,7 +648,7 @@ footer { color: var(--muted); font-size: .88rem; margin-top: 2rem; }
           <tr>
             <th scope="row">Breaker Blade (56g)</th>
             <td>+2 dmg/strike, +8% phys res, <strong>Daze</strong> (removes 1 attack on target's next turn on offensive hit).</td>
-            <td class="weak"><strong>Critical risk:</strong> No Daze immunity turn in <a href="../lua/shop_control.lua">shop_control.lua</a>. Can remove consecutive attack actions in 1v1 if the buyer keeps landing hits. Test a one-turn Daze immunity window matching Slow and Pin.</td>
+            <td class="weak"><strong>Critical risk:</strong> No Daze immunity turn in <a href="../lua/shop_control.lua">shop_control.lua</a>. Can remove consecutive attack actions in 1v1 if the buyer keeps landing hits. Keep that rule for the baseline. Test whether removing Slow immunity or changing Pin to a user-side cooldown offers better counterplay.</td>
           </tr>
           <tr>
             <th scope="row">Twinfang Blade (72g)</th>
@@ -855,17 +868,16 @@ Total retaliation EV = (3 * 0.6 * 10) + 0.936 * (10 + 10) = 18.0 + 18.7 = 36.7 d
       </article>
 
       <article class="card attack">
-        <div class="card-header"><span class="tag">Example 4 / Javelineer Fan Mismatch</span><span class="badge badge-verified">Source-verified</span></div>
-        <h3>Quiver 4 + Javelin Fan 4: Live Code vs. Documented Spec</h3>
+        <div class="card-header"><span class="tag">Example 4 / Javelineer Fan Scaling</span><span class="badge badge-verified">Source-verified</span></div>
+        <h3>Quiver 4 + Javelin Fan 4: Extra Throws</h3>
         <div class="math-block">Base javelin: 10x2 pierce ranged; Quiver 4: 12x4 pierce ranged
-Spec (data/hero-rework.json:857): "Only the original throws can trigger Javelin Fan."
-Live code (lua/hero_combat.lua:1059-1062): triggers revised_fan() on EVERY hit.
+Rule: every landed initiating throw can trigger Fan.
 
-At Fan 4 (100% flanks) on flat (60% hit):
-  Documented (2 throws fan): 1.2 expected fan procs -&gt; 14.4 dmg per flank hex
-  Live code (4 throws fan): 2.4 expected fan procs -&gt; 28.8 dmg per flank hex (+100% AoE!)
+At Fan 4 (100% flanks) and 60% hit chance:
+  Base (2 throws): 1.2 expected Fan hits before any flank resistance
+  Quiver 4 (4 throws): 2.4 expected Fan hits -&gt; 28.8 raw damage per flank hex
   With Twinfang (5 throws): 3.0 expected fan procs -&gt; 36.0 dmg per flank hex</div>
-        <p><strong>Takeaway:</strong> The missing strike counter doubles Javelineer's AoE output at Quiver 4 (and 2.5&times; with Twinfang), turning a skirmisher into the game's highest-DPS wave and clump clearer while still retreating 4 hexes with Kite.</p>
+        <p><strong>Takeaway:</strong> Extra throws are intentionally part of Fan's scaling. Measure wave clear and escape safety together before considering changes to damage or Kite.</p>
       </article>
     </div>
   </section>
@@ -888,11 +900,11 @@ At Fan 4 (100% flanks) on flat (60% hit):
         </thead>
         <tbody>
           <tr>
-            <th scope="row">Stage 0<br>Parity &amp; Lockout Fixes</th>
-            <td>1. Enforce 2-throw cap on Javelin Fan.<br>2. Add 1-turn Daze immunity to Breaker Blade.<br>3. Make Ember Brand respect fire resistance (or 1-turn on retaliation).</td>
+            <th scope="row">Stage 0<br>Control and Damage Baseline</th>
+            <td>1. Baseline live Fan, Chain Arrow, and Daze without changing them.<br>2. Compare Slow and Pin variants independently.<br>3. Test Ember Brand with fire resistance.</td>
             <td>4&times; 1v1 (Pass &amp; Lake) featuring Javelineer, Pyromancer, Duelist, Frostcaller. Log: Daze uptime %, Pyromancer retaliation kills, Javelineer AoE damage share.</td>
-            <td>Zero infinite Daze lockouts; Frostcaller wins Day-neutral/Night duels vs Pyromancer when initiating; Javelineer wave clear aligns with Archer.</td>
-            <td>Revert Ember Brand nerf if Pyromancer loses &gt;70% of ranged 1v1s even with Backdraft 3+. Keep a Fan cap only if the two-throw rule is confirmed as the target design; otherwise update the skill text. Keep Daze immunity if it breaks repeated attack denial without making Breaker Blade uncompetitive.</td>
+            <td>Record consecutive turns with no attack action, turn order, day/night, kill and escape outcomes, and wave-clear damage. Do not prescribe a matchup winner.</td>
+            <td>Keep the existing Fan and Daze rules. Revisit a control or Burn variant if it removes meaningful choices for either player in matched scenarios.</td>
           </tr>
           <tr>
             <th scope="row">Stage 1<br>Late-Burst &amp; Siege Tuning</th>
