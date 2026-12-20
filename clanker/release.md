@@ -21,17 +21,16 @@ python3 scripts/package_release.py v0.1.0-beta.1
 
 ## Upload to the Wesnoth 1.18 Add-ons server
 
-1. Unpack the release ZIP into `data/add-ons/` under the path printed by `wesnoth --userdata-path`. Use a clean copy, not a symlink to the developer checkout. Keep the directory name `wesnoth-crownstone`. Use a [separate development profile](development.md) for the source checkout.
-2. From the source checkout, generate `_server.pbl` in the unpacked copy. Enter your **Wesnoth forum username**, not your GitHub username unless they match. Set the Wesnoth upload version explicitly. For an update, use a higher `X.Y.Z` version than the last Wesnoth upload. Do not derive it by stripping the beta suffix from the GitHub tag.
+1. Close Wesnoth. From the source checkout, run:
 
    ```fish
-   set -l addons (wesnoth --userdata-path)/data/add-ons
-   read --prompt-str 'Wesnoth forum username: ' -l author
-   python3 scripts/prepare_pbl.py "$addons/wesnoth-crownstone" --author "$author" --version 0.1.0
+   scripts/prepare_upload.fish ~/Downloads/wesnoth-crownstone-v0.1.0-beta.1.zip
    ```
 
-   The script reads [`packaging/_server.pbl.in`](../packaging/_server.pbl.in) and refuses to replace an existing file unless you pass `--replace`. It does not ask for or store your password. Keep the generated `_server.pbl` out of Git and the public ZIP.
+   The script prompts for your **Wesnoth forum username** and upload version. Use a higher `X.Y.Z` version for each update. Do not derive it by stripping the beta suffix from the GitHub tag.
 
-3. Open **Add-ons** in Wesnoth 1.18, connect to the official server, and select **Publish add-on** for Crownstone. Enter your forum password when Wesnoth prompts for it. Check that a clean profile can download the add-on and open both maps.
+   The script unpacks the ZIP, generates `_server.pbl` from [`packaging/_server.pbl.in`](../packaging/_server.pbl.in), and installs the release in your normal Wesnoth profile. It prints the backup path if it replaced a previous install. It refuses to replace a development symlink. Keep `_server.pbl` out of Git and the public ZIP.
+
+2. Open **Add-ons** in Wesnoth 1.18, connect to the official server, and select **Publish add-on** for Crownstone. Enter your forum password when Wesnoth prompts for it. Check that a clean profile can download the add-on and open both maps.
 
 GitHub never uploads to the Wesnoth server. For updates, release a new GitHub tag and generate metadata for the new Wesnoth version before uploading the new package.
