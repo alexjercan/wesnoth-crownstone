@@ -2,6 +2,7 @@
 local actions = wesnoth.wml_actions
 local units = wesnoth.units
 local tag = wml.tag
+local creep_types = wesnoth.require("~add-ons/wesnoth-crownstone/lua/creeps.lua")
 local starting_positions = {}
 local defeated_hero
 local equipped_hero_hp, equipped_hero_blade
@@ -27,11 +28,13 @@ local function check_wave(side, lane, wave, expected)
     local counts = { [0] = 0, [1] = 0, [2] = 0 }
     local ranged = { [0] = 0, [1] = 0, [2] = 0 }
     for _, unit in ipairs(creeps(side, lane, wave)) do
-        counts[unit.level] = counts[unit.level] + 1
+        local tier = assert(creep_types.tier(unit), "Wave creep has no tier")
+        assert(unit.level == 0, "Creeps must have combat level 0")
+        counts[tier] = counts[tier] + 1
         assert(#unit.attacks == 1, "A creep must specialize in one attack range")
         if unit.attacks[1].range == "ranged" then
-            ranged[unit.level] = ranged[unit.level] + 1
-            if side == 7 and unit.level == 0 then
+            ranged[tier] = ranged[tier] + 1
+            if side == 7 and tier == 0 then
                 local image = unit.__cfg.image
                 assert(image == "units/human-peasants/woodsman.png", "Southwest level-0 archer must use the Woodsman sprite")
                 local width, height = filesystem.image_size(image)
@@ -40,13 +43,13 @@ local function check_wave(side, lane, wave, expected)
         end
     end
     local first_tier = true
-    for level = 0, 2 do
-        assert(counts[level] == expected[level + 1], string.format(
-            "Side %d %s wave %d: expected %d level %d creeps, got %d",
-            side, lane, wave, expected[level + 1], level, counts[level]))
-        local archers = first_tier and counts[level] > 0 and 2 or 0
-        assert(ranged[level] == archers, "Incorrect melee/ranged wave mix")
-        if counts[level] > 0 then first_tier = false end
+    for tier = 0, 2 do
+        assert(counts[tier] == expected[tier + 1], string.format(
+            "Side %d %s wave %d: expected %d tier %d creeps, got %d",
+            side, lane, wave, expected[tier + 1], tier, counts[tier]))
+        local archers = first_tier and counts[tier] > 0 and 2 or 0
+        assert(ranged[tier] == archers, "Incorrect melee/ranged wave mix")
+        if counts[tier] > 0 then first_tier = false end
     end
 end
 

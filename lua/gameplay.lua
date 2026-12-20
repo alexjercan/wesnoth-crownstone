@@ -8,6 +8,7 @@ local select_hero = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_selecti
 local progression = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
 local hero_traits = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_traits.lua")
 local hero_combat = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_combat.lua")
+local creeps = wesnoth.require("~add-ons/wesnoth-crownstone/lua/creeps.lua")
 local rework_support = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_rework_support.lua")
 local shop = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/shop.lua")
 local shop_control = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/shop_control.lua")
@@ -49,7 +50,6 @@ local HERO_ROSTER = {
 }
 local lanes = { "north", "south" }
 local armies = { [7] = "sw", [8] = "ne" }
-local creep_gold = { [0] = 5, [1] = 3, [2] = 1 }
 local structure_gold = { CP_Inner_Tower = 25, CP_Outer_Tower = 25, CP_Base_Tower = 25, CP_Barracks = 35 }
 
 local function opposing(team)
@@ -806,6 +806,7 @@ end
 
 function actions.cp_before_refresh()
     scoreboard.before_refresh(wesnoth.current.side)
+    for _, unit in ipairs(wesnoth.units.find_on_map { side = "7,8" }) do creeps.restore_level(unit) end
 end
 
 function actions.cp_refresh()
@@ -876,7 +877,7 @@ function actions.cp_death()
         hero_combat.cap_frozen_moves(killer)
         shop_control.cap_pin_moves(killer, moves_before_kill)
         local bounty = victim.variables.cp_hero and (20 + 2 * progression.hero_rank(victim)) or structure_gold[victim.type]
-        if victim.variables.cp_lane then bounty = creep_gold[victim.level] end
+        if victim.variables.cp_lane then bounty = creeps.bounty(victim) end
         local caption, color
         if bounty then
             local player = wesnoth.sides[killer.side]

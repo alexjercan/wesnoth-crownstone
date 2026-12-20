@@ -2375,8 +2375,7 @@ end
 local function check_revised_critical_strike()
     for _, initiating in ipairs { true, false } do
         local duelist = spawn("Duelist", initiating and 1 or 2, at(), nil, "rework")
-        local target = spawn("Vanguard", initiating and 2 or 1, at("s"), nil, "neutral")
-        target.variables.cp_lane = "north"
+        local target = spawn("CP_NE_Creep_2", initiating and 2 or 1, at("s"), nil, "creep")
         local a, d = duelist, target
         if not initiating then a, d = d, a end
         object(duelist, "cp_test_one_critical_strike", { tag.effect { apply_to = "attack", set_attacks = 1 } })
@@ -2434,14 +2433,13 @@ local function check_revised_critical_strike()
             assert(target.hitpoints == 400 - 2 * damage, "Critical Strike did not double damage at its rank chance")
         end
         duelist.experience = 0
-        local xp = progression.kill_xp(target.level)
         local side = wesnoth.sides[duelist.side]
         local gold = side.gold
         target.hitpoints = damage + 1
         local pulse, extra = strike(1)
         side.gold = gold
         assert(pulse == "Critical x2!" and extra == "-1 extra", "Bonus-lethal critical damage was not capped by remaining HP")
-        assert(not target.valid and duelist.experience == xp, "Bonus-lethal Critical Strike did not award kill XP once")
+        assert(not target.valid and duelist.experience == 4, "Bonus-lethal Critical Strike did not award creep kill XP once")
 
         target = spawn("Vanguard", initiating and 2 or 1, at("s"), nil, "neutral")
         force(target, false)
@@ -2450,7 +2448,8 @@ local function check_revised_critical_strike()
         target.hitpoints = damage - 1
         local _, extra_on_kill, lethal = strike(1)
         assert(lethal == "Critical!" and not extra_on_kill, "Native lethal strike showed extra critical damage")
-        assert(not target.valid and duelist.experience == xp, "Native lethal Critical Strike did not award kill XP once")
+        assert(not target.valid and duelist.experience == progression.kill_xp(1),
+            "Native lethal Critical Strike did not award normal kill XP once")
         clear()
     end
 end

@@ -1,6 +1,6 @@
 # Isolated Crownstone Pass Utility Slot Playtest (Todo #449)
 
-This setup provides a reproducible, isolated local playtest for **3 general inventory slots + 1 clearly labeled Utility slot** on baseline Crownstone Pass economy (`0g/turn` passive income, `4/8/16` creep kill XP, `100/0` hero bounty, `30g` starting gold), without modifying any public scenario, era, unit, catalog price, or gameplay file.
+This setup provides a reproducible, isolated local playtest for **3 general inventory slots + 1 clearly labeled Utility slot** on baseline Crownstone Pass economy (`0g/turn` passive income, `4` creep kill XP, `100/0` hero bounty, `30g` starting gold), without modifying any public scenario, era, unit, catalog price, or gameplay file.
 
 - **Base revision:** `d8c4aca`
 - **Launcher:** [`scripts/dev_economy_playtest.py`](../scripts/dev_economy_playtest.py) (`--variant utility`)

@@ -82,6 +82,7 @@ local function spawn_test_creep(tier, hp, anchor)
         upkeep = "loyal",
     }
     creep.variables.cp_lane = "north"
+    assert(creep.level == 0, "Every creep tier must use combat level 0")
     creep.hitpoints = hp
     for x, y in wesnoth.map.iter_adjacent(wesnoth.current.map, anchor.x, anchor.y) do
         if not units.get(x, y) then
@@ -191,20 +192,22 @@ local function run_main_checks()
     assert(scoreboard.player_row(1).last_hits - lh_before == 3, "Expected 3 creep last_hits")
     log_pass("native_creep_tiers_ok")
 
-    -- 2. Non-lethal combat XP against T1 and T2 creeps stays unchanged (1 and 2).
+    -- 2. Non-lethal combat against T1 and T2 creeps awards zero XP.
     h1.experience = 0
     h1.max_experience = 50
     local tough2 = spawn_test_creep(2, 200, h1)
+    tough2.level = 2 -- Simulate a creep already on the map in an older save.
     native_attack(h1, tough2)
     h1 = units.get(h1.id)
-    assert(h1.experience == 2, "Non-lethal combat vs T2 creep must grant 2 combat XP; got " .. h1.experience)
+    assert(tough2.level == 0, "Combat must restore the creep level in older saves")
+    assert(h1.experience == 0, "Combat vs T2 creep must grant zero XP; got " .. h1.experience)
     tough2:erase()
     local tough1 = spawn_test_creep(1, 200, h1)
     native_attack(h1, tough1)
     h1 = units.get(h1.id)
-    assert(h1.experience == 3, "Non-lethal combat vs T1 creep must grant 1 combat XP (cum 3); got " .. h1.experience)
+    assert(h1.experience == 0, "Combat vs T1 creep must grant zero XP; got " .. h1.experience)
     tough1:erase()
-    log_pass("combat_xp_unchanged_ok")
+    log_pass("zero_creep_combat_xp_ok")
 
     -- 3. Delayed effect (Burn -> harm()) creep kills across T0, T1, T2 grant exactly 4 XP each.
     local xp_burn_before = total_hero_xp(h1)
@@ -365,7 +368,7 @@ local function run_main_checks()
 end
 
 local function run_control_checks()
-    -- Baseline and income1 must keep live 4/8/16 creep kill XP and live 100/0 hero bounty.
+    -- Baseline and income1 use 4 XP per creep kill and pay the full hero bounty to the killer.
     local h1 = units.find_on_map { side = 1, canrecruit = true }[1]
     local h2 = units.find_on_map { side = 2, canrecruit = true }[1]
     local h3 = units.find_on_map { side = 3, canrecruit = true }[1]
@@ -373,15 +376,15 @@ local function run_control_checks()
     move_to_vacant(h1, 20, 20)
     make_hero_lethal(h1)
 
-    -- Creep T2 native kill must give live 16 XP.
+    -- Creep T2 native kill must give 4 XP.
     local xp_t2_before = total_hero_xp(h1)
     local c2 = spawn_test_creep(2, 1, h1)
     native_attack(h1, c2)
     h1 = units.get(h1.id)
     local t2_gained = total_hero_xp(h1) - xp_t2_before
-    assert(t2_gained == 16, "Control variant T2 creep kill must grant live 16 XP; got " .. t2_gained)
+    assert(t2_gained == 4, "Control variant T2 creep kill must grant 4 XP; got " .. t2_gained)
 
-    -- Creep T1 delayed Burn kill must give live 8 XP.
+    -- Creep T1 delayed Burn kill must give 4 XP.
     local xp_t1_before = total_hero_xp(h1)
     local c1 = spawn_test_creep(1, 1, h1)
     c1.variables.cp_burn_turns = 1
@@ -390,7 +393,7 @@ local function run_control_checks()
     hero_combat.burn_turn(8)
     h1 = units.get(h1.id)
     local t1_gained = total_hero_xp(h1) - xp_t1_before
-    assert(t1_gained == 8, "Control variant T1 Burn creep kill must grant live 8 XP; got " .. t1_gained)
+    assert(t1_gained == 4, "Control variant T1 Burn creep kill must grant 4 XP; got " .. t1_gained)
 
     -- Hero bounty with 1 assist must stay live 100/0 (killer 30g, assist 0g, assist count +1).
     h2.variables.cp_hero_rank = 5

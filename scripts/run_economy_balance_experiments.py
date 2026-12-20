@@ -885,12 +885,12 @@ local function verify_mechanics_on_turn2()
         creep.hitpoints = 1
         units.to_map(creep, cx, cy)
         local g_before = wesnoth.sides[1].gold
-        local xp_before = h1.experience
-        local kill_xp = progression.kill_xp(creep.level)
+        local level = creep.level
+        local kill_xp = progression.kill_xp(level)
         h1.experience = h1.experience + kill_xp
         actions.kill { id = creep.id, fire_event = true, tag.secondary_unit { id = h1.id } }
         emit("creep", "tier_" .. tier, {
-            { "level", tier },
+            { "level", level },
             { "gold_delta", wesnoth.sides[1].gold - g_before },
             { "kill_xp", kill_xp },
             { "xp_total", h1.experience },
@@ -942,6 +942,10 @@ ECON_EVENTS_WML = """
         [set_variable]
             name=cp_econ_variant
             value={variant}
+        [/set_variable]
+        [set_variable]
+            name=cp_hero_ai_off
+            value=yes
         [/set_variable]
     [/event]
     [lua]
@@ -1042,10 +1046,10 @@ def run_engine_verifications(workers: int = 3) -> dict[str, Any]:
     assert int(shop_row["slots_after_upg"]) == 2
     assert shop_row["sell_ok"] == "true" and int(shop_row["sell_refund"]) == 21
 
-    for tier, exp_gold, exp_xp in ((0, 5, 4), (1, 3, 8), (2, 1, 16)):
+    for tier, exp_gold in enumerate((5, 3, 1)):
         cr = by_key[("income_0", "creep", f"tier_{tier}")]
         assert int(cr["gold_delta"]) == exp_gold, f"Creep T{tier} gold: {cr}"
-        assert int(cr["kill_xp"]) == exp_xp, f"Creep T{tier} xp: {cr}"
+        assert int(cr["kill_xp"]) == 4, f"Creep T{tier} xp: {cr}"
 
     hb = by_key[("income_0", "hero_bounty", "rank5_with_assist")]
     assert int(hb["killer_gold_delta"]) == 30

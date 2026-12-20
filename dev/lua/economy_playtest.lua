@@ -8,7 +8,6 @@ local state = wml.variables
 
 local HERO_SLOTS = 6
 local SIDES_PER_ROUND = 8
-local FLAT_CREEP_KILL_XP = 4
 
 local economy = {}
 
@@ -31,23 +30,6 @@ end
 
 function economy.is_main()
     return state.cp_economy_playtest_variant == "main"
-end
-
-function economy.kill_xp(victim, fallback_kill_xp)
-    if economy.is_main() and victim and victim.variables.cp_lane then
-        return FLAT_CREEP_KILL_XP
-    end
-    return fallback_kill_xp(victim.level)
-end
-
--- Runs during attack end, before Wesnoth adds native kill XP.
-function economy.adjust_native_kill_xp(unit, opponent, fallback_kill_xp)
-    local native_xp = fallback_kill_xp(opponent.level)
-    local actual_xp = economy.kill_xp(opponent, fallback_kill_xp)
-    if actual_xp ~= native_xp then
-        unit.experience = unit.experience - (native_xp - actual_xp)
-    end
-    return actual_xp
 end
 
 -- Mirror scoreboard.death assist eligibility before scoreboard.death clears hits.

@@ -1,8 +1,8 @@
 """Launch isolated Crownstone Pass playtest variants in a temporary local profile (todos #448, #449).
 
 Variants:
-    baseline  Control matching live Crownstone Pass (0g/turn, 4/8/16 creep kill XP, 100/0 hero bounty).
-    main      Main trial: flat 4 creep kill XP across all tiers + 70/30 hero bounty split (remainder to killer).
+    baseline  Control matching live Crownstone Pass (0g/turn, 4 XP per creep kill, 100/0 hero bounty).
+    main      Main trial: 70/30 hero bounty split (remainder to killer).
     income1   Separate variant: +1 gold/hero turn starting Turn 2 against live baseline (no XP or bounty changes).
     utility   Isolated 3 general + 1 Utility slot playtest on baseline economy (todo #449).
 
@@ -63,26 +63,6 @@ def _wire_main_trial_hooks(addon: Path) -> None:
     All hooks are gated on wml.variables.cp_economy_playtest_variant == "main",
     leaving baseline, income1, and public Crownstone_Pass untouched.
     """
-    hero_combat = addon / "lua/hero_combat.lua"
-    _replace_once(
-        hero_combat,
-        'local support = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_rework_support.lua")\n',
-        'local support = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_rework_support.lua")\n'
-        'local economy_playtest = wesnoth.require("~add-ons/wesnoth-crownstone/dev/lua/economy_playtest.lua")\n',
-    )
-    _replace_once(
-        hero_combat,
-        "        local amount = opponent and opponent.hitpoints <= 0 and progression.kill_xp(opponent.level) or rate * level\n",
-        "        local amount = opponent and opponent.hitpoints <= 0\n"
-        "            and economy_playtest.adjust_native_kill_xp(unit, opponent, progression.kill_xp)\n"
-        "            or rate * level\n",
-    )
-    _replace_once(
-        hero_combat,
-        "            local amount = progression.kill_xp(unit.level)\n",
-        "            local amount = economy_playtest.kill_xp(unit, progression.kill_xp)\n",
-    )
-
     gameplay = addon / "lua/gameplay.lua"
     _replace_once(
         gameplay,
@@ -101,7 +81,7 @@ def _wire_main_trial_hooks(addon: Path) -> None:
         "        hero_combat.cap_frozen_moves(killer)\n"
         "        shop_control.cap_pin_moves(killer, moves_before_kill)\n"
         "        local bounty = victim.variables.cp_hero and (20 + 2 * progression.hero_rank(victim)) or structure_gold[victim.type]\n"
-        "        if victim.variables.cp_lane then bounty = creep_gold[victim.level] end\n"
+        "        if victim.variables.cp_lane then bounty = creeps.bounty(victim) end\n"
         "        local caption, color\n"
         "        if bounty then\n"
         "            local player = wesnoth.sides[killer.side]\n"
@@ -132,7 +112,7 @@ def _wire_main_trial_hooks(addon: Path) -> None:
         "        hero_combat.cap_frozen_moves(killer)\n"
         "        shop_control.cap_pin_moves(killer, moves_before_kill)\n"
         "        local bounty = victim.variables.cp_hero and (20 + 2 * progression.hero_rank(victim)) or structure_gold[victim.type]\n"
-        "        if victim.variables.cp_lane then bounty = creep_gold[victim.level] end\n"
+        "        if victim.variables.cp_lane then bounty = creeps.bounty(victim) end\n"
         "        local caption, color\n"
         "        local viewer, full = wesnoth.interface.get_viewing_side()\n"
         "        if bounty then\n"

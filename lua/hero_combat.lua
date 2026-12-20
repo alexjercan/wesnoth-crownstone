@@ -9,6 +9,7 @@ local scoreboard = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/scoreboard.lu
 local shop_effects = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/shop_effects.lua")
 local control = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/shop_control.lua")
 local support = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_rework_support.lua")
+local creeps = wesnoth.require("~add-ons/wesnoth-crownstone/lua/creeps.lua")
 local rank = traits.rank
 -- Objects from earlier versions that added effects only during combat.
 local LEGACY_OBJECTS = { "cp_battle_effects", "cp_shock_strike" }
@@ -78,6 +79,8 @@ function actions.cp_pre_attack()
     if not attacker or not defender then return end
     combat.clear_combat_state(attacker)
     combat.clear_combat_state(defender)
+    creeps.restore_level(attacker)
+    creeps.restore_level(defender)
     restore_creep_weapon_art(attacker)
     restore_creep_weapon_art(defender)
     attacker.variables.cp_before_attack_moves = attacker.moves
@@ -413,6 +416,7 @@ local function harm(unit, amount, source, absent_source_id, show_hit)
     else
         local hero_source = source and source.variables.cp_hero
         if hero_source then
+            creeps.restore_level(unit)
             local amount = progression.kill_xp(unit.level)
             source.experience = source.experience + amount
             progression.show_xp(source, amount)
