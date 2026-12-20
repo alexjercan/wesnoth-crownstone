@@ -506,7 +506,7 @@ footer { color: var(--muted); font-size: .92rem; }
     <a href="#guides">Guides</a>
     <a href="#items">Items</a>
     <a href="#game-mechanics">Game Mechanics</a>
-    <a href="art-proposals.html">Art Proposals (separate page)</a>
+    <a href="#art-direction">Art Direction</a>
   </nav>
 </header>
 <main>
@@ -4112,9 +4112,31 @@ footer { color: var(--muted); font-size: .92rem; }
       <p>Death does not deduct gold. A 30% loss of unspent gold on death is a proposal, not a current rule.</p>
     </section>
   </section>
+  <section id="art-direction" aria-labelledby="art-direction-title">
+    <h2 id="art-direction-title">Art Direction</h2>
+    <p>Use Battle for Wesnoth 1.18 pixel art as the visual baseline. Reuse stock assets when they fit. Make new assets match them at actual game size, with clear silhouettes, limited shading, and clean transparency. These are art guidelines, not gameplay rules.</p>
+    <div class="cards">
+      <article class="card">
+        <h3>Units and terrain</h3>
+        <p>Keep the head, weapon, and team colors readable at a glance. A hero's attack frames should match its standing sprite. Keep the planted foot in place on the 72 &times; 72 unit canvas instead of centering each pose. On Crownstone Pass, the green Southwest and ashen Northeast should look distinct without making one side harder to read.</p>
+      </article>
+      <article class="card">
+        <h3>Icons and panels</h3>
+        <p>Use a distinct shape before relying on color: a shield for defense, a weapon for attacks, and a flask for recovery. Keep the effect name next to its icon. Use the stock panel font in-game, pale text for values, and muted text for notes. Let the original shop icons keep their compact 16 &times; 16 pixel silhouettes.</p>
+      </article>
+      <article class="card">
+        <h3>Combat feedback</h3>
+        <p>Show the path of a projectile and the point of impact without covering the target. <a href="#javelineer-javelin-fan-name">Javelin Fan</a> shows separate throws; <a href="#archer-chain-arrow-name">Chain Arrow</a> shows each hop. Keep the critical callout separate from the HP loss number. Use status cues for affected units and ground marks for affected hexes. Do not reveal hidden targets through effects.</p>
+      </article>
+      <article class="card">
+        <h3>Export and review</h3>
+        <p>Export transparent PNGs without smoothing or tight cropping. Preserve the canvas and placement anchor across animation frames. Size halos and terrain marks for their hex coverage rather than forcing them onto a unit canvas. Check both bright and dark terrain, crowded fights, both missile facings, and fog boundaries in the engine.</p>
+      </article>
+    </div>
+  </section>
 </main>
 <footer>
-  <p><a href="#top">Back to top</a> / <a href="play.md">Play guide</a></p>
+  <p><a href="#top">Back to top</a> / <a href="https://github.com/alexjercan/wesnoth-crownstone/blob/master/clanker/play.md">Play guide on GitHub</a></p>
   <p>Hero icons: unmodified stock art by Battle for Wesnoth contributors, embedded from <a href="https://github.com/wesnoth/wesnoth/tree/1.18.8/data/core/images">Wesnoth 1.18.8 core images</a> and distributed under the <a href="https://github.com/wesnoth/wesnoth/blob/1.18.8/README.md#license">upstream art license terms</a> (GPL v2+ for most art; CC BY-SA 4.0 for newer contributions). Item icons are the original Crownstone Pass 16&times;16 sprites.</p>
 </footer>
 <script>
