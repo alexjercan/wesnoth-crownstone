@@ -37,6 +37,37 @@
         devShells.default = pkgs.mkShell {
           packages = [pkgs.python3 pkgs.wesnoth];
         };
+
+        apps.dev.program = pkgs.writeShellApplication {
+          name = "crownstone-dev";
+          runtimeInputs = [pkgs.coreutils pkgs.wesnoth];
+          text = ''
+            checkout=$(pwd -P)
+            if [[ ! -f "$checkout/_main.cfg" || ! -f "$checkout/scenarios/Crownstone_Pass.cfg" ]]; then
+              printf '%s\n' 'Run nix run .#dev from the Crownstone Pass checkout root.' >&2
+              exit 1
+            fi
+
+            profile="$HOME/.local/share/wesnoth-crownstone-dev"
+            addons="$profile/userdata/data/add-ons"
+            addon="$addons/wesnoth-crownstone"
+            mkdir -p -- "$addons"
+
+            if [[ ! -e "$addon" && ! -L "$addon" ]]; then
+              ln -sT -- "$checkout" "$addon"
+            fi
+            if [[ ! -L "$addon" || ! "$addon" -ef "$checkout" ]]; then
+              printf 'Inspect the existing add-on path before changing it: %s\n' "$addon" >&2
+              exit 1
+            fi
+
+            exec wesnoth --nocache \
+              --userdata-dir "$profile/userdata" \
+              --userconfig-dir "$profile/config" \
+              --usercache-dir "$profile/cache" \
+              "$@"
+          '';
+        };
       };
     };
 }

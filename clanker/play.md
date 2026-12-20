@@ -114,7 +114,7 @@ Select a tower or barracks and hover over its ability in the unit panel for the 
 
 The invulnerable fountain and its two spires mark the plaza. The mint outline marks the two-hex fountain area. After drafting on turn 1, right-click your spawn hex to open **Fountain Shop**. On later turns, keep your hero inside the outline and right-click a hex in the area. The shop shows your gold, three inventory slots, and [28 items](game-design.html#items).
 
-Select an item to see its price and the ingredients it will consume. The shop subtracts the full price of each matching direct ingredient you own. Select **Buy** to pay the difference and consume those ingredients. The item uses the first consumed slot, or the first empty slot if it consumes nothing. A full inventory allows a purchase only if it consumes an ingredient. Select **Cancel** to keep your gold and inventory unchanged. Items stay with you after respawn.
+Select an item to see its price and the ingredients it will consume. The shop subtracts the full price of each matching direct ingredient you own. Select **Buy** to pay the difference and consume those ingredients. The item uses the first consumed slot, or the first empty slot if it consumes nothing. A full inventory allows a purchase only if it consumes an ingredient. Purchases and sales update your gold and inventory immediately. Select **Close** when you finish shopping. Items stay with you after respawn.
 
 For example, start with Wooden Shield (20 gold) and Iron Rivet (10 gold). Their full prices count toward Bulwark Shield (42 gold), so you pay 12 gold and free one slot. Crownbreaker credits Duelist's Edge and Blade, not the Keen Fang used to make Duelist's Edge.
 

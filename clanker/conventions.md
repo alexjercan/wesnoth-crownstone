@@ -17,6 +17,12 @@ nix develop --command python3 scripts/smoke_test.py
 
 The test uses a temporary Wesnoth profile. It checks 1v1 with empty slots, alternate heroes, sprites, fog, wave movement and composition, gold, recovery, tower aura timing and tiers, fountain art and boundary, respawn statues, progression through the base guards, optional barracks upgrades, and match completion. It also runs the [combat forecast tests](combat.md#tests). It does not replace a multiplayer balance playtest.
 
+After changes to the [hero AI](hero-ai.md), shop, or progression, also run the AI-vs-AI match:
+
+```fish
+nix develop --command python3 scripts/smoke_test.py --hero-ai
+```
+
 After map changes, regenerate the map and check that Wesnoth loads it. Verify any affected paths and named locations.
 
 ## Zombie archer sprite

@@ -824,8 +824,7 @@ end
 
 -- Drive the chooser callbacks in the headless engine. The real GUI exercises
 -- this same chooser inside the owner-only sync callback.
-local function choose_in_test_dialog(unit, inspect)
-    local view = assert(shop.status(unit.id))
+local function with_test_shop_dialog(run, inspect)
     local function widget()
         return setmetatable({}, { __index = function(t, key)
             local child = widget()
@@ -840,17 +839,61 @@ local function choose_in_test_dialog(unit, inspect)
         local dialog = widget()
         dialog.catalog.add_item, dialog.catalog.focus = widget, function() end
         preshow(dialog)
-        local result = inspect(dialog, view)
+        local result = inspect(dialog)
         postshow(dialog)
         return result
     end
-    local ok, choice = pcall(shop_ui.choose, view)
+    local ok, choice = pcall(run)
     gui.show_dialog = original
     assert(ok, choice)
     assert(calls == 1, "Did not open the shop dialog")
+    return choice
+end
+
+local function choose_in_test_dialog(unit, inspect)
+    local view = assert(shop.status(unit.id))
+    local choice = with_test_shop_dialog(function() return shop_ui.choose(view) end,
+        function(dialog) return inspect(dialog, view) end)
     assert(wesnoth.sides[unit.side].gold == view.gold, "Chooser changed gold")
     check_inventory(unit, view.slots)
     return choice
+end
+
+local function check_shop_session(unit)
+    local view = assert(shop.status(unit.id))
+    local function transact(choice)
+        choice.hero_id = unit.id
+        wesnoth.sync.invoke_command("cp_shop_transaction", choice)
+        return shop.status(unit.id)
+    end
+    with_test_shop_dialog(function() shop_ui.open(view, transact) end, function(dialog)
+        local function buy(id, balance)
+            for i, offer in ipairs(view.offers) do
+                if offer.item.id == id then
+                    dialog.catalog.selected_index = i
+                    break
+                end
+            end
+            local index = dialog.catalog.selected_index
+            dialog.catalog.on_modified()
+            assert(dialog.accept_offer.enabled, "Shop did not update affordability")
+            dialog.accept_offer.on_button_click()
+            assert(dialog.catalog.selected_index == index, "Purchase changed the selected offer")
+            assert(tostring(dialog.gold.label):find(balance .. " gold", 1, true), "Shop balance did not update")
+        end
+        buy("cp254-wooden-shield", 80)
+        assert(tostring(dialog.slot_1_name.label) == "Wooden Shield")
+        buy("cp254-iron-rivet", 70)
+        buy("cp254-bulwark-shield", 58)
+        check_inventory(unit, { "cp254-bulwark-shield" })
+        assert(tostring(dialog.slot_2_name.label) == "Empty", "Shop did not clear the consumed slot")
+        dialog.slot_1_sell.on_button_click()
+        assert(tostring(dialog.gold.label):find("79 gold", 1, true))
+        assert(tostring(dialog.slot_1_name.label) == "Empty")
+        return -2
+    end)
+    check_inventory(unit, {})
+    assert(wesnoth.sides[unit.side].gold == 79)
 end
 
 local function check_shop_choice(unit, id, available, net_price, ingredients, cancel)
@@ -971,6 +1014,9 @@ local function check_shop(unit)
     end
     local ok, reason = shop.interact(unit.id, function() error("AI opened the player shop") end)
     assert(not ok and reason == "cancelled" and player.gold == 100)
+    check_shop_session(unit)
+    unit.variables.cp_shop_inventory = nil
+    player.gold = 100
     expect_rejected("cp254-wooden-shield", "wrong_side", hero(1).id)
     expect_rejected("cp254-wooden-shield", "no_live_hero", "missing_hero")
     expect_rejected("cp254-wooden-shield", "no_live_hero", "ne_fountain")

@@ -7,6 +7,16 @@ from tempfile import TemporaryDirectory
 
 from dev_1v1 import COMPACT_CFG, COMPACT_ID, ROOT, profile_options, stage_compact
 
+# Scripted checks move the heroes themselves, so keep the hero AI still.
+HERO_AI_OFF = """
+    [event]
+        name=prestart
+        [set_variable]
+            name=cp_hero_ai_off
+            value=yes
+        [/set_variable]
+    [/event]
+"""
 BEFORE_REFRESH = """
     [event]
         name=turn refresh
@@ -54,6 +64,18 @@ REWORK_EVENTS = """
         [/cp_test_hero_rework]
     [/event]
 """
+HERO_AI_EVENTS = """
+    [lua]
+        code=<<wesnoth.dofile("~add-ons/wesnoth-crownstone/tests/hero_ai_match.lua")>>
+    [/lua]
+    [event]
+        name=side turn end
+        first_time_only=no
+        [cp_test_hero_ai_end_turn]
+        [/cp_test_hero_ai_end_turn]
+    [/event]
+"""
+HERO_AI_TURNS = 45  # Match CHECK_TURN in tests/hero_ai_match.lua.
 GRANT_XP_EVENT = """
     [event]
         name=cp_smoke_grant_xp
@@ -82,6 +104,7 @@ def check_normal_profile(profile):
 parser = argparse.ArgumentParser(description=__doc__)
 mode = parser.add_mutually_exclusive_group()
 mode.add_argument("--hero-rework", action="store_true", help="test hero draft and progression on the standard map")
+mode.add_argument("--hero-ai", action="store_true", help="let six AI heroes play a 3v3 match on the standard map")
 mode.add_argument("--compact-rework", action="store_true", help="test hero draft and progression on the compact 1v1 map")
 parser.add_argument("--public-addon", type=Path, default=ROOT,
                     help="test an unpacked public release instead of the source tree")
@@ -111,22 +134,32 @@ with TemporaryDirectory(prefix="crownstone-smoke-") as temp_dir:
     # to load sidebar textures without a renderer.
     scenario = scenario.replace("    theme=CP_Equipment\n", "")
     assert scenario.count("[/multiplayer]") == 1
-    if not acceptance:
+    if not acceptance and not args.hero_ai:
         refresh = "    [event]\n        name=turn refresh\n"
         assert scenario.count(refresh) == 1
         scenario = scenario.replace(refresh, BEFORE_REFRESH + refresh)
-    events = REWORK_EVENTS if acceptance else TEST_EVENTS
+    if args.hero_ai:
+        events = HERO_AI_EVENTS
+    else:
+        events = HERO_AI_OFF + (REWORK_EVENTS if acceptance else TEST_EVENTS)
     if args.compact_rework:
         events += GRANT_XP_EVENT
     (addon / path).write_text(scenario.replace("[/multiplayer]", events + "[/multiplayer]"), encoding="utf-8")
     result = subprocess.run(
         ["wesnoth", "--nogui", *profile_options(profile),
          "--multiplayer", "--scenario", scenario_id, "--era", "Crownstone_Pass_Era", "--turns",
-         "6" if acceptance else "26",
-         "--controller", "1:ai", "--controller", "2:ai", "--controller", "3:null",
-         "--controller", "4:null", "--controller", "5:null", "--controller", "6:null"],
-        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=60,
+         str(HERO_AI_TURNS) if args.hero_ai else "6" if acceptance else "26",
+         *(f"--controller={side}:{'ai' if args.hero_ai or side <= 2 else 'null'}" for side in range(1, 7))],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=300 if args.hero_ai else 60,
     )
+    if args.hero_ai:
+        if result.returncode or "Crownstone hero AI test passed" not in result.stdout or " error " in result.stdout:
+            raise SystemExit(result.stdout)
+        for line in result.stdout.splitlines():
+            if "Hero AI " in line:
+                print(line.split("wml: ", 1)[-1])
+        print("Crownstone hero AI test passed")
+        raise SystemExit(0)
     message = "Crownstone hero rework match test passed" if acceptance else "Crownstone Pass smoke test passed"
     if (result.returncode or message not in result.stdout or " error " in result.stdout
             or (not acceptance and result.stdout.count("Crownstone match result dispatched") != 1)):

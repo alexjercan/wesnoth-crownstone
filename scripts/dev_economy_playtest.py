@@ -355,74 +355,64 @@ def _wire_utility_slot_hooks(addon: Path) -> None:
     )
     _replace_once(
         shop_ui,
-        "    local cfg = wml.get_child(wml.load(dialog_path), \"resolution\")\n"
-        "    local items, owned = {}, {}\n"
-        "    for _, offer in ipairs(view.offers) do items[offer.item.id] = offer.item end\n"
-        "\n"
-        "    local selected\n"
-        "    local function preshow(dialog)\n"
-        "        dialog.gold.label = tint(gold(view.gold), color.gold)\n"
-        "        for i = 1, 3 do\n"
-        "            local id = view.slots[i]\n"
-        "            local item = view.slot_items[i]\n"
-        "            if item then\n"
-        "                owned[id] = (owned[id] or 0) + 1\n"
-        "            end\n"
-        '            local prefix = "slot_" .. i\n'
-        '            dialog[prefix .. "_icon"].label = (item and item.image or "misc/blank-hex.png") .. "~SCALE(36,36)"\n'
-        '            dialog[prefix .. "_name"].label = item and item.name or (id and _ "Unknown item" or _ "Empty")\n'
-        "            local payout = view.sale_values[i]\n"
-        '            local sell = dialog[prefix .. "_sell"]\n'
-        '            sell.label = payout and vformat(_ "Sell: $price", { price = gold(payout) }) or _ "Sell"\n'
-        "            sell.enabled = payout ~= nil\n"
-        '            sell.visible = payout and "visible" or "hidden"\n'
-        "        end\n",
+        '    local cfg = wml.get_child(wml.load(dialog_path), "resolution")\n',
         "    local utility_mode = view.utility_slot_enabled == true\n"
         "    local cap = utility_mode and 4 or 3\n"
-        '    local cfg = wml.get_child(wml.load(utility_mode and utility_dialog_path or dialog_path), "resolution")\n'
-        "    local items, owned = {}, {}\n"
-        "    for _, offer in ipairs(view.offers) do items[offer.item.id] = offer.item end\n"
-        "\n"
-        "    local selected\n"
-        "    local function preshow(dialog)\n"
-        "        dialog.gold.label = tint(gold(view.gold), color.gold)\n"
-        "        local icon_size = utility_mode and 28 or 36\n"
-        "        local utility_tip = _ \"Utility slot only. Accepts eligible utility items; not general inventory.\"\n"
-        "        for i = 1, cap do\n"
-        "            local id = view.slots[i]\n"
-        "            local item = view.slot_items[i]\n"
-        "            if item then\n"
-        "                owned[id] = (owned[id] or 0) + 1\n"
-        "            end\n"
-        '            local prefix = "slot_" .. i\n'
-        "            if utility_mode then\n"
-        "                local title = dialog[prefix .. \"_title\"]\n"
-        "                if i == 4 then\n"
-        "                    title.label = '<span size=\"small\" color=\"' .. color.Utility .. '\" weight=\"bold\">' .. escape(_ \"Utility Slot\") .. '</span>'\n"
-        "                    title.tooltip = utility_tip\n"
-        "                    dialog[prefix .. \"_icon\"].tooltip = utility_tip\n"
-        "                    dialog[prefix .. \"_name\"].tooltip = utility_tip\n"
-        "                else\n"
-        "                    title.label = '<span size=\"small\" color=\"' .. color.muted .. '\">' .. escape(vformat(_ \"General $slot\", { slot = i })) .. '</span>'\n"
-        "                end\n"
-        "            end\n"
-        '            dialog[prefix .. "_icon"].label = (item and item.image or "misc/blank-hex.png") .. string.format("~SCALE(%d,%d)", icon_size, icon_size)\n'
-        "            if utility_mode then\n"
-        "                dialog[prefix .. \"_name\"].label = item and escape(item.name)\n"
-        "                    or (id and escape(_ \"Unknown item\") or (i == 4 and tint(_ \"Utility only\", color.muted) or tint(_ \"Empty\", color.muted)))\n"
-        "            else\n"
+        '    local cfg = wml.get_child(wml.load(utility_mode and utility_dialog_path or dialog_path), "resolution")\n',
+    )
+    _replace_once(
+        shop_ui,
+        "            for i = 1, 3 do\n"
+        "                local id, item = view.slots[i], view.slot_items[i]\n"
+        "                if item then owned[id] = (owned[id] or 0) + 1 end\n"
+        '                local prefix = "slot_" .. i\n'
+        '                dialog[prefix .. "_icon"].label = (item and item.image or "misc/blank-hex.png") .. "~SCALE(36,36)"\n'
         '                dialog[prefix .. "_name"].label = item and item.name or (id and _ "Unknown item" or _ "Empty")\n'
-        "            end\n"
-        "            local payout = view.sale_values[i]\n"
-        '            local sell = dialog[prefix .. "_sell"]\n'
-        "            if utility_mode then\n"
-        '                sell.label = payout and string.format(tostring(_ "Sell: %dg"), payout) or _ "Sell"\n'
-        "            else\n"
+        "                local payout = view.sale_values[i]\n"
+        '                local sell = dialog[prefix .. "_sell"]\n'
         '                sell.label = payout and vformat(_ "Sell: $price", { price = gold(payout) }) or _ "Sell"\n'
-        "            end\n"
-        "            sell.enabled = payout ~= nil\n"
-        '            sell.visible = payout and "visible" or "hidden"\n'
-        "        end\n",
+        "                sell.enabled = payout ~= nil\n"
+        '                sell.visible = payout and "visible" or "hidden"\n'
+        "            end\n",
+        "            local icon_size = utility_mode and 28 or 36\n"
+        "            local utility_tip = _ \"Utility slot only. Accepts eligible utility items; not general inventory.\"\n"
+        "            for i = 1, cap do\n"
+        "                local id, item = view.slots[i], view.slot_items[i]\n"
+        "                if item then owned[id] = (owned[id] or 0) + 1 end\n"
+        '                local prefix = "slot_" .. i\n'
+        "                if utility_mode then\n"
+        "                    local title = dialog[prefix .. \"_title\"]\n"
+        "                    if i == 4 then\n"
+        "                        title.label = '<span size=\"small\" color=\"' .. color.Utility .. '\" weight=\"bold\">' .. escape(_ \"Utility Slot\") .. '</span>'\n"
+        "                        title.tooltip = utility_tip\n"
+        "                        dialog[prefix .. \"_icon\"].tooltip = utility_tip\n"
+        "                        dialog[prefix .. \"_name\"].tooltip = utility_tip\n"
+        "                    else\n"
+        "                        title.label = '<span size=\"small\" color=\"' .. color.muted .. '\">' .. escape(vformat(_ \"General $slot\", { slot = i })) .. '</span>'\n"
+        "                    end\n"
+        "                end\n"
+        '                dialog[prefix .. "_icon"].label = (item and item.image or "misc/blank-hex.png") .. string.format("~SCALE(%d,%d)", icon_size, icon_size)\n'
+        "                if utility_mode then\n"
+        "                    dialog[prefix .. \"_name\"].label = item and escape(item.name)\n"
+        "                        or (id and escape(_ \"Unknown item\") or (i == 4 and tint(_ \"Utility only\", color.muted) or tint(_ \"Empty\", color.muted)))\n"
+        "                else\n"
+        '                    dialog[prefix .. "_name"].label = item and item.name or (id and _ "Unknown item" or _ "Empty")\n'
+        "                end\n"
+        "                local payout = view.sale_values[i]\n"
+        '                local sell = dialog[prefix .. "_sell"]\n'
+        "                if utility_mode then\n"
+        '                    sell.label = payout and string.format(tostring(_ "Sell: %dg"), payout) or _ "Sell"\n'
+        "                else\n"
+        '                    sell.label = payout and vformat(_ "Sell: $price", { price = gold(payout) }) or _ "Sell"\n'
+        "                end\n"
+        "                sell.enabled = payout ~= nil\n"
+        '                sell.visible = payout and "visible" or "hidden"\n'
+        "            end\n",
+    )
+    _replace_once(
+        shop_ui,
+        "            for i = 1, 3 do\n",
+        "            for i = 1, cap do\n",
     )
     _replace_once(
         shop_ui,
@@ -447,8 +437,8 @@ def _wire_utility_slot_hooks(addon: Path) -> None:
     )
     _replace_once(
         shop_ui,
-        "    if slot >= 1 and slot <= 3 and view.sale_values[slot] then\n",
-        "    if slot >= 1 and slot <= cap and view.sale_values[slot] then\n",
+        "    if slot >= 1 and slot <= 3 then return sale(slot), selected_index end\n",
+        "    if slot >= 1 and slot <= cap then return sale(slot), selected_index end\n",
     )
 
     inspect_unit = addon / "lua/inspect_unit.lua"

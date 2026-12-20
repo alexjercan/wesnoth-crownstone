@@ -5,6 +5,7 @@ local actions, tags = wesnoth.wml_actions, wml.tag
 local traits = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_traits.lua")
 local upgrade_dialog = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_upgrade_dialog.lua")
 local auras = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/combat_auras.lua")
+local ai_plan = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_ai_plan.lua")
 local RANK_LIMIT = 20
 local function load_catalog(path)
     local catalog = {}
@@ -110,7 +111,7 @@ end
 
 local function choose_upgrade(unit, options)
     local function default() return { index = 1 } end
-    if wesnoth.sides[unit.side].controller == "ai" then return 1 end
+    if wesnoth.sides[unit.side].controller == "ai" then return ai_plan.upgrade_index(unit, options) end
     local result = wesnoth.sync.evaluate_single(_ "Hero Upgrades", function()
         local rank = progression.hero_rank(unit)
         local heading = stringx.vformat(_ "Choose a Rank $rank Upgrade", { rank = rank + 1 })

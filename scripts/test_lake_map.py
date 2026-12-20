@@ -74,6 +74,14 @@ def check_geometry():
 
 def run(team_size, public_addon):
     events = f"""
+    # Keep the stock RCA AI. These checks script the economy themselves.
+    [event]
+        name=prestart
+        [set_variable]
+            name=cp_hero_ai_off
+            value=yes
+        [/set_variable]
+    [/event]
     [lua]
         code=<<wesnoth.dofile("~add-ons/wesnoth-crownstone/tests/lake_map.lua")>>
     [/lua]

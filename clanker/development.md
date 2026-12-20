@@ -2,20 +2,12 @@
 
 The checkout and the Wesnoth add-on are both named `wesnoth-crownstone`. Use a separate profile so the normal Wesnoth 1.18 profile can install the server copy without replacing your development link.
 
-## Link and launch the checkout
-
-Run from the checkout root in Fish. Run the `ln` command only once. If it reports that the link already exists, inspect the target before replacing it.
+Run from the checkout root in Fish.
 
 ```fish
-set -l profile "$HOME/.local/share/wesnoth-crownstone-dev"
-set -l addons "$profile/userdata/data/add-ons"
-mkdir -p "$addons"
-ln -sT "$PWD" "$addons/wesnoth-crownstone"
-
-nix develop --command wesnoth --nocache \
-    --userdata-dir "$profile/userdata" \
-    --userconfig-dir "$profile/config" \
-    --usercache-dir "$profile/cache"
+nix run .#dev
 ```
 
-On later launches, skip `ln`. Start Wesnoth as usual, without the profile options, to play the server copy.
+The launcher creates or reuses a link to this checkout in `~/.local/share/wesnoth-crownstone-dev`. Wesnoth reads local edits with its cache disabled. If the add-on path already points elsewhere or contains a copy, the launcher stops so you can inspect it.
+
+Start Wesnoth as usual to play the server copy.

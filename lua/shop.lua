@@ -105,6 +105,15 @@ function shop.status(hero_id)
     return { slots = slots, gold = gold, offers = offers, sale_values = sale_values, slot_items = slot_items }
 end
 
+-- Read-only quote for any hero, in or out of the fountain area.
+-- Returns the quote and the reason the purchase is blocked, if any.
+function shop.quote(unit, item_id)
+    local item = type(item_id) == "string" and catalog.by_id[item_id]
+    if not item then return nil, "unknown_item" end
+    local quote, _, reason = plan(item, shop.inventory(unit), wesnoth.sides[unit.side].gold)
+    return quote, reason
+end
+
 -- Buy in a synced event. The catalog determines the ingredients and price.
 function shop.apply(hero_id, item_id)
     if wesnoth.current.synced_state ~= "synced" then return false, "not_synced" end
@@ -141,6 +150,12 @@ function shop.sell(hero_id, slot, expected_id)
     return true
 end
 
+function shop.transact(hero_id, choice)
+    if choice.action == "buy" then return shop.apply(hero_id, choice.item_id) end
+    if choice.action == "sell" then return shop.sell(hero_id, choice.slot, choice.item_id) end
+    return false, "cancelled"
+end
+
 -- Call from a synced menu event. choose(view) runs on the owner only and returns
 -- a selection or nil to cancel. It must not change game state.
 function shop.interact(hero_id, choose)
@@ -154,9 +169,9 @@ function shop.interact(hero_id, choose)
         return view and choose(view) or {}
     end, function() return {} end, side)
     if wesnoth.current.side ~= side then return false, "wrong_side" end
-    if choice.action == "buy" then return shop.apply(hero_id, choice.item_id) end
-    if choice.action == "sell" then return shop.sell(hero_id, choice.slot, choice.item_id) end
-    return false, "cancelled"
+    local applied, reason = shop.transact(hero_id, choice)
+    -- Older replays contain only one selection per opening.
+    return applied, reason, choice.keep_open == true
 end
 
 return shop

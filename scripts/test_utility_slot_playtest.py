@@ -14,6 +14,14 @@ from dev_1v1 import ROOT, profile_options
 from dev_economy_playtest import VARIANTS, build_launch_command, stage_economy_playtest
 
 TEST_EVENTS = """
+    # Keep the stock RCA AI. These checks script the economy themselves.
+    [event]
+        name=prestart
+        [set_variable]
+            name=cp_hero_ai_off
+            value=yes
+        [/set_variable]
+    [/event]
     [lua]
         code=<<wesnoth.dofile("~add-ons/wesnoth-crownstone/tests/utility_slot_playtest.lua")>>
     [/lua]
@@ -26,6 +34,14 @@ TEST_EVENTS = """
 """
 
 GUI_EVENTS = """
+    # Keep the stock RCA AI. These checks script the economy themselves.
+    [event]
+        name=prestart
+        [set_variable]
+            name=cp_hero_ai_off
+            value=yes
+        [/set_variable]
+    [/event]
     [event]
         name=side 1 turn 1 refresh
         [lua]

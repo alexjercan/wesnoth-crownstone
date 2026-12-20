@@ -19,6 +19,7 @@ local inspect_ui = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/inspect_unit.
 local scoreboard = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/scoreboard.lua")
 local scoreboard_ui = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/scoreboard_ui.lua")
 local announce_kill = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/kill_chat.lua")
+local hero_ai_plan = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_ai_plan.lua")
 
 local HERO_SLOTS = 6
 local WAVE_INTERVAL = 5
@@ -163,6 +164,7 @@ local function setup_fountain(side, team)
     actions.set_menu_item {
         id = "cp_" .. team .. "_shop",
         description = name,
+        synced = false,
         tags.filter_location { x = fx, y = fy, radius = FOUNTAIN_RADIUS },
         tags.show_if {
             tags.have_unit {
@@ -176,9 +178,7 @@ local function setup_fountain(side, team)
     }
 end
 
-function actions.cp_open_shop()
-    local hero = wesnoth.units.find_on_map { side = wesnoth.current.side, canrecruit = true }[1]
-    if not hero or not shop.interact(hero.id, shop_ui.choose) then return end
+local function refresh_shop_equipment(hero)
     shop_effects.refresh(hero)
 
     -- In 1.18, redraw alone does not invalidate the sidebar or gold counter.
@@ -190,6 +190,42 @@ function actions.cp_open_shop()
     end
     if x then wesnoth.interface.highlight_hex(x, y) end
     actions.redraw { clear_shroud = false }
+end
+
+wesnoth.custom_synced_commands.cp_shop_transaction = function(choice)
+    if shop.transact(choice.hero_id, choice) then
+        refresh_shop_equipment(wesnoth.units.get(choice.hero_id))
+    end
+end
+
+function actions.cp_open_shop()
+    local hero = wesnoth.units.find_on_map { side = wesnoth.current.side, canrecruit = true }[1]
+    if not hero then return end
+
+    -- Saved menus can still invoke this action as a synced event.
+    if wesnoth.current.synced_state == "synced" then
+        local selected_index
+        repeat
+            local applied, _, keep_open = shop.interact(hero.id, function(view)
+                local choice
+                choice, selected_index = shop_ui.choose(view, selected_index)
+                if choice then choice.keep_open = true end
+                return choice
+            end)
+            if not applied then return end
+            refresh_shop_equipment(hero)
+        until not keep_open
+        return
+    end
+
+    if not wesnoth.current.user_can_invoke_commands then return end
+    local view = shop.status(hero.id)
+    if not view then return end
+    shop_ui.open(view, function(choice)
+        choice.hero_id = hero.id
+        wesnoth.sync.invoke_command("cp_shop_transaction", choice)
+        return shop.status(hero.id)
+    end)
 end
 
 local aura_view = wesnoth.require("~add-ons/wesnoth-crownstone/lua/aura_view.lua")
@@ -291,7 +327,12 @@ local function draft_hero(side)
     assert(available[1], "No undrafted heroes remain")
     local use_rework = state.cp_hero_rework == true
     local catalog = use_rework and progression.rework_catalog or progression.catalog
-    local chosen = wesnoth.sides[side].controller == "ai" and available[1] or select_hero(available, side, catalog)
+    local chosen
+    if wesnoth.sides[side].controller == "ai" then
+        chosen = hero_ai_plan.draft(side, available) or available[1]
+    else
+        chosen = select_hero(available, side, catalog)
+    end
     state["cp_draft." .. chosen] = side
     local x, y = placeholder.x, placeholder.y
     local hero = wesnoth.units.create {
@@ -836,6 +877,8 @@ function actions.cp_refresh()
     elseif wesnoth.sides[side].controller ~= "null" then
         respawn_hero(side, turn)
         progression.refresh(side)
+        hero_ai_plan.prepare(side)
+        hero_ai_plan.shop(side)
     end
     rework_support.moves(side)
     hero_combat.apply_frozen_moves(side)
