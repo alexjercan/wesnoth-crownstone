@@ -918,22 +918,8 @@ local function fan(source, target, damage, level)
     end, FAN)
 end
 
-local function missed_javelin_fan(source, target)
-    if not source or not target or source.type ~= "CP_Hero_Javelineer" or not source.variables.cp_hero_rework then return end
-    local level = rank(source, "javelin_fan")
-    if level == 0 then return end
-    local a = event_weapon_index(source, "weapon")
-    if not a or source.attacks[a].name ~= "javelin" then return end
-    local d = event_weapon_index(target, "second_weapon")
-    local _, _, weapon = wesnoth.simulate_combat(source, a, target, d)
-    local resistance = target:resistance_against("pierce", false)
-    local raw = resistance < 100 and weapon.damage * 100 / (100 - resistance) or source.attacks[a].damage
-    revised_fan(source, target, raw, level)
-end
-
 function actions.cp_offensive_miss()
     local attacker, defender = pair()
-    missed_javelin_fan(attacker, defender)
     combat.rework_strike(attacker, defender, false, true)
     if attacker then
         shock_effect(attacker, 0)
@@ -1032,10 +1018,7 @@ function actions.cp_offensive_hit()
     local damage = tonumber(wml.variables.damage_inflicted)
     if not source or not target or not source.variables.cp_hero then return end
     control.hit(source, target, shop_effects.has_control)
-    if not damage or damage <= 0 then
-        missed_javelin_fan(source, target)
-        return
-    end
+    if not damage or damage <= 0 then return end
     local weapon = source.attacks[1]
     local defense = target:resistance_against(weapon.type, false)
     local raw = defense < 100 and damage * 100 / (100 - defense) or weapon.damage

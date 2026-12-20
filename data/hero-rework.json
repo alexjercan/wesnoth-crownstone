@@ -809,7 +809,7 @@
         {
           "id": "javelin_fan",
           "title": "Javelin Fan",
-          "description": "Each throw when you initiate combat hits enemy heroes and creeps in the two front flank hexes, even if the primary throw misses.",
+          "description": "Each landed throw when you initiate combat hits enemy heroes and creeps in the two front flank hexes.",
           "icon": "attacks/trishula.png",
           "ranks": [
             {
