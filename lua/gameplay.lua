@@ -871,8 +871,8 @@ function actions.cp_death()
     local streak = scoreboard.death(victim, killer)
     if killer and killer.variables.cp_hero and army_for(killer.side) ~= army_for(victim.side) then
         local moves_before_kill = killer.moves
-        local momentum = hero_combat.momentum(killer, victim)
-        hero_combat.shop_kill(killer, victim)
+        local momentum, used_momentum = hero_combat.momentum(killer, victim)
+        hero_combat.shop_kill(killer, victim, used_momentum)
         hero_combat.cap_frozen_moves(killer)
         shop_control.cap_pin_moves(killer, moves_before_kill)
         local bounty = victim.variables.cp_hero and (20 + 2 * progression.hero_rank(victim)) or structure_gold[victim.type]

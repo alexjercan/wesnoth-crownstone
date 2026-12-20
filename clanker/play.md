@@ -120,7 +120,7 @@ Sell items only at your own Fountain Shop, under the same conditions as buying. 
 
 Each copy takes one slot. The shop marks items whose bonuses do not stack with duplicate copies. Boots together add at most 1 maximum movement point. Vampirism uses the highest item percentage. Safe recovery items add healing only on turns when you recover safely outside the fountain. Bastion Shield also heals after damage outside the fountain. Item resistance does not reduce tower aura damage.
 
-The attack forecast includes item changes to damage, strikes, hit chance, resistances, Vampirism, and native Slow. It does not roll critical hits or show next-turn control effects. Daze removes one attack action from the target's next turn. Pin limits its next turn to 1 movement point. Slow and Pin each grant one target turn of immunity to the same effect after they end. Harrier Bow refunds 2 moves after combat if you kill an enemy during your attack.
+The attack forecast includes item changes to damage, strikes, hit chance, resistances, Vampirism, and native Slow. It does not roll critical hits or show next-turn control effects. Daze removes one attack action from the target's next turn. Pin limits its next turn to 1 movement point. Slow and Pin each grant one target turn of immunity to the same effect after they end. Harrier Bow sets remaining moves to 4 after a kill during your attack. Kite sets remaining moves to its rank after an attack. Kite and Momentum take priority, and movement limits still apply.
 
 Equipped items appear as small icons to the right of each visible hero on the map. Hover over the equipment icons in the unit sidebar to read their names and effects.
 

@@ -214,34 +214,35 @@ function actions.cp_attack_end()
     if revised and primary_kill then attacker.variables.cp_rework_native_target = defender.id end
     local kite, footwork = rank(attacker, "kite"), rank(attacker, "fleet_footwork")
     if kite > 0 then
-        attacker.moves = revised and math.max(attacker.moves, math.min(attacker.max_moves, saved + kite)) or saved + kite
+        attacker.moves = revised and math.min(attacker.max_moves, kite) or saved + kite
     elseif footwork > 0 and primary_kill then
         attacker.moves = footwork
     end
-    local refund = shop_effects.kill_moves(attacker)
-    if refund > 0 then
+    local kill_moves = shop_effects.kill_moves(attacker)
+    -- Kite fixes its own movement budget instead of stacking with the item.
+    if kill_moves > 0 and not (revised and kite > 0) then
         if primary_kill then
-            -- A native kill fires die after attack end. Refund after Momentum.
+            -- A native kill fires die after attack end. Let Momentum take priority.
             attacker.variables.cp_shop_refund_target = defender.id
-            if revised then attacker.variables.cp_rework_refund_base = saved end
-        elseif combat_kill then
-            attacker.moves = revised and math.max(attacker.moves, saved + refund) or attacker.moves + refund
+        elseif combat_kill == "item" then
+            attacker.moves = math.min(attacker.max_moves, kill_moves)
         end
     end
     combat.cap_frozen_moves(attacker)
     control.cap_pin_moves(attacker, saved)
 end
 
-function combat.shop_kill(killer, victim)
+function combat.shop_kill(killer, victim, used_momentum)
     if killer.variables.cp_shop_refund_target == victim.id then
         killer.variables.cp_shop_refund_target = nil
-        local refund = shop_effects.kill_moves(killer)
-        local base = killer.variables.cp_rework_refund_base
-        killer.moves = base and math.max(killer.moves, base + refund) or killer.moves + refund
-        killer.variables.cp_rework_refund_base = nil
+        local kill_moves = shop_effects.kill_moves(killer)
+        if kill_moves > 0 and not used_momentum then
+            killer.moves = math.min(killer.max_moves, kill_moves)
+        end
     elseif killer.variables.cp_before_attack_moves and shop_effects.kill_moves(killer) > 0 then
         -- A Lua critical hit or secondary hit can kill before attack end.
-        killer.variables.cp_shop_combat_kill = true
+        if used_momentum then killer.variables.cp_shop_combat_kill = "momentum"
+        elseif not killer.variables.cp_shop_combat_kill then killer.variables.cp_shop_combat_kill = "item" end
     end
 end
 
@@ -674,7 +675,7 @@ function combat.momentum(killer, victim)
     killer.variables.cp_momentum_turn, killer.variables.cp_momentum_used = turn, used
     killer.moves = purchased == 5 and killer.max_moves or math.max(1, killer.max_moves // 2 ^ used)
     killer.attacks_left = 1
-    if revised then return purchased end
+    return revised and purchased or nil, true
 end
 
 local function enemies(source)

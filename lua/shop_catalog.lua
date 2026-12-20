@@ -305,11 +305,11 @@ local items = {
             vision_hexes = 1,
             critical_hit_chance_pp = 15,
             initiated_hit_chance = { bonus_pp = 5, ceiling_pct = 90 },
-            post_combat_moves_on_kill = 2,
+            post_combat_moves_on_kill = 4,
         },
         effect_text = "+1 vision hex; +15% critical hit chance per strike."
             .. " When initiating combat, add up to 5 percentage points to hit chance, up to 90%."
-            .. " Gain 2 moves after combat if you kill an enemy during your attack.",
+            .. " After a kill during your attack, set remaining moves to 4, subject to movement limits. Kite and Momentum take priority.",
     },
     {
         id = "cp254-frostbite-bow",

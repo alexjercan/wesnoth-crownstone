@@ -358,7 +358,7 @@ All ten openings spend `<= 30g`. All ten skill orders spend exactly 20 picks (ou
 | Trip 4 | `Ironclad Greaves` (52g) | — *(or stage Boots 20 + 32)* | 52g | 180g | `[Breaker Blade, Twinfang Blade, Ironclad Greaves]` |
 
   - *Completed stats:* 42 HP, **6 max moves** (raises `Kite 4`'s `max_moves` ceiling!), +1 vision, `+18%` blade / `+33%` pierce / `-2%` impact, **`15x5` javelin** (5 `Javelin Fan` triggers + 98.98% Daze chance at 60% hit).
-  - *Item anti-synergy note:* Do **not** buy `Harrier Bow` expecting its `+2` kill-move refund to add on top of `Kite 2+`; rework combat takes `math.max` ([lua/hero_combat.lua](../lua/hero_combat.lua#L168), [lua/hero_combat.lua](../lua/hero_combat.lua#L179-L192)).
+  - *Item anti-synergy note:* Do **not** buy `Harrier Bow` for extra movement on a Javelineer with `Kite`. Kite sets the hero's post-combat movement budget and takes priority over Harrier Bow ([lua/hero_combat.lua](../lua/hero_combat.lua)).
 - **Situational alternatives:**
   - *Carry / anti-Archer duelist (180g, or 234g luxury):* Take `Set Javelin 1` at Pick #4 and build `Blade` (24g) → `Twinfang Blade` (72g, net 48g) → `Duelist's Edge` (66g) → `Bulwark Shield` (42g) = **180g** (upgrade `Duelist's Edge` → `Crownbreaker` for +54g → **234g**).
 - **Counters:** **Shieldbearer** (`impact` hits `-20%` weakness, melee takes no javelin reply, high pierce resistance blunts `Javelin Fan`), **Rider / Duelist** (high movement/Skirmisher closes past `Kite` with zero melee retaliation), and **Frostcaller / Lightkeeper** (`Frost Mend 4` / `Radiant Mend 4` cleanse `Breaker Blade` Daze; `Frozen Crossing` and `Snare Staff` Pin cap `Kite`'s post-combat movement refund).

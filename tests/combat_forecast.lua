@@ -795,7 +795,7 @@ local function check_item_critical_and_drain()
     end
     local sounds, bonus = attack_feedback(a, d)
     assert(sounds == 1 and not bonus, "Native drain needs one sound and no extra damage label")
-    assert(not d.valid and a.hitpoints == 3 and a.moves == 2, "Native kill did not cap drain or refund moves")
+    assert(not d.valid and a.hitpoints == 3 and a.moves == 4, "Native kill did not cap drain or set four moves")
     assert(a.experience == 4, "Native kill gave the wrong XP")
     d = spawn("CP_NE_Creep_0", 8, at("s"), nil, "creep")
     d.hitpoints = 7
@@ -829,7 +829,7 @@ local function check_item_critical_and_drain()
     mathx.random = random
     assert(ok, sounds)
     assert(sounds == 1 and bonus == "-1 bonus", "Bonus-lethal item crit needs one drain sound and capped bonus damage")
-    assert(not d.valid and a.hitpoints == 1 + strike * 25 // 100 and a.moves == 2,
+    assert(not d.valid and a.hitpoints == 1 + strike * 25 // 100 and a.moves == 4,
         "Critical kill did not drain from the native strike only or refund moves")
     assert(a.experience == 4, "Critical kill gave the wrong XP")
     clear()
@@ -2142,6 +2142,60 @@ local function check_winter_dread_radius()
     end
 end
 
+local function check_harrier_move_budget()
+    for _, remaining in ipairs { 0, 5 } do
+        local archer = spawn("Archer", 1, at(), nil, "rework")
+        local enemy = spawn("Archer", 2, at("s"), nil, "rework")
+        equip(archer, "harrier-bow")
+        force(archer, true)
+        force(enemy, false)
+        toughen(enemy)
+        archer.moves = remaining
+        attack(archer, enemy)
+        assert(enemy.valid and archer.moves == 0, "Harrier Bow restored movement without a kill")
+        enemy.hitpoints = 1
+        archer.moves = remaining
+        attack(archer, enemy)
+        assert(not enemy.valid and archer.moves == 4 and archer.attacks_left == 0,
+            "Harrier Bow did not set its exact four-move budget after a kill")
+        clear()
+    end
+    local rider = spawn("Rider", 1, at(), nil, "rework")
+    local enemy = spawn("CP_NE_Creep_0", 8, at("s"), nil, "creep")
+    buy(rider, "momentum", 5)
+    equip(rider, "harrier-bow")
+    force(rider, true)
+    enemy.hitpoints = 1
+    attack(rider, enemy)
+    assert(not enemy.valid and rider.moves == rider.max_moves and rider.attacks_left == 1,
+        "Harrier Bow overrode Unbroken Charge")
+    clear()
+end
+
+local function check_kite_move_budget()
+    for rank = 1, 4 do
+        local jav = spawn("Javelineer", 1, at(), nil, "rework")
+        local enemy = spawn("Archer", 2, at("s"), nil, "rework")
+        buy(jav, "kite", rank)
+        equip(jav, "harrier-bow")
+        force(jav, true)
+        force(enemy, false)
+        toughen(enemy)
+        for _, remaining in ipairs { 0, jav.max_moves } do
+            jav.moves = remaining
+            attack(jav, enemy)
+            assert(enemy.valid and jav.moves == rank and jav.attacks_left == 0,
+                "Kite did not set its exact move budget after a nonlethal attack")
+        end
+        enemy.hitpoints = 1
+        jav.moves = jav.max_moves
+        attack(jav, enemy)
+        assert(not enemy.valid and jav.moves == rank and jav.attacks_left == 0,
+            "Harrier Bow replaced Kite's ranked budget on a kill")
+        clear()
+    end
+end
+
 local function check_pinpoint_throw()
     local combat = wesnoth.require("~add-ons/wesnoth_moba/lua/hero_combat.lua")
     for rank = 1, 4 do
@@ -2603,6 +2657,8 @@ return function()
     check_quiver_item_fan()
     check_cold_snap_fan_order()
     check_frozen_crossing_refunds()
+    check_harrier_move_budget()
+    check_kite_move_budget()
     check_revised_set_javelin()
     check_chain_arrow()
     check_ember_brand()

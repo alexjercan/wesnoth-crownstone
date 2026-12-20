@@ -70,7 +70,7 @@ function status.read(unit, viewer, temporary_only)
             add(other, vformat(_ "Item critical hit bonus: +$chance percentage points per strike.", { chance = crit }))
         end
         if moves > 0 then
-            add(other, vformat(_ "Gain $moves moves after combat if this unit initiates and kills an enemy.", { moves = moves }))
+            add(other, vformat(_ "Set remaining moves to $moves after a kill during this unit's attack, subject to movement limits. Kite and Momentum take priority.", { moves = moves }))
         end
     end
     return major, other

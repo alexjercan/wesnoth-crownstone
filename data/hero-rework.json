@@ -830,7 +830,7 @@
         {
           "id": "kite",
           "title": "Kite",
-          "description": "After initiated combat, even if the target survives, regain up to the stated moves. Does not restore attacks. Use the best recovery, not a sum.",
+          "description": "After combat you initiate, set your remaining moves to the stated amount, even if the target survives. Movement limits still apply. Does not restore attacks or stack with Harrier Bow.",
           "icon": "attacks/spear-thrown.png",
           "ranks": [
             {

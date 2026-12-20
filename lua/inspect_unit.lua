@@ -204,7 +204,7 @@ local function attributes(unit, recovery)
         local damage = effects.initiated_damage(unit, target[1])
         if damage ~= 0 then stat(rows, target[2], delta(damage), _ "Item damage per strike when initiating. Included in the matchup forecast.") end
     end
-    if a.kill_moves > 0 then stat(rows, _ "Item movement on kill", delta(a.kill_moves)) end
+    if a.kill_moves > 0 then stat(rows, _ "Item move budget on kill", tostring(a.kill_moves)) end
     if a.pin then stat(rows, _ "Pin on attack", escape(_ "First hit"), _ "Limits movement. See the item tooltip for immunity and timing.") end
     if a.daze then stat(rows, _ "Daze on attack", escape(_ "First hit"), _ "See the item tooltip for eligible targets and timing.") end
     if #rows > 0 then return section(_ "Combat attributes", rows) end
