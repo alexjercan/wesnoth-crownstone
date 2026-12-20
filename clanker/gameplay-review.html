@@ -1,0 +1,929 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crownstone Pass | Gameplay &amp; Balance Review (Todo #434)</title>
+<style>
+:root {
+  color-scheme: dark;
+  font: 100%/1.55 system-ui, -apple-system, sans-serif;
+  --bg: #10191c;
+  --surface: #18262b;
+  --surface-alt: #142124;
+  --ink: #e8efeb;
+  --muted: #aab9b5;
+  --mint: #a4e7cd;
+  --line: #536964;
+  --tag: #24373c;
+  --good: #b6f0ca;
+  --good-bg: #1a332b;
+  --bad: #ffc0a8;
+  --bad-bg: #3a2828;
+  --warn: #f4d898;
+  --warn-bg: #38301c;
+  --info: #b5d8fa;
+  --info-bg: #1c2e3f;
+  --role-tank: #9bc6fa;
+  --role-support: #9ce7c9;
+  --role-attack: #e8bc78;
+  background: var(--bg);
+  color: var(--ink);
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { max-width: 72rem; margin: auto; padding: 2rem 1rem 4rem; }
+a { color: var(--mint); text-underline-offset: .18em; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--mint); outline-offset: 3px; }
+h1, h2, h3, h4 { line-height: 1.2; }
+h1 { font-size: clamp(1.85rem, 5vw, 3.25rem); margin: .2em 0 .35em; }
+h2 { font-size: clamp(1.35rem, 3vw, 1.85rem); margin: 0 0 .75rem; color: var(--mint); }
+h3 { font-size: 1.12rem; margin: 1.15rem 0 .45rem; }
+p, ul, ol { margin: .45rem 0 .85rem; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .9em; background: #1e3035; padding: .1em .35em; border-radius: .25em; }
+.eyebrow { color: var(--mint); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; font-size: .85rem; margin: 0; }
+.lead { font-size: 1.05rem; color: var(--ink); max-width: 65ch; }
+.meta { color: var(--muted); font-size: .92rem; }
+header, main > section { border-bottom: 1px solid var(--line); padding-bottom: 1.75rem; margin-bottom: 1.75rem; }
+nav { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: 1rem; }
+nav a { display: inline-block; padding: .35em .7em; background: var(--tag); border: 1px solid transparent; border-radius: .4em; text-decoration: none; font-size: .92rem; }
+nav a:hover { border-color: var(--mint); }
+.tag, .badge { display: inline-block; padding: .18em .55em; background: var(--tag); border-radius: .35em; font-size: .8rem; font-weight: 600; vertical-align: middle; }
+.badge-verified { color: var(--good); background: var(--good-bg); border: 1px solid #2e604c; }
+.badge-derived { color: var(--info); background: var(--info-bg); border: 1px solid #35587a; }
+.badge-hypothesis { color: var(--warn); background: var(--warn-bg); border: 1px solid #6b5829; }
+.badge-proposal { color: var(--bad); background: var(--bad-bg); border: 1px solid #6e423d; }
+.callout { border: 1px solid var(--line); border-left: 4px solid var(--mint); background: var(--surface); border-radius: .45rem; padding: .85rem 1.05rem; margin: 1rem 0; }
+.callout.warn { border-left-color: var(--warn); }
+.callout.danger { border-left-color: var(--bad); }
+.scroll { max-inline-size: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: .5rem; margin: 1rem 0; }
+table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+caption, th, td { padding: .5rem .7rem; text-align: left; vertical-align: top; }
+caption { font-weight: 700; background: #273d3b; color: var(--ink); }
+thead th { background: #1d2c2d; border-bottom: 1px solid var(--line); white-space: nowrap; }
+tbody tr:nth-child(even) { background: var(--surface-alt); }
+tbody tr { border-bottom: 1px solid #243639; }
+.number { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--muted); }
+.strong { color: var(--good); background: var(--good-bg); font-weight: 600; }
+.weak { color: var(--bad); background: var(--bad-bg); font-weight: 600; }
+.caution { color: var(--warn); background: var(--warn-bg); font-weight: 600; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: .85rem; margin: 1rem 0; }
+.cards.compact { grid-template-columns: repeat(auto-fit, minmax(min(100%, 16.5rem), 1fr)); }
+.card { --role: var(--mint); border: 1px solid var(--line); border-top: 3px solid var(--role); border-radius: .5rem; background: var(--surface); padding: .85rem 1rem; overflow-wrap: anywhere; }
+.card.tank { --role: var(--role-tank); }
+.card.support { --role: var(--role-support); }
+.card.attack { --role: var(--role-attack); }
+.card h3, .card h4 { margin: .35em 0 .4em; color: var(--role); }
+.card-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: .25rem .75rem; font-size: .9rem; margin: .5rem 0; }
+.kv dt { color: var(--muted); font-weight: 600; }
+.kv dd { margin: 0; }
+.math-block { background: #121e22; border: 1px solid #304448; border-radius: .4rem; padding: .7rem .9rem; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .86rem; overflow-x: auto; white-space: pre-wrap; margin: .5rem 0; }
+.legend-list { display: flex; flex-wrap: wrap; gap: .6rem 1.1rem; list-style: none; padding: 0; margin: .75rem 0; }
+.legend-list li { display: flex; align-items: center; gap: .4rem; font-size: .9rem; color: var(--muted); }
+.sources { font-size: .86rem; color: var(--muted); margin-top: .75rem; }
+footer { color: var(--muted); font-size: .88rem; margin-top: 2rem; }
+@media (max-width: 640px) {
+  body { padding: 1.25rem .75rem 2.5rem; }
+  .kv { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<header id="top">
+  <p class="eyebrow">Crownstone Pass / Todo #434 / Design-Only Balance Review</p>
+  <h1>Gameplay &amp; Balance Review</h1>
+  <p class="lead">Independent, code-verified balance review of the live Crownstone Wesnoth MOBA on <code>master</code>. This document audits live rules, highlights high-risk hero and item interactions, compares inventory capacities, proposes new counterplay items, and defines a staged playtest plan.</p>
+  <p class="meta">
+    <strong>Reviewed revision:</strong> <code>2856d04</code> (<code>master</code> HEAD; gameplay, map, and catalog files are byte-identical to <code>603a830</code>, with <code>2856d04</code> removing only two lines from <a href="../README.md">README.md</a>).
+    <strong>Status:</strong> Design review and proposals only. No live multiplayer match data, win rates, or pick rates were collected or assumed.
+  </p>
+  <ul class="legend-list" aria-label="Epistemic status legend">
+    <li><span class="badge badge-verified">Source-verified</span> Direct rule or value read from live WML, Lua, JSON, or map files.</li>
+    <li><span class="badge badge-derived">Derived estimate</span> Arithmetic computed from live rules (e.g., expected value, wave ceilings, hex distances).</li>
+    <li><span class="badge badge-hypothesis">Balance hypothesis</span> Design diagnosis or risk prediction requiring live playtest confirmation.</li>
+    <li><span class="badge badge-proposal">Proposal</span> Recommended change, new item, or tuning target; not live in the add-on.</li>
+  </ul>
+  <nav aria-label="On this page">
+    <a href="#summary">Executive Summary</a>
+    <a href="#recent">Recent Releases</a>
+    <a href="#heroes">Ten-Hero Audit</a>
+    <a href="#maps">Maps &amp; Siege</a>
+    <a href="#economy">Economy &amp; Pacing</a>
+    <a href="#items">Existing Shop</a>
+    <a href="#proposed-items">Proposed Items</a>
+    <a href="#inventory">Inventory Size</a>
+    <a href="#examples">Worked Math</a>
+    <a href="#playtest">Playtest Plan</a>
+  </nav>
+</header>
+
+<main>
+  <section id="summary">
+    <h2>1. Executive Summary</h2>
+    <div class="callout warn">
+      <strong>Scope &amp; Evidence Boundary:</strong> All mechanical claims below are verified against live repository sources at <code>2856d04</code> / <code>603a830</code>. Older notes in <code>clanker/</code> (such as <a href="shop-economy-350.md">shop-economy-350.md</a>) were treated as leads only and rechecked against live Lua/WML. No automated or human balance playtest was run for this review.
+    </div>
+    <div class="cards compact">
+      <article class="card attack">
+        <div class="card-header"><span class="tag">Priority 1 / Repeat Control</span><span class="badge badge-verified">Source-verified</span></div>
+        <h3>Daze has no immunity window</h3>
+        <p>Unlike Slow and Pin, <a href="../lua/shop_control.lua">shop_control.lua</a> tracks no immunity turn for Daze. A faster or kiting hero with <strong>Breaker Blade (56g)</strong> can strip an opponent's attack action on consecutive turns in 1v1 if it keeps landing initiating hits and Daze is not cleared. That is a lockout risk, not guaranteed immobilization.</p>
+      </article>
+      <article class="card attack">
+        <div class="card-header"><span class="tag">Priority 2 / Code Mismatch</span><span class="badge badge-verified">Source-verified</span></div>
+        <h3>Javelin Fan fires on all throws</h3>
+        <p><a href="../data/hero-rework.json">hero-rework.json</a> states only the two original throws trigger Javelin Fan, but <a href="../lua/hero_combat.lua">hero_combat.lua</a> has no strike-count guard: all 4 Quiver throws (or 5 with Twinfang) can fan out on hit. The <a href="../tests/combat_forecast.lua">native combat regression</a> explicitly expects the live behavior. Decide which rule to keep before changing either the code or the description.</p>
+      </article>
+      <article class="card attack">
+        <div class="card-header"><span class="tag">Priority 3 / Late Burst Ceiling</span><span class="badge badge-derived">Derived estimate</span></div>
+        <h3>Duelist &amp; Rider one-turn kills</h3>
+        <p>Permanent <strong>Flurry 4</strong> (<code>8x6</code>) + <strong>Killing Frenzy</strong> + <strong>Twinfang</strong> + <strong>Crownbreaker</strong> reaches <code>108.8</code> raw expected damage when initiating at 60% hit chance (<code>101.0</code> on retaliation), while <strong>Lance Charge 4</strong> (<code>22x2</code>, or <code>24x3</code> with Twinfang) punishes melee-unarmed ranged heroes with zero retaliation penalty.</p>
+      </article>
+      <article class="card support">
+        <div class="card-header"><span class="tag">Priority 4 / Retaliation Spike</span><span class="badge badge-derived">Derived estimate</span></div>
+        <h3>Ember Brand + Backdraft burst</h3>
+        <p>Since <code>603a830</code>, <strong>Ember Brand</strong> procs on retaliation and deals <em>unresisted</em> burn damage (<a href="../lua/hero_combat.lua">hero_combat.lua</a>). Combined with <strong>Backdraft 4</strong>, one Pyromancer retaliation hit deals up to <code>26–30</code> total damage against ranged attackers.</p>
+      </article>
+      <article class="card tank">
+        <div class="card-header"><span class="tag">Priority 5 / Siege &amp; Terrain</span><span class="badge badge-verified">Source-verified</span></div>
+        <h3>Zero villages &amp; tight Lake base</h3>
+        <p>Both public maps have <code>0</code> villages, and Lake has only <code>48</code> forest hexes (vs. <code>188</code> on Pass), weakening Archer's Woodcraft/Quiet Draw. Lake's new cliff arc places both Guard Towers close together near the Fountain; each has 65 HP and its aura deals 24 damage without stacking.</p>
+      </article>
+      <article class="card support">
+        <div class="card-header"><span class="tag">Priority 6 / Inventory</span><span class="badge badge-proposal">Proposal</span></div>
+        <h3>Test 3+1 Restricted Utility Slot</h3>
+        <p>Keep 3 core combat slots and add <strong>1 restricted utility slot</strong> (Boots, vision, anti-control, or recovery only). Avoid 6 slots, which double the stat ceiling, widen snowballs, and overflow the 72px unit icon overlay.</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="recent">
+    <h2>2. Impact of Recent Releases</h2>
+    <p>Four recent commits materially shifted early tempo, build paths, and combat matchups and are explicitly accounted for throughout this review:</p>
+    <div class="scroll" tabindex="0" role="region" aria-labelledby="recent-caption">
+      <table>
+        <caption id="recent-caption">Recent live changes verified in master (up to 603a830 / 2856d04)</caption>
+        <thead>
+          <tr>
+            <th scope="col">Commit / Feature</th>
+            <th scope="col">Live Rule <span class="badge badge-verified">Source-verified</span></th>
+            <th scope="col">Balance Impact <span class="badge badge-hypothesis">Balance hypothesis</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row"><code>4fe7e6b</code><br>Hero skill pick gates</th>
+            <td><a href="../scripts/generate_hero_rework.py">generate_hero_rework.py</a> enforces <code>min_rank</code> of <code>0, 0, 3, 5</code> on regular ranks 1–4 (unlocking on picks 1, 2, 4, 6) and <code>4, 0, 3, 5, 10</code> on signature ranks 1–5 (picks 5, 6, 7, 8, 11).</td>
+            <td>Successfully blocks pure rank-4 rushes at Hero Rank 4 (e.g., Evasion 4, Flurry 4, Lance Charge 4, or Frost Mend 4 cleanse now wait until Pick 6). Encourages healthier 2-branch openings (e.g., 2+2 into signature at Pick 5).</td>
+          </tr>
+          <tr>
+            <th scope="row"><code>3184115</code><br>First-turn Fountain Shop</th>
+            <td>Heroes draft on turn 1 with <code>0</code> moves/attacks (<a href="../lua/gameplay.lua">gameplay.lua</a>), start with <code>30 gold</code> (<a href="../scenarios/Crownstone_Pass.cfg">Crownstone_Pass.cfg</a>), and can immediately open Fountain Shop on turn 1 (<a href="../lua/shop.lua">shop.lua</a>).</td>
+            <td>Eliminates the awkward turn-2 shop delay. Makes turn-1 <code>30g</code> openings decisive: <strong>Blade (24g)</strong> gives Duelist +8 raw immediately; <strong>Boots (20g) + Rivet/Bead/Dressing (10g)</strong> spends all 30g and wins race to fords and Lake bridge.</td>
+          </tr>
+          <tr>
+            <th scope="row"><code>22bfcec</code><br>Lake base cliff arc</th>
+            <td><a href="../scripts/generate_lake_map.py">generate_lake_map.py</a> wraps a 13-hex impassable C-cliff (<code>Mm^Xm</code>) around the Crownstone at <code>(8,8)</code>, opening west toward the Fountain at <code>(2,8)</code> with both Guard Towers at <code>(6,7)</code> and <code>(6,9)</code>.</td>
+            <td>Creates strong defender advantage: attackers must route around cliff ends into overlapping Tower Aura 3 coverage (24 damage, strongest only) while defenders step 2 hexes into +10 HP/turn Fountain healing and instant shopping. High stalemate risk in even matches.</td>
+          </tr>
+          <tr>
+            <th scope="row"><code>603a830</code><br>Ember Brand on retaliation</th>
+            <td><a href="../lua/hero_combat.lua">hero_combat.lua</a> now invokes <code>ember_brand()</code> on Pyromancer's first direct hit per combat on <em>either</em> attack or retaliation (3/3x2/4x2/5x2 unresisted burn).</td>
+            <td>Major buff to Pyromancer's defensive trading—especially vs. ranged heroes, where Backdraft + Ember Brand stacks on the first retaliation hit. Increases demand for Cleanse (<code>Mender's Staff</code>, <code>Frost Mend 4</code>, <code>Radiant Mend 4</code>).</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="heroes">
+    <h2>3. Ten-Hero Balance Audit</h2>
+    <p>In standard reworked matches (<a href="../lua/hero_progression.lua">hero_progression.lua</a>), every hero starts at Hero Rank 0 with one weapon and no inherited perk. Note two live rework overrides in <code>progression.initialize()</code>: <strong>Archer's bow</strong> is raised from <code>7x3</code> to <code>8x3</code>, and <strong>Rider's weapon</strong> changes from <code>10x2</code> blade saber to <code>11x2</code> pierce lance. All ten heroes earn up to 20 points across 21 total branch steps.</p>
+
+    <div class="scroll" tabindex="0" role="region" aria-labelledby="hero-overview-caption">
+      <table>
+        <caption id="hero-overview-caption">Live reworked base stats (<a href="../units/heroes.cfg">heroes.cfg</a> + <a href="../lua/hero_progression.lua">hero_progression.lua</a>) and balance risk summary</caption>
+        <thead>
+          <tr>
+            <th scope="col">Hero</th>
+            <th scope="col">Role</th>
+            <th scope="col" class="number">HP</th>
+            <th scope="col" class="number">MP</th>
+            <th scope="col">Weapon (Rework)</th>
+            <th scope="col" class="number">60% EV</th>
+            <th scope="col">Notable Res.</th>
+            <th scope="col">1v1 / Team Risk <span class="badge badge-hypothesis">Hypothesis</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Vanguard</th>
+            <td><span class="tag">Tank</span> Frontline</td>
+            <td class="number">42</td>
+            <td class="number">5</td>
+            <td>8x3 pierce melee</td>
+            <td class="number">14.4</td>
+            <td>+15% blade, -15% impact</td>
+            <td class="strong">Balanced baseline; strong 2v2/3v3 anchor</td>
+          </tr>
+          <tr>
+            <th scope="row">Shieldbearer</th>
+            <td><span class="tag">Tank</span> Counter-tank</td>
+            <td class="number">46</td>
+            <td class="number">4</td>
+            <td>10x2 impact melee</td>
+            <td class="number">12.0</td>
+            <td>+20% blade/pierce, -25% fire</td>
+            <td class="caution">Kited easily in 1v1; massive 3v3 Aftershock</td>
+          </tr>
+          <tr>
+            <th scope="row">Archer</th>
+            <td><span class="tag">Attack</span> Ricochet</td>
+            <td class="number">36</td>
+            <td class="number">5</td>
+            <td>8x3 pierce ranged</td>
+            <td class="number">14.4</td>
+            <td>+15% impact, -15% blade</td>
+            <td class="caution">Strong wave clear; Woodcraft/Quiet Draw weak on Lake</td>
+          </tr>
+          <tr>
+            <th scope="row">Pyromancer</th>
+            <td><span class="tag">Attack</span> Cluster</td>
+            <td class="number">33</td>
+            <td class="number">5</td>
+            <td>8x3 fire ranged</td>
+            <td class="number">14.4</td>
+            <td>+25% fire, -25% cold</td>
+            <td class="weak">High retaliation burst post-603a830; fragile vs melee</td>
+          </tr>
+          <tr>
+            <th scope="row">Duelist</th>
+            <td><span class="tag">Attack</span> Assassin</td>
+            <td class="number">34</td>
+            <td class="number">6</td>
+            <td>6x4 blade melee</td>
+            <td class="number">14.4</td>
+            <td>+20% blade, -20% pierce</td>
+            <td class="weak">Over-tuned late burst + 80% Evasion floor</td>
+          </tr>
+          <tr>
+            <th scope="row">Rider</th>
+            <td><span class="tag">Attack</span> Finisher</td>
+            <td class="number">39</td>
+            <td class="number">8</td>
+            <td>11x2 pierce melee</td>
+            <td class="number">13.2</td>
+            <td>+20% blade, -25% pierce</td>
+            <td class="weak">Punishes ranged backline; Unbroken Charge snowball</td>
+          </tr>
+          <tr>
+            <th scope="row">Javelineer</th>
+            <td><span class="tag">Attack</span> Skirmisher</td>
+            <td class="number">39</td>
+            <td class="number">5</td>
+            <td>10x2 pierce ranged</td>
+            <td class="number">12.0</td>
+            <td>+15% pierce, -20% impact</td>
+            <td class="weak">Full-strike Fan and Kite 4 may put melee heroes at a disadvantage</td>
+          </tr>
+          <tr>
+            <th scope="row">General</th>
+            <td><span class="tag">Support</span> Commander</td>
+            <td class="number">41</td>
+            <td class="number">5</td>
+            <td>8x3 blade melee</td>
+            <td class="number">14.4</td>
+            <td>+15% pierce, -20% impact</td>
+            <td class="caution">Weak 1v1 duelist; top-tier 3v3 force multiplier</td>
+          </tr>
+          <tr>
+            <th scope="row">Frostcaller</th>
+            <td><span class="tag">Support</span> Debuff/Heal</td>
+            <td class="number">34</td>
+            <td class="number">5</td>
+            <td>11x2 cold ranged (Chaotic)</td>
+            <td class="number">13.2</td>
+            <td>+25% cold, -25% fire</td>
+            <td class="caution">Strong 2v2/3v3 combo (Cold Snap + Whiteout)</td>
+          </tr>
+          <tr>
+            <th scope="row">Lightkeeper</th>
+            <td><span class="tag">Support</span> Heal/Blind</td>
+            <td class="number">35</td>
+            <td class="number">5</td>
+            <td>7x3 arcane ranged (Lawful)</td>
+            <td class="number">12.6</td>
+            <td>+25% arcane, -20% pierce</td>
+            <td class="caution">Very fragile in 1v1; Daybreak + Mend anchor in 3v3</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="cards">
+      <article class="card tank" id="hero-vanguard">
+        <div class="card-header"><span class="tag">Tank / Melee Pierce</span><span class="badge badge-hypothesis">Balanced Anchor</span></div>
+        <h3>Vanguard</h3>
+        <dl class="kv">
+          <dt>Dominant choices</dt>
+          <dd><strong>Hold Ground</strong> (up to 8 temp HP/turn on first spear hit) + <strong>Anchor Stance</strong> (+20% defensive physical res) + <strong>Sweeping Spear</strong> (80% front cleave; Whirlwind at R11).</dd>
+          <dt>Weak / trap choices</dt>
+          <dd><strong>Intercept</strong> is dead weight in 1v1 (only buffs adjacent allies) and outshined early by Hold Ground in 2v2 unless protecting a ranged carry.</dd>
+          <dt>Breakpoints</dt>
+          <dd><em>Early (R1–4):</em> Strongest level-0 wave clearer among tanks (8x3). <em>Mid (R5–10):</em> Sweeping Spear + Hold Ground wins prolonged lane attrition. <em>Late (R11–20):</em> Whirlwind punishes melee clumps; scales linearly.</dd>
+          <dt>Counterplay &amp; context</dt>
+          <dd>Magical damage (Pyromancer, Frostcaller, Lightkeeper) bypasses Anchor Stance, and Shieldbearer's impact exploits -15% impact resistance. Solid in 1v1; shines in 2v2/3v3 where Intercept stacks multiplicatively with Winter Dread (<a href="../lua/combat_auras.lua">combat_auras.lua</a>).</dd>
+          <dt>Actionable tuning</dt>
+          <dd>Keep as the baseline benchmark. If 3v3 frontline stalls, check whether Intercept + Guard Aura + Rime Armor stacking makes carries unkillable.</dd>
+        </dl>
+      </article>
+
+      <article class="card tank" id="hero-shieldbearer">
+        <div class="card-header"><span class="tag">Tank / Melee Impact</span><span class="badge badge-hypothesis">Polarized Mobility</span></div>
+        <h3>Shieldbearer</h3>
+        <dl class="kv">
+          <dt>Dominant choices</dt>
+          <dd><strong>Shield Lock</strong> (up to 8 temp HP after surviving any attack, even without retaliating) + <strong>Aftershock</strong> (3-ring AoE; Earthshatter 100%/50%/25% at R11) + <strong>Guard Aura</strong> in team games.</dd>
+          <dt>Weak / trap choices</dt>
+          <dd><strong>Heavy Footing</strong> (-5% to -20% on the <em>first</em> physical hit only) loses value sharply against 4–7 strike attackers (Duelist, Vanguard, Archer). <strong>Shock</strong> requires consecutive hits on a 2-strike weapon (0.36 chance of 2/2 on flat without Twinfang).</dd>
+          <dt>Breakpoints</dt>
+          <dd><em>Early:</em> 4 MP makes lane arrival and shop trips painful; Marching Boots on turn 1 is near-mandatory. <em>Mid:</em> Twinfang Blade (+1 strike) unlocks Shock consistency. <em>Late:</em> Earthshatter + Shock wave rider dominates 3v3 chokes.</dd>
+          <dt>Counterplay &amp; context</dt>
+          <dd>Kited mercilessly by Javelineer/Archer and melted by Pyromancer (-25% fire). Weakest 1v1 chaser; premier 3v3 choke-breaker.</dd>
+          <dt>Actionable tuning</dt>
+          <dd>Consider changing Heavy Footing from "first physical hit" to a flat damage reduction per physical hit (e.g., -1/-2/-3/-4, min 1) so it actually counters multi-strike assassins.</dd>
+        </dl>
+      </article>
+
+      <article class="card attack" id="hero-archer">
+        <div class="card-header"><span class="tag">Attack / Ranged Pierce</span><span class="badge badge-hypothesis">Map-Dependent</span></div>
+        <h3>Archer</h3>
+        <dl class="kv">
+          <dt>Dominant choices</dt>
+          <dd><strong>Aimed Shot</strong> (+10% to +40% hit chance up to 90%) + <strong>Steady Aim</strong> (up to +5 dmg/strike on hit streaks) + <strong>Chain Arrow</strong> (50% bounces; Tenfold Volley at R11).</dd>
+          <dt>Weak / trap choices</dt>
+          <dd><strong>Quiet Draw</strong> (+1 to +4 ranged retaliation dmg in village/forest) is extremely narrow: there are <em>0 villages</em> on both maps, and Lake has only 48 forest hexes. <strong>Woodcraft</strong> may see less use on Lake's open roads; terrain counts alone do not measure where fights happen.</dd>
+          <dt>Breakpoints</dt>
+          <dd><em>Early:</em> 8x3 bow + Aimed Shot 2 (+20% hit) gives reliable 80% flat accuracy and Steady Aim streaks. <em>Mid:</em> Chain Arrow 1–4 clears clumped creep waves quickly. <em>Late:</em> Tenfold Volley (10 bounces per hit, revisiting targets!) shreds any pair of adjacent enemies.</dd>
+          <dt>Counterplay &amp; context</dt>
+          <dd>No melee retaliation makes Archer prime prey for Rider and Duelist (-15% blade). Aimed Shot is the best built-in counter to Duelist's Evasion and Lightkeeper's Blinding Light. Strong in both 1v1 and 3v3 on Pass; more fragile on Lake.</dd>
+          <dt>Actionable tuning</dt>
+          <dd>Monitor Tenfold Volley when only 2 enemies are adjacent (it can bounce back and forth 10 times per landed arrow, dealing 500% extra raw pierce per hit). Consider broadening Quiet Draw to hills/forest or capping revisits per target in Tenfold Volley.</dd>
+        </dl>
+      </article>
+
+      <article class="card attack" id="hero-pyromancer">
+        <div class="card-header"><span class="tag">Attack / Ranged Fire</span><span class="badge badge-hypothesis">Retaliation Spike</span></div>
+        <h3>Pyromancer</h3>
+        <dl class="kv">
+          <dt>Dominant choices</dt>
+          <dd><strong>Ember Brand</strong> (post-<code>603a830</code>: 5 unresisted burn/turn x2 on attack <em>or</em> retaliation) + <strong>Backdraft</strong> (+8 fire on first ranged retaliation hit) + <strong>Fireburst</strong> (50%/65% adjacent splash).</dd>
+          <dt>Weak / trap choices</dt>
+          <dd><strong>Cinderfield</strong> (2–8 fire trap on target hex, consumed on entry) is easy to walk around on open Pass lanes, though much stronger in Lake's narrow cliff/bridge chokes.</dd>
+          <dt>Breakpoints</dt>
+          <dd><em>Early:</em> Lowest base HP (33) makes Pyromancer vulnerable to turn-2/3 melee dives. <em>Mid (R5–6):</em> Ember Brand 4 + Backdraft 4 turns Pyromancer into a nightmare for ranged duelists. <em>Late:</em> Inferno (65% splash) punishes General/Lightkeeper deathballs.</dd>
+          <dt>Counterplay &amp; context</dt>
+          <dd>Zero melee retaliation means Rider, Duelist, and Vanguard bypass Backdraft completely (though Ember Brand now still needs a direct hit, which Pyromancer cannot land in melee). Frostcaller hits Pyromancer's -25% cold weakness, but eats brutal Backdraft+Brand retaliation unless cleansing.</dd>
+          <dt>Actionable tuning</dt>
+          <dd>Make Ember Brand respect fire resistance (consistent with Cinderfield and Backdraft) or reduce retaliation Ember Brand duration to 1 turn so Backdraft + Ember Brand does not double-punish ranged attackers.</dd>
+        </dl>
+      </article>
+
+      <article class="card attack" id="hero-duelist">
+        <div class="card-header"><span class="tag">Attack / Melee Blade</span><span class="badge badge-hypothesis">High Snowball Risk</span></div>
+        <h3>Duelist</h3>
+        <dl class="kv">
+          <dt>Dominant choices</dt>
+          <dd><strong>Flurry</strong> (+2 dmg, +2 strikes = <code>8x6</code> on <em>both</em> offense and retaliation) + <strong>Evasion</strong> (80% flat defense floor on all passable terrain!) + <strong>Critical Strike</strong> (50% Killing Frenzy + item crit on offense and retaliation).</dd>
+          <dt>Weak / trap choices</dt>
+          <dd><strong>Riposte</strong> is strong with Evasion, but often overkill once Flurry + Crit already one-round targets. <strong>Ghost Step 4</strong> concealment has no villages on either map and limited forest on Lake.</dd>
+          <dt>Breakpoints</dt>
+          <dd><em>Early:</em> Turn-1 Blade (24g) makes base saber <code>8x4</code> (32 raw). <em>Mid (R6):</em> Flurry 4 or Evasion 4 spikes sharply; 80% defense makes non-Aimed-Shot enemies miss 4 of 5 strikes. <em>Late (R11+):</em> Killing Frenzy + Twinfang + Crownbreaker can threaten a tank in a single combat.</dd>
+          <dt>Counterplay &amp; context</dt>
+          <dd>Low base HP (34) and -20% pierce leave Duelist vulnerable to Archer (Aimed Shot ignores Evasion), Javelineer, and Rider before Evasion 3–4 comes online. Dominant 1v1 duelist; high-priority focus target in 3v3.</dd>
+          <dt>Actionable tuning</dt>
+          <dd>Cap Evasion rank 4 at <code>70%</code> (50/55/60/70 or 45/55/65/70), make Flurry's bonus strikes offense-only (matching legacy behavior), and cap combined hero+item crit chance or give Killing Frenzy a lower multiplier (e.g., 1.5x).</dd>
+        </dl>
+      </article>
+
+      <article class="card attack" id="hero-rider">
+        <div class="card-header"><span class="tag">Attack / Melee Pierce</span><span class="badge badge-hypothesis">High Snowball Risk</span></div>
+        <h3>Rider</h3>
+        <dl class="kv">
+          <dt>Dominant choices</dt>
+          <dd><strong>Lance Charge</strong> (+25% to +100% damage both sides on offense) + <strong>Momentum</strong> (up to 4 follow-ups; <strong>Unbroken Charge</strong> = 5 follow-ups with <em>full</em> movement refunds) + <strong>Trailblazer</strong> (1 MP on all passable terrain).</dd>
+          <dt>Weak / trap choices</dt>
+          <dd><strong>Second Wind</strong> (2–8 HP once per turn on first kill) is overshadowed by Siphon Vial / Crimson Blade vampirism and Momentum tempo. <strong>Recon</strong> rank 1 (ignore night vision) is niche on compact Lake.</dd>
+          <dt>Breakpoints</dt>
+          <dd><em>Early:</em> 8 MP controls Pass rotations and fords from turn 2. <em>Mid (R6):</em> Lance Charge 4 (<code>22x2</code>) threatens one-turn kills on ranged heroes with <em>zero</em> retaliation downside. <em>Late (R11):</em> Unbroken Charge + Trailblazer clears whole creep waves in one turn and chains onto backliners.</dd>
+          <dt>Counterplay &amp; context</dt>
+          <dd>Melee pierce/spear heroes (Vanguard, Javelineer cannot retaliate melee; Vanguard retaliates at <code>20x3</code> into Rider's -25% pierce!) and Pin (<code>Snare Staff</code>) hard-stop Rider chains. Terrifying in 1v1 vs. ranged; premier flanker in 2v2/3v3.</dd>
+          <dt>Actionable tuning</dt>
+          <dd>Test the half-movement refund fallback already noted in <a href="../data/hero-rework.json">hero-rework.json</a> for Unbroken Charge, and consider making Lance Charge grant a modest melee damage bonus (+15%/rank) or limiting its bonus against melee-unarmed targets.</dd>
+        </dl>
+      </article>
+
+      <article class="card attack" id="hero-javelineer">
+        <div class="card-header"><span class="tag">Attack / Ranged Pierce</span><span class="badge badge-verified">Bug + Kite Risk</span></div>
+        <h3>Javelineer</h3>
+        <dl class="kv">
+          <dt>Dominant choices</dt>
+          <dd><strong>Javelin Quiver</strong> (<code>12x4</code> permanent ranged pierce) + <strong>Kite</strong> (regain up to 4 moves after initiating combat) + <strong>Javelin Fan</strong> (100% flanks; 5 ring-2 hexes at 50% at R11).</dd>
+          <dt>Weak / trap choices</dt>
+          <dd><strong>Pinpoint Throw</strong> (+5% to +20% on <em>first</em> throw only, only if no enemy was adjacent at turn start) is low-impact compared to Quiver, Kite, and Fan.</dd>
+          <dt>Breakpoints</dt>
+          <dd><em>Early:</em> 39 HP + +15% pierce wins early ranged trades. <em>Mid (R6):</em> Quiver 4 + Kite 2–4 makes Javelineer nearly uncatchable by 4–5 MP melee heroes. <em>Late (R11):</em> Javelin Barrage currently fires on all 4–5 throws due to missing strike cap in <a href="../lua/hero_combat.lua">hero_combat.lua</a>.</dd>
+          <dt>Counterplay &amp; context</dt>
+          <dd>Zero melee retaliation and -20% impact (Shieldbearer) are nominal weaknesses, but Kite 3–4 prevents 4–5 MP melee from ever closing without Pin/Slow or Rider's 8 MP. Test whether full-strike Fan and Kite give Javelineer too much safety and wave clear in both formats.</dd>
+          <dt>Actionable tuning</dt>
+          <dd><strong>Fix first:</strong> enforce the 2-original-throw cap on Javelin Fan in <code>hero_combat.lua</code> to match <code>hero-rework.json</code>. Second, test Kite at <code>1/1/2/3</code> moves (or cap post-combat retreat when slowed/dazed).</dd>
+        </dl>
+      </article>
+
+      <article class="card support" id="hero-general">
+        <div class="card-header"><span class="tag">Support / Melee Blade</span><span class="badge badge-hypothesis">Mode-Sensitive</span></div>
+        <h3>General</h3>
+        <dl class="kv">
+          <dt>Dominant choices</dt>
+          <dd><strong>Leadership</strong> (+20% allied weapon dmg on offense &amp; defense) + <strong>Formation</strong> (+20% all-type defensive res) + <strong>Grand Rally</strong> (expands aura radius 1→5 hexes + 2 temp HP).</dd>
+          <dt>Weak / trap choices</dt>
+          <dd><strong>Reserve Orders</strong> (2–8 temp HP to 1 adjacent allied hero) is completely useless in 1v1 and requires tight clumping (inviting Fireburst/Aftershock) in 3v3. <strong>Good Fortune</strong> competes with Formation/Leadership early.</dd>
+          <dt>Breakpoints</dt>
+          <dd><em>Early (R1–4):</em> No free starting aura and no self-buffs make General a sub-par 1v1 duelist (only buffs creeps). <em>Mid (R5–10):</em> Grand Rally radius 2–4 lets General buff teammates safely out of splash range. <em>Late (R11):</em> Field Command (5-hex radius) covers an entire lane fight.</dd>
+          <dt>Counterplay &amp; context</dt>
+          <dd>Weakest 1v1 hero (every branch except base 8x3 sword buffs <em>other</em> units); arguably the highest-value 3v3 force multiplier. Vulnerable to Shieldbearer (-20% impact) and zero-assist-gold starvation.</dd>
+          <dt>Actionable tuning</dt>
+          <dd>Keep Field Command at radius 5 (do not make it map-wide). In 1v1, General's creep-buffing identity is niche; consider letting Reserve Orders target self at half value if no allied hero is adjacent.</dd>
+        </dl>
+      </article>
+
+      <article class="card support" id="hero-frostcaller">
+        <div class="card-header"><span class="tag">Support / Ranged Cold</span><span class="badge badge-hypothesis">High 3v3 Synergy</span></div>
+        <h3>Frostcaller</h3>
+        <dl class="kv">
+          <dt>Dominant choices</dt>
+          <dd><strong>Frost Mend</strong> (2–8 adjacent heal + full cleanse at R4) + <strong>Winter Dread</strong> (-5% to -20% enemy dmg in 1 hex; <strong>Whiteout</strong> = -30% in 3 hexes at R11) + <strong>Cold Snap</strong> (+1 to +4 cold dmg per allied hit).</dd>
+          <dt>Weak / trap choices</dt>
+          <dd><strong>Cold Snap</strong> is dead in 1v1 (only buffs <em>other</em> allies' hits, though lane creeps count!). <strong>Frozen Crossing</strong> (-1 to -4 MP) is strong in 1v1/picks but doesn't reduce damage like Frostbite Bow's Slow.</dd>
+          <dt>Breakpoints</dt>
+          <dd><em>Early:</em> Chaotic alignment swings <code>11x2</code> from <code>8x2</code> (Day) to <code>14x2</code> (Night)—huge turn 5–6 First/Second Watch spike. <em>Mid (R6):</em> Frost Mend 4 cleanse shuts down Ember Brand, Slow, Pin, and Daze. <em>Late (R11):</em> Whiteout (-30% dmg, 3-hex radius) + Cold Snap (+4 cold/hit on Duelist's 6–7 strikes = +24–28 bonus cold!) dominates 3v3.</dd>
+          <dt>Counterplay &amp; context</dt>
+          <dd>34 HP, -25% fire, no melee retaliation. Focus-fire during Day (Morning/Afternoon) or dive with Rider/Pyromancer. Cold Snap + multi-strike ally (Duelist/Vanguard/Archer) is one of the strongest 2v2/3v3 combos in the game.</dd>
+          <dt>Actionable tuning</dt>
+          <dd>Monitor Cold Snap + Duelist Flurry (6–7 hits) in 2v2/3v3; if burst is excessive, cap Cold Snap bonus triggers at 3 per combat.</dd>
+        </dl>
+      </article>
+
+      <article class="card support" id="hero-lightkeeper">
+        <div class="card-header"><span class="tag">Support / Ranged Arcane</span><span class="badge badge-hypothesis">3v3 Anchor / 1v1 Fragile</span></div>
+        <h3>Lightkeeper</h3>
+        <dl class="kv">
+          <dt>Dominant choices</dt>
+          <dd><strong>Radiant Mend</strong> (2–8 adjacent heal + full cleanse at R4) + <strong>Blinding Light</strong> (-5% to -20% enemy hit chance in 1 hex; <strong>Daybreak</strong> = -30% in 3 hexes, 20% floor at R11) + <strong>Beacon</strong> (+20% magical res to adjacent allied heroes).</dd>
+          <dt>Weak / trap choices</dt>
+          <dd><strong>Guiding Light</strong> (+5% to +20% hit chance on <em>one</em> single allied hero strike, consumed hit or miss) is very low value per skill point compared to General's persistent Good Fortune aura. <strong>Rescue Beacon</strong> (extra MP when healing a hero below 50% HP) is dead in 1v1 and situational in 2v2.</dd>
+          <dt>Breakpoints</dt>
+          <dd><em>Early:</em> Lawful alignment gives strong Morning/Afternoon (turns 2–3: <code>9x3</code> arcane) but weak Night (<code>5x3</code>). <em>Mid:</em> Radiant Mend 4 + Mender's Staff creates +12 HP/turn adjacent sustain + cleanse. <em>Late:</em> Daybreak (-30% hit chance, 3-hex radius) is devastating in 3v3 fights.</dd>
+          <dt>Counterplay &amp; context</dt>
+          <dd>35 HP, -20% pierce, no melee retaliation—prime Rider/Archer/Javelineer target. Weakest 1v1 hero alongside General because 4 of 5 branches are ally-facing or defensive.</dd>
+          <dt>Actionable tuning</dt>
+          <dd>Buff <strong>Guiding Light</strong> to apply for the entire next allied hero <em>combat</em> (not just one strike) so it competes with Beacon and Radiant Mend.</dd>
+        </dl>
+      </article>
+    </div>
+    <p class="sources">Sources: <a href="../data/hero-rework.json">data/hero-rework.json</a>, <a href="../scripts/generate_hero_rework.py">scripts/generate_hero_rework.py</a>, <a href="../units/heroes.cfg">units/heroes.cfg</a>, <a href="../lua/hero_progression.lua">lua/hero_progression.lua</a>, <a href="../lua/hero_traits.lua">lua/hero_traits.lua</a>, <a href="../lua/hero_combat.lua">lua/hero_combat.lua</a>, <a href="../lua/combat_auras.lua">lua/combat_auras.lua</a>.</p>
+  </section>
+
+  <section id="maps">
+    <h2>4. Map Flow, Terrain, Rotations &amp; Siege</h2>
+    <p>Both public arenas share the same creep wave rules (<a href="../lua/gameplay.lua">gameplay.lua</a>) and lane AI (<a href="../lua/lane_ai.lua">lane_ai.lua</a>), but their geometry produces dramatically different pacing, hero viability, and siege dynamics.</p>
+
+    <div class="scroll" tabindex="0" role="region" aria-labelledby="map-compare-caption">
+      <table>
+        <caption id="map-compare-caption">Source-verified geometry comparison: Crownstone Pass vs. Crownstone Lake</caption>
+        <thead>
+          <tr>
+            <th scope="col">Metric</th>
+            <th scope="col" class="number">Crownstone Pass</th>
+            <th scope="col" class="number">Crownstone Lake</th>
+            <th scope="col">Gameplay Implication <span class="badge badge-hypothesis">Hypothesis</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Playable grid</th>
+            <td class="number">40 &times; 40 (1,600 hexes)</td>
+            <td class="number">40 &times; 16 (640 hexes)</td>
+            <td>Lake compresses cross-lane rotations and speeds up first contact.</td>
+          </tr>
+          <tr>
+            <th scope="row">Towers per team</th>
+            <td class="number">6 (2 Outer, 2 Inner, 2 Guard)</td>
+            <td class="number">4 (0 Outer, 2 Inner, 2 Guard)</td>
+            <td>Lake skips Outer Towers (<code>cp_no_outer_towers=yes</code>), exposing Tier-2 (16 HP) towers immediately and cutting structure gold from 220g to 170g.</td>
+          </tr>
+          <tr>
+            <th scope="row">Fountain &rarr; frontline tower</th>
+            <td class="number">24–25 hexes (Outer)</td>
+            <td class="number">10–11 hexes (Inner)</td>
+            <td>Fountain shopping trips cost ~8–10 turns round-trip on Pass vs. ~4–5 turns on Lake, making Boots and safe recovery far more valuable on Pass.</td>
+          </tr>
+          <tr>
+            <th scope="row">Guard Tower spacing</th>
+            <td class="number">4 hexes apart</td>
+            <td class="number">2 hexes apart</td>
+            <td>On Lake, both Tier-3 Guard Towers (24 HP aura, radius 3) overlap completely across the base throat; attackers cannot isolate one side without eating 24 HP/turn.</td>
+          </tr>
+          <tr>
+            <th scope="row">Fountain &rarr; Crownstone / Guards</th>
+            <td class="number">3 hexes / 2–4 hexes</td>
+            <td class="number">6 hexes / 4 hexes</td>
+            <td>Lake's C-cliff (<code>22bfcec</code>) forces attackers around cliff ends directly toward the Fountain's 2-hex heal/shop zone (<code>x=4</code>, just 2 hexes from the Guard Towers).</td>
+          </tr>
+          <tr>
+            <th scope="row">Forest hexes / Villages</th>
+            <td class="number">188 forest / 0 villages</td>
+            <td class="number">48 forest / 0 villages</td>
+            <td><strong>Zero villages</strong> on both maps makes the village half of Quiet Draw and Ghost Step 4 unused. Lake's sparse shoulder forest heavily nerfs Archer's Woodcraft.</td>
+          </tr>
+          <tr>
+            <th scope="row">Cross-lane connector</th>
+            <td class="number">Center forest ford (20,20)</td>
+            <td class="number">Bank bridge (12,7) &amp; 11 hexes</td>
+            <td>Pass rewards scouting/Rider/Duelist forest ambushes; Lake's 1-hex wooden bridge over marshy inlet creates a hard choke where Cinderfield, Aftershock, and Fireburst excel.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="cards">
+      <article class="card tank">
+        <div class="card-header"><span class="tag">Lake Cliff Arc (22bfcec)</span><span class="badge badge-hypothesis">High Stall Risk</span></div>
+        <h3>Base Siege Asymmetry on Lake</h3>
+        <p>The C-shaped <code>Mm^Xm</code> cliff wall (<a href="../scripts/generate_lake_map.py">generate_lake_map.py</a>) protects the recessed Crownstone from direct lake-side assault, forcing attackers around the north/south cliff ends past the Guard Towers at <code>(6,7)</code> and <code>(6,9)</code>. Because defenders can step 2 hexes west into their Fountain for +10 HP/turn and instant item swaps while attackers absorb 24 HP/turn unmitigated Tower Aura 3, breaking a defended Lake base without a massive lead or ranged/siege burst risks prolonged stalemates.</p>
+      </article>
+      <article class="card support">
+        <div class="card-header"><span class="tag">Lane AI &amp; Tower Mechanics</span><span class="badge badge-verified">Source-verified</span></div>
+        <h3>Creep Tanking &amp; Tower Recovery</h3>
+        <p>Creeps deal <code>25%</code> damage to heroes (<a href="../units/creeps.cfg">creeps.cfg</a>) and pursue enemies within <code>6</code> hexes inside their 3-hex lane corridor (<a href="../lua/lane_ai.lua">lane_ai.lua</a>). Towers have <strong>no combat retaliation</strong>, recover <code>2 HP/turn</code> when undamaged, and pulse <code>8 / 16 / 24</code> unresisted damage within 3 hexes on their army's turn (<a href="../lua/gameplay.lua">gameplay.lua</a>). High-burst heroes (Duelist, Rider, Javelineer with Kite) can step in, deal 25–45 structure damage, and leave or absorb one pulse, while low-DPS tanks struggle to crack 55–65 HP towers that heal 2 HP every quiet turn.</p>
+      </article>
+    </div>
+    <p class="sources">Sources: <a href="../maps/Crownstone_Pass.map">maps/Crownstone_Pass.map</a>, <a href="../maps/Crownstone_Pass_Lake.map">maps/Crownstone_Pass_Lake.map</a>, <a href="../scripts/generate_map.py">scripts/generate_map.py</a>, <a href="../scripts/generate_lake_map.py">scripts/generate_lake_map.py</a>, <a href="../scenarios/Crownstone_Pass.cfg">scenarios/Crownstone_Pass.cfg</a>, <a href="../scenarios/Crownstone_Pass_Lake.cfg">scenarios/Crownstone_Pass_Lake.cfg</a>, <a href="../lua/lane_ai.lua">lua/lane_ai.lua</a>.</p>
+  </section>
+
+  <section id="economy">
+    <h2>5. XP, Gold Snowball &amp; Late-Game Pacing</h2>
+    <div class="scroll" tabindex="0" role="region" aria-labelledby="econ-caption">
+      <table>
+        <caption id="econ-caption">Live economy &amp; progression rules (<a href="../lua/gameplay.lua">gameplay.lua</a>, <a href="../lua/hero_progression.lua">hero_progression.lua</a>, <a href="../scenarios/Crownstone_Pass.cfg">Crownstone_Pass.cfg</a>)</caption>
+        <thead>
+          <tr>
+            <th scope="col">System</th>
+            <th scope="col">Verified Live Rule <span class="badge badge-verified">Source-verified</span></th>
+            <th scope="col">Snowball / Pacing Diagnosis <span class="badge badge-hypothesis">Balance hypothesis</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Starting &amp; passive gold</th>
+            <td><code>30g</code> starting gold; <code>income=-2</code> (cancels Wesnoth +2 base); <code>0</code> village gold; loyal upkeep. Turn-1 shop enabled (<code>3184115</code>).</td>
+            <td>Without passive income, a hero pushed off the wave loses access to last-hit gold and may struggle to recover the item gap. Hero and structure bounties still offer a route back.</td>
+          </tr>
+          <tr>
+            <th scope="row">Creep waves &amp; bounties</th>
+            <td>Every 5 turns from Turn 5: 3 melee + 2 ranged per lane (+1 next-tier melee every 5th wave). Gold: <code>5g / 3g / 1g</code> for Tier 0 / 1 / 2 kills. XP: <code>4 / 8 / 16</code> per kill (Wesnoth <code>kill_experience=8</code>).</td>
+            <td><strong>Barracks paradox:</strong> Destroying enemy barracks upgrades <em>your</em> creeps to Tier 1/2—which cuts enemy <em>gold</em> per wave (25g to 15g to 5g) but <strong>doubles or quadruples kill XP</strong> (20 to 40 to 80 XP) if they can safely farm the five regular creeps. Bonus creeps and combat XP are excluded.</td>
+          </tr>
+          <tr>
+            <th scope="row">Hero &amp; structure bounties</th>
+            <td>Hero kill: <code>20 + 2 &times; victim_rank</code> (killer only; <strong>0 assist gold</strong>). Towers: <code>25g</code> each; Barracks: <code>35g</code> each.</td>
+            <td>Winner-take-all hero bounties starve supports (General, Lightkeeper, Frostcaller) in 2v2/3v3 and amplify carry snowballs. One early kill + tower = <code>45g</code> (nearly 2 full Tier-0 waves).</td>
+          </tr>
+          <tr>
+            <th scope="row">XP curve &amp; pick gates</th>
+            <td>Rank <code>r &rarr; r+1</code> costs <code>10 + 2r</code> XP. Cumulative XP: Rank 4 = <code>52</code>, Rank 5 (Signature) = <code>70</code>, Rank 6 (R4 skills) = <code>90</code>, Rank 10 (Lv2) = <code>190</code>, Rank 11 (Capstone) = <code>220</code>, Rank 20 (Lv3) = <code>580</code>.</td>
+            <td>Smooth linear-quadratic curve. At four kill XP each, 55 level-0 creep kills alone cover rank 11. That is 11 sets of five last hits, not a time-to-rank forecast: combat XP, the extra creep and missed last hits change the timing. Hero kills (8 XP at Lv1, 16 XP at Lv2) heavily accelerate Rank 10–11 capstones.</td>
+          </tr>
+          <tr>
+            <th scope="row">Respawn &amp; recovery</th>
+            <td>Respawn delay: <code>1 + floor(rank / 4)</code> turns (1 turn at R0–3, 2 at R4–7, 3 at R8–11, 6 at R20). Safe recovery: <code>1, 2, 3, 5, 8</code> HP/turn (reset by hero/tower damage, not creeps); Fountain: <code>10</code> HP/turn.</td>
+            <td>Short early respawn (1–2 turns) keeps early deaths forgiving on Lake, though Pass's 25-hex walkback still costs 4–5 turns of lane presence. Late deaths (4–6 turns) decide base sieges cleanly.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p><strong>Turn-1 shop impact (<code>3184115</code>) <span class="badge badge-derived">Derived estimate</span>:</strong> With 30g available immediately after draft, three openings dominate: (1) <strong>Blade (24g)</strong> for 3–4 strike carries (Duelist gains +8 raw immediately, 6g banked); (2) <strong>Marching Boots (20g) + Iron Rivet / Ward Bead / Field Dressing (10g)</strong> for exact 30g tempo and fast lane/ford arrival; (3) <strong>Wooden Shield (20g) + Iron Rivet (10g)</strong> for frontline durability that upgrades cleanly to Bulwark Shield for just <code>12g</code> more.</p>
+  </section>
+
+  <section id="items">
+    <h2>6. Existing Shop Catalog Audit</h2>
+    <p>The live catalog (<a href="../lua/shop_catalog.lua">shop_catalog.lua</a>) contains <strong>11 basics (10–24g)</strong> and <strong>17 advanced recipes (42–120g)</strong> across 3 inventory slots (<a href="../lua/shop.lua">shop.lua</a>). Direct ingredients credit 100% of their full price; resale pays 50% rounded down. Only five basics (<code>Iron Rivet</code>, <code>Padded Vest</code>, <code>Ward Bead</code>, <code>Keen Fang</code>, <code>Field Dressing</code>) allow duplicate stacking; Boots cap movement at <code>+1 MP</code>, and Vampirism takes the highest single value (<a href="../lua/shop_effects.lua">shop_effects.lua</a>).</p>
+
+    <div class="scroll" tabindex="0" role="region" aria-labelledby="item-audit-caption">
+      <table>
+        <caption id="item-audit-caption">High-risk, underperforming, and keystone items in the live 28-item catalog</caption>
+        <thead>
+          <tr>
+            <th scope="col">Item (Price)</th>
+            <th scope="col">Live Effect <span class="badge badge-verified">Source-verified</span></th>
+            <th scope="col">Audit Finding &amp; Recommendation <span class="badge badge-hypothesis">Hypothesis</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Breaker Blade (56g)</th>
+            <td>+2 dmg/strike, +8% phys res, <strong>Daze</strong> (removes 1 attack on target's next turn on offensive hit).</td>
+            <td class="weak"><strong>Critical risk:</strong> No Daze immunity turn in <a href="../lua/shop_control.lua">shop_control.lua</a>. Can remove consecutive attack actions in 1v1 if the buyer keeps landing hits. Test a one-turn Daze immunity window matching Slow and Pin.</td>
+          </tr>
+          <tr>
+            <th scope="row">Twinfang Blade (72g)</th>
+            <td>+1 dmg/strike, <strong>+1 strike</strong>, +3 HP.</td>
+            <td class="weak"><strong>Multiplier outlier:</strong> +50% strikes on 2-strike kits (Rider, Shieldbearer, Javelineer, Frostcaller) and stacks with Flurry/Quiver/Lance Charge/Crit. Watch closely; consider 78–84g or restricting extra strikes to 1 from items.</td>
+          </tr>
+          <tr>
+            <th scope="row">Crownbreaker (120g)</th>
+            <td>+4 dmg (+5 vs hero on offense), <strong>+35% crit</strong>.</td>
+            <td class="caution"><strong>Synergy spike:</strong> Stacks additively with Duelist's Killing Frenzy (50% + 35% = 85% double-damage crit on offense &amp; defense). Fair price for other heroes, extreme on Duelist.</td>
+          </tr>
+          <tr>
+            <th scope="row">Frostbite Bow (58g) &amp; Snare Staff (54g)</th>
+            <td>Offensive <strong>Slow</strong> (halves move &amp; dmg) / <strong>Pin</strong> (limits to 1 MP), each with 1-turn post-expiry immunity.</td>
+            <td class="strong"><strong>Well-designed counterplay:</strong> Immunity turn prevents perma-lock. Pin is essential counterplay to Rider Momentum and Javelineer Kite.</td>
+          </tr>
+          <tr>
+            <th scope="row">Mender's Staff (50g) vs. Banner Buckler (50g)</th>
+            <td>Mender's: +6% mag res, +4 HP, +2 safe rec, <strong>+4 adj heal + Burn cleanse</strong>.<br>Banner: +10% phys res, +4 HP, <strong>+3 adj heal</strong>.</td>
+            <td class="caution"><strong>Dominance gap:</strong> Post-<code>603a830</code>, Mender's Staff's Burn cleanse + higher heal + safe recovery strictly outclasses Banner Buckler at the exact same 50g price unless facing all-physical teams.</td>
+          </tr>
+          <tr>
+            <th scope="row">Siege Bow (50g)</th>
+            <td>+1 vision, +4 HP, +1 dmg (+3 vs creeps on offense).</td>
+            <td class="caution"><strong>Weak slot efficiency:</strong> Despite the name "Siege", it gives only +1 dmg vs structures and +3 vs creeps. Poor mid-game slot use compared to Harrier Bow (60g) or Breaker Blade (56g).</td>
+          </tr>
+          <tr>
+            <th scope="row">Keen Fang (22g)</th>
+            <td>+10% crit per strike (<code>stack_duplicates = true</code>).</td>
+            <td class="caution"><strong>Slot-scaling hazard:</strong> Fine at 3 slots (max +30% for 66g), dangerous if inventory expands to 6 slots (+60% for 132g).</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="proposed-items">
+    <h2>7. Proposed New Items (7 Differentiated Additions)</h2>
+    <p>These seven proposals target specific gaps in the current 28-item catalog: anti-control, structure siege, anti-multi-strike, anti-evasion/concealment, anti-Burn/Tower-aura defense, non-healing support tempo, and anti-sustain. All player-facing effect descriptions follow the project's effect-text conventions (<a href="../AGENTS.md">AGENTS.md</a>). <span class="badge badge-proposal">Proposal</span></p>
+
+    <div class="scroll" tabindex="0" role="region" aria-labelledby="proposed-caption">
+      <table>
+        <caption id="proposed-caption">Provisional catalog additions: recipes, player-facing text, counters, and anti-stacking rules</caption>
+        <thead>
+          <tr>
+            <th scope="col">Item &amp; Role</th>
+            <th scope="col" class="number">Price &amp; Recipe</th>
+            <th scope="col">Provisional Player-Facing Effect</th>
+            <th scope="col">Target Problem / Counters</th>
+            <th scope="col">Anti-Stacking Rule</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Aegis Charm<br><span class="tag">Utility</span></th>
+            <td class="number"><strong>48g</strong><br>Ward Bead (10) + Field Dressing (10) + 28g fee</td>
+            <td>+6% magical resistance; +2 safe recovery HP per turn. Once per round, prevent the first Slow, Pin, or Daze applied to you. Does not stack.</td>
+            <td>Counters Breaker Blade Daze, Snare Staff Pin, and Frostbite Bow Slow in 1v1/2v2 without requiring a cleanse support. Countered by multi-control focus fire in 3v3.</td>
+            <td>Unique passive; duplicate copies do not stack. Cannot prevent Frozen Crossing movement slow if desired as a Frostcaller niche (or include it in playtest).</td>
+          </tr>
+          <tr>
+            <th scope="row">Sapper's Pick<br><span class="tag">Attack</span></th>
+            <td class="number"><strong>52g</strong><br>Blade (24) + Iron Rivet (10) + 18g fee</td>
+            <td>+4 maximum HP; +1 weapon damage per strike, or +5 when initiating combat only against structures. Does not stack.</td>
+            <td>Breaks Lake cliff-arc siege stalemates and gives tanks/supports a structure-pushing option without inflating hero-vs-hero burst. Countered by defending heroes punishing the low PvP stats.</td>
+            <td>Duplicate copies do not stack; structure bonus applies only on initiated attacks, not splash.</td>
+          </tr>
+          <tr>
+            <th scope="row">Thornmail Coat<br><span class="tag">Defense</span></th>
+            <td class="number"><strong>58g</strong><br>Wooden Shield (20) + Padded Vest (16) + 22g fee</td>
+            <td>+12% physical resistance; +4 maximum HP. When struck in melee combat, deal 2 pierce damage to the attacker per strike. Does not stack.</td>
+            <td>Direct counter to Duelist Flurry (6–7 hits = 12–14 reflect pierce into Duelist's -20% pierce!) and Rider. Countered by ranged heroes and magical damage.</td>
+            <td>Duplicate copies do not stack; reflect damage does not trigger vampirism, crit, or on-hit control.</td>
+          </tr>
+          <tr>
+            <th scope="row">True-Sight Lantern<br><span class="tag">Utility</span></th>
+            <td class="number"><strong>46g</strong><br>Hunter's Bow (20) + Field Dressing (10) + 16g fee</td>
+            <td>+2 vision hexes. Reveal concealed enemies within 2 hexes. When initiating combat, add +10% hit chance, up to 90%. Does not stack.</td>
+            <td>Gives non-Archer heroes counterplay against Duelist's Evasion/Ghost Step 4, Archer's Woodcraft/Ambush, and Lightkeeper's Blinding Light. Countered by low raw combat stats.</td>
+            <td>Duplicate copies do not stack; accuracy bonus shares the 90% ceiling with Harrier Bow and Good Fortune.</td>
+          </tr>
+          <tr>
+            <th scope="row">Cinderbane Salve<br><span class="tag">Defense</span></th>
+            <td class="number"><strong>48g</strong><br>Oak Staff (20) + Iron Rivet (10) + 18g fee</td>
+            <td>+10% magical resistance; +5 maximum HP. Reduce Burn and Tower Aura damage taken by 3 per tick. Does not stack.</td>
+            <td>Direct counter to Pyromancer's post-<code>603a830</code> unresisted Ember Brand and Lake's 24-damage Guard Tower aura. Countered by physical burst.</td>
+            <td>Duplicate copies do not stack; flat reduction cannot lower tick damage below 1.</td>
+          </tr>
+          <tr>
+            <th scope="row">Herald's Horn<br><span class="tag">Utility</span></th>
+            <td class="number"><strong>44g</strong><br>Oak Staff (20) + Field Dressing (10) + 14g fee</td>
+            <td>+6% magical resistance; +4 maximum HP. At the start of your turn, adjacent allied heroes gain +1 movement point for their next turn. Does not stack across allies.</td>
+            <td>Gives supports (General, Lightkeeper, Frostcaller) a proactive engagement/disengagement tool that helps 4-MP Shieldbearer and 5-MP Vanguard catch Javelineer. Countered by AoE punishing adjacent grouping.</td>
+            <td>Does not stack with multiple Horns or Rescue Beacon (use highest bonus); cannot exceed Boots/terrain caps.</td>
+          </tr>
+          <tr>
+            <th scope="row">Executioner's Halberd<br><span class="tag">Attack</span></th>
+            <td class="number"><strong>62g</strong><br>Blade (24) + Siphon Vial (22) + 16g fee</td>
+            <td>+2 weapon damage per strike. When initiating combat against heroes and creeps, hits halve healing the target receives until the end of its next turn. Does not stack.</td>
+            <td>Direct counter to Frost Mend / Radiant Mend + Mender's Staff + Crimson Blade / Soulleech Staff sustain walls. Countered by Cleanse (rank-4 Mend) and burst damage.</td>
+            <td>Duplicate copies do not stack; applies only on initiated hits; cleansable by rank-4 Mend.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="inventory">
+    <h2>8. Inventory Size Recommendation: 3 vs. 4 vs. 6 &amp; 3+1 Alternative</h2>
+    <p>Live inventory capacity is <code>3</code> slots (<a href="../lua/shop.lua">shop.lua</a>). The shop can buy a finished item directly and apply credit for owned ingredients without staging missing ingredients. A full inventory still needs an ingredient to be consumed or an item to be sold. The core tradeoff is carrying situational counterplay versus raising the combat ceiling and reward for a gold lead.</p>
+
+    <div class="scroll" tabindex="0" role="region" aria-labelledby="inv-caption">
+      <table>
+        <caption id="inv-caption">Comparison of inventory capacity models (derived from live item prices &amp; <a href="../lua/shop_effects.lua">shop_effects.lua</a>)</caption>
+        <thead>
+          <tr>
+            <th scope="col">Model</th>
+            <th scope="col" class="number">Typical Full Build Cost</th>
+            <th scope="col">Recipe Ergonomics</th>
+            <th scope="col">Power Ceiling &amp; Snowball</th>
+            <th scope="col">UI / Overlay &amp; Engineering</th>
+            <th scope="col">Verdict <span class="badge badge-proposal">Proposal</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">3 Slots<br>(Current Live)</th>
+            <td class="number">150–238g</td>
+            <td>Cramped: holding 2 finished items leaves only 1 slot, blocking 2-ingredient staging.</td>
+            <td>Tightest ceiling; sharpest offense/defense/boots tradeoff; late gold sits idle after ~170–220g.</td>
+            <td>Clean 3-icon map overlay (<a href="../lua/shop_effects.lua">shop_effects.lua</a>); zero migration needed.</td>
+            <td class="caution">Viable baseline, but punishes counterplay items.</td>
+          </tr>
+          <tr>
+            <th scope="row">3 Core + 1 Utility Slot<br>(Restricted 3+1)</th>
+            <td class="number">195–285g</td>
+            <td>Frees 1 core slot by moving Boots / Lantern / Aegis Charm / Horn into the dedicated Utility slot.</td>
+            <td><strong>Controlled ceiling:</strong> cannot stack 4 Attack or 4 Defense items; keeps 3-slot combat math intact while enabling counterplay &amp; mobility.</td>
+            <td>4 icons still fit a 72px hex (<code>y=19,31,43,55</code>); requires simple category tag check in <code>shop.lua</code>.</td>
+            <td class="strong"><strong>Recommended primary option.</strong> Best power-to-agency ratio.</td>
+          </tr>
+          <tr>
+            <th scope="row">4 Slots<br>(Unrestricted)</th>
+            <td class="number">210–300g</td>
+            <td>Smooth: can hold 2 finished items plus both ingredients of a 3rd recipe.</td>
+            <td>Higher late combat ceiling; allows <code>Crownbreaker + Twinfang + Duelist's Edge + Breaker</code> unless capped.</td>
+            <td>4 icons fit hex overlay; needs explicit anti-stacking caps (crit, strikes, resistances).</td>
+            <td class="caution">Acceptable fallback <em>only</em> with global stat caps.</td>
+          </tr>
+          <tr>
+            <th scope="row">6 Slots<br>(Unrestricted)</th>
+            <td class="number">315–420g</td>
+            <td>Very loose; removes almost all slot management.</td>
+            <td><strong>Severe snowball risk:</strong> leader converts gold lead into 6 stacked items (e.g., 6&times; Keen Fang = +60% crit for 132g, or simultaneous max burst + defense + control), erasing counterplay.</td>
+            <td>Overflows 72px hex sprite overlay (<code>y=19+12&times;5=79</code>) and crowds sidebar &amp; shop dialog.</td>
+            <td class="weak"><strong>Reject</strong> at current item power and match length.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout">
+      <strong>Clear Recommendation <span class="badge badge-proposal">Proposal</span>:</strong> Implement the <strong>3 Core + 1 Restricted Utility Slot (3+1)</strong> model as the first expansion test. Restrict the 4th slot to <em>Mobility, Vision, Anti-Control, and Recovery</em> items (<code>Marching Boots</code>, <code>Wayfinder Boots</code>, <code>Ironclad Greaves</code>, <code>Field Dressing</code>, <code>True-Sight Lantern</code>, <code>Aegis Charm</code>, <code>Herald's Horn</code>). This moves the "Boots tax" off a 4-MP tank's core slots and lets players buy counterplay against Evasion or Daze. Keep the slot free of direct weapon damage and extra strikes. Test accuracy, movement, and resistance separately: they can still change kill rates and favor the gold leader. Only consider unrestricted 4 slots if 3+1 proves confusing in UI, and pair it with hard item caps (max <code>+1</code> bonus strike, <code>+35%</code> crit, and <code>+30%</code> physical/magical resistance from items).
+    </div>
+  </section>
+
+  <section id="examples">
+    <h2>9. Worked Quantitative Examples</h2>
+    <p>These estimates assume 60% hit chance and neutral time of day unless stated otherwise. Actual terrain defense varies by unit. Raw expected damage assumes all strikes and listed damage ticks can resolve; it does not account for lethal strikes ending combat, healing, cleansing, or retreat. <span class="badge badge-derived">Derived estimate</span></p>
+
+    <div class="cards">
+      <article class="card attack">
+        <div class="card-header"><span class="tag">Example 1 / Duelist Burst</span><span class="badge badge-derived">Derived estimate</span></div>
+        <h3>Flurry 4 + Killing Frenzy + Twinfang + Crownbreaker</h3>
+        <div class="math-block">Mid-game (Rank 6, 66g): Flurry 4 (8x6) + Duelist's Edge (+3 vs hero, +20% crit)
+  Weapon vs hero: 11x6 blade, 20% double-damage crit
+  vs Lightkeeper (35 HP, 0% blade, flat 60%):
+    EV = 6 * 0.6 * 11 * 1.20 = 47.5 dmg (exceeds 35 HP by +36%)
+  vs Vanguard (42 HP, +15% blade -&gt; 9 dmg/hit):
+    EV = 6 * 0.6 * 9 * 1.20 = 38.9 dmg (93% of Vanguard's base HP)
+
+Late-game (Rank 11, 192g): Flurry 4 (8x6) + Killing Frenzy (50% crit)
+  + Twinfang Blade (+1 dmg, +1 strike) + Crownbreaker (+4 dmg, +1 when initiating vs hero, +35% crit)
+  Weapon vs hero: 14x7 initiating, 13x7 retaliating; 85% crit in both cases
+  vs 0% blade at 60% hit: initiating EV = 7 * 0.6 * 14 * 1.85 = 108.8 dmg
+                        retaliating EV = 7 * 0.6 * 13 * 1.85 = 101.0 dmg</div>
+        <p><strong>Takeaway:</strong> Because Flurry 4 and Killing Frenzy apply on both offense and retaliation, a late Duelist threatens heavy damage even on retaliation. The damage package is available at rank 11, while also taking Evasion 4 calls for rank 13 or later. Proposed <strong>Thornmail Coat</strong> (2 pierce reflect/hit = 14–17 reflect dmg into -20% pierce) + <strong>True-Sight Lantern</strong> (+10% accuracy) + capping Evasion at 70% directly address this ceiling.</p>
+      </article>
+
+      <article class="card attack">
+        <div class="card-header"><span class="tag">Example 2 / Rider Charge</span><span class="badge badge-derived">Derived estimate</span></div>
+        <h3>Lance Charge 4 + Twinfang: Ranged vs. Melee Targets</h3>
+        <div class="math-block">Base rework lance: 11x2 pierce melee (lua/hero_progression.lua:50-54)
+With Lance Charge 4 (x2 both sides on offense): 22x2 pierce
+With Twinfang Blade (+1 dmg, +1 strike): (11+1)*2 = 24x3 pierce
+
+Target A: Lightkeeper (35 HP, -20% pierce, NO melee retaliation)
+  LC4 only: 26x2 -&gt; EV = 31.2; P(2/2 hits on flat) = 36% -&gt; 52 dmg (lethal)
+  LC4 + Twinfang: 29x3 -&gt; EV = 52.2; P(&gt;=2 hits) = 64.8% -&gt; 58-87 dmg (lethal)
+  Retaliation taken by Rider: 0 dmg
+
+Target B: Vanguard (42 HP, 0% pierce, 8x3 melee spear -&gt; 16x3 -&gt; 20x3 vs Rider -25% pierce)
+  Vanguard retaliation EV = 3 * 0.6 * 20 = 36.0 dmg vs Rider's 39 HP!</div>
+        <p><strong>Takeaway:</strong> Lance Charge's "both sides take double damage" drawback works brilliantly against melee heroes, but vanishes entirely against the five ranged heroes who have zero melee retaliation. Adding <strong>Twinfang Blade</strong> pushes Rider to a 64.8% one-turn kill on Lightkeeper at 60% hit chance.</p>
+      </article>
+
+      <article class="card attack">
+        <div class="card-header"><span class="tag">Example 3 / Pyromancer 603a830</span><span class="badge badge-derived">Derived estimate</span></div>
+        <h3>Retaliation Ember Brand 4 + Backdraft 4 vs. Frostcaller</h3>
+        <div class="math-block">Frostcaller (34 HP, -25% fire) initiates on Pyromancer (33 HP, -25% cold) at Dawn/Dusk
+Pyromancer retaliates: 8x3 fire -&gt; 10x3 vs -25% fire
+On first retaliation hit (P(&gt;=1 hit in 3 at 60%) = 1 - 0.4^3 = 93.6%):
+  Backdraft 4: +8 fire * 1.25 = +10 fire dmg
+  Ember Brand 4 (603a830): 5 unresisted burn/turn * 2 turns = 10 dmg
+Total retaliation EV = (3 * 0.6 * 10) + 0.936 * (10 + 10) = 18.0 + 18.7 = 36.7 dmg</div>
+        <p><strong>Takeaway:</strong> Even though Frostcaller is Pyromancer's intended elemental counter (-25% cold), Frostcaller takes <code>36.7</code> expected retaliation damage (exceeding its <code>34</code> base HP) unless it has Frost Mend 4 cleanse or Mender's Staff. Making Ember Brand respect fire resistance or halving retaliation burn duration restores fair ranged trading.</p>
+      </article>
+
+      <article class="card attack">
+        <div class="card-header"><span class="tag">Example 4 / Javelineer Fan Mismatch</span><span class="badge badge-verified">Source-verified</span></div>
+        <h3>Quiver 4 + Javelin Fan 4: Live Code vs. Documented Spec</h3>
+        <div class="math-block">Base javelin: 10x2 pierce ranged; Quiver 4: 12x4 pierce ranged
+Spec (data/hero-rework.json:857): "Only the original throws can trigger Javelin Fan."
+Live code (lua/hero_combat.lua:1059-1062): triggers revised_fan() on EVERY hit.
+
+At Fan 4 (100% flanks) on flat (60% hit):
+  Documented (2 throws fan): 1.2 expected fan procs -&gt; 14.4 dmg per flank hex
+  Live code (4 throws fan): 2.4 expected fan procs -&gt; 28.8 dmg per flank hex (+100% AoE!)
+  With Twinfang (5 throws): 3.0 expected fan procs -&gt; 36.0 dmg per flank hex</div>
+        <p><strong>Takeaway:</strong> The missing strike counter doubles Javelineer's AoE output at Quiver 4 (and 2.5&times; with Twinfang), turning a skirmisher into the game's highest-DPS wave and clump clearer while still retreating 4 hexes with Kite.</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="playtest">
+    <h2>10. Staged Playtest Plan &amp; Rollback Criteria</h2>
+    <p>Because no live multiplayer telemetry exists yet, changes should be validated in four isolated stages using both 1v1 (<a href="developer-setup.md">dev_1v1.py</a> + public Pass/Lake 1v1) and 2v2/3v3 matches. Do not bundle inventory expansion with hero reworks in the same stage. <span class="badge badge-proposal">Proposal</span></p>
+
+    <div class="scroll" tabindex="0" role="region" aria-labelledby="playtest-caption">
+      <table>
+        <caption id="playtest-caption">Four-stage playtest roadmap with target metrics and reversal criteria</caption>
+        <thead>
+          <tr>
+            <th scope="col">Stage</th>
+            <th scope="col">Changes Tested</th>
+            <th scope="col">Match Matrix &amp; Logged Metrics</th>
+            <th scope="col">Success Signal</th>
+            <th scope="col">Reversal / Rollback Criteria</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Stage 0<br>Parity &amp; Lockout Fixes</th>
+            <td>1. Enforce 2-throw cap on Javelin Fan.<br>2. Add 1-turn Daze immunity to Breaker Blade.<br>3. Make Ember Brand respect fire resistance (or 1-turn on retaliation).</td>
+            <td>4&times; 1v1 (Pass &amp; Lake) featuring Javelineer, Pyromancer, Duelist, Frostcaller. Log: Daze uptime %, Pyromancer retaliation kills, Javelineer AoE damage share.</td>
+            <td>Zero infinite Daze lockouts; Frostcaller wins Day-neutral/Night duels vs Pyromancer when initiating; Javelineer wave clear aligns with Archer.</td>
+            <td>Revert Ember Brand nerf if Pyromancer loses &gt;70% of ranged 1v1s even with Backdraft 3+. Keep a Fan cap only if the two-throw rule is confirmed as the target design; otherwise update the skill text. Keep Daze immunity if it breaks repeated attack denial without making Breaker Blade uncompetitive.</td>
+          </tr>
+          <tr>
+            <th scope="row">Stage 1<br>Late-Burst &amp; Siege Tuning</th>
+            <td>1. Cap Duelist Evasion 4 at 70% &amp; test offense-only Flurry strikes.<br>2. Test Rider Unbroken Charge half-MP refund.<br>3. Audit Lake base siege duration.</td>
+            <td>4&times; 1v1 + 2&times; 2v2/3v3 (Pass &amp; Lake). Log: Rank 11+ one-turn kills, turn of first Guard Tower fall, turns elapsed from Guard Tower unlock to Crownstone fall.</td>
+            <td>Late fights last 2–3 exchanges instead of 1; Lake base siege resolves within 12–18 turns of Inner Tower fall rather than stalling indefinitely.</td>
+            <td>Rollback Flurry/Evasion nerf if Duelist cannot threaten squishy ranged carries at Rank 6–10. If Lake base stalls &gt;20 turns repeatedly, widen cliff gap or move Guard Towers 1 hex east (further from Fountain).</td>
+          </tr>
+          <tr>
+            <th scope="row">Stage 2<br>Inventory 3+1 vs. 4-Slot</th>
+            <td>A/B test <strong>3 Core + 1 Utility Slot</strong> against current 3-slot baseline (keep item catalog fixed first).</td>
+            <td>4&times; matched-pair 1v1 + 2&times; 3v3 (swapped sides). Log: unspent gold at turns 30/45/end, shop trips, net spend, time-to-kill delta, leader-vs-trailer gold-to-power gap.</td>
+            <td>4-MP/5-MP heroes keep Boots + 3 core items; unspent late gold drops without shortening time-to-kill by &gt;15% or widening leader snowball.</td>
+            <td>Revert to 3 slots if 3+1 increases leader win conversion or adds UI confusion without increasing counterplay purchases; do not escalate to 6 slots.</td>
+          </tr>
+          <tr>
+            <th scope="row">Stage 3<br>Proposed Items Rollout</th>
+            <td>Introduce the 7 proposed counterplay items (start with Aegis Charm, Thornmail Coat, True-Sight Lantern, Sapper's Pick, Cinderbane Salve).</td>
+            <td>4&times; 1v1 + 4&times; 2v2/3v3. Log: item purchase diversity, counter-item buy rate when facing Duelist/Pyro/Control/Sustain, structure push speed with Sapper's Pick.</td>
+            <td>At least 4 of 7 new items are bought situationally; no single new item becomes a mandatory every-match buy across &gt;60% of heroes.</td>
+            <td>Nerf or pull any new item bought in &gt;60% of builds regardless of matchup (e.g., if Sapper's Pick makes backdoor tower rushes unanswerable or Thornmail shuts down all melee).</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p><strong>Review Limits:</strong> Static code and arithmetic audit of revision <code>2856d04</code> (gameplay identical to <code>603a830</code>). No live multiplayer games, AI-vs-AI simulations, or engine balance playtests were executed; all balance risk ratings are hypotheses derived from source rules and expected-value math. Reference docs checked: <a href="game-design.html#hero-rework">game-design.html#hero-rework</a>, <a href="game-design.html#items">game-design.html#items</a>, <a href="play.md">play.md</a>, <a href="shop-economy-350.md">shop-economy-350.md</a>, and <a href="map.md">map.md</a>.</p>
+  <p><a href="#top">Back to top</a></p>
+</footer>
+</body>
+</html>
