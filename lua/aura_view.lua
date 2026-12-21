@@ -6,7 +6,7 @@ local traits = wesnoth.require(root .. "hero_traits.lua")
 local auras = wesnoth.require(root .. "combat_auras.lua")
 local tags = wml.tag
 local vformat = stringx.vformat
-local view = { title = _ "Active combat aura modifiers" }
+local view = {}
 
 function view.terrain_visible(viewer, x, y)
     local sides = wesnoth.sides
@@ -56,17 +56,19 @@ function view.resistance_unit(unit, values)
     return unit
 end
 
+-- Return the texts, the source IDs, and the aura field of each line.
 function view.lines(unit, values, sources)
-    local lines, origins = {}, {}
-    if not values then return lines, origins end
+    local lines, origins, fields = {}, {}, {}
+    if not values then return lines, origins, fields end
     local active = false
     for _, value in pairs(values) do
         if value > 0 then active = true; break end
     end
-    if not active then return lines, origins end
+    if not active then return lines, origins, fields end
     local function add(field, text, alternate)
         if values[field] <= 0 then return end
         lines[#lines + 1] = vformat(text, { n = values[field] })
+        fields[#lines] = field:gsub("^defense_", "")
         if sources then origins[#lines] = { sources[field], alternate and sources[alternate] } end
     end
     local function roles(attack, retaliation, both, on_attack, on_retaliation)
@@ -102,7 +104,7 @@ function view.lines(unit, values, sources)
     add("frost_ward", _ "Frost Ward: -$n% incoming weapon damage on defense against heroes and creeps.")
     add("intercept", _ "Intercept: -$n% incoming weapon damage on defense against heroes and creeps.")
     add("sanctuary", _ "Sanctuary: -$n pp to the opponent's hit chance on attack and defense against heroes and creeps.")
-    return lines, origins
+    return lines, origins, fields
 end
 
 function view.notes(unit, values)
@@ -123,20 +125,6 @@ function view.notes(unit, values)
         notes[#notes + 1] = vformat(_ "Different resistance auras add together before the engine cap ($n% for this aura object).", { n = cap })
     end
     return notes
-end
-
--- Use the same viewer-local projection for the sidebar and Inspect Unit.
-function view.status(unit, viewer)
-    local values = view.values(unit, viewer)
-    local lines = view.lines(unit, values)
-    if #lines == 0 then return nil end
-    local tooltip = { tostring(view.title) }
-    for _, text in ipairs(lines) do tooltip[#tooltip + 1] = tostring(text) end
-    for _, text in ipairs(view.notes(unit, values)) do tooltip[#tooltip + 1] = tostring(text) end
-    return tags.element {
-        image = "misc/laurel.png~SCALE(12,12)",
-        tooltip = table.concat(tooltip, "\n"),
-    }
 end
 
 return view

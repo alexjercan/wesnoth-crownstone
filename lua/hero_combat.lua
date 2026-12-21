@@ -639,7 +639,7 @@ function combat.burn_turn(side)
     for _, unit in ipairs(units.find_on_map { side = side }) do
         local duration = unit.variables.cp_burn_turns
         if duration and duration > 0 then
-            local _, cleanse = traits.restoration(unit, side)
+            local _, cleanse = traits.restoration(unit)
             if cleanse then duration = 0 else duration = duration - 1 end
             local source_id = unit.variables.cp_burn_source
             local source = source_id and units.get(source_id)

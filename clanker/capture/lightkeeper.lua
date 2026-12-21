@@ -32,8 +32,21 @@ local function hero(id, kind, side, x, y, facing, leader)
     return unit
 end
 
+-- Later ranks need a minimum hero level. Reach it without buying other branches.
+local function unlock(unit, id)
+    for level = progression.hero_rank(unit), 19 do
+        unit.variables.cp_hero_rank = level
+        unit.experience = progression.cost(level)
+        for _, choice in ipairs(progression.options(unit)) do
+            if choice.id == id then return end
+        end
+    end
+    error("Cannot unlock " .. id)
+end
+
 local function buy(branch, rank)
     for _ = 1, rank do
+        unlock(light, branch)
         light.experience = progression.cost(progression.hero_rank(light))
         assert(progression.purchase(light, branch), "Cannot purchase " .. branch)
     end
@@ -118,10 +131,9 @@ function actions.cp_lightkeeper_check_turn()
             eq(weapon.num_blows, 1, "ally strike count")
             forecast_log(ally, enemy, weapon)
         elseif rescue then
-            -- The wound starts after the initial Lightkeeper refresh. Exclude both
-            -- incidental recovery systems, not the normal turn refresh itself.
+            -- Exclude safe recovery, not the normal turn refresh itself.
             ally.hitpoints, ally.resting, ally.variables.cp_took_damage = 12, false, true
-            log("ally wounded to 12/42 before first recipient turn")
+            log("ally wounded to 12/42 before the recipient turn")
         end
         log("READY")
     elseif side == 1 and turn == 3 and (blind or case == "beacon") then
@@ -159,31 +171,20 @@ function actions.cp_lightkeeper_check_turn()
         forecast_log(enemy, ally, weapon)
         if first then log("INNER") else pass() end
     elseif rescue and side == 3 then
-        local first = turn == 2
         local rank = case == "rescue4" and 4 or 0
-        eq(turn, first and 2 or 3, "recipient turn")
-        eq(ally.hitpoints, first and 12 or 20, "recipient HP")
-        eq(ally.moves, first and 5 or 5 + rank, "recipient moves")
+        eq(turn, 2, "recipient turn")
+        eq(ally.hitpoints, 20, "recipient HP after Radiant Mend")
+        eq(ally.moves, 5 + rank, "recipient moves")
         eq(ally.attacks_left, 1, "recipient attacks")
         eq(ally.variables.cp_rescue_moves, nil, "pending moves cleared")
         log("side 3 turn %d: recipient %d/42 HP, moves %d/%d, attacks %d", turn,
             ally.hitpoints, ally.moves, ally.max_moves, ally.attacks_left)
-        if first then
-            ally.variables.cp_took_damage = true
-            log("BEFORE HEAL")
-        else
-            log("AFTER HEAL")
-        end
-    elseif rescue and side == 1 and turn == 3 then
-        eq(ally.hitpoints, 20, "Radiant Mend heal")
-        eq(ally.variables.cp_rescue_moves, case == "rescue4" and 4 or nil, "pending rescue move grant")
-        log("side 1 turn 3: ally 12 -> 20/42 HP; pending moves %d", ally.variables.cp_rescue_moves or 0)
-        log("MEND")
+        log("AFTER HEAL")
     end
 end
 
 function actions.cp_lightkeeper_move()
-    if rescue and not done and wesnoth.current.side == 3 and wesnoth.current.turn == 3 then
+    if rescue and not done and wesnoth.current.side == 3 and wesnoth.current.turn == 2 then
         local reach = case == "rescue4" and 9 or 5
         eq(ally.x, 12 + reach, "flat route endpoint x")
         eq(ally.y, 22 + reach // 2, "flat route endpoint y")

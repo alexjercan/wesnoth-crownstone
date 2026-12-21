@@ -1,5 +1,7 @@
 # Economy and Inventory Balance Analysis (Todo #442)
 
+> The live game now pays each player 1 gold per turn from turn 2. This document was written when passive income was 0.
+
 **Evaluated revision:** `d7d0fe7` (`master`, untouched)
 **Balance target:** Crownstone Pass (official balance target; Crownstone Lake is compact turbo/duel only)
 **Reproducible script:** [`scripts/run_economy_balance_experiments.py`](../scripts/run_economy_balance_experiments.py)
@@ -166,7 +168,7 @@ Kills at victim ranks `[1, 3, 5, 8, 10, 12]`: Carry gets 4 kills + 1 assist, Bru
 
 Inspecting all 28 items in [`lua/shop_catalog.lua`](../lua/shop_catalog.lua) shows that live `category` labels are mixed across combat and utility roles:
 - **Live `category = "Utility"` contains 3 offensive/control items:** `Soulleech Staff` (`+1` weapon damage/strike), `Frostbite Bow` (offensive `Slow`), and `Snare Staff` (offensive `Pin`).
-- **Live `category = "Defense"` / `"Attack"` contain 3 utility/mobility/vision/sustain items:** `Ironclad Greaves` (Boots: `+1 MP`, `+1` vision, `+10%` phys res), `Bastion Shield` (`+2` outside-fountain recovery, `+16%` phys res), and `Hunter's Bow` (`+1` vision, creep-only initiation damage, `0` hero damage).
+- **Live `category = "Defense"` / `"Attack"` contain 3 utility/mobility/vision/sustain items:** `Ironclad Greaves` (Boots: `+1 MP`, `+1` vision, `+10%` phys res), `Bastion Shield` (`+2` recovery per turn, `+16%` phys res), and `Hunter's Bow` (`+1` vision, creep-only initiation damage, `0` hero damage).
 
 **Proposed effect-based eligibility rule (`utility_slot = true`):**
 An item is eligible for the Utility slot if it grants **mobility (Boots), vision, sustain/recovery/ally-healing, or cleanse/counter-control**, AND grants **no** direct hero weapon damage (`weapon_damage_per_strike`), **no** extra strikes (`strikes_per_combat`), **no** crit chance, **no** offensive accuracy, and **no** offensive hit-control (`Slow`/`Pin`/`Daze`).
@@ -181,7 +183,7 @@ An item is eligible for the Utility slot if it grants **mobility (Boots), vision
 | `Siphon Vial` (`22g`) | Utility | **Yes** | Vampirism sustain (`15%`, no weapon dmg) |
 | `Banner Buckler` (`50g`) | Utility | **Yes** | Ally heal (`+3`), `+10%` phys res, `+4` HP |
 | `Mender's Staff` (`50g`) | Utility | **Yes** | Ally heal (`+4`) + Burn cleanse, safe rec (`+2`), `+6%` mag res, `+4` HP |
-| `Bastion Shield` (`56g`) | **Defense** | **Yes (Broad)** / No (Strict) | Outside-fountain recovery (`+2`), `+16%` phys res, `+5` HP *(heavy defense)* |
+| `Bastion Shield` (`56g`) | **Defense** | **Yes (Broad)** / No (Strict) | Recovery per turn (`+2`), `+16%` phys res, `+5` HP *(heavy defense)* |
 | `Hunter's Bow` (`20g`) | **Attack** | **Yes** | Vision (`+1`), `+2` vs creeps only (`0` hero dmg) *(missed by category-only)* |
 | `Frostbite Bow` (`58g`) | **Utility** | **No** | Excluded: offensive `Slow` |
 | `Snare Staff` (`54g`) | **Utility** | **No** | Excluded: offensive `Pin` |

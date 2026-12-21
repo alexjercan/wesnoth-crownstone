@@ -203,60 +203,82 @@ local function setup_restoration()
 end
 
 local function check_restoration(side)
-    local burning_hero = units.get("restoration_burning_hero")
     local overlap = units.get("restoration_overlap")
     local cross_side = units.get("restoration_cross_side")
+    local burning_hero = units.get("restoration_burning_hero")
     if side == 1 then
-        local same_side = units.get("restoration_same_side")
-        assert(same_side.hitpoints == 16 and not same_side.variables.cp_burn_turns
-            and (same_side.halo or "") == "", "Same-side Restoration must prevent the burn tick and heal once")
-        local full_hp = units.get("restoration_full_hp")
-        assert(full_hp.hitpoints == full_hp.max_hitpoints and not (full_hp.status.poisoned or full_hp.status.slowed
-            or full_hp.status.petrified or full_hp.variables.cp_burn_turns) and (full_hp.halo or "") == "",
-            "Restoration must cleanse off-side allies even at full HP")
-        assert(overlap.hitpoints == 16, "Restoration must use only the strongest active-side healer")
-        assert(cross_side.hitpoints == 14, "Restoration must heal multiple allies on another side")
-        assert(units.get("restoration_weak").hitpoints == 10, "Restoration must not heal its source")
-        assert(burning_hero.hitpoints == 8 and burning_hero.variables.cp_burn_turns == 1,
-            "An off-side healer must not heal or stop burn on the recipient's turn")
-    else
-        for _, name in ipairs { "frost_full", "radiant_full", "frost_low_full" } do
+        assert(units.get("restoration_same_side").hitpoints == 16
+            and not units.get("restoration_same_side").variables.cp_burn_turns,
+            "Restoration must prevent the burn tick and heal once")
+        -- Only the Lightkeeper is next to the Frostcaller on side 7. No healer heals itself.
+        assert(units.get("restoration_weak").hitpoints == 18 and units.get("restoration_strong").hitpoints == 10,
+            "A healer must heal another healer and not itself: " .. units.get("restoration_weak").hitpoints
+            .. ", " .. units.get("restoration_strong").hitpoints)
+        assert(overlap.hitpoints == 10 and cross_side.hitpoints == 10,
+            "A healer must not heal an ally on the healer's turn")
+        assert(units.get("restoration_full_hp").variables.cp_burn_turns == 2,
+            "A healer must not cleanse an ally on the healer's turn")
+        assert(burning_hero.hitpoints == 20 and not burning_hero.variables.cp_burn_turns
+            and (burning_hero.halo or "") == "", "Healers on another side must heal and stop Burn on the recipient's turn")
+        for _, name in ipairs { "frost_full", "radiant_full", "frost_low_full", "mender_full" } do
             local unit = assert(units.get("restoration_" .. name))
-            assert(unit.hitpoints == unit.max_hitpoints)
             if name == "frost_low_full" then
-                assert(unit.status.poisoned and unit.status.slowed and unit.status.petrified
-                    and unit.variables.cp_frozen_crossing and unit.variables.cp_shop_daze_turn
-                    and unit.variables.cp_burn_turns, "Rank-3 Frost Mend cleansed early")
+                assert(unit.status.slowed and unit.status.petrified and unit.variables.cp_frozen_crossing
+                    and unit.variables.cp_burn_turns == 1, "Rank-3 Frost Mend cleansed early")
             else
-                assert(not (unit.status.poisoned or unit.status.slowed or unit.status.petrified
+                assert(unit.hitpoints == unit.max_hitpoints)
+                assert(not (unit.status.slowed or unit.status.petrified
                     or unit.variables.cp_frozen_crossing or unit.variables.cp_shop_daze_turn
                     or unit.variables.cp_burn_turns) and (unit.halo or "") == "",
-                    "Rank-4 Mend did not cleanse a full-HP allied creep: " .. name)
+                    "A cleanse missed a full-HP allied creep: " .. name)
             end
             unit:erase()
         end
-        units.get("restoration_radiant"):erase()
-        units.get("restoration_frost_low"):erase()
-        assert(burning_hero.hitpoints == 16 and not burning_hero.variables.cp_burn_turns
-            and (burning_hero.halo or "") == "", "Restoration must heal and cleanse off-side heroes on the healer's turn")
-        assert(not burning_hero.variables.cp_rescue_moves, "Rescue Beacon triggered for an ally healed by Frostcaller")
+        for _, name in ipairs { "radiant", "frost_low", "mender" } do units.get("restoration_" .. name):erase() end
         local item_ally = assert(units.get("restoration_item_ally"))
         assert(item_ally.hitpoints == 13 and item_ally.variables.cp_rescue_moves == 2,
             "Lightkeeper item healing did not activate Rescue Beacon")
         item_ally:erase()
         units.get("restoration_item_healer"):erase()
         local rescued = units.get("restoration_rescue_ally")
-        assert(rescued.hitpoints == 12 and rescued.variables.cp_rescue_moves == 3,
+        assert(rescued.hitpoints == 12 and not rescued.variables.cp_rescue_moves
+            and burning_hero.variables.cp_rescue_moves == 3,
             "Rescue Beacon did not find the lowest-HP ally Lightkeeper actually healed")
         local support = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_rework_support.lua")
-        rescued.canrecruit = true
-        local moves, attacks = rescued.moves, rescued.attacks_left
+        burning_hero.canrecruit = true
+        local moves, attacks = burning_hero.moves, burning_hero.attacks_left
         support.moves(1)
         support.moves(1)
-        assert(rescued.moves == moves + 3 and rescued.attacks_left == attacks and not rescued.variables.cp_rescue_moves,
+        assert(burning_hero.moves == moves + 3 and burning_hero.attacks_left == attacks
+            and not burning_hero.variables.cp_rescue_moves,
             "Rescue Beacon must apply movement once without granting an attack")
-        assert(overlap.hitpoints == 24, "Only this side's Restoration may heal on its turn")
-        assert(cross_side.hitpoints == 14, "Restoration must not heal a second time on the recipient's turn")
+        -- The Lightkeeper already helped this turn, so a later side gets nothing.
+        local light = units.get("restoration_late")
+        burning_hero.hitpoints = 1
+        support.rescue(burning_hero, { { source = light, amount = 2 } })
+        assert(not burning_hero.variables.cp_rescue_moves, "Rescue Beacon worked twice in one turn")
+        -- Next turn it helps again, but only the adjacent ally with the lowest HP.
+        light.variables.cp_rescue_turn = wesnoth.current.turn - 1
+        support.rescue(rescued, { { source = light, amount = 2 } })
+        assert(not rescued.variables.cp_rescue_moves and light.variables.cp_rescue_turn ~= wesnoth.current.turn,
+            "Rescue Beacon skipped the lowest-HP ally")
+        support.rescue(burning_hero, { { source = light, amount = 2 } })
+        assert(burning_hero.variables.cp_rescue_moves == 3, "Rescue Beacon did not reset")
+        burning_hero.hitpoints = 20
+        -- Hold the healers in place until the creeps' turn.
+        for _, name in ipairs { "weak", "strong" } do
+            local healer = units.get("restoration_" .. name)
+            healer.moves, healer.attacks_left = 0, 0
+        end
+    else
+        assert(overlap.hitpoints == 28, "Every adjacent healer must heal in one total: " .. overlap.hitpoints)
+        assert(cross_side.hitpoints == 14, "Restoration must heal multiple allies on another side")
+        assert(units.get("restoration_same_side").hitpoints == 16 and burning_hero.hitpoints == 20,
+            "A recipient must not heal again on the healer's turn")
+        local full_hp = units.get("restoration_full_hp")
+        assert(full_hp.hitpoints == full_hp.max_hitpoints and not (full_hp.status.poisoned or full_hp.status.slowed
+            or full_hp.status.petrified or full_hp.variables.cp_burn_turns) and (full_hp.halo or "") == "",
+            "Restoration must cleanse allies on another side even at full HP")
         for _, name in ipairs { "weak", "strong", "off_side", "overlap", "cross_side", "same_side", "full_hp", "late", "burning_hero", "rescue_ally", "rescue_competitor" } do
             units.get("restoration_" .. name):erase()
         end
@@ -266,7 +288,7 @@ end
 function actions.cp_test_before_refresh()
     local side, turn = wesnoth.current.side, wesnoth.current.turn
     if side == 1 and turn == 3 then setup_restoration() end
-    if side == 7 and turn == 3 then
+    if side == 1 and turn == 3 then
         local healer = units.create { type = "CP_Hero_Lightkeeper", side = 7, id = "restoration_item_healer" }
         healer.variables.cp_hero = true
         healer.variables.cp_hero_rework = true
@@ -274,6 +296,7 @@ function actions.cp_test_before_refresh()
         healer.variables.cp_shop_inventory = { slot1 = "cp254-banner-buckler" }
         local recipient = units.create { type = "CP_Hero_Rider", side = 1, id = "restoration_item_ally", hitpoints = 10 }
         recipient.variables.cp_hero = true
+        recipient.variables.cp_took_damage = true
         assert(not units.get(25, 26) and not units.get(25, 27))
         units.to_map(healer, 25, 26)
         units.to_map(recipient, 25, 27)
@@ -281,6 +304,7 @@ function actions.cp_test_before_refresh()
         for _, spec in ipairs {
             { "restoration_radiant", "CP_Hero_Lightkeeper", 29, 22, "radiant_mend", 4 },
             { "restoration_frost_low", "CP_Hero_Frostcaller", 29, 18, "frost_mend", 3 },
+            { "restoration_mender", "CP_Hero_Vanguard", 29, 26, "anchor_stance", 0 },
         } do
             local id, type_id, x, y, branch, rank = table.unpack(spec)
             assert(not units.get(x, y), "Occupied Mend fixture hex")
@@ -293,10 +317,12 @@ function actions.cp_test_before_refresh()
         aura_creep("restoration_frost_full", 22, 20, 20, 1)
         aura_creep("restoration_radiant_full", 29, 23, 20, 1)
         aura_creep("restoration_frost_low_full", 29, 19, 20, 1)
-        for _, name in ipairs { "frost_full", "radiant_full", "frost_low_full" } do
+        units.get("restoration_mender").variables.cp_shop_inventory = { slot1 = "cp254-menders-staff" }
+        aura_creep("restoration_mender_full", 29, 27, 20, 1)
+        for _, name in ipairs { "frost_full", "radiant_full", "frost_low_full", "mender_full" } do
             local unit = assert(units.get("restoration_" .. name))
             unit.hitpoints = unit.max_hitpoints
-            unit.status.poisoned, unit.status.slowed, unit.status.petrified = true, true, true
+            unit.status.slowed, unit.status.petrified = true, true
             unit.variables.cp_shop_daze_turn = 4
             unit.variables.cp_frozen_crossing = 3
             unit.variables.cp_burn_turns = 2
@@ -352,11 +378,21 @@ function actions.cp_test_before_refresh()
         outer.hitpoints = outer.max_hitpoints - 3
         inner.hitpoints = inner.max_hitpoints - 1
         guard.hitpoints = guard.max_hitpoints - 4
+        -- Barracks and the Crownstone follow the same rule. Native rest must add nothing.
+        for id, wound in pairs { sw_crownstone = 5, sw_north_barracks = 5, sw_south_barracks = 1 } do
+            local building = units.get(id)
+            building.hitpoints, building.resting = building.max_hitpoints - wound, true
+        end
         local enemy = hero(2)
         wml.variables.damage_inflicted = 1
         wesnoth.game_events.fire("attacker hits", enemy.x, enemy.y, outer.x, outer.y)
         wml.variables.damage_inflicted = nil
         assert(outer.variables.cp_took_damage, "Combat hit did not mark the tower")
+        local barracks = units.get("sw_north_barracks")
+        wml.variables.damage_inflicted = 1
+        wesnoth.game_events.fire("attacker hits", enemy.x, enemy.y, barracks.x, barracks.y)
+        wml.variables.damage_inflicted = nil
+        assert(barracks.variables.cp_took_damage, "Combat hit did not mark the barracks")
         aura_creep("friendly_outer", 6, 14, 10)
         aura_creep("friendly_edge", 8, 27, 10)
         aura_creep("friendly_guard", 7, 35, 10)
@@ -623,10 +659,10 @@ local function check_hero_combat()
     assert(shield.hitpoints == hp - 4 and not shield.variables.cp_burn_turns and shield.halo == original_halo,
         "Burn or its visual did not expire after two turns")
     local support = spawn("Lightkeeper", 1, x, y)
-    local heal, cleanse = traits.restoration(shield, 1)
+    local heal, cleanse = traits.restoration(shield)
     assert(heal == 2 and not cleanse)
     buy(support, "restoration", 1)
-    heal, cleanse = traits.restoration(shield, 1)
+    heal, cleanse = traits.restoration(shield)
     assert(heal == 2 and cleanse)
     wesnoth.game_events.fire("attacker hits", enemy.x, enemy.y, shield.x, shield.y)
     combat.burn_turn(1)
@@ -809,17 +845,8 @@ local function check_inventory(unit, expected)
     end
 end
 
-local function check_equipment_overlay(unit, expected)
-    local count = 0
-    for _, overlay in ipairs(unit.overlays) do
-        if overlay:find("misc/blank-hex.png~BLIT(items/", 1, true) == 1 then
-            count = count + 1
-            local images = {}
-            for id in overlay:gmatch("~BLIT%(items/([%w-]+)%.png") do images[#images + 1] = id end
-            assert(table.concat(images, ",") == table.concat(expected, ","), "Unexpected equipment icons or order")
-        end
-    end
-    assert(count == (#expected > 0 and 1 or 0), "Wrong equipment overlay count")
+local function check_no_item_overlay(unit)
+    assert(not table.concat(unit.overlays, ","):find("items/", 1, true), "Items must not appear on the map unit")
 end
 
 -- Drive the chooser callbacks in the headless engine. The real GUI exercises
@@ -955,7 +982,8 @@ local function check_shop(unit)
     local player, enemy = wesnoth.sides[2], wesnoth.sides[1]
     local original_gold = player.gold
     local hp, blade = unit.max_hitpoints, unit:resistance_against("blade", false)
-    assert(original_gold == 30, "Opening gold did not last through the draft")
+    assert(original_gold == 30 + wesnoth.current.turn - 1, "Wrong opening gold or passive income")
+    player.gold = 30
     assert(shop.apply(unit.id, "cp254-wooden-shield") and player.gold == 10,
         "Opening gold did not buy a Wooden Shield")
     check_inventory(unit, { "cp254-wooden-shield" })
@@ -1066,7 +1094,7 @@ local function check_shop(unit)
     unit.hitpoints = unit.max_hitpoints
     sell(1, "cp254-bulwark-shield", 21) -- Resale uses full price, not combine fee.
     check_inventory(unit, { [3] = "cp254-spellguard-shield" })
-    check_equipment_overlay(unit, { "cp254-spellguard-shield" })
+    check_no_item_overlay(unit)
     assert(unit.max_hitpoints == hp + 3 and unit.hitpoints == hp + 3 and unit:resistance_against("blade", false) == blade + 10,
         "Sold Bulwark Shield left HP or blade resistance behind")
     expect_sale_rejected(1, "cp254-bulwark-shield", "item_mismatch")
@@ -1076,7 +1104,7 @@ local function check_shop(unit)
     sell(1, "cp254-wooden-shield", 10)
     sell(3, "cp254-spellguard-shield", 24)
     check_inventory(unit, {})
-    check_equipment_overlay(unit, {})
+    check_no_item_overlay(unit)
     for object in wml.child_range(wml.get_child(unit.__cfg, "modifications"), "object") do
         assert(object.id ~= "cp_shop_effects", "Selling the last item left the effect object")
     end
@@ -1086,12 +1114,12 @@ local function check_shop(unit)
     purchase("cp254-wooden-shield", 20)
     purchase("cp254-iron-rivet", 10)
     check_inventory(unit, { "cp254-wooden-shield", "cp254-wooden-shield", "cp254-iron-rivet" })
-    check_equipment_overlay(unit, { "cp254-wooden-shield", "cp254-wooden-shield", "cp254-iron-rivet" })
+    check_no_item_overlay(unit)
     assert(unit.max_hitpoints == hp + 6 and unit:resistance_against("blade", false) == blade + 10,
         "Duplicate shields or rivet did not grant their stats")
     sell(2, "cp254-wooden-shield", 10)
     check_inventory(unit, { [1] = "cp254-wooden-shield", [3] = "cp254-iron-rivet" })
-    check_equipment_overlay(unit, { "cp254-wooden-shield", "cp254-iron-rivet" })
+    check_no_item_overlay(unit)
     assert(unit:resistance_against("blade", false) == blade + 10, "Sale removed the wrong duplicate bonus")
     expect_sale_rejected(2, "cp254-wooden-shield", "item_mismatch")
     purchase("cp254-wooden-shield", 20)
@@ -1108,7 +1136,7 @@ local function check_shop(unit)
     player.gold = 12
     purchase(check_shop_choice(unit, "cp254-bulwark-shield", true, 12, ingredients), 12)
     check_inventory(unit, { "cp254-bulwark-shield", "cp254-wooden-shield" })
-    check_equipment_overlay(unit, { "cp254-bulwark-shield", "cp254-wooden-shield" })
+    check_no_item_overlay(unit)
     player.gold = 22
     purchase("cp254-iron-rivet", 10)
     purchase("cp254-bulwark-shield", 12)
@@ -1129,7 +1157,7 @@ local function check_shop(unit)
         and shop_effects.recovery(unit) == 0, "Sold Wayfinder Boots left movement, vision, or recovery behind")
     local restored = units.create(unit.__cfg)
     check_inventory(restored, { "cp254-bastion-shield", "cp254-bulwark-shield" })
-    check_equipment_overlay(restored, { "cp254-bastion-shield", "cp254-bulwark-shield" })
+    check_no_item_overlay(restored)
     equipped_hero_hp, equipped_hero_blade = hp + 12, blade + 28
     assert(restored.max_hitpoints == equipped_hero_hp
         and restored:resistance_against("blade", false) == equipped_hero_blade,
@@ -1173,7 +1201,7 @@ function actions.cp_test_refresh()
                 and unit.experience == 6 and unit.max_experience == 14, "Night respawn did not preserve the upgraded hero")
             assert(unit.__cfg.image == wesnoth.unit_types[unit.type].image, "Respawn changed the hero sprite")
             check_inventory(unit, { "cp254-bastion-shield", "cp254-bulwark-shield" })
-            check_equipment_overlay(unit, { "cp254-bastion-shield", "cp254-bulwark-shield" })
+            check_no_item_overlay(unit)
             assert(unit.max_hitpoints == equipped_hero_hp
                 and unit:resistance_against("blade", false) == equipped_hero_blade,
                 "Respawned hero kept the items but lost their bonuses")
@@ -1256,6 +1284,10 @@ function actions.cp_test_refresh()
             "Tower must skip recovery after damage, then recover up to 2 HP per turn")
         assert(inner.hitpoints == inner.max_hitpoints, "Tower recovery did not cap at maximum HP")
         assert(guard.hitpoints == guard.max_hitpoints - (turn == 2 and 2 or 0), "Guard tower did not recover 2 HP")
+        for id, missing in pairs { sw_crownstone = { 3, 1, 0 }, sw_north_barracks = { 5, 3, 1 }, sw_south_barracks = { 0, 0, 0 } } do
+            local building = units.get(id)
+            assert(building.max_hitpoints - building.hitpoints == missing[turn - 1], "Wrong structure recovery: " .. id)
+        end
     end
     if turn == 1 then
         local player = side - 6
@@ -1304,10 +1336,10 @@ function actions.cp_test_refresh()
         assert(#roster == 10, "Expected only ten structures before the first wave")
         for _, unit in ipairs(roster) do
             check_sprite(unit)
+            assert(unit:matches { ability = "cp_structure_recovery" } == (unit.type ~= "CP_Fountain"), "Wrong recovery tooltip: " .. unit.type)
             if unit.type:match("_Tower$") then
                 assert(unit.max_moves == 0 and #unit.attacks == 0, "Aura towers must not retaliate")
                 assert(unit:matches { ability = "cp_tower_aura" }, "Tower lacks its aura tooltip")
-                assert(unit:matches { ability = "cp_tower_recovery" }, "Tower lacks its recovery tooltip")
                 check_outline(unit.id, 0)
                 local mods = wml.get_child(unit.__cfg, "modifications") or {}
                 local recolored = false

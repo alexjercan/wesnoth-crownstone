@@ -107,8 +107,8 @@ local function check_catalog_and_tagging()
     assert(tagged_count == 9, "Expected exactly 9 utility-eligible items, got " .. tagged_count)
     assert(shop.catalog.by_id["cp254-bastion-shield"].utility_slot == false, "Bastion Shield must be excluded")
     local mender = shop.catalog.by_id["cp254-menders-staff"]
-    assert(mender.effects.adjacent_ally_healing.hp == 4 and mender.effects.adjacent_ally_healing.cleanse_burn == true,
-        "Mender's Staff cleanse behavior must stay unchanged")
+    assert(mender.effects.adjacent_ally_healing.hp == 4 and mender.effects.adjacent_ally_healing.cleanse == true,
+        "Mender's Staff must heal 4 HP and cleanse")
     mark("catalog_tagging_and_prices")
 end
 
@@ -271,10 +271,7 @@ local function check_effects_overlay_and_reload(hero)
     assert(hero.vision == base_vision + 2, "Slot 4 Wayfinder Boots vision missing")
     assert(effects.recovery(hero) == 2, "Slot 4 Wayfinder Boots safe recovery missing")
 
-    local blits, overlay_str = count_blits(hero)
-    assert(blits == 4, "Expected 4 map overlay badges, got " .. blits)
-    assert(overlay_str:find(",60,16)") and overlay_str:find(",60,49)"),
-        "Expected 4-slot compact overlay y-coordinates (16..49), got " .. overlay_str)
+    assert(count_blits(hero) == 0, "Items must not appear on the map unit")
 
     -- Boots movement cap across general + utility slots.
     assert(shop.sell(hero.id, 3, "cp254-keen-fang"))
@@ -375,8 +372,7 @@ local function verify_respawn_and_scoreboard()
     local ally_hp, cleanse = effects.ally_healing(hero1)
     assert(ally_hp == 4 and cleanse == true, "Respawned hero lost 4th-slot Mender's Staff effect")
     assert(effects.crit_chance(hero1) == 10, "Respawned hero lost 3rd-slot Keen Fang effect")
-    local blits = count_blits(hero1)
-    assert(blits == 4, "Respawned hero lost 4-item map overlay")
+    assert(count_blits(hero1) == 0, "Items must not appear on the respawned unit")
 
     -- Verify scoreboard tracks hero1 & hero2 cleanly (including kill/death from respawn test).
     local row1 = assert(scoreboard.player_row(1))
@@ -405,10 +401,10 @@ function actions.cp_test_utility_slot_playtest()
         check_effects_overlay_and_reload(hero1)
     elseif turn == 2 and side == 1 and not wml.variables.cp_util_t2_done then
         wml.variables.cp_util_t2_done = true
-        -- Both sides have drafted by Turn 2; verify baseline 0g/turn passive income.
-        assert(wesnoth.sides[1].gold == 30,
-            "Expected baseline 0g/turn passive income on Turn 2 (30g), got " .. wesnoth.sides[1].gold)
-        mark("baseline_zero_passive_income")
+        -- Both sides have drafted by Turn 2; verify the live 1g/turn passive income.
+        assert(wesnoth.sides[1].gold == 31,
+            "Expected 1g/turn passive income on Turn 2 (31g), got " .. wesnoth.sides[1].gold)
+        mark("baseline_passive_income")
 
         local hero1 = assert(wesnoth.units.find_on_map { side = 1, canrecruit = true }[1])
         local hero2 = assert(wesnoth.units.find_on_map { side = 2, canrecruit = true }[1])

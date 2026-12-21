@@ -256,10 +256,11 @@ function traits.update(unit)
     end
 end
 
-function traits.restoration(unit, side)
-    local heal, cleanse, healer = 0, false, nil
-    if not (unit.variables.cp_hero or unit.variables.cp_lane) then return heal, cleanse end
-    for _, source in ipairs(units.find_on_map { side = side, type = "CP_Hero_Frostcaller,CP_Hero_Lightkeeper" }) do
+-- Total Mend healing at the start of this unit's turn, and { source, amount } for each healer.
+function traits.restoration(unit)
+    local heal, cleanse, healers = 0, false, {}
+    if not (unit.variables.cp_hero or unit.variables.cp_lane) then return heal, cleanse, healers end
+    for _, source in ipairs(units.find_on_map { type = "CP_Hero_Frostcaller,CP_Hero_Lightkeeper" }) do
         if source.hitpoints > 0 and source.id ~= unit.id and not wesnoth.sides.is_enemy(unit.side, source.side)
             and wesnoth.map.distance_between(unit.x, unit.y, source.x, source.y) == 1 then
             local amount
@@ -273,12 +274,15 @@ function traits.restoration(unit, side)
                 amount = 2 * math.max(1, rank)
                 cleanse = cleanse or rank >= 1
             end
-            if amount > heal or (amount == heal and healer and source.id < healer.id) then
-                heal, healer = amount, source
+            if amount > 0 then
+                heal = heal + amount
+                healers[#healers + 1] = { source = source, amount = amount }
             end
         end
     end
-    return heal, cleanse, healer
+    -- A fixed order gives the same scoreboard credit on every client.
+    table.sort(healers, function(a, b) return a.source.id < b.source.id end)
+    return heal, cleanse, healers
 end
 
 -- A local UI may restrict the source set. Combat always uses all sources.

@@ -94,22 +94,32 @@ function support.start(side)
     end
 end
 
-function support.rescue_candidate(candidates, source, target)
-    if not source or not source.variables.cp_hero_rework or source.type ~= "CP_Hero_Lightkeeper"
-        or not target.variables.cp_hero or target.hitpoints <= 0 or target.hitpoints * 2 >= target.max_hitpoints then return end
-    local rank = traits.rank(source, "rescue_beacon")
-    if rank == 0 then return end
-    local previous = candidates[source.id]
-    if not previous or target.hitpoints < previous.unit.hitpoints
-        or (target.hitpoints == previous.unit.hitpoints and target.id < previous.unit.id) then
-        candidates[source.id] = { unit = target, moves = rank }
-    end
+local function below_half(unit)
+    return unit.variables.cp_hero and unit.hitpoints > 0 and unit.hitpoints * 2 < unit.max_hitpoints
 end
 
-function support.grant_rescues(candidates)
-    for _, rescue in pairs(candidates) do
-        local vars = rescue.unit.variables
-        vars.cp_rescue_moves = math.max(vars.cp_rescue_moves or 0, rescue.moves)
+-- Call at the start of the unit's turn, before its healing. Each Lightkeeper helps
+-- once per turn number, and only the adjacent allied hero with the lowest HP.
+function support.rescue(unit, healers)
+    if not below_half(unit) then return end
+    for _, entry in ipairs(healers) do
+        local source, turn = entry.source, wesnoth.current.turn
+        local rank = source.variables.cp_hero_rework and source.type == "CP_Hero_Lightkeeper"
+            and traits.rank(source, "rescue_beacon") or 0
+        if rank > 0 and source.variables.cp_rescue_turn ~= turn then
+            local lowest = unit
+            for _, other in ipairs(wesnoth.units.find_on_map { tags.filter_adjacent { id = source.id } }) do
+                if below_half(other) and not wesnoth.sides.is_enemy(source.side, other.side)
+                    and (other.hitpoints < lowest.hitpoints
+                        or (other.hitpoints == lowest.hitpoints and other.id < lowest.id)) then
+                    lowest = other
+                end
+            end
+            if lowest.id == unit.id then
+                source.variables.cp_rescue_turn = turn
+                unit.variables.cp_rescue_moves = math.max(unit.variables.cp_rescue_moves or 0, rank)
+            end
+        end
     end
 end
 

@@ -166,11 +166,4 @@ function M.plan(item, slots, gold, catalog, full_price)
     return quote, result
 end
 
-function M.overlay_y(index, total_items)
-    if M.is_enabled() and total_items >= 4 then
-        return 16 + 11 * (index - 1)
-    end
-    return 19 + 12 * (index - 1)
-end
-
 return M

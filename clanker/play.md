@@ -77,6 +77,7 @@ The six-turn day/night cycle starts at dawn. Lightkeeper deals 25% more damage i
 - Destroying an enemy barracks upgrades your waves on that lane to tier 1. Destroying both enemy barracks upgrades both lanes to tier 2.
 - Every fifth wave adds one melee creep of the next tier, up to tier 2.
 - Creep weapons deal 25% of normal damage per strike against heroes. The attack forecast includes this modifier.
+- Each player starts with 30 gold and gets 1 gold at the start of their turn from turn 2.
 - A hero earns 5, 3, or 1 gold for an enemy creep kill at tier 0, 1, or 2. An enemy hero kill pays 20 gold plus 2 per level of the defeated hero. Any tower pays 25 gold, and a barracks pays 35. The Crownstone ends the match without paying gold. Kills by your army do not pay you.
 - A fallen hero leaves a gray statue at their fountain spawn. The number shows how many turns remain. The hero returns with full health and keeps their experience. The delay grows with hero level, from 1 to 6 rounds.
 
@@ -98,7 +99,7 @@ Verified on `260fdda` with two human Wesnoth 1.18.8 clients on a loopback server
 
 Your hero respawns at your base after 1 round plus 1 more for every 4 levels. At levels 0, 4, 8, 12, 16, and 20, the delay is 1, 2, 3, 4, 5, and 6 rounds, respectively.
 
-At the start of your turn, your hero recovers 1, 2, 3, 5, then 8 HP per turn. Damage from a hero or tower skips one recovery and restarts the sequence at 1 HP. Creep damage neither skips recovery nor resets it. Poison suspends passive recovery without resetting the sequence. Within two hexes of your fountain, recover 10 more HP, even after taking damage. All HP regeneration adds together, including items and allied healers. Heroes do not get Wesnoth's normal rest healing.
+At the start of your turn, your hero recovers 1, 2, 3, 5, then 8 HP per turn. Damage from a hero or tower skips one recovery and restarts the sequence at 1 HP. Creep damage neither skips recovery nor resets it. Poison suspends passive recovery without resetting the sequence. Within two hexes of your fountain, recover 10 more HP, even after taking damage. All HP regeneration adds together, including items and allied healers. Allied healers heal a hero or creep that is next to them at the start of its turn, in the same heal as its other recovery. Standing still restores no HP.
 
 | Tower | Aura | Damage |
 | --- | --- | ---: |
@@ -106,9 +107,9 @@ At the start of your turn, your hero recovers 1, 2, 3, 5, then 8 HP per turn. Da
 | Inner lane | Tower Aura 2 | 16 HP |
 | Crownstone guard | Tower Aura 3 | 24 HP |
 
-At the start of the tower army's turn, towers damage enemy heroes and creeps within three hexes. Only the strongest applicable aura counts. A tower restores 2 of its own HP if it took no damage since its army's previous turn began. It does not heal other units. Healing plays the standard Wesnoth animation and shows a green `+HP` number. Southwest damage flashes orange with flames; Northeast damage flashes green like poison. The number shows HP lost. Neither effect applies a lingering status. Protected towers still use their auras, but no tower attacks or retaliates in combat.
+At the start of the tower army's turn, towers damage enemy heroes and creeps within three hexes. Only the strongest applicable aura counts. At the start of its army's turn, a tower, barracks, or Crownstone recovers 2 HP if it took no damage since its army's previous turn began. Healing plays the standard Wesnoth animation and shows a green `+HP` number. Southwest damage flashes orange with flames; Northeast damage flashes green like poison. The number shows HP lost. Neither effect applies a lingering status. Protected towers still use their auras, but no tower attacks or retaliates in combat.
 
-Select a tower or barracks and hover over its ability in the unit panel for the rules. Select a hero or creep to see its health icons at the top right of the unit panel. The heart and green number show the HP it recovers per round. Hover over it to see each source. Other icons show Burn, a visible enemy tower in range (red bolt), and temporary HP. Use **Inspect Unit** for movement, control, and accuracy effects.
+Select a tower or barracks and hover over its ability in the unit panel for the rules. Select a hero or creep to see its health icons at the top right of the unit panel. Hover over the heart to see the HP it recovers at the start of its turn and each source. Other icons show Burn, a visible enemy tower in range (red bolt), and temporary HP. Below them, one icon shows each effect from heroes, such as Leadership, Slow, or Pin. A green frame helps the unit and a red frame harms it. Hover over an icon to see its value and source. Use **Inspect Unit** for all details.
 
 ## Fountain Shop
 
@@ -124,7 +125,7 @@ Each copy takes one slot. The shop marks items whose bonuses do not stack with d
 
 The attack forecast includes item changes to damage, strikes, hit chance, resistances, Vampirism, and native Slow. It does not roll critical hits or show next-turn control effects. Daze removes one attack action from the target's next turn. Pin limits its next turn to 1 movement point. Slow and Pin each grant one target turn of immunity to the same effect after they end. Harrier Bow sets remaining moves to 4 after a kill during your attack. Kite sets remaining moves to its rank after an attack. Kite and Momentum take priority, and movement limits still apply.
 
-Equipped items appear as small icons to the right of each visible hero on the map. Hover over the equipment icons in the unit sidebar to read their names and effects.
+Equipped items appear in the bottom icon row of the unit panel, not on the map. Hover over an icon to read its name and effects.
 
 Items from the previous 15-item catalog retain their old bonuses and resale value in saved inventories. They do not give ingredient credit in the new shop. Replays recorded with the old catalog require the old add-on version.
 

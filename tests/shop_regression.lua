@@ -206,12 +206,12 @@ local function after_refresh(side, turn)
         assert(stacked.hitpoints == 19, "Banner (3), Mender (4) and Restoration (2) must stack")
         assert(items_only.hitpoints == 17, "Banner and Mender must stack and prevent the recipient's Burn tick")
         for _, unit in ipairs { stacked, items_only } do assert_burn_cleared(unit) end
-        assert_inactive(stacked)
-        assert(stacked.moves == stacked.max_moves and stacked.attacks_left == stacked.max_attacks
-            and stacked.variables.cp_shop_pin_immune == turn + 1 and stacked.variables.cp_shop_slow_immune == turn + 1,
-            "Restoration must preserve this turn's actions and grant immunity through the next turn")
-        assert(items_only.moves == 1 and items_only.attacks_left == 0 and items_only.status.slowed,
-            "Mender's Burn cleanup must not cleanse Pin, Daze or Slow")
+        for _, unit in ipairs { stacked, items_only } do
+            assert_inactive(unit)
+            assert(unit.moves == unit.max_moves and unit.attacks_left == unit.max_attacks
+                and unit.variables.cp_shop_pin_immune == turn + 1 and unit.variables.cp_shop_slow_immune == turn + 1,
+                "A cleanse must preserve this turn's actions and grant immunity through the next turn: " .. unit.id)
+        end
         for _, id in ipairs { "item_healer", "restoration", "stacked", "items_only" } do erase(get(id)) end
         recovery.moves, recovery.attacks_left = 0, 0
     elseif side == 1 and turn == 3 then
@@ -224,7 +224,7 @@ local function after_refresh(side, turn)
         assert(wesnoth.map.distance_between(x, y, fountain[1], fountain[2]) <= 2)
         units.extract(recovery)
         units.to_map(recovery, x, y)
-        recovery.hitpoints = 10
+        recovery.hitpoints, recovery.variables.cp_safe_turns = 10, 4
     elseif side == 1 and (turn == 4 or turn == 5) then
         local pin, slow = get("pin"), get("slow")
         local destination = wesnoth.map.get_direction(slow.x, slow.y, "s")
@@ -233,10 +233,24 @@ local function after_refresh(side, turn)
         assert(#path == 2, "Slow fixture needs a traversable adjacent hex")
         assert(not pin.variables.cp_shop_daze_turn, "Daze must be consumed by refresh")
         if turn == 4 then
+            for _, id in ipairs { "rest_hero", "rest_creep" } do
+                assert(get(id).hitpoints == 10, "Standing still restored HP: " .. id)
+                erase(get(id))
+            end
+            assert(get("mended").hitpoints == 20, "The turn-start heal differs from its +10 HP tooltip")
+            erase(get("mended"))
+            erase(get("mender"))
             local recovery = get("recovery")
-            assert(recovery.hitpoints == 25 and recovery.variables.cp_safe_turns == 2,
-                "Fountain (10), safe recovery (2), Bastion (2) and Field Dressing (1) must stack")
-            erase(recovery)
+            assert(recovery.hitpoints == 31 and recovery.variables.cp_safe_turns == 5,
+                "Fountain (10), safe recovery (8), Bastion (2) and Field Dressing (1) must stack")
+            -- Next turn: damage stops safe recovery, and an ally heals at the fountain.
+            recovery.hitpoints, recovery.variables.cp_took_damage = 10, true
+            recovery.moves, recovery.attacks_left = 0, 0
+            local x, y = wesnoth.paths.find_vacant_hex(recovery.x, recovery.y, recovery)
+            assert(wesnoth.map.distance_between(x, y, recovery.x, recovery.y) == 1)
+            local healer = probe("fountain_healer", "CP_Hero_Vanguard", x, y)
+            healer.variables.cp_shop_inventory = { slot1 = "cp254-menders-staff" }
+            healer.moves, healer.attacks_left = 0, 0
             assert(pin.moves == 1 and pin.attacks_left == pin.max_attacks - 1
                 and pin.variables.cp_shop_pin_turn == turn, "Pin and Daze must restrict the target's next turn")
             assert(slow.status.slowed and slow.variables.cp_shop_slow_turn == turn,
@@ -244,6 +258,11 @@ local function after_refresh(side, turn)
             -- Native Slow changes movement costs, not the available movement points.
             assert(cost == 2 * normal_cost, ("Slow movement cost: expected %d, got %d"):format(2 * normal_cost, cost))
         else
+            local recovery = get("recovery")
+            assert(recovery.hitpoints == 26 and recovery.variables.cp_safe_turns == 0,
+                "Fountain (10), Bastion (2) and Mender's Staff (4) must stack after damage")
+            erase(recovery)
+            erase(get("fountain_healer"))
             assert_inactive(pin)
             assert_inactive(slow)
             assert(pin.moves == pin.max_moves and pin.attacks_left == pin.max_attacks and cost == normal_cost,
@@ -262,6 +281,26 @@ local function after_end_turn(side, turn)
         local slow = probe("slow", "CP_Hero_Vanguard", 16, 25)
         pin.variables.cp_shop_pin_turn, pin.variables.cp_shop_daze_turn = turn + 1, turn + 1
         slow.variables.cp_shop_slow_turn, slow.status.slowed = turn + 1, true
+        -- Both stand still. The damaged hero gets no safe recovery either.
+        probe("rest_hero", "CP_Hero_Vanguard", 18, 24).resting = true
+        probe("rest_creep", "CP_SW_Creep_0", 18, 26).resting = true
+        -- A healer on another side adds to safe recovery on the recipient's turn.
+        local mended = probe("mended", "CP_Hero_Vanguard", 20, 26)
+        mended.variables.cp_safe_turns, mended.variables.cp_took_damage = 4, nil
+        local mender = probe("mender", "CP_Hero_Lightkeeper", 20, 27)
+        mender.side = 7
+        mender.variables.cp_hero_rework = true
+        mender.variables.cp_upgrade_radiant_mend = 1
+        local interface = wesnoth.interface
+        local displayed, viewing = interface.get_displayed_unit, interface.get_viewing_side
+        interface.get_displayed_unit = function() return mended end
+        interface.get_viewing_side = function() return 1, true end
+        local ok, report = pcall(interface.game_display.unit_status)
+        interface.get_displayed_unit, interface.get_viewing_side = displayed, viewing
+        assert(ok, report)
+        local text = tostring(wml.get_child(report, "element").tooltip)
+        assert(text:find("Health regen: +10 HP at the start of its turn", 1, true)
+            and text:find("+2 HP: Radiant Mend from adjacent", 1, true), "Wrong recovery preview: " .. text)
     elseif side == 1 and (turn == 4 or turn == 5) then
         local pin, slow = get("pin"), get("slow")
         if turn == 4 then

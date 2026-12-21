@@ -416,9 +416,9 @@ function actions.cp_test_economy_playtest()
     -- Record Turn 1..3 passive income on Sides 1 and 2 before any test mutations on Turn 3.
     if (side == 1 or side == 2) and turn <= 3 then
         local row = scoreboard.player_row(side)
-        local expected_inc = (variant == "income1") and 1 or 0
-        local expected_gold = 30 + (turn - 1) * expected_inc
-        local expected_earned = (turn - 1) * expected_inc
+        -- Every variant pays the live 1 gold per turn from turn 2.
+        local expected_earned = turn - 1
+        local expected_gold = 30 + expected_earned
         assert(wesnoth.sides[side].gold == expected_gold,
             variant .. " T" .. turn .. " S" .. side .. " gold=" .. wesnoth.sides[side].gold .. " expected=" .. expected_gold)
         assert(row and row.gold_earned == expected_earned,

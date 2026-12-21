@@ -3,7 +3,7 @@
 Variants:
     baseline  Control matching live Crownstone Pass (0g/turn, 4 XP per creep kill, 100/0 hero bounty).
     main      Main trial: 70/30 hero bounty split (remainder to killer).
-    income1   Separate variant: +1 gold/hero turn starting Turn 2 against live baseline (no XP or bounty changes).
+    income1   Separate variant: +1 gold/hero turn starting Turn 2. The live game now has this rule, so it equals baseline.
     utility   Isolated 3 general + 1 Utility slot playtest on baseline economy (todo #449).
 
 All variants are staged from dev/ into a disposable TemporaryDirectory profile and never
@@ -235,46 +235,6 @@ def _wire_utility_slot_hooks(addon: Path) -> None:
         shop,
         "    if type(slot) ~= \"number\" or slot < 1 or slot > CAPACITY or slot % 1 ~= 0 then\n",
         "    if type(slot) ~= \"number\" or slot < 1 or slot > capacity() or slot % 1 ~= 0 then\n",
-    )
-
-    shop_effects = addon / "lua/shop_effects.lua"
-    _replace_once(
-        shop_effects,
-        'local shop = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/shop.lua")\n',
-        'local shop = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/shop.lua")\n'
-        'local utility_playtest = wesnoth.require("~add-ons/wesnoth-crownstone/dev/lua/utility_slot_playtest.lua")\n',
-    )
-    _replace_once(
-        shop_effects,
-        "local function equipment_overlay(unit)\n"
-        "    local slots = shop.inventory(unit)\n"
-        '    local parts = { "misc/blank-hex.png" }\n'
-        "    for slot = 1, shop.capacity do\n"
-        "        local item = shop.item(slots[slot])\n"
-        "        if item then\n"
-        "            -- Stack filled slots along the right edge, clear of the unit bars.\n"
-        "            local y = 19 + 12 * (#parts - 1)\n"
-        '            parts[#parts + 1] = string.format("~BLIT(%s~SCALE(10,10),60,%d)", item.image, y)\n'
-        "        end\n"
-        "    end\n"
-        "    if #parts > 1 then return table.concat(parts) end\n"
-        "end\n",
-        "local function equipment_overlay(unit)\n"
-        "    local slots = shop.inventory(unit)\n"
-        "    local equipped = {}\n"
-        "    for slot = 1, shop.capacity do\n"
-        "        local item = shop.item(slots[slot])\n"
-        "        if item then equipped[#equipped + 1] = item end\n"
-        "    end\n"
-        "    if #equipped == 0 then return end\n"
-        '    local parts = { "misc/blank-hex.png" }\n'
-        "    for i, item in ipairs(equipped) do\n"
-        "        -- Stack filled slots along the right edge, clear of the unit bars.\n"
-        "        local y = utility_playtest.overlay_y(i, #equipped)\n"
-        '        parts[#parts + 1] = string.format("~BLIT(%s~SCALE(10,10),60,%d)", item.image, y)\n'
-        "    end\n"
-        "    return table.concat(parts)\n"
-        "end\n",
     )
 
     shop_ui = addon / "lua/shop_ui.lua"

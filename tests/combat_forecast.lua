@@ -10,6 +10,7 @@ local progression = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progres
 local traits = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_traits.lua")
 local auras = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/combat_auras.lua")
 local aura_view = wesnoth.require("~add-ons/wesnoth-crownstone/lua/aura_view.lua")
+local effect_status = wesnoth.require("~add-ons/wesnoth-crownstone/lua/effect_status.lua")
 local shop_effects = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/shop_effects.lua")
 local damage_types = { "blade", "pierce", "impact", "fire", "cold", "arcane" }
 
@@ -248,10 +249,10 @@ local function check_aura_parity()
     for _, key in ipairs(auras.FIELDS) do
         assert(probe(target, key) == traits.auras(target)[key], "Revised WFL aura mismatch: " .. key)
     end
-    local amount, cleanse = traits.restoration(target, 1)
-    assert(amount == 8 and cleanse)
+    local amount, cleanse = traits.restoration(target)
+    assert(amount == 14 and cleanse, "Mend from two healers must stack")
     frost.variables.cp_upgrade_frost_mend = 0
-    amount, cleanse = traits.restoration(target, 1)
+    amount, cleanse = traits.restoration(target)
     assert(amount == 6 and not cleanse)
     local revised_combat = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_combat.lua")
     local weaker = spawn("Frostcaller", 7, at("s"), { cold_snap = 2 }, "rework")
@@ -2639,8 +2640,10 @@ local function check_inspect_aura_visibility()
             "Inspect did not identify the strongest visible aura source")
         assert(values.dread == expected and values.defense_dread == expected)
         assert(values.leadership == 15 and values.defense_leadership == 15)
-        local tooltip = wml.get_child({ aura_view.status(a, 1) }, "element").tooltip
-        assert(tostring(tooltip):find("Winter Dread: -" .. expected .. "%", 1, true))
+        local tips = {}
+        for _, entry in ipairs(effect_status.read(a, 1)) do tips[#tips + 1] = entry.tooltip end
+        local tooltip = table.concat(tips, "\n")
+        assert(tostring(tooltip):find("<b>Winter Dread</b>\n-" .. expected .. "%", 1, true))
         assert(not tostring(tooltip):find(strong.id, 1, true), "Tooltip reveals a source ID")
         return tostring(tooltip)
     end
@@ -2652,7 +2655,7 @@ local function check_inspect_aura_visibility()
     local before = fingerprint(d)
     local fog_res = inspect_resistance():resistance_against("blade", false)
     assert(d:resistance_against("blade", false) == fog_res + 20, "Inspect leaked the fogged Guard Aura")
-    assert(not aura_view.status(d, 1), "An exclusively hidden effect added a sidebar icon")
+    assert(#effect_status.read(d, 1) == 0, "An exclusively hidden effect added a sidebar icon")
     reveal(guard)
     assert(visible(guard))
     for _, kind in ipairs(damage_types) do
@@ -2815,6 +2818,32 @@ local function check_unique_special_names()
     clear()
 end
 
+-- Each adjacent healer adds its own line and HP, on the same side or not.
+local function check_stacked_mend()
+    local interface = wesnoth.interface
+    local displayed, viewing = interface.get_displayed_unit, interface.get_viewing_side
+    local unit = spawn("Vanguard", 1, at(), nil, "rework")
+    local healers = {
+        spawn("Lightkeeper", 3, at("n"), { radiant_mend = 1 }, "rework"),
+        spawn("Frostcaller", 5, at("ne"), { frost_mend = 2 }, "rework"),
+        spawn("Frostcaller", 5, at("nw"), { frost_mend = 3 }, "rework"),
+    }
+    healers[1].variables.cp_shop_inventory = { slot1 = "cp254-menders-staff" }
+    unit.variables.cp_took_damage = true
+    interface.get_displayed_unit = function() return unit end
+    interface.get_viewing_side = function() return 1, false end
+    wesnoth.sides.remove_fog(1, { unit.loc, healers[1].loc, healers[2].loc, healers[3].loc }, true)
+    local ok, err = pcall(function()
+        local text = tostring(wml.get_child(interface.game_display.unit_status(), "element").tooltip)
+        assert(text:find("Health regen: +16 HP", 1, true) and text:find("+2 HP: Radiant Mend", 1, true)
+            and text:find("+4 HP: Frost Mend", 1, true) and text:find("+6 HP: Frost Mend", 1, true)
+            and text:find("+4 HP: Item healing", 1, true), "Healers do not stack: " .. text)
+    end)
+    interface.get_displayed_unit, interface.get_viewing_side = displayed, viewing
+    assert(ok, err)
+    clear()
+end
+
 local function check_health_status()
     local interface = wesnoth.interface
     local displayed, viewing = interface.get_displayed_unit, interface.get_viewing_side
@@ -2829,7 +2858,8 @@ local function check_health_status()
         local tips, count = {}, 0
         for element in wml.child_range(interface.game_display.unit_status(), "element") do
             tips[#tips + 1] = tostring(element.tooltip)
-            if element.image then count = count + 1 end
+            assert(element.image and not element.text, "The health row must show only icons")
+            count = count + 1
         end
         return table.concat(tips, "\n"), count
     end
@@ -2853,9 +2883,15 @@ local function check_health_status()
         unit.variables.cp_shop_pin_turn, unit.variables.cp_frozen_crossing = nil, nil
 
         unit.variables.cp_burn_turns, unit.variables.cp_burn_damage = 2, 5
+        -- An adjacent cleanse removes Burn before it ticks, so safe recovery continues.
+        healer.variables.cp_upgrade_radiant_mend = 4
+        text = read()
+        assert(text:find("Health regen: +" .. 3 + dressing + 2 + 8 .. " HP at the start of its turn", 1, true)
+            and text:find("+3 HP: Safe Recovery 3.", 1, true), "The regen preview ignored a cleanse: " .. text)
+        healer.variables.cp_upgrade_radiant_mend = 3
         text, icons = read()
         assert(icons == 2 and text:find("Ember Brand: -5 HP", 1, true) and text:find("Turns left: 2", 1, true)
-            and text:find("No safe recovery next turn", 1, true)
+            and text:find("+0 HP: Safe Recovery 0. Gives", 1, true) and not text:find("No safe recovery", 1, true)
             and text:find("Health regen: +8 HP", 1, true), "Wrong Burn status: " .. text)
         -- The fountain adds to every other source, also when damage stops safe recovery.
         local fountain = wesnoth.current.map.special_locations.sw_fountain
@@ -2864,9 +2900,15 @@ local function check_health_status()
         wesnoth.units.to_map(unit, x, y)
         text = read()
         assert(text:find("Health regen: +12 HP", 1, true) and text:find("+0 HP: Safe Recovery 0. Gives", 1, true)
-            and text:find("No safe recovery next turn", 1, true),
+            and not text:find("No safe recovery", 1, true),
             "Wrong regen at the fountain with Burn: " .. text)
         unit.variables.cp_burn_turns, unit.variables.cp_burn_damage = nil, nil
+        -- Damage already taken gives the same line, with no extra notice.
+        unit.variables.cp_took_damage = true
+        text = read()
+        assert(text:find("+0 HP: Safe Recovery 0. Gives 1, 2, 3, 5, then 8 HP per turn. Damage from a hero or tower restarts it.", 1, true)
+            and not text:find("No safe recovery", 1, true), "Wrong regen after damage: " .. text)
+        unit.variables.cp_took_damage = nil
         unit.variables.cp_safe_turns = 4
         text = read()
         assert(text:find("Health regen: +" .. 8 + dressing + 2 + 10 .. " HP", 1, true)
@@ -2877,6 +2919,70 @@ local function check_health_status()
         wesnoth.sides.remove_fog(2, { unit.loc }, true)
         text, icons = read()
         assert(icons == 1 and not text:find("Health regen", 1, true), "An enemy can read the hidden recovery state")
+    end)
+    interface.get_displayed_unit, interface.get_viewing_side = displayed, viewing
+    assert(ok, err)
+    clear()
+end
+
+-- Effects from heroes have one framed icon each, below the health icons.
+local function check_hero_effect_icons()
+    local interface = wesnoth.interface
+    local displayed, viewing = interface.get_displayed_unit, interface.get_viewing_side
+    local unit = spawn("Vanguard", 1, at(), nil, "rework")
+    local others = {
+        spawn("General", 1, at("nw"), { leadership = 3, good_fortune = 2 }, "rework"),
+        spawn("Shieldbearer", 1, at("ne"), { guard_aura = 3 }, "rework"),
+        spawn("Frostcaller", 2, at("n"), { winter_dread = 2 }, "rework"),
+    }
+    interface.get_displayed_unit = function() return unit end
+    interface.get_viewing_side = function() return 1, false end
+    wesnoth.sides.remove_fog(1, { unit.loc, others[1].loc, others[2].loc, others[3].loc }, true)
+    local function rows()
+        local clock = interface.game_display.report_clock()
+        local lists = { {} }
+        for element in wml.child_range(interface.game_display.unit_xp_effects(), "element") do
+            if element.text then lists[#lists + 1] = {}
+            elseif element.tooltip then table.insert(lists[#lists], element) end
+        end
+        return lists, clock
+    end
+    local ok, err = pcall(function()
+        unit.variables.cp_shop_inventory = { slot1 = "cp254-blade", slot2 = "cp254-keen-fang" }
+        shop_effects.refresh(unit)
+        local lists, items = rows()
+        assert(#lists == 2 and #lists[1] == 3 and #lists[2] == 1, "Wrong hero effect rows")
+        assert(wml.child_count(items, "element") == 2, "The bottom row must show only items")
+        local first, second = lists[1][1], lists[1][2]
+        assert(first.tooltip:find("<b>Winter Dread</b>\n-10%", 1, true) and first.image:find("205,50,45", 1, true),
+            "Harmful effects must come first with a red frame")
+        assert(second.tooltip:find("<b>Leadership</b>\n+15%", 1, true) and second.image:find("60,170,70", 1, true)
+            and second.tooltip:find("Source: Crownstone General", 1, true), "Wrong Leadership icon: " .. second.tooltip)
+        -- Control effects join them. The last place holds the rest.
+        unit.variables.cp_shop_pin_turn, unit.variables.cp_shop_daze_turn = wesnoth.current.turn + 1, wesnoth.current.turn + 1
+        unit.variables.cp_frozen_crossing = 2
+        lists = rows()
+        assert(#lists == 2 and #lists[1] == 3 and #lists[2] == 3, "Hero effects do not fit in two rows")
+        assert(lists[1][1].tooltip:find("Pinned", 1, true) and lists[1][2].tooltip:find("Dazed", 1, true)
+            and lists[2][3].tooltip:find("Guard Aura", 1, true) and lists[2][3].tooltip:find("Good Fortune", 1, true),
+            "Overflow lost a hero effect")
+        local max = unit.max_hitpoints
+        unit.max_hitpoints = 100
+        lists = rows()
+        assert(#lists[1] == 2 and #lists[2] == 3 and lists[2][3].tooltip:find("Guard Aura", 1, true),
+            "A long HP value covers a hero effect")
+        unit.max_hitpoints = max
+        others[1]:erase()
+        unit.variables.cp_shop_pin_turn, unit.variables.cp_shop_daze_turn, unit.variables.cp_frozen_crossing = nil, nil, nil
+        lists = rows()
+        assert(#lists == 1 and #lists[1] == 2, "Leadership stayed after its source left")
+
+        -- Item icons from an older save go away when it loads. Items stay.
+        local hero = wesnoth.units.find_on_map { side = 1, canrecruit = true }[1]
+        hero:add_modification("object", { id = "cp_shop_effects", tag.effect { apply_to = "overlay",
+            add = "misc/blank-hex.png~BLIT(items/cp254-blade.png~SCALE(10,10),60,19)" } })
+        wesnoth.game_events.fire("preload")
+        assert(not table.concat(hero.overlays, ","):find("items/", 1, true), "An older save kept item icons on the map")
     end)
     interface.get_displayed_unit, interface.get_viewing_side = displayed, viewing
     assert(ok, err)
@@ -2938,6 +3044,8 @@ return function()
     check_level_rewards()
     check_unique_special_names()
     check_health_status()
+    check_stacked_mend()
+    check_hero_effect_icons()
     check_inspect_attributes()
     check_inspect_aura_visibility()
     for _, id in ipairs(EVENTS) do wesnoth.game_events.remove(id) end

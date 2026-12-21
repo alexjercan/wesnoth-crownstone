@@ -1,5 +1,7 @@
 # Targeted Item Price Trial
 
+> The live game now pays each player 1 gold per turn from turn 2. This document was written when passive income was 0.
+
 Proposal only. No catalog, price, or recipe changed. Use Crownstone Pass for this comparison. The [isolated Utility slot](utility-slot-playtest-isolated.md) uses baseline economy and live prices. Keep the [economy variants](economy-playtest-isolated.md) separate until each rule has a baseline.
 
 ## First candidates

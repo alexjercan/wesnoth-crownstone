@@ -236,7 +236,7 @@ def classify_utility_eligibility(item: dict[str, Any]) -> tuple[bool, bool, str]
     if eff.get("turn_start_hp", 0) > 0:
         qualifiers.append("turn_recovery")
     if eff.get("adjacent_ally_healing"):
-        if eff["adjacent_ally_healing"].get("cleanse_burn"):
+        if eff["adjacent_ally_healing"].get("cleanse"):
             qualifiers.append("ally_heal+cleanse")
         else:
             qualifiers.append("ally_heal")
@@ -973,9 +973,9 @@ def run_engine_variant(variant: str, income_setting: int) -> list[dict[str, Any]
         scenario_path = Path("scenarios/Crownstone_Pass.cfg")
         scenario = (ROOT / scenario_path).read_text(encoding="utf-8")
         scenario = scenario.replace("    theme=CP_Equipment\n", "")
-        if income_setting != -2:
-            old = "        gold=30\n        income=-2"
-            new = f"        gold=30\n        income={income_setting}"
+        if income_setting != -1:
+            old = "        income=-1"
+            new = f"        income={income_setting}"
             assert scenario.count(old) == 1
             scenario = scenario.replace(old, new, 1)
         assert scenario.count("[/multiplayer]") == 1

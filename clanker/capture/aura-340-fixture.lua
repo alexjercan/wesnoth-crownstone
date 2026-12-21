@@ -55,6 +55,7 @@ end
 function wesnoth.wml_actions.cp_aura_fixture_start()
     local sidebar = interface.game_display
     local clock, guard_report, hp = sidebar.report_clock, sidebar.cp_aura_layout_guard, sidebar.unit_hp
+    local effects = sidebar.unit_xp_effects
     function sidebar.report_clock(...)
         local before = updates
         local result = clock(...)
@@ -64,10 +65,20 @@ function wesnoth.wml_actions.cp_aura_fixture_start()
         else
             assert(before + 1 == updates, "Actual layout did not call overlay update")
         end
-        last_tooltip, last_legend = nil, nil
+        last_legend = nil
         for _, tag in ipairs(result) do
-            if tag[2].image:find("misc/laurel.png", 1, true) then last_tooltip = tag[2].tooltip end
             if tag[2].image:find("terrain/color-hex.png", 1, true) then last_legend = tag[2].tooltip end
+        end
+        return result
+    end
+    -- unit_xp_effects shows the framed effect icons.
+    function sidebar.unit_xp_effects(...)
+        last_tooltip = nil
+        local result = effects(...)
+        for _, tag in ipairs(result) do
+            if tostring(tag[2].image):find("attacks/blank-attack.png", 1, true) then
+                last_tooltip = (last_tooltip and last_tooltip .. "\n" or "") .. tostring(tag[2].tooltip)
+            end
         end
         return result
     end
@@ -148,8 +159,13 @@ function aura_case(case, serial)
         view_except()
     elseif case == "hide-sources" or case == "show-sources" then
         general.hidden, guard.hidden = case == "hide-sources", case == "hide-sources"
+        -- Only report_clock refreshes without a game change.
+        interface.deselect_hex()
+        units.select(recipient, false, false)
     elseif case == "hide-recipient" or case == "show-recipient" then
         recipient.hidden = case == "hide-recipient"
+        interface.deselect_hex()
+        units.select(recipient, false, false)
     elseif case == "hidden" then
         guard.hidden = true
     elseif case == "unhidden" then
@@ -219,7 +235,7 @@ function aura_check(label, expected, viewer, colors, tooltip)
     assert(not colors or actual == colors, label .. ": colors " .. actual)
     assert((last_legend ~= nil) == (expected > 0), "Coverage legend must follow visible marks")
     if tooltip == "absent" then
-        assert(not last_tooltip, "Unexpected laurel: " .. tostring(last_tooltip))
+        assert(not last_tooltip, "Unexpected effect: " .. tostring(last_tooltip))
     elseif tooltip then
         for field in tooltip:gmatch("[^|]+") do
             assert(last_tooltip and last_tooltip:find(field, 1, true), "Wrong sidebar: " .. tostring(last_tooltip))

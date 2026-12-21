@@ -1,5 +1,7 @@
 # Isolated Crownstone Pass Utility Slot Playtest (Todo #449)
 
+> The live game now pays each player 1 gold per turn from turn 2. This document was written when passive income was 0.
+
 This setup provides a reproducible, isolated local playtest for **3 general inventory slots + 1 clearly labeled Utility slot** on baseline Crownstone Pass economy (`0g/turn` passive income, `4` creep kill XP, `100/0` hero bounty, `30g` starting gold), without modifying any public scenario, era, unit, catalog price, or gameplay file.
 
 - **Base revision:** `d8c4aca`

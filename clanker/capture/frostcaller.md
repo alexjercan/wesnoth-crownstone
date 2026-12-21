@@ -99,3 +99,7 @@ python3 -B clanker/capture/frostcaller.py --case frost-mend --rank 4 --revision 
 ```
 
 Encode the raw `capture.mp4` with `crop=964:698:205:70`, without trimming. Use H.264/AAC for MP4 and VP9/Opus for WebM, as in #369. Take the WebP at 4.25 s. Both formats show the green `+8` and match the stock `heal.wav` exactly once at 3.764 s in the #369 waveform check. The replay matches the live HP and cleanse checkpoints: 24 to 32 HP for the adjacent Vanguard, the Shieldbearer stays at 46 HP and loses petrification, and the distant Vanguard stays at 24 HP. No sound was added in post. The R3 control is unchanged and silent. Raw evidence: `/tmp/elemental-proof-367/mend/`.
+
+## Recipient-turn healing refresh (to-do #17)
+
+Allied healing now happens at the start of the recipient's turn. `radiant-mend`, `frostcaller-frost-mend-rank-3`, `frostcaller-frost-mend-rank-4` and `rescue-beacon-rank-4` were recorded again with native audio from a snapshot of the uncommitted work tree. Both Frost Mend clips use the crop `960:440:320:220`, no trim, and a poster at 4.10 s. Each has one stock heal sound. These settings replace the ones in the sections above. The fixture raises the hero level before each purchase, because later ranks need a minimum level.

@@ -195,7 +195,8 @@ local function attributes(unit, recovery)
     if a.turn_heal > 0 then stat(rows, _ "Recovery each turn", delta(a.turn_heal) .. " HP") end
     if a.ally_heal > 0 then
         stat(rows, _ "Item healing to allies", delta(a.ally_heal) .. " HP", a.cleanse
-            and _ "Heals adjacent allies and clears item Burn." or _ "Heals adjacent allies.")
+            and _ "Heals adjacent allied heroes and creeps at the start of their turn, and cleanses them of all negative effects."
+            or _ "Heals adjacent allied heroes and creeps at the start of their turn.")
     end
     for _index, target in ipairs { { "enemy_hero", _ "Initiation vs. heroes" }, { "enemy_creep", _ "Initiation vs. creeps" },
         { "default", _ "Initiation vs. structures" } } do
@@ -225,11 +226,11 @@ local function modifiers(unit, values, sources, viewer)
     if vars.cp_frozen_crossing then
         active(_ "Frozen Crossing: Up to $n fewer movement points.", { n = vars.cp_frozen_crossing })
     end
+    local cold = 0
+    for mark in wml.child_range(vars.cp_cold_snap or {}, "mark") do cold = math.max(cold, mark.damage) end
+    if cold > 0 then active(_ "Cold Snap: Hits by the Frostcaller's allies deal +$n cold damage to this unit.", { n = cold }) end
     if vars.cp_burn_turns and vars.cp_burn_turns > 0 then
         active(_ "Burning: $n ticks left.", { n = vars.cp_burn_turns })
-    end
-    if vars.cp_rescue_moves and not wesnoth.sides.is_enemy(viewer, unit.side) then
-        active(_ "Rescue Beacon: +$n movement next turn.", { n = vars.cp_rescue_moves })
     end
     if vars.cp_guiding_side and not wesnoth.sides.is_enemy(viewer, vars.cp_guiding_side) then
         active(_ "Guiding Light: The next strike by another allied hero uses the accuracy bonus and spends the mark, hit or miss.")

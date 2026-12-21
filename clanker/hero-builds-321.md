@@ -1,5 +1,7 @@
 # Crownstone Pass Hero Rework Build Research (#321)
 
+> The live game now pays each player 1 gold per turn from turn 2. This document was written when passive income was 0.
+
 Historical build research for the ten reworked heroes at `bc715fe`, before signature abilities were locked until pick 5. Use the [current Guides](game-design.html#guides) for legal pick orders.
 
 ## Sources audited
@@ -93,7 +95,7 @@ All ten openings spend `<= 30g`. All ten skill orders spend exactly 20 picks (ou
 | Trip 4 | `Blade` (24g) | — | 24g | 122g | `[Bulwark Shield, Bastion Shield, Blade]` |
 | Trip 5 | `Breaker Blade` (56g) | Blade (24) | 32g | 154g | `[Bulwark Shield, Bastion Shield, Breaker Blade]` |
 
-  - *Completed stats:* +12 max HP (70 HP at Rank 15), +36% physical resistance (+51% blade / +36% pierce / +21% impact before Anchor Stance), +2 HP/turn outside fountain even after damage, `10x3` spear + **Daze** on initiation.
+  - *Completed stats:* +12 max HP (70 HP at Rank 15), +36% physical resistance (+51% blade / +36% pierce / +21% impact before Anchor Stance), +2 HP/turn even after damage, `10x3` spear + **Daze** on initiation.
 - **Situational alternatives:**
   - *Anti-magic frontline (158g):* Open `Wooden Shield` (20g) + `Ward Bead` (10g) = 30g → `Spellguard Shield` (48g, net 18g) → `Bastion Shield` (56g, via Shield + Vest) → `Snare Staff` (54g, via `Oak Staff` 20g + 34g) for `+26%` magic resistance + Pin; max `Iron Constitution 4` ahead of `Anchor Stance`.
   - *Bruiser cleave (170g):* Swap Trip 5 from `Breaker Blade` (net 32g) to `Twinfang Blade` (72g, Blade credit 24g → net 48g) for `9x4` spears and 4 Sweeping Spear procs.
@@ -227,7 +229,7 @@ All ten openings spend `<= 30g`. All ten skill orders spend exactly 20 picks (ou
 
   - *Completed stats:* 52 HP, 5 moves, +1 vision, **`11x3` mace** (unlocks **two** `Shock` streak strikes and **three** `Aftershock` waves per combat!), `+40%` blade/pierce, `+20%` impact, `-11%` fire, `+4%` cold, `+14%` arcane.
 - **Situational alternatives:**
-  - *Pure physical aura tank (150g):* Open `Wooden Shield` (20g) + `Iron Rivet` (10g) = 30g → `Bulwark Shield` (42g, net 12g) → `Ironclad Greaves` (52g, via Boots + Vest) → `Bastion Shield` (56g) for 58 HP, 5 moves, `+58%` blade/pierce, `+38%` impact, and `+2 HP/turn` outside fountain; max `Guard Aura 4` + `Shield Lock 4` ahead of `Shock`.
+  - *Pure physical aura tank (150g):* Open `Wooden Shield` (20g) + `Iron Rivet` (10g) = 30g → `Bulwark Shield` (42g, net 12g) → `Ironclad Greaves` (52g, via Boots + Vest) → `Bastion Shield` (56g) for 58 HP, 5 moves, `+58%` blade/pierce, `+38%` impact, and `+2 HP/turn`; max `Guard Aura 4` + `Shield Lock 4` ahead of `Shock`.
 - **Counters:** **Pyromancer** (`fire` hits `-25%` weakness, bypasses `Heavy Footing`, takes zero mace reply), **Frostcaller** (`cold` hits `-10%` weakness, `Frozen Crossing` drops 4–5 move Shieldbearer to 1–2 moves, `Winter Dread` cuts `Earthshatter`), and **Javelineer / Archer** (ranged `Kite` or `Frostbite Bow` Slow denies melee contact).
 
 ---
@@ -466,7 +468,7 @@ All ten openings spend `<= 30g`. All ten skill orders spend exactly 20 picks (ou
   7. `Beacon 1` (+5% adjacent allied *hero* defensive magic resistance)
   8. `Blinding Light 3` (-15%, 1 hex)
   9. `Blinding Light 4` (-20%, 1 hex)
-  10. `Rescue Beacon 1` (+1 move on next turn when healing an allied hero below half HP — **Hero Rank 10 / Level 2, 190 XP**)
+  10. `Rescue Beacon 1` (+1 move for that turn when an adjacent allied hero below half HP is healed at the start of its turn — **Hero Rank 10 / Level 2, 190 XP**)
   11. `Blinding Light 5` (**Daybreak**, `min_rank: 10` met — **-30% enemy hit within 3 hexes, 20% floor**, **220 XP**)
   12. `Beacon 2` (+10% ally hero magic def)
   13. `Beacon 3` (+15%)

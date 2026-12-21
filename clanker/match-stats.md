@@ -12,7 +12,7 @@ The scoreboard tracks one enrolled hero per player slot. Totals start at zero an
 
 Damage stops at the HP the target had before the hit. Damage absorbed by temporary HP counts, but granting or expiring that HP does not. Damage that is prevented or misses does not count. Burn and Cinderfield retain their caster for damage totals even if the caster is off the map. Cold Snap damage belongs to the triggering striker, as it does for the encounter's existing kill credit. Native poison does not retain a source. The counters do not change existing kill, assist, or bounty rules.
 
-Healing cannot exceed the HP restored. When heals share a refresh, credit Restoration or Mend first, then adjacent item healing in map adjacency order, then uncredited passive recovery. This only splits credit; it does not change the heal or the existing choice of Restoration or Mend source.
+Healing cannot exceed the HP restored. When heals share a refresh, credit each Restoration or Mend first, in healer ID order, then adjacent item healing in map adjacency order, then uncredited passive recovery. This only splits credit; it does not change the heal.
 
 ## Data and verification
 

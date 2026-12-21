@@ -196,7 +196,7 @@ local items = {
             adjacent_ally_healing = { hp = 3 },
         },
         effect_text = "+10% physical resistance; +4 maximum HP."
-            .. " At the start of your turn, adjacent allied heroes and creeps recover 3 HP.",
+            .. " Adjacent allied heroes and creeps recover 3 HP at the start of their turn.",
     },
     {
         id = "cp254-breaker-blade",
@@ -342,10 +342,10 @@ local items = {
             resistance_pp = { fire = 6, cold = 6, arcane = 6 },
             max_hp = 4,
             safe_recovery_hp_per_turn = 2,
-            adjacent_ally_healing = { hp = 4, cleanse_burn = true },
+            adjacent_ally_healing = { hp = 4, cleanse = true },
         },
         effect_text = "+6% magical resistance; +4 maximum HP; +2 safe recovery HP/turn."
-            .. " At the start of your turn, adjacent allied heroes and creeps recover 4 HP and lose Burn.",
+            .. " Adjacent allied heroes and creeps recover 4 HP at the start of their turn. Cleanses them of all negative effects.",
     },
     {
         id = "cp254-soulleech-staff",

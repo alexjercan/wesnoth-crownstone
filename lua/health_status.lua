@@ -26,21 +26,12 @@ local function regen(info)
     for _index, part in ipairs(info.parts) do
         lines[#lines + 1] = vformat(_ "+$hp HP: $source", { hp = part.amount, source = part.source })
     end
-    if info.paused == "damaged" then
-        lines[#lines + 1] = _ "No safe recovery next turn: this hero took damage from a hero or tower."
-    elseif info.paused == "threatened" then
-        lines[#lines + 1] = _ "No safe recovery next turn: this hero will take the damage shown by the other icons."
-    end
-    local title = vformat(_ "Health regen: +$hp HP per round", { hp = info.regen })
-    local tip = tooltip(title, lines)
-    return tags.element { image = REGEN_IMAGE, tooltip = tip },
-        tags.element { text = string.format('<span color="#a4d49b" size="small">+%d</span>', info.regen), tooltip = tip }
+    local title = vformat(_ "Health regen: +$hp HP at the start of its turn", { hp = info.regen })
+    return tags.element { image = REGEN_IMAGE, tooltip = tooltip(title, lines) }
 end
 
 function health.elements(info)
-    local result = {}
-    local icon, amount = regen(info)
-    if icon then result[1], result[2] = icon, amount end
+    local result = { regen(info) }
     if info.burn then
         result[#result + 1] = tags.element {
             image = info.burn.brand and BRAND_IMAGE or BURN_IMAGE,

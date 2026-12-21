@@ -271,27 +271,34 @@ function actions.cp_test_scoreboard()
         support.clear(victim)
         assert(row(4).damage_taken == taken + 2, "Buffer expiry counted as damage")
     elseif turn == 1 and side == 8 then
-        local a, ally = hero(1), hero(3)
+        local a = hero(1)
         local home = wesnoth.current.map.special_locations.sw_fountain
         place_near(a, home.x, home.y, 1)
-        place_near(ally, a.x, a.y, 1)
-        ally.hitpoints = ally.max_hitpoints - 1
         a.status.poisoned, a.hitpoints = true, 3
-        a.variables.cp_shop_inventory = { slot2 = "cp254-banner-buckler" }
         wesnoth.sides[1].base_income = 30
         state.cp_stats_taken_before_poison = row(1).damage_taken
     elseif turn == 2 and side == 1 then
         assert(row(1).gold_earned == 30, "Native income was not credited once")
         assert(row(1).damage_taken == state.cp_stats_taken_before_poison + 2, "Poison loss was not capped at 1 HP remaining")
-        assert(hero(3).hitpoints == hero(3).max_hitpoints and row(1).healing_done == 1,
-            "Allied healing or the exclusion of fountain recovery was incorrect")
-        assert(row(3).healing_done == 0, "Healing went to the recipient instead of the source")
-        wesnoth.sides[1].base_income = 0
+        assert(row(1).healing_done == 0, "Fountain recovery counted as healing done")
+        wesnoth.sides[1].base_income = 1
         check_drain_and_sale()
         check_shop_replay()
         check_chain_replay()
+    elseif turn == 2 and side == 2 then
+        assert(row(2).gold_earned == 1, "Passive income must count as 1 gold earned on turn 2")
+        -- The item heals at the start of the ally's turn, on side 3.
+        local a, ally = hero(1), hero(3)
+        place_near(ally, a.x, a.y, 1)
+        ally.hitpoints = ally.max_hitpoints - 1
+        a.variables.cp_shop_inventory = { slot2 = "cp254-banner-buckler" }
+        state.cp_stats_healing_before = row(1).healing_done
     elseif turn == 2 and side == 3 then
         local a, d = hero(1), hero(2)
+        assert(hero(3).hitpoints == hero(3).max_hitpoints
+            and row(1).healing_done == state.cp_stats_healing_before + 1, "Allied healing was not credited once")
+        assert(row(3).healing_done == 0, "Healing went to the recipient instead of the source")
+        a.variables.cp_shop_inventory = nil
         state.cp_scoreboard_test_hero = d.id
         d.variables.cp_hero_rank = math.max(4, progression.hero_rank(d))
         d.experience = progression.cost(progression.hero_rank(d))

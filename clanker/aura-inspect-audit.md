@@ -25,9 +25,9 @@ Select a visible allied aura source to see its coverage on visible terrain. Gold
 
 ## Status and privacy
 
-The equipment row shows a laurel when at least one visible modifier applies. Its tooltip uses the same lines as Inspect Unit. No icon appears if only hidden sources apply. The HP tooltip for heroes and creeps directs players to the filtered resistance table.
+`lua/effect_status.lua` shows one framed icon per visible modifier below the health icons. Each tooltip uses the same line as Inspect Unit. No icon appears if only hidden sources apply. The HP tooltip for heroes and creeps directs players to the filtered resistance table.
 
-The theme refreshes the aura overlays and the sidebar ribbon from the actual board in `report_clock`. A second, sorted layout pass can run against planned moves; `cp_aura_layout_guard` makes that pass reuse the ribbon from the actual board. Overlays are display entries, not WML items or replay actions. Fog and shroud clip each hex; the renderer disables coverage in full-map view.
+The theme refreshes the aura overlays and the hero effect icons from the actual board in `report_clock`. A second, sorted layout pass can run against planned moves; `cp_aura_layout_guard` makes that pass reuse the icons from the actual board. Overlays are display entries, not WML items or replay actions. Fog and shroud clip each hex; the renderer disables coverage in full-map view.
 
 The existing native weapon report, combat forecast, and real combat still use engine combat values. They can reflect hidden modifiers and are not visibility projections. Combat stores all-source values at `pre attack` and clears them at `attack end`; the new aura UI does not write or read that snapshot.
 

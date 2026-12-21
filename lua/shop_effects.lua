@@ -70,7 +70,7 @@ function effects.ally_healing(unit)
     for entry in each_effect(unit) do
         if entry.adjacent_ally_healing then
             hp = hp + entry.adjacent_ally_healing.hp
-            cleanse = cleanse or entry.adjacent_ally_healing.cleanse_burn == true
+            cleanse = cleanse or entry.adjacent_ally_healing.cleanse == true
         end
     end
     return hp, cleanse
@@ -111,20 +111,6 @@ function effects.damage(unit, victim)
         target = victim.variables.cp_hero and "enemy_hero" or "enemy_creep"
     end
     return effects.initiated_damage(unit, target)
-end
-
-local function equipment_overlay(unit)
-    local slots = shop.inventory(unit)
-    local parts = { "misc/blank-hex.png" }
-    for slot = 1, shop.capacity do
-        local item = shop.item(slots[slot])
-        if item then
-            -- Stack filled slots along the right edge, clear of the unit bars.
-            local y = 19 + 12 * (#parts - 1)
-            parts[#parts + 1] = string.format("~BLIT(%s~SCALE(10,10),60,%d)", item.image, y)
-        end
-    end
-    if #parts > 1 then return table.concat(parts) end
 end
 
 local function attack_effects(unit, cfg)
@@ -201,8 +187,6 @@ end
 
 function effects.refresh(unit)
     local cfg = { id = OBJECT }
-    local overlay = equipment_overlay(unit)
-    if overlay then cfg[#cfg + 1] = tags.effect { apply_to = "overlay", add = overlay } end
     local hp = sum(unit, "max_hp")
     if hp > 0 then cfg[#cfg + 1] = tags.effect { apply_to = "hitpoints", increase_total = hp } end
     local resistance, boots, legacy_movement = {}, 0, 0

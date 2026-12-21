@@ -6,13 +6,14 @@ local aura_view = wesnoth.require(root .. "aura_view.lua")
 local effects = wesnoth.require(root .. "shop_effects.lua")
 local vformat = stringx.vformat
 local status = {}
+local DAZE_IMAGE = "misc/stunned-status-icon.png"
 
 local function active_turn(unit, turn)
     return unit.side == wesnoth.current.side and turn == wesnoth.current.turn
 end
 
-local function add(lines, text)
-    lines[#lines + 1] = { text = text }
+local function add(lines, text, image)
+    lines[#lines + 1] = { text = text, image = image }
 end
 
 -- Read only the visible unit, its own control state, and its own equipment.
@@ -26,17 +27,17 @@ function status.read(unit, viewer, temporary_only)
         local text = active_turn(unit, vars.cp_shop_pin_turn)
             and _ "Pinned: Limited to 1 movement point this turn."
             or _ "Pinned: Limited to 1 movement point on its next turn."
-        add(major, text)
+        add(major, text, "attacks/entangle.png")
     end
     if active_turn(unit, vars.cp_shop_daze_display_turn) then
-        add(major, _ "Dazed: Lost one attack action this turn.")
+        add(major, _ "Dazed: Lost one attack action this turn.", DAZE_IMAGE)
     elseif vars.cp_shop_daze_turn then
-        add(major, _ "Dazed: Loses one attack action on its next turn.")
+        add(major, _ "Dazed: Loses one attack action on its next turn.", DAZE_IMAGE)
     end
     if vars.cp_shop_slow_turn and unit.status.slowed then
         add(major, active_turn(unit, vars.cp_shop_slow_turn)
             and _ "Slowed: Movement and weapon damage are halved until the end of this turn."
-            or _ "Slowed: Movement and weapon damage are halved through its next turn.")
+            or _ "Slowed: Movement and weapon damage are halved through its next turn.", "misc/slowed.png")
     end
     if vars.cp_shop_slow_immune then
         add(other, active_turn(unit, vars.cp_shop_slow_immune)
@@ -58,8 +59,8 @@ function status.read(unit, viewer, temporary_only)
         if every_turn > 0 then add(other, vformat(_ "Recover $hp HP at the start of its turn.", { hp = every_turn })) end
         if heal > 0 then
             local text = cleanse
-                and _ "At the start of its turn, adjacent allied heroes and creeps recover $hp HP and lose Burn."
-                or _ "At the start of its turn, adjacent allied heroes and creeps recover $hp HP."
+                and _ "Adjacent allied heroes and creeps recover $hp HP at the start of their turn. Cleanses them of all negative effects."
+                or _ "Adjacent allied heroes and creeps recover $hp HP at the start of their turn."
             add(other, vformat(text, { hp = heal }))
         end
         if crit > 0 then

@@ -17,6 +17,8 @@ All variants preserve hero draft, 3-slot shop rules, 1v1–3v3 side support (sid
 
 ## Variants
 
+**Status:** The live game now pays `+1g/turn` from Turn 2, so every variant pays it. `income1` now equals `baseline`. The `0g/turn` values below describe the original playtest.
+
 | Variant | Scenario ID | Label in Wesnoth | Ruleset |
 | --- | --- | --- | --- |
 | `baseline` | `Crownstone_Pass_Economy_Baseline` | `Crownstone Pass (Economy Playtest: Baseline)` | Control matching live Crownstone Pass: `0g/turn` passive income (`income=-2`), live `4/8/16` creep kill XP, live `100/0` hero bounty. |

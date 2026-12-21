@@ -23,7 +23,7 @@ The inventory in Inspect Unit lists each equipped item's rules and stacking limi
 | Ironclad Greaves | Max movement; vision; physical resistance | Native Moves; Inspect Unit vision and resistances. |
 | Bulwark Shield | Physical resistance; max HP | Inspect Unit resistances; native HP. |
 | Spellguard Shield | Physical and magical resistance; max HP | Inspect Unit resistances; native HP. |
-| Bastion Shield | Outside-fountain recovery; physical resistance; max HP | Compact item status and effective green recovery with stock sound; Inspect Unit resistances; native HP. |
+| Bastion Shield | Recovery each turn; physical resistance; max HP | Compact item status and effective green recovery with stock sound; Inspect Unit resistances; native HP. |
 | Banner Buckler | Adjacent ally healing; physical resistance; max HP | Compact item status on the carrier and effective green healing on recipients with stock sound; Inspect Unit resistances; native HP. |
 | Breaker Blade | Weapon damage; physical resistance; Daze | Base weapon stat, forecast, and native strike number; Inspect Unit resistances; Daze cue and status on the target. |
 | Duelist's Edge | Weapon damage; initiation damage against heroes; critical chance | Base and conditional weapon damage in forecast and native strike number; critical special and item status, with a red separate bonus number only for a critical proc. |

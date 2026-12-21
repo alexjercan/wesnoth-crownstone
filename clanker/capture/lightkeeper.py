@@ -114,7 +114,7 @@ def stage(out, case, seed, revision):
     (out / "config/preferences").write_text(
         f"animate_map=yes\ngrid=yes\nturbo=no\nidle_anim=no\nshow_ai_moves=no\nfullscreen=no\n"
         f"xresolution={SIZE.split('x')[0]}\nyresolution={SIZE.split('x')[1]}\nmaximized=no\n"
-        "confirm_no_moves=no\nconfirm_end_turn=no\n", encoding="utf-8",
+        "confirm_no_moves=no\nconfirm_end_turn=no\nshow_turn_dialog=no\n", encoding="utf-8",
     )
 
 
@@ -157,7 +157,7 @@ class Take:
         self.input("mousemove", 930, 741, "click", 1)
         self.wait(marker)
         time.sleep(0.45)
-        if marker in ("INNER", "BEFORE HEAL"):
+        if marker == "INNER":
             self.input("key", "Return")
             time.sleep(0.25)
 
@@ -187,16 +187,12 @@ class Take:
         elif self.case.startswith("rescue"):
             start = (12, 22)
             reach = 9 if self.case == "rescue4" else 5
+            # The heal and the moves arrive together, at the start of the recipient's turn.
             self.hover(start)
-            self.end_turn("BEFORE HEAL")
-            self.hover(start)
-            time.sleep(0.75)
-            self.end_turn("MEND")
-            self.hover(start)
-            time.sleep(1.1)
+            time.sleep(1.5)
             self.end_turn("AFTER HEAL")
             self.hover(start)
-            time.sleep(1.1)
+            time.sleep(2.0)
             self.pair(start, (12 + reach, 22 + reach // 2), preview=1.5)
             self.wait("PASS")
             time.sleep(1.5)

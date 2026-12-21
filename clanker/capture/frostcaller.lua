@@ -26,8 +26,21 @@ local function place(id, kind, side, x, y, leader)
     return unit
 end
 
+-- Later ranks need a minimum hero level. Reach it without buying other branches.
+local function unlock(unit, id)
+    for level = progression.hero_rank(unit), 19 do
+        unit.variables.cp_hero_rank = level
+        unit.experience = progression.cost(level)
+        for _, choice in ipairs(progression.options(unit)) do
+            if choice.id == id then return end
+        end
+    end
+    error("Cannot unlock " .. id)
+end
+
 local function buy(id, count)
     for _ = 1, count do
+        unlock(frost, id)
         frost.experience = progression.cost(progression.hero_rank(frost))
         assert(progression.purchase(frost, id), "Cannot purchase " .. id)
     end

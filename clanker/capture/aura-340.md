@@ -14,7 +14,7 @@ The fixture loads the production `lua/gameplay.lua` and `CP_Equipment` theme. It
 
 Each screenshot comparison holds selection, camera, fog, and terrain constant. Only the reference frame supplies the normal overlay update with its full-view flag set, so that the production code clears the marks. Map crops exclude the sidebar and end-turn button. In the clipping case, the two masked hex centers and the source center must be pixel-identical to their controls. The visible neighbor must differ.
 
-The sidebar checks inspect the actual `report_clock` return. A visible creep must show the laurel with Guard Aura. Hiding both sources or the recipient must remove it. The fixture also checks the actual `unit_hp` report's resistance tooltip redirection. The test does not check network play, replays, or native enemy `[hides]` as a separate cause; selected enemy sources are ineligible regardless of `[hides]`. The move coverage test relocates the real unit through the fixture rather than testing native move execution.
+The sidebar checks inspect the actual `report_clock` and `unit_xp_effects` returns. A visible creep must show an effect icon with Guard Aura. Hiding both sources or the recipient must remove it. The fixture also checks the actual `unit_hp` report's resistance tooltip redirection. The test does not check network play, replays, or native enemy `[hides]` as a separate cause; selected enemy sources are ineligible regardless of `[hides]`. The move coverage test relocates the real unit through the fixture rather than testing native move execution.
 
 ## Result
 
