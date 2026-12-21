@@ -13,10 +13,11 @@ local plan_lib = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_ai_plan.l
 local creeps = wesnoth.require("~add-ons/wesnoth-crownstone/lua/creeps.lua")
 local ca = {}
 
-local PULSES = { CP_Outer_Tower = 8, CP_Inner_Tower = 16, CP_Base_Tower = 24 }
+local towers = wesnoth.require("~add-ons/wesnoth-crownstone/lua/towers.lua")
+local PULSES, TOWER_RADIUS = towers.pulses, towers.RADIUS
 local STRUCTURES = { CP_Outer_Tower = true, CP_Inner_Tower = true, CP_Base_Tower = true,
     CP_Barracks = true, CP_Crownstone = true }
-local TOWER_RADIUS, FOUNTAIN_RADIUS = 3, 2
+local FOUNTAIN_RADIUS = 2
 local RETREAT_HP, FOUNTAIN_HP, RESTED_HP, HEALED_HP = 0.4, 0.25, 0.8, 0.9
 local IDLE_HEAL_HP, CHASE_HP, FIGHT_HP, FLOOR_HP = 0.6, 0.4, 0.5, 0.3
 local LAST_HIT_CHANCE, CHASE_CHANCE = 0.5, 0.25

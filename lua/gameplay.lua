@@ -27,12 +27,8 @@ local BONUS_INTERVAL = 5
 local MELEE_PER_WAVE = 3
 local RANGED_PER_WAVE = 2
 local HERO_REGEN = { 1, 2, 3, 5, 8 }
-local TOWER_RADIUS = 3
-local tower_pulses = {
-    CP_Outer_Tower = 8,
-    CP_Inner_Tower = 16,
-    CP_Base_Tower = 24,
-}
+local towers_data = wesnoth.require("~add-ons/wesnoth-crownstone/lua/towers.lua")
+local TOWER_RADIUS, tower_pulses = towers_data.RADIUS, towers_data.pulses
 local FOUNTAIN_RADIUS = 2
 local FOUNTAIN_HEAL = 10
 local TOWER_ABILITY = "cp_tower_aura"

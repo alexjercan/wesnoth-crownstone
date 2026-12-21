@@ -5,6 +5,7 @@ local root = "~add-ons/wesnoth-crownstone/lua/"
 local progression = wesnoth.require(root .. "hero_progression.lua")
 local auras = wesnoth.require(root .. "combat_auras.lua")
 local overlay = wesnoth.require(root .. "aura_overlay.lua")
+local tower, enemy_tower
 local general, guard, frost, enemy, recipient, all
 local installed, updates, writes, guards = {}, 0, 0, 0
 local control = false
@@ -19,8 +20,8 @@ local add, remove = interface.add_hex_overlay, interface.remove_hex_overlay
 function interface.add_hex_overlay(loc, data)
     if data.name == "cp_selected_aura_coverage" then
         local k = key(loc)
-        assert(not installed[k] and data.visible_in_fog == false)
-        installed[k] = { image = data.image, team = data.team_name }
+        assert(not installed[k] and type(data.visible_in_fog) == "boolean")
+        installed[k] = { image = data.image, team = data.team_name, in_fog = data.visible_in_fog }
         writes = writes + 1
     end
     return add(loc, data)
@@ -67,7 +68,7 @@ function wesnoth.wml_actions.cp_aura_fixture_start()
         end
         last_legend = nil
         for _, tag in ipairs(result) do
-            if tag[2].image:find("terrain/color-hex.png", 1, true) then last_legend = tag[2].tooltip end
+            if tag[2].image:find("terrain/color-hex.png", 1, true) then last_legend = tostring(tag[2].tooltip) end
         end
         return result
     end
@@ -109,7 +110,8 @@ function wesnoth.wml_actions.cp_aura_fixture_start()
     enemy.variables.cp_upgrade_grand_rally = 2
     recipient = put("Creep", "Spearman", 1, 14, 11, "cp_lane")
     put("Hero", "CP_Hero_Archer", 1, 16, 10, "cp_hero")
-    put("Structure", "CP_Outer_Tower", 1, 15, 11)
+    tower = put("Structure", "CP_Outer_Tower", 1, 15, 11)
+    enemy_tower = put("Enemy tower", "CP_Base_Tower", 2, 6, 10)
     put("Enemy creep", "Spearman", 2, 12, 9, "cp_lane")
     interface.scroll_to_hex(12, 10, false, true)
     std_print("AURA READY")
@@ -157,6 +159,16 @@ function aura_case(case, serial)
         assert(sides.is_shrouded(1, guard.x, guard.y) and not sides.is_shrouded(1, 14, 11))
     elseif case == "revealed" then
         view_except()
+    elseif case == "tower-allied" then
+        units.select(tower, false, false)
+    elseif case == "tower-fog-edge" then
+        view_except({ 7, 12 })
+        assert(sides.is_fogged(1, 7, 12))
+    elseif case == "tower-shroud-edge" then
+        view_except(nil, { 7, 12 })
+        assert(sides.is_shrouded(1, 7, 12))
+    elseif case == "tower-fogged" then
+        view_except(enemy_tower.loc)
     elseif case == "hide-sources" or case == "show-sources" then
         general.hidden, guard.hidden = case == "hide-sources", case == "hide-sources"
         -- Only report_clock refreshes without a game change.
@@ -216,13 +228,15 @@ local last_writes
 function aura_check(label, expected, viewer, colors, tooltip)
     assert(interface.get_viewing_side() == viewer and last_viewer == viewer and not last_full, "Wrong viewer")
     assert(updates > 0 and guards > 0, "Production theme did not call both hooks")
-    local count, kinds = 0, { ["247,211,91"] = 0, ["195,150,255"] = 0, ["112,219,255"] = 0 }
+    local count, kinds = 0, { ["247,211,91"] = 0, ["195,150,255"] = 0, ["112,219,255"] = 0, ["150,30,255"] = 0 }
     local x, y = interface.get_selected_hex()
     for loc, entry in pairs(installed) do
         count = count + 1
         assert(loc ~= x .. "," .. y and entry.team == sides[viewer].team_name)
         local kind = entry.image:match("BLEND%((%d+,%d+,%d+),1%)")
         kinds[kind] = kinds[kind] + 1
+        assert((kind == "150,30,255") == entry.in_fog, "Only a tower uses the attack color")
+        assert(entry.in_fog == (label:find("tower", 1, true) == 1), "Only a tower marks fogged hexes")
         if label == "clip" then assert(loc ~= "14,11" and loc ~= "14,9") end
         if label == "moved" then
             local lx, ly = loc:match("^(%d+),(%d+)$")
@@ -234,6 +248,9 @@ function aura_check(label, expected, viewer, colors, tooltip)
     local actual = ("%d/%d/%d"):format(kinds["247,211,91"], kinds["195,150,255"], kinds["112,219,255"])
     assert(not colors or actual == colors, label .. ": colors " .. actual)
     assert((last_legend ~= nil) == (expected > 0), "Coverage legend must follow visible marks")
+    if label:find("tower", 1, true) == 1 and expected > 0 then
+        assert(last_legend:find("Tower attack area", 1, true), "Wrong tower legend")
+    end
     if tooltip == "absent" then
         assert(not last_tooltip, "Unexpected effect: " .. tostring(last_tooltip))
     elseif tooltip then

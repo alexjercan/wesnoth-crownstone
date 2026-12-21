@@ -2585,6 +2585,14 @@ local function check_coverage_radii()
         { "Lightkeeper", "rework", { beacon = 1, blinding_light = 5 }, 1, 3 },
         { "Lightkeeper", "legacy", { sanctuary = 1, blinding_light = 2 }, 1, 1 },
     }
+    for _, kind in ipairs { "CP_Outer_Tower", "CP_Inner_Tower", "CP_Base_Tower" } do
+        local ally, enemy = overlay.radii(units.create { type = kind, side = 1 })
+        assert(ally == 0 and enemy == 3, "Attack area differs for " .. kind)
+    end
+    for _, kind in ipairs { "CP_Barracks", "CP_Crownstone", "CP_Fountain" } do
+        local ally, enemy = overlay.radii(units.create { type = kind, side = 1 })
+        assert(ally == 0 and enemy == 0, kind .. " must not show an attack area")
+    end
     local function applied(unit)
         for _, value in pairs(traits.auras(unit)) do
             if value > 0 then return true end

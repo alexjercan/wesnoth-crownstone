@@ -6,19 +6,24 @@ local interface, units, sides, map = wesnoth.interface, wesnoth.units, wesnoth.s
 local root = "~add-ons/wesnoth-crownstone/lua/"
 local view = wesnoth.require(root .. "aura_view.lua")
 local rank = wesnoth.require(root .. "hero_traits.lua").rank
+local towers = wesnoth.require(root .. "towers.lua")
 local overlay = {}
 local name = "cp_selected_aura_coverage"
 local friendly = "terrain/color-hex.png~BLEND(247,211,91,1)~O(0.30)~NO_TOD_SHIFT()"
 local hostile = "terrain/color-hex.png~BLEND(195,150,255,1)~O(0.30)~NO_TOD_SHIFT()"
 local combined = "terrain/color-hex.png~BLEND(112,219,255,1)~O(0.30)~NO_TOD_SHIFT()"
+-- The pale hostile purple looks grey on grass, so a tower has a stronger violet.
+local attack = "terrain/color-hex.png~BLEND(150,30,255,1)~O(0.42)~NO_TOD_SHIFT()"
 local installed, geometry = {}, {}
 local previous_side, previous_team, geometry_key
 
 -- Ally and enemy radii of sustained combat effects. Keep in step with
--- traits.auras and the live combat formulas. Turn-start effects are not auras.
+-- traits.auras and the live combat formulas. Turn-start healing is not an aura.
+-- A tower attacks its enemies at the start of its army's turn.
 function overlay.radii(source)
     local revised = source.variables.cp_hero_rework
     local kind = source.type
+    if towers.pulses[kind] then return 0, towers.RADIUS end
     if kind == "CP_Hero_General" then
         local rally = rank(source, "grand_rally")
         if not revised then return rally == 1 and 3 or 1, 0 end
@@ -42,48 +47,65 @@ end
 local function footprint(viewer)
     local x, y = interface.get_selected_hex()
     local source = x and units.get(x, y)
-    if not source or sides.is_enemy(viewer, source.side) or not view.visible(source, viewer) then return {} end
+    if not source or not view.visible(source, viewer) then return {} end
+    -- Every player can read a tower's range in its ability text. Enemy hero skills stay private.
+    local tower = towers.pulses[source.type] ~= nil
+    if not tower and sides.is_enemy(viewer, source.side) then return {} end
     local ally, enemy = overlay.radii(source)
     local radius = math.max(ally, enemy)
     if radius == 0 then return {} end
-    local key = table.concat({ x, y, ally, enemy }, ":")
+    local key = table.concat({ x, y, ally, enemy, tostring(tower) }, ":")
     if geometry_key ~= key then
         geometry_key, geometry = key, {}
         for _, loc in ipairs(map.find { x = x, y = y, radius = radius }) do
             local d = map.distance_between(x, y, loc.x, loc.y)
             if d > 0 then
-                local image = d <= ally and (d <= enemy and combined or friendly) or hostile
-                geometry[loc.x .. "," .. loc.y] = { loc = loc, image = image }
+                local image = tower and attack or d <= ally and (d <= enemy and combined or friendly) or hostile
+                geometry[loc.x .. "," .. loc.y] = { loc = loc, image = image, in_fog = tower }
             end
         end
     end
     local desired = {}
     for id, entry in pairs(geometry) do
-        if view.terrain_visible(viewer, entry.loc.x, entry.loc.y) then desired[id] = entry end
+        local x, y = entry.loc.x, entry.loc.y
+        -- A tower attacks its whole area, so mark its fogged hexes too.
+        if view.terrain_visible(viewer, x, y) or entry.in_fog and not sides.is_shrouded(viewer, x, y) then
+            desired[id] = entry
+        end
     end
-    return desired
+    return desired, tower
 end
 
 function overlay.update(side, full)
     local viewer = side and sides[side]
     local team = viewer and viewer.team_name
-    local desired = not full and team and team ~= "" and footprint(side) or {}
+    local desired, tower = {}, false
+    if not full and team and team ~= "" then desired, tower = footprint(side) end
     local changed = false
     for id, entry in pairs(installed) do
-        if side ~= previous_side or team ~= previous_team or not desired[id] or desired[id].image ~= entry.image then
+        if side ~= previous_side or team ~= previous_team or not desired[id] or desired[id].image ~= entry.image
+            or desired[id].in_fog ~= entry.in_fog then
             interface.remove_hex_overlay(entry.loc, name)
             installed[id], changed = nil, true
         end
     end
     for id, entry in pairs(desired) do
         if not installed[id] then
-            interface.add_hex_overlay(entry.loc, { name = name, image = entry.image, team_name = team, visible_in_fog = false })
+            interface.add_hex_overlay(entry.loc, { name = name, image = entry.image, team_name = team, visible_in_fog = entry.in_fog })
             installed[id], changed = entry, true
         end
     end
     previous_side, previous_team = side, team
     if changed then wesnoth.wml_actions.redraw { clear_shroud = false } end
     if not next(desired) then return nil end
+    if tower then
+        return wml.tag.element {
+            image = "terrain/color-hex.png~BLEND(150,30,255,1)~SCALE(12,12)~NO_TOD_SHIFT()",
+            tooltip = tostring(_ "Tower attack area") .. "\n"
+                .. stringx.vformat(_ "Damages enemy heroes and creeps within $n hexes at the start of its army's turn.",
+                    { n = towers.RADIUS }),
+        }
+    end
     return wml.tag.element {
         image = "terrain/color-hex.png~BLEND(247,211,91,1)~SCALE(12,12)~NO_TOD_SHIFT()",
         tooltip = tostring(_ "Selected aura coverage") .. "\n"
