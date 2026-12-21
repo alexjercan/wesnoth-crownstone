@@ -72,9 +72,7 @@ end
 local function overview(unit, cfg)
     local rows = { row(bold(wesnoth.unit_types[unit.type].name), 35) }
     if unit.name and tostring(unit.name) ~= "" then rows[#rows + 1] = row(escape(unit.name), 35) end
-    rows[#rows + 1] = row(escape(unit.variables.cp_hero
-        and vformat(_ "Hero Rank $n", { n = progression.hero_rank(unit) })
-        or vformat(_ "Level $n", { n = unit.level })))
+    rows[#rows + 1] = row(escape(vformat(_ "Level $n", { n = unit.level })))
     local function overview_cell(text)
         return col(label(text), { border = "right,bottom", border_size = 8 })
     end
@@ -174,7 +172,7 @@ function inspect.attributes(unit, recovery)
     return {
         crit_attack = combat.critical_chance(unit, true), crit_defense = combat.critical_chance(unit, false),
         item_crit = effects.crit_chance(unit), vampirism = effects.vampirism(unit), recovery = recovery, safe_heal = effects.recovery(unit),
-        outside_heal = effects.outside_recovery(unit), ally_heal = heal, cleanse = cleanse,
+        turn_heal = effects.turn_recovery(unit), ally_heal = heal, cleanse = cleanse,
         kill_moves = effects.kill_moves(unit), pin = effects.has_control(unit, "pin"), daze = effects.has_control(unit, "daze"),
     }
 end
@@ -193,8 +191,8 @@ local function attributes(unit, recovery)
     if a.recovery and a.recovery > 0 then
         stat(rows, _ "Self recovery here", a.recovery .. " HP", _ "Current passive and item recovery at this hex, before missing-HP limits. Excludes healing received from allies.")
     end
-    if a.safe_heal > 0 then stat(rows, _ "Safe recovery bonus", delta(a.safe_heal) .. " HP", _ "Applies while passive recovery is active outside the fountain.") end
-    if a.outside_heal > 0 then stat(rows, _ "Outside fountain bonus", delta(a.outside_heal) .. " HP") end
+    if a.safe_heal > 0 then stat(rows, _ "Safe recovery bonus", delta(a.safe_heal) .. " HP", _ "Applies while passive recovery is active.") end
+    if a.turn_heal > 0 then stat(rows, _ "Recovery each turn", delta(a.turn_heal) .. " HP") end
     if a.ally_heal > 0 then
         stat(rows, _ "Item healing to allies", delta(a.ally_heal) .. " HP", a.cleanse
             and _ "Heals adjacent allies and clears item Burn." or _ "Heals adjacent allies.")
@@ -232,6 +230,14 @@ local function modifiers(unit, values, sources, viewer)
     end
     if vars.cp_rescue_moves and not wesnoth.sides.is_enemy(viewer, unit.side) then
         active(_ "Rescue Beacon: +$n movement next turn.", { n = vars.cp_rescue_moves })
+    end
+    if vars.cp_guiding_side and not wesnoth.sides.is_enemy(viewer, vars.cp_guiding_side) then
+        active(_ "Guiding Light: The next strike by another allied hero uses the accuracy bonus and spends the mark, hit or miss.")
+    end
+    -- Readiness depends on concealed enemies too. Give the rule, not the state.
+    if unit.side == viewer and vars.cp_hero_rework and unit.type == "CP_Hero_Javelineer"
+        and progression.rank(unit, "pinpoint_throw") > 0 then
+        active(_ "Pinpoint Throw: If no enemy is adjacent at turn start, the first throw when you attack gains accuracy.")
     end
     local notes = aura_view.notes(unit, values)
     for i, text in ipairs(notes) do notes[i] = tostring(text) end

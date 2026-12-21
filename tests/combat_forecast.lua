@@ -48,6 +48,8 @@ local function spawn(name, side, hex, ranks, kind)
     elseif kind ~= "neutral" then
         unit.variables.cp_hero = true
         progression.initialize(unit, kind == "rework")
+    else
+        unit.level = 1 -- A level-1 combat unit without the hero rules.
     end
     for id, rank in pairs(ranks or {}) do unit.variables["cp_upgrade_" .. id] = rank end
     units.to_map(unit, hex.x, hex.y)
@@ -343,7 +345,7 @@ local function check_full_combat()
     expect_same(before, forecast(a, d), "Forecast after combat differs from the forecast before")
     expect_clean(a, "Attacker")
     expect_clean(d, "Defender")
-    assert(a.experience == a_xp + d.level and d.experience == d_xp + a.level, "Fight XP changed")
+    assert(a.experience == a_xp + progression.xp_level(d) and d.experience == d_xp + progression.xp_level(a), "Fight XP changed")
     clear()
 end
 
@@ -1427,7 +1429,7 @@ local function check_backdraft()
     force(attacker, false)
     force(defender, true)
     attacker.hitpoints = forecast(attacker, defender).d_dmg + 1
-    local xp = progression.kill_xp(attacker.level)
+    local xp = progression.kill_xp(progression.xp_level(attacker))
     local animator = wesnoth.units.create_animator
     local label
     wesnoth.units.create_animator = function()
@@ -2699,6 +2701,188 @@ local function check_inspect_aura_visibility()
     wesnoth.wml_actions.redraw { clear_shroud = true }
 end
 
+-- The level shows the hero level. It must not change XP or the zone of control.
+local function check_level_rewards()
+    local gold = { wesnoth.sides[1].gold, wesnoth.sides[2].gold }
+    local function set_level(unit, level)
+        unit.variables.cp_hero_rank, unit.level = level, level
+        unit.experience, unit.max_experience = 0, 9999
+    end
+    local expected = { [0] = 1, [1] = 1, [9] = 1, [10] = 2, [19] = 2, [20] = 3 }
+    for level, tier in pairs(expected) do
+        local a = spawn("Vanguard", 1, at(), nil, "rework")
+        local d = spawn("Vanguard", 2, at("s"), nil, "rework")
+        assert(a.level == 0, "A drafted hero must start at level 0")
+        set_level(a, 0)
+        set_level(d, level)
+        force(a, true)
+        force(d, false)
+        toughen(d)
+        attack(a, d)
+        assert(a.experience == tier and d.experience == 1,
+            string.format("Level %d fight paid %d and %d XP", level, a.experience, d.experience))
+        a.experience, d.hitpoints = 0, 1
+        attack(a, d)
+        assert(not d.valid and a.experience == 8 * tier,
+            string.format("Level %d attack kill paid %d XP", level, a.experience))
+        clear()
+
+        -- The defending hero kills the attacking hero.
+        a = spawn("Vanguard", 1, at(), nil, "rework")
+        d = spawn("Vanguard", 2, at("s"), nil, "rework")
+        set_level(a, level)
+        set_level(d, 0)
+        force(a, false)
+        force(d, true)
+        a.hitpoints = 1
+        attack(a, d)
+        assert(not a.valid and d.experience == 8 * tier,
+            string.format("Level %d retaliation kill paid %d XP", level, d.experience))
+        clear()
+
+        -- A creep must not gain extra XP from a high-level hero.
+        a = spawn("Vanguard", 1, at(), nil, "rework")
+        d = spawn("CP_NE_Creep_0", 8, at("s"), nil, "creep")
+        set_level(a, level)
+        toughen(d)
+        local xp = a.experience
+        attack(a, d)
+        assert(d.experience == tier and a.experience == xp, "Creep fight XP changed")
+        clear()
+    end
+
+    -- Item critical hits kill inside the hit event. They must pay the same XP.
+    local a = spawn("Duelist", 1, at(), nil, "rework")
+    local d = spawn("Vanguard", 2, at("s"), nil, "rework")
+    a.variables.cp_shop_inventory = { slot1 = "cp254-crownbreaker", slot2 = "cp254-crownbreaker", slot3 = "cp254-crownbreaker" }
+    shop_effects.refresh(a)
+    set_level(a, 0)
+    set_level(d, 20)
+    force(a, true)
+    force(d, false)
+    d.hitpoints = forecast(a, d).a_dmg + 1
+    attack(a, d)
+    assert(not d.valid and a.experience == 24, "Level 20 critical kill paid " .. a.experience .. " XP")
+    clear()
+
+    local walker = spawn("Vanguard", 1, at("n", "n"), nil, "rework")
+    local blocker = spawn("Vanguard", 2, at(), nil, "rework")
+    assert(blocker.level == 0 and blocker.__cfg.zoc ~= false)
+    local near = at("n")
+    walker.moves = walker.max_moves
+    wesnoth.sides.remove_fog(1, { blocker.loc }, true) -- Pathfinding ignores hidden enemies.
+    local free = {}
+    for _, hex in ipairs(wesnoth.paths.find_reach(walker, { ignore_units = true })) do free[hex[1] .. "," .. hex[2]] = hex[3] end
+    local found
+    for _, hex in ipairs(wesnoth.paths.find_reach(walker)) do
+        if hex[1] == near.x and hex[2] == near.y then
+            found = true
+            assert(hex[3] == 0 and free[near.x .. "," .. near.y] > 0, "A level-0 hero lost its zone of control")
+        end
+    end
+    assert(found, "Zone of control fixture hex is out of reach")
+    clear()
+    for side, amount in ipairs(gold) do wesnoth.sides[side].gold = amount end -- Kills paid bounties.
+
+    -- A save from before the level change shows the hero level as soon as it loads.
+    local saved = wesnoth.units.find_on_map { side = 1, canrecruit = true }[1]
+    local rank, native = saved.variables.cp_hero_rank, saved.level
+    saved.variables.cp_hero_rank, saved.level = 6, 1
+    wesnoth.game_events.fire("preload")
+    assert(saved.level == 6, "Loading an older save kept the former level")
+    saved.variables.cp_hero_rank, saved.level = rank, native
+end
+
+-- The unit panel lists each named special. Stacked items must give one line.
+local function check_unique_special_names()
+    local catalog = wesnoth.require("~add-ons/wesnoth-crownstone/lua/shop_catalog.lua")
+    local unit = spawn("Duelist", 1, at(), nil, "rework")
+    for i, first in ipairs(catalog.items) do
+        for j = i, #catalog.items do
+            unit.variables.cp_shop_inventory = { slot1 = first.id, slot2 = catalog.items[j].id, slot3 = "cp254-keen-fang" }
+            shop_effects.refresh(unit)
+            local seen, count = {}, 0
+            for _, spec in ipairs(wml.get_child(wml.get_child(unit.__cfg, "attack"), "specials")) do
+                local name = spec[2].name and tostring(spec[2].name) or ""
+                if name ~= "" then
+                    assert(not seen[name], name .. " appears twice with " .. first.id .. " and " .. catalog.items[j].id)
+                    seen[name], count = true, count + 1
+                end
+            end
+            assert(seen["Item critical hit"], "Stacked critical chance lost its label")
+        end
+    end
+    clear()
+end
+
+local function check_health_status()
+    local interface = wesnoth.interface
+    local displayed, viewing = interface.get_displayed_unit, interface.get_viewing_side
+    local unit = spawn("Vanguard", 1, at(), nil, "rework")
+    local healer = spawn("Lightkeeper", 3, at("n"), { radiant_mend = 3 }, "rework")
+    local viewer = 1
+    interface.get_displayed_unit = function() return unit end
+    interface.get_viewing_side = function() return viewer, false end
+    wesnoth.sides.remove_fog(1, { unit.loc, healer.loc }, true)
+    wesnoth.sides.remove_fog(2, { unit.loc, healer.loc }, true)
+    local function read()
+        local tips, count = {}, 0
+        for element in wml.child_range(interface.game_display.unit_status(), "element") do
+            tips[#tips + 1] = tostring(element.tooltip)
+            if element.image then count = count + 1 end
+        end
+        return table.concat(tips, "\n"), count
+    end
+    local ok, err = pcall(function()
+        unit.variables.cp_shop_inventory = { slot1 = "cp254-field-dressing", slot2 = "cp254-field-dressing", slot3 = "cp254-bastion-shield" }
+        shop_effects.refresh(unit)
+        unit.variables.cp_safe_turns = 2
+        local text, icons = read()
+        local dressing = 0
+        for _, item in ipairs(shop_effects.recovery_sources(unit)) do dressing = dressing + item.amount end
+        assert(#shop_effects.recovery_sources(unit) == 1, "Stacked items must share one regen line")
+        local total = 3 + dressing + 2 + 6
+        assert(icons == 1 and text:find("Health regen: +" .. total .. " HP", 1, true)
+            and text:find("+3 HP: Safe Recovery 3.", 1, true) and text:find("Field Dressing", 1, true)
+            and text:find("Bastion Shield", 1, true) and text:find("Radiant Mend", 1, true), "Wrong regen: " .. text)
+        assert(unit.variables.cp_safe_turns == 2, "The regen preview changed the hero")
+        -- Other effects stay out of the health icons.
+        unit.variables.cp_shop_pin_turn, unit.variables.cp_frozen_crossing = wesnoth.current.turn + 1, 2
+        local _, same = read()
+        assert(same == 1, "A movement effect appeared as a health icon")
+        unit.variables.cp_shop_pin_turn, unit.variables.cp_frozen_crossing = nil, nil
+
+        unit.variables.cp_burn_turns, unit.variables.cp_burn_damage = 2, 5
+        text, icons = read()
+        assert(icons == 2 and text:find("Ember Brand: -5 HP", 1, true) and text:find("Turns left: 2", 1, true)
+            and text:find("No safe recovery next turn", 1, true)
+            and text:find("Health regen: +8 HP", 1, true), "Wrong Burn status: " .. text)
+        -- The fountain adds to every other source, also when damage stops safe recovery.
+        local fountain = wesnoth.current.map.special_locations.sw_fountain
+        local x, y = wesnoth.paths.find_vacant_hex(fountain[1], fountain[2], unit)
+        wesnoth.units.extract(unit)
+        wesnoth.units.to_map(unit, x, y)
+        text = read()
+        assert(text:find("Health regen: +12 HP", 1, true) and text:find("+0 HP: Safe Recovery 0. Gives", 1, true)
+            and text:find("No safe recovery next turn", 1, true),
+            "Wrong regen at the fountain with Burn: " .. text)
+        unit.variables.cp_burn_turns, unit.variables.cp_burn_damage = nil, nil
+        unit.variables.cp_safe_turns = 4
+        text = read()
+        assert(text:find("Health regen: +" .. 8 + dressing + 2 + 10 .. " HP", 1, true)
+            and text:find("+8 HP: Safe Recovery 5. Gives 1, 2, 3, 5, then 8 HP per turn. Damage from a hero or tower restarts it.", 1, true) and text:find("+10 HP: Fountain", 1, true),
+            "Fountain regen does not stack: " .. text)
+        unit.variables.cp_burn_turns, unit.variables.cp_burn_damage = 2, 5
+        viewer = 2
+        wesnoth.sides.remove_fog(2, { unit.loc }, true)
+        text, icons = read()
+        assert(icons == 1 and not text:find("Health regen", 1, true), "An enemy can read the hidden recovery state")
+    end)
+    interface.get_displayed_unit, interface.get_viewing_side = displayed, viewing
+    assert(ok, err)
+    clear()
+end
+
 return function()
     center = free_center(6)
     record_events()
@@ -2751,6 +2935,9 @@ return function()
     check_quiet_draw()
     check_weapon_upgrade_steps()
     check_coverage_radii()
+    check_level_rewards()
+    check_unique_special_names()
+    check_health_status()
     check_inspect_attributes()
     check_inspect_aura_visibility()
     for _, id in ipairs(EVENTS) do wesnoth.game_events.remove(id) end

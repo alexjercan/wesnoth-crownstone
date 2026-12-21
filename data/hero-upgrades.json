@@ -50,7 +50,7 @@
     {
       "name": "Vanguard",
       "role": "Tank",
-      "inherited": "Strong. Gain +1 maximum HP per hero rank from any upgrade, up to +20 HP at rank 20. Stacks with Vitality.",
+      "inherited": "Strong. Gain +1 maximum HP per level from any upgrade, up to +20 HP at level 20. Stacks with Vitality.",
       "branches": [
         {
           "title": "Brace",

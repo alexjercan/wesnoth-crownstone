@@ -73,7 +73,7 @@ local function check_recipes(unit, check_inventory, check_shop_choice)
     assert(restored.max_hitpoints == max_hp + 6 and restored:resistance_against("blade", false) == blade_res + 18
         and restored:resistance_against("impact", false) == impact_res
         and restored:resistance_against("fire", false) == fire_res + 11
-        and restored:resistance_against("arcane", false) == arcane_res and effects.outside_recovery(restored) == 0,
+        and restored:resistance_against("arcane", false) == arcane_res and effects.turn_recovery(restored) == 0,
         "Reloaded legacy shields and bead did not keep their original effects")
     player.gold = 48
     local spellguard = "cp254-spellguard-shield"
@@ -218,7 +218,13 @@ local function after_refresh(side, turn)
         local recovery = get("recovery")
         assert(recovery.hitpoints == 16 and recovery.variables.cp_safe_turns == 1,
             "Bastion (2), Field Dressing (1) and first safe recovery (1) must stack")
-        erase(recovery)
+        -- Continue at the fountain. All sources must add there too.
+        local fountain = wesnoth.current.map.special_locations.sw_fountain
+        local x, y = wesnoth.paths.find_vacant_hex(fountain[1], fountain[2], recovery)
+        assert(wesnoth.map.distance_between(x, y, fountain[1], fountain[2]) <= 2)
+        units.extract(recovery)
+        units.to_map(recovery, x, y)
+        recovery.hitpoints = 10
     elseif side == 1 and (turn == 4 or turn == 5) then
         local pin, slow = get("pin"), get("slow")
         local destination = wesnoth.map.get_direction(slow.x, slow.y, "s")
@@ -227,6 +233,10 @@ local function after_refresh(side, turn)
         assert(#path == 2, "Slow fixture needs a traversable adjacent hex")
         assert(not pin.variables.cp_shop_daze_turn, "Daze must be consumed by refresh")
         if turn == 4 then
+            local recovery = get("recovery")
+            assert(recovery.hitpoints == 25 and recovery.variables.cp_safe_turns == 2,
+                "Fountain (10), safe recovery (2), Bastion (2) and Field Dressing (1) must stack")
+            erase(recovery)
             assert(pin.moves == 1 and pin.attacks_left == pin.max_attacks - 1
                 and pin.variables.cp_shop_pin_turn == turn, "Pin and Daze must restrict the target's next turn")
             assert(slow.status.slowed and slow.variables.cp_shop_slow_turn == turn,

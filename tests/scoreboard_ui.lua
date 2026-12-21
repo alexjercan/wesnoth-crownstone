@@ -26,7 +26,7 @@ local function check_table(section, expected, viewing_side, missing_names)
     local rows = children(child(child(section_rows(section)[2], "column"), "grid"), "row")
     assert(#rows == #expected + 2, "Scoreboard shows unexpected rows")
     local headers = children(rows[1], "column")
-    local headings = { "Side", "Player", "Hero", "Rank", "K/D/A", "Last hits", "Gold earned", "Hero damage",
+    local headings = { "Side", "Player", "Hero", "Level", "K/D/A", "Last hits", "Gold earned", "Hero damage",
         "Damage taken", "Healing done" }
     assert(#headers == #headings, "Wrong number of scoreboard columns")
     for i, heading in ipairs(headings) do

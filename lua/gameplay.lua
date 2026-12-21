@@ -523,110 +523,120 @@ local function at_fountain(unit, fx, fy)
     return wesnoth.map.distance_between(unit.x, unit.y, fx, fy) <= FOUNTAIN_RADIUS
 end
 
-local function show_aura_status(status, column, tooltip)
-    status[#status + 1] = tags.element {
-        image = string.format("structures/aura-status.png~CROP(%d,0,16,16)", column * 16),
-        tooltip = tooltip,
-    }
+-- HP that the hero recovers by itself at the start of its turn, and each source.
+-- harmed: a preview knows that the unit takes hero or tower damage before then.
+local function hero_recovery(unit, fx, fy, preview, harmed)
+    local turns, turn = unit.variables.cp_safe_turns or 0, wesnoth.current.turn
+    if preview and unit.side <= wesnoth.current.side then turn = turn + 1 end
+    if unit.variables.cp_took_damage or harmed then
+        turns = 0
+    elseif turn > 1 and not unit.status.poisoned then
+        turns = math.min(turns + 1, #HERO_REGEN)
+    end
+    if not preview then
+        unit.variables.cp_took_damage = nil
+        unit.variables.cp_safe_turns = turns
+    end
+    local heal, parts = 0, {}
+    local function add(amount, source)
+        heal = heal + amount
+        parts[#parts + 1] = { amount = amount, source = source }
+    end
+    local safe = turns > 0 and not unit.status.poisoned
+    -- Keep this line at 0 HP, so the tooltip always explains safe recovery.
+    add(safe and HERO_REGEN[turns] or 0, stringx.vformat(
+        _ "Safe Recovery $n. Gives 1, 2, 3, 5, then 8 HP per turn. Damage from a hero or tower restarts it.", { n = turns }))
+    if safe then
+        for _index, item in ipairs(shop_effects.recovery_sources(unit)) do add(item.amount, item.name) end
+    end
+    for _index, item in ipairs(shop_effects.turn_recovery_sources(unit)) do add(item.amount, item.name) end
+    if at_fountain(unit, fx, fy) then add(FOUNTAIN_HEAL, _ "Fountain") end
+    return heal, parts
 end
 
--- This preview is local UI only. Do not reveal a tower through fog or change unit state.
-local shop_status = wesnoth.require("~add-ons/wesnoth-crownstone/lua/shop_status.lua")
-local stock_unit_status = wesnoth.interface.game_display.unit_status
-function wesnoth.interface.game_display.unit_status()
-    local unit = wesnoth.interface.get_displayed_unit()
-    if not unit then return {} end
-    local status = stock_unit_status()
-    local hero = unit.variables.cp_hero
-    if not hero and not unit.variables.cp_lane then return status end
-    local viewer, full = wesnoth.interface.get_viewing_side()
-    if not full and not visible_to(unit, viewer) then return status end
-    local vars = unit.variables
-    local marked_by = vars.cp_guiding_side
-    if marked_by and (full or not wesnoth.sides[viewer] or not wesnoth.sides.is_enemy(viewer, marked_by)) then
-        status[#status + 1] = tags.element {
-            image = "attacks/faerie-fire.png~SCALE(16,16)",
-            tooltip = _ "Guiding Light: The next strike by another allied hero uses the accuracy bonus and spends the mark, hit or miss.",
-        }
-    end
-    if vars.cp_rescue_moves and (full or not wesnoth.sides[viewer] or not wesnoth.sides.is_enemy(viewer, unit.side)) then
-        status[#status + 1] = tags.element {
-            image = "icons/boots_elven.png~SCALE(16,16)",
-            tooltip = stringx.vformat(_ "Rescue Beacon: Grants $moves extra movement points at the start of this hero's next turn.",
-                { moves = vars.cp_rescue_moves }),
-        }
-    end
-    if hero then
-        status[#status + 1] = tags.element {
-            image = "icons/amla-default.png~SCALE(16,16)", tooltip = progression.progress_text(unit),
-        }
-        local buffer = unit.variables.cp_temporary_hp or 0
-        if unit.type == "CP_Hero_Vanguard" and buffer > 0 then
-            status[#status + 1] = tags.element {
-                image = "icons/helmet_great2.png~SCALE(16,16)",
-                tooltip = stringx.vformat(_ "Temporary HP: $hp remaining. Damage uses these HP first.", { hp = buffer }),
-            }
-        end
-        -- Readiness depends on actual adjacency, including concealed enemies.
-        -- Describe the rule without exposing that state on the sidebar.
-        if unit.type == "CP_Hero_Javelineer" and unit.side == viewer and unit.variables.cp_hero_rework
-            and hero_traits.rank(unit, "pinpoint_throw") > 0 then
-            status[#status + 1] = tags.element {
-                image = "attacks/spear-simple.png~SCALE(16,16)",
-                tooltip = _ "Pinpoint Throw: If no enemy is adjacent at turn start, the first throw when you attack gains accuracy. Combat or turn end consumes the bonus.",
-            }
+local function item_healing(unit, side, rescues, contributions)
+    local heal, cleanse_burn = 0, false
+    if wesnoth.sides.is_enemy(unit.side, side) then return heal, cleanse_burn end
+    for x, y in wesnoth.map.iter_adjacent(wesnoth.current.map, unit.x, unit.y) do
+        local source = wesnoth.units.get(x, y)
+        if source and source.side == side and source.variables.cp_hero then
+            local hp, cleanse = shop_effects.ally_healing(source)
+            heal = heal + hp
+            if contributions and hp > 0 then contributions[#contributions + 1] = { source = source, amount = hp } end
+            cleanse_burn = cleanse_burn or cleanse
+            if rescues and hp > 0 then rework_support.rescue_candidate(rescues, source, unit) end
         end
     end
+    return heal, cleanse_burn
+end
 
-    local frozen = unit.variables.cp_frozen_crossing
-    if frozen then
-        local lost = unit.variables.cp_frozen_moves_lost
-        local tooltip = _ "Frozen Crossing: Loses up to $moves movement points on its next turn (minimum 1 remains)."
-        if unit.variables.cp_frozen_move_limit then
-            tooltip = lost and _ "Frozen Crossing: Lost $moves movement points at the start of this turn. Ends this turn."
-                or _ "Frozen Crossing: Movement reduced by up to $moves points (minimum 1 remains). Ends this turn."
-        end
-        status[#status + 1] = tags.element {
-            image = "attacks/iceball.png~SCALE(16,16)",
-            tooltip = stringx.vformat(tooltip, { moves = lost or frozen }),
-        }
-    end
-
-    local major, other = shop_status.read(unit, viewer)
-    for _, entry in ipairs(major) do
-        if entry.image then status[#status + 1] = tags.element { image = entry.image, tooltip = entry.text } end
-    end
-    if #other > 0 then
-        local tips = { tostring(shop_status.title) }
-        for _, entry in ipairs(other) do tips[#tips + 1] = tostring(entry.text) end
-        status[#status + 1] = tags.element { image = shop_status.summary_image, tooltip = table.concat(tips, "\n") }
-    end
-
-    local burn = unit.variables.cp_burn_turns or 0
-    if burn > 0 then
-        local brand_damage = unit.variables.cp_burn_damage
-        local tooltip = brand_damage
-            and _ "Ember Brand: Takes $damage damage at the start of each of its affected turns. Ticks remaining: $ticks. Reapplying refreshes the brand. Does not stack."
-            or _ "Burning: Takes $damage damage at the start of its next turn unless cleansed. Ticks remaining: $ticks."
-        status[#status + 1] = tags.element {
-            image = brand_damage and "attacks/sword-flaming.png~SCALE(16,16)" or "attacks/fireball.png~SCALE(16,16)",
-            tooltip = stringx.vformat(tooltip, { damage = brand_damage or 2, ticks = burn }),
-        }
-    end
+local function tower_threat(unit, viewer)
     local damage = 0
     for _, tower in ipairs(wesnoth.units.find_on_map { ability = TOWER_ABILITY }) do
         if wesnoth.sides.is_enemy(unit.side, tower.side) and tower_in_range(unit, tower) and visible_to(tower, viewer) then
             damage = math.max(damage, tower_pulses[tower.type])
         end
     end
-    local fx, fy = location(armies[army_for(unit.side)] .. "_fountain")
-    if hero and at_fountain(unit, fx, fy) then
-        show_aura_status(status, 2, _ "Fountain Aura: Recovers up to 10 HP at the start of this hero's turn. The Fountain Shop is available inside the mint outline.")
+    return damage > 0 and damage or nil
+end
+
+-- Healing that visible allies give this unit at the start of their own turns.
+local function ally_recovery(unit, viewer)
+    local heal, parts = 0, {}
+    local function add(source, amount, skill)
+        if amount <= 0 or not visible_to(source, viewer) then return end
+        heal = heal + amount
+        parts[#parts + 1] = { amount = amount, source = stringx.vformat(_ "$skill from $hero, at the start of that hero's turn", {
+            skill = skill, hero = wesnoth.unit_types[source.type].name }) }
     end
-    if damage > 0 then
-        show_aura_status(status, 1, stringx.vformat(_ "Tower Threat: Takes $hp damage at the start of the enemy tower army's turn.", { hp = damage }))
+    for side = 1, HERO_SLOTS do
+        if not wesnoth.sides.is_enemy(unit.side, side) then
+            local amount, _cleanse, healer = hero_traits.restoration(unit, side)
+            if healer then
+                add(healer, amount, not healer.variables.cp_hero_rework and _ "Restoration"
+                    or healer.type == "CP_Hero_Frostcaller" and _ "Frost Mend" or _ "Radiant Mend")
+            end
+            local items = {}
+            item_healing(unit, side, nil, items)
+            for _index, entry in ipairs(items) do add(entry.source, entry.amount, _ "Item healing") end
+        end
     end
-    return status
+    return heal, parts
+end
+
+-- Local UI only. This preview must not reveal hidden units or change unit state.
+local health_status = wesnoth.require("~add-ons/wesnoth-crownstone/lua/health_status.lua")
+local function health_info(unit, viewer, full)
+    local vars = unit.variables
+    local seer = not full and viewer or nil
+    local info = { hero = vars.cp_hero, tower = tower_threat(unit, seer) }
+    if (vars.cp_burn_turns or 0) > 0 then
+        info.burn = { damage = vars.cp_burn_damage or 2, ticks = vars.cp_burn_turns, brand = vars.cp_burn_damage ~= nil }
+    end
+    if (vars.cp_temporary_hp or 0) > 0 then info.buffer = vars.cp_temporary_hp end
+    -- An enemy must not learn from this icon whether a hero took hidden damage.
+    if seer and wesnoth.sides[seer] and wesnoth.sides.is_enemy(seer, unit.side) then return info end
+    info.regen, info.parts = 0, {}
+    if vars.cp_hero then
+        local fx, fy = location(armies[army_for(unit.side)] .. "_fountain")
+        info.regen, info.parts = hero_recovery(unit, fx, fy, true, info.burn or info.tower)
+        info.paused = vars.cp_took_damage and "damaged" or (info.burn or info.tower) and "threatened" or nil
+    end
+    local heal, parts = ally_recovery(unit, seer)
+    info.regen = info.regen + heal
+    for _, part in ipairs(parts) do info.parts[#info.parts + 1] = part end
+    return info
+end
+
+-- Show only health. Inspect Unit lists movement, control, and accuracy effects.
+local stock_unit_status = wesnoth.interface.game_display.unit_status
+function wesnoth.interface.game_display.unit_status()
+    local unit = wesnoth.interface.get_displayed_unit()
+    if not unit then return {} end
+    if not unit.variables.cp_hero and not unit.variables.cp_lane then return stock_unit_status() end
+    local viewer, full = wesnoth.interface.get_viewing_side()
+    if not full and not visible_to(unit, viewer) then return {} end
+    return health_status.elements(health_info(unit, viewer, full))
 end
 
 local function mark_damage(unit, amount, from_hero_or_tower)
@@ -672,25 +682,6 @@ function actions.cp_end_turn()
     end
 end
 
-local function hero_recovery(unit, fx, fy, preview)
-    local turns = unit.variables.cp_safe_turns or 0
-    if unit.variables.cp_took_damage then
-        turns = 0
-    elseif wesnoth.current.turn > 1 and not unit.status.poisoned then
-        turns = math.min(turns + 1, #HERO_REGEN)
-    end
-    if not preview then
-        unit.variables.cp_took_damage = nil
-        unit.variables.cp_safe_turns = turns
-    end
-    if at_fountain(unit, fx, fy) then return FOUNTAIN_HEAL end
-    local heal = shop_effects.outside_recovery(unit)
-    if turns > 0 and not unit.status.poisoned then
-        heal = heal + HERO_REGEN[turns] + shop_effects.recovery(unit)
-    end
-    return heal
-end
-
 function actions.cp_inspect_unit()
     if wesnoth.current.synced_state == "synced" then return end
     local ctx = wesnoth.current.event_context
@@ -699,25 +690,10 @@ function actions.cp_inspect_unit()
     local recovery
     if unit.variables.cp_hero and not wesnoth.sides.is_enemy(wesnoth.interface.get_viewing_side(), unit.side) then
         local fx, fy = location(armies[army_for(unit.side)] .. "_fountain")
-        recovery = hero_recovery(unit, fx, fy, true)
+        local harmed = (unit.variables.cp_burn_turns or 0) > 0 or tower_threat(unit, wesnoth.interface.get_viewing_side())
+        recovery = hero_recovery(unit, fx, fy, true, harmed)
     end
     inspect_ui.show(unit, shop, recovery)
-end
-
-local function item_healing(unit, side, rescues, contributions)
-    local heal, cleanse_burn = 0, false
-    if wesnoth.sides.is_enemy(unit.side, side) then return heal, cleanse_burn end
-    for x, y in wesnoth.map.iter_adjacent(wesnoth.current.map, unit.x, unit.y) do
-        local source = wesnoth.units.get(x, y)
-        if source and source.side == side and source.variables.cp_hero then
-            local hp, cleanse = shop_effects.ally_healing(source)
-            heal = heal + hp
-            if contributions and hp > 0 then contributions[#contributions + 1] = { source = source, amount = hp } end
-            cleanse_burn = cleanse_burn or cleanse
-            if rescues and hp > 0 then rework_support.rescue_candidate(rescues, source, unit) end
-        end
-    end
-    return heal, cleanse_burn
 end
 
 local function clear_item_burn(unit)
@@ -799,7 +775,10 @@ local function apply_pulses(side, burn_cleansed)
             end
             if cleanse then hero_combat.clear_burn(unit)
             elseif cleanse_burn then clear_item_burn(unit) end
-            if hero and unit.side == side then support = support + hero_recovery(unit, fx, fy) end
+            if hero and unit.side == side then
+                local recovery = hero_recovery(unit, fx, fy)
+                support = support + recovery
+            end
             queue_recovery(unit, support + item_heal, contributions)
             local attacker, damage = nil, 0
             for _, tower in ipairs(towers) do
@@ -845,8 +824,18 @@ local function apply_pulses(side, burn_cleansed)
     end
 end
 
+-- Older saves can keep the former combat level of a hero, from 1 to 3.
+local function sync_hero_levels()
+    for _, unit in ipairs(wesnoth.units.find_on_map { canrecruit = true }) do
+        if unit.variables.cp_hero then unit.level = progression.hero_rank(unit) end
+    end
+end
+-- Correct the unit panel as soon as a save loads, not at the next turn.
+wesnoth.game_events.add { name = "preload", first_time_only = false, action = sync_hero_levels }
+
 function actions.cp_before_refresh()
     scoreboard.before_refresh(wesnoth.current.side)
+    sync_hero_levels()
     for _, unit in ipairs(wesnoth.units.find_on_map { side = "7,8" }) do
         creeps.restore_level(unit)
         creeps.remove_stock_special(unit)

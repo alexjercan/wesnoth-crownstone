@@ -14,7 +14,7 @@ return function()
         count = count + 1
         local hero = wesnoth.units.create { type = id, side = 1 }
         progression.initialize(hero, true)
-        assert(progression.hero_rank(hero) == 0 and hero.level == 1)
+        assert(progression.hero_rank(hero) == 0 and hero.level == 0)
         local base_type = wesnoth.unit_types[id]
         assert(not wml.get_child(base_type.__cfg, "variation"), id .. " has a Help variation")
         assert(hero.__cfg.image == base_type.image, id .. " draft sprite mismatch")
@@ -61,7 +61,7 @@ return function()
             assert(progression.purchase(hero, choice.id))
             assert(progression.hero_rank(hero) == target_rank)
             assert(hero.experience == xp - progression.cost(target_rank - 1))
-            assert(hero.level == 1 + target_rank // 10)
+            assert(hero.level == target_rank)
             assert(hero.type == id and hero.__cfg.image == base_type.image, id .. " art or hero type changed on purchase")
             if target_rank == 10 or target_rank == 20 then
                 local copy = wesnoth.units.create(hero.__cfg)

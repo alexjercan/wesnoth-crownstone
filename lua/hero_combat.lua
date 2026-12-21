@@ -113,7 +113,8 @@ end
 function actions.cp_record_combat_xp()
     local attacker, defender = pair()
     if attacker and defender then
-        native_combat = { attacker.id, defender.id, attacker.level, defender.level }
+        native_combat = { attacker.id, defender.id, attacker.level, defender.level,
+            progression.xp_level(attacker), progression.xp_level(defender) }
         if (attacker.variables.cp_hero_rework and rank(attacker, "riposte") > 0)
             or (defender.variables.cp_hero_rework and rank(defender, "riposte") > 0) then
             local a = event_weapon_index(attacker, "weapon")
@@ -134,19 +135,20 @@ local function show_native_awards(attacker, defender)
     if attacker and attacker.id ~= started[1] then attacker = nil end
     if defender and defender.id ~= started[2] then defender = nil end
     local rate = wesnoth.game_config.combat_experience
-    local function show(unit, opponent, level)
+    local function show(unit, opponent, level, xp_level)
         if not unit then return end
-        if unit.id == started.event_killer then
-            -- harm() paid kill XP. The engine still adds fight XP after attack end.
-            unit.experience = unit.experience - rate * level
-            return
-        end
-        -- Wesnoth adds this XP after attack end, before the pre advance event.
-        local amount = opponent and opponent.hitpoints <= 0 and progression.kill_xp(opponent.level) or rate * level
+        -- Wesnoth adds XP for the native level after attack end, before the pre
+        -- advance event. Correct it now, because a hero's level is not its XP level.
+        local killed = opponent and opponent.hitpoints <= 0
+        local native = killed and progression.kill_xp(opponent.level) or rate * level
+        local amount = killed and progression.kill_xp(progression.xp_level(opponent)) or rate * xp_level
+        -- harm() already paid kill XP.
+        if unit.id == started.event_killer then amount = 0 end
+        unit.experience = unit.experience + amount - native
         progression.show_xp(unit, amount)
     end
-    show(attacker, defender, started[4])
-    show(defender, attacker, started[3])
+    show(attacker, defender, started[4], started[6])
+    show(defender, attacker, started[3], started[5])
 end
 
 local CINDERFIELDS = "cp_cinderfields"
@@ -419,7 +421,7 @@ local function harm(unit, amount, source, absent_source_id, show_hit)
         local hero_source = source and source.variables.cp_hero
         if hero_source then
             creeps.restore_level(unit)
-            local amount = progression.kill_xp(unit.level)
+            local amount = progression.kill_xp(progression.xp_level(unit))
             source.experience = source.experience + amount
             progression.show_xp(source, amount)
             if native_combat and ((native_combat[1] == source.id and native_combat[2] == unit.id)

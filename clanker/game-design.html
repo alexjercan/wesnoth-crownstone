@@ -500,12 +500,12 @@ footer { color: var(--muted); font-size: .92rem; }
 <header id="top">
   <p class="eyebrow">Crownstone Pass / Game reference</p>
   <h1>Game Design</h1>
-  <p>Compare the ten heroes in new standard matches, plan a three-slot build, and check XP and gold rewards.</p>
+  <p>Compare the ten heroes in new standard matches, plan a three-slot build, and learn how every rule works.</p>
   <nav aria-label="On this page">
     <a href="#heroes">Heroes</a>
     <a href="#guides">Guides</a>
     <a href="#items">Items</a>
-    <a href="#game-mechanics">Game Mechanics</a>
+    <a href="#mechanics">Mechanics</a>
     <a href="#art-direction">Art Direction</a>
   </nav>
 </header>
@@ -527,8 +527,8 @@ footer { color: var(--muted); font-size: .92rem; }
 <a href="#rework-lightkeeper">Lightkeeper</a>
 <a href="#rework-review">Review choices</a></nav>
 
-    <section id="rework-progression"><h3>Ranks, traits and sprites</h3><ul><li>Draft a level-1 hero with its base weapon and stats, not a perk. Earn one skill point at each hero rank from 1 through 20. Buy one branch step at a time; branch ranks replace the prior trait rather than stacking copies.</li><li>At hero rank 10, unlock capstone purchases. A capstone costs one point and requires the first four branch steps. Heroes use the same level-2 art from draft through rank 20. The art does not change stats, abilities, XP, or combat levels. The new trees apply only to new matches that opt in to testing. Saved matches do not migrate.</li><li>Each hero can buy 20 of the 21 available steps. No shared branches fill empty slots. The 21st step forces a final trade-off; early purchase order matters more than the rank-20 loadout. If that is not enough build diversity, add more optional capstones before raising the point budget.</li><li>Percent damage uses the direct strike damage as its basis before secondary-target resistance; it never includes critical, burn or another splash. Splash affects enemy heroes and creeps and cannot trigger on-hit effects. Shock's flat wave bonus is added after scaling but before resistance.</li><li>Unless stated otherwise, numerical ranks are totals, not added to previous ranks. Temporary HP is lost first and uses the strongest source. When a buffer expires or is replaced, removing it never lowers a living hero below 1 HP. Incoming damage that breaks through the buffer can still defeat the hero. Same-name auras do not stack. Move and vision bonuses are paired when increasing max movement; temporary movement refunds are separate.</li></ul></section>
-    <p>Each build guide gives a starting plan for rework matches, not a balance verdict. The <a href="#rules">shop</a> opens after you draft on turn 1. Upgrade costs below subtract only the named direct ingredients you already own. Totals include the opener and assume no sales. A capstone's earliest purchase is pick 11 (220 cumulative XP), after reaching hero rank 10 and buying branch ranks 1-4.</p>
+    <section id="rework-progression"><h3>Levels, skill ranks and sprites</h3><ul><li>Draft a level-0 hero with its base weapon and stats, not a perk. Earn one skill point at each level from 1 through 20. A level gives nothing else. See <a href="#experience">Levels and XP</a>. Buy one branch step at a time; branch ranks replace the prior trait rather than stacking copies.</li><li>At level 10, unlock capstone purchases. A capstone costs one point and requires the first four branch steps. Heroes use the same art from draft through level 20. The new trees apply only to new matches that opt in to testing. Saved matches do not migrate.</li><li>Each hero can buy 20 of the 21 available steps. No shared branches fill empty slots. The 21st step forces a final trade-off; early purchase order matters more than the level-20 loadout. If that is not enough build diversity, add more optional capstones before raising the point budget.</li><li>Percent damage uses the direct strike damage as its basis before secondary-target resistance; it never includes critical, burn or another splash. Splash affects enemy heroes and creeps and cannot trigger on-hit effects. Shock's flat wave bonus is added after scaling but before resistance.</li><li>Unless stated otherwise, numerical ranks are totals, not added to previous ranks. Temporary HP is lost first and uses the strongest source. When a buffer expires or is replaced, removing it never lowers a living hero below 1 HP. Incoming damage that breaks through the buffer can still defeat the hero. Same-name auras do not stack. Move and vision bonuses are paired when increasing max movement; temporary movement refunds are separate.</li></ul></section>
+    <p>Each build guide gives a starting plan for rework matches, not a balance verdict. The <a href="#rules">shop</a> opens after you draft on turn 1. Upgrade costs below subtract only the named direct ingredients you already own. Totals include the opener and assume no sales. A capstone's earliest purchase is pick 11 (220 cumulative XP), after reaching level 10 and buying branch ranks 1-4.</p>
     <details id="rework-patterns" class="handbook-notes">
       <summary>Find a hex or aura preview</summary>
       <p><a href="#sweeping-spear-pattern">Sweeping Spear</a> | <a href="#chain-arrow-pattern">Chain Arrow</a> | <a href="#fireburst-pattern">Fireburst</a> | <a href="#javelin-fan-pattern">Javelin Fan</a> | <a href="#blinding-light-aura">Blinding Light</a> | <a href="#winter-dread-aura">Winter Dread</a> | <a href="#grand-rally-aura">Grand Rally</a></p>
@@ -3505,7 +3505,7 @@ footer { color: var(--muted); font-size: .92rem; }
       <a href="#components">Components (6)</a>
       <a href="#upgrades">Upgrades (17)</a>
       <a href="#summary-table">Price &amp; recipe table</a>
-      <a href="#mechanics">Mechanics &amp; forecast</a>
+      <a href="#item-mechanics">Item effects &amp; forecast</a>
       <a href="#review">Playtest checks</a>
     </nav>
   <section id="rules">
@@ -3749,7 +3749,7 @@ footer { color: var(--muted); font-size: .92rem; }
           </div>
         </div>
         <p class="meta"><strong class="price">56 gold</strong> &middot; Sells for 28 gold</p>
-        <p>+16% physical resistance; +5 maximum HP. Recover +2 HP at the start of your turn when outside your fountain.</p>
+        <p>+16% physical resistance; +5 maximum HP. Recover +2 HP at the start of your turn.</p>
         <p class="flow"><a class="chip" href="#wooden-shield">Wooden Shield (20g)</a> + <a class="chip" href="#padded-vest">Padded Vest (16g)</a> + <span class="chip">20g fee</span></p>
       </article>
 
@@ -3978,8 +3978,8 @@ footer { color: var(--muted); font-size: .92rem; }
     </div>
   </section>
 
-  <section id="mechanics">
-    <h3>Mechanics, hero scaling, and combat forecast</h3>
+  <section id="item-mechanics">
+    <h3>Item effects and combat forecast</h3>
     <div class="cards" style="margin-top: .9rem;">
       <article class="card attack">
         <h4>Blade (+2), Twinfang Blade (+1 strike) &amp; Crownbreaker</h4>
@@ -4014,7 +4014,7 @@ footer { color: var(--muted); font-size: .92rem; }
 
       <article class="card tank">
         <h4>2. Bulwark Shield &amp; Bastion Shield recovery</h4>
-        <p><strong>Provisional:</strong> <a href="#bulwark-shield">Bulwark Shield</a> (42g) is pure physical resistance + HP (no retaliation damage), while <a href="#bastion-shield">Bastion Shield</a> (56g) recovers +2 HP at turn start outside fountain even after taking damage. <strong>Check:</strong> Verify whether unconditional +2 HP/turn outside fountain feels fair against lane poke or should require taking no combat damage.</p>
+        <p><strong>Provisional:</strong> <a href="#bulwark-shield">Bulwark Shield</a> (42g) is pure physical resistance + HP (no retaliation damage), while <a href="#bastion-shield">Bastion Shield</a> (56g) recovers +2 HP at turn start even after taking damage. <strong>Check:</strong> Verify whether unconditional +2 HP/turn feels fair against lane poke or should require taking no combat damage.</p>
       </article>
 
       <article class="card support">
@@ -4034,28 +4034,87 @@ footer { color: var(--muted); font-size: .92rem; }
     </div>
   </section>
   </section>
-  <section id="game-mechanics">
-    <span id="economy"></span>
+  <section id="mechanics">
+    <span id="game-mechanics"></span><span id="economy"></span>
     <p class="eyebrow">Implemented rules</p>
-    <h2>Game Mechanics</h2>
-    <nav aria-label="Game Mechanics sections">
+    <h2>Mechanics</h2>
+    <p>This section describes the live rules of a standard match. Skill values are in <a href="#heroes">Heroes</a>. Item values are in <a href="#items">Items</a>. A skill or item can change a rule below only where its text says so.</p>
+    <nav aria-label="Mechanics sections">
       <a href="#match-flow">Match flow</a>
-      <a href="#experience">Hero ranks and XP</a>
+      <a href="#unit-panel">Unit panel</a>
+      <a href="#experience">Levels and XP</a>
       <a href="#bounties">Kill rewards</a>
       <a href="#opening-gold">Gold and shopping</a>
+      <a href="#health">HP and regen</a>
+      <a href="#damage">Damage</a>
+      <a href="#resistances">Resistances</a>
+      <a href="#strikes">Hit chance, criticals and splash</a>
+      <a href="#control">Temporary HP, Burn and control</a>
+      <a href="#auras">Auras and towers</a>
+      <a href="#waves">Waves and barracks</a>
+      <a href="#respawn">Death and respawn</a>
+      <a href="#movement">Movement, sight and day/night</a>
+      <a href="#turn-order">Turn order</a>
     </nav>
     <section id="match-flow">
       <h3>Match flow</h3>
-      <p>Draft a hero and shop on turn 1. Move and fight from turn 2. Starting on turn 5, each army sends creeps down both lanes every five turns. Fight for XP and land killing blows for gold. If your hero falls, they return at your fountain with their upgrades and items.</p>
-      <p><strong>Destroy the enemy Crownstone to win.</strong> Take the outer tower and then the inner tower in either lane to expose both Crownstone Guard Towers. Destroy both guard towers to expose the Crownstone. Barracks are optional: destroying one upgrades your waves in that lane, and destroying both upgrades waves in both lanes again.</p>
+      <p>Draft a hero and shop on turn 1. Move and fight from turn 2. From turn 5, each army sends creeps down both lanes every five turns. Kill enemies for XP and gold. Use XP for skills and gold for items.</p>
+      <p><strong>Destroy the enemy Crownstone to win.</strong> Structures are protected until the structure before them falls:</p>
+      <ul class="notes-list">
+        <li><strong>Outer tower:</strong> open from the start. Its fall exposes the inner tower of that lane.</li>
+        <li><strong>Inner tower:</strong> its fall exposes the barracks of that lane and both Crownstone Guard Towers.</li>
+        <li><strong>Both guard towers:</strong> their fall exposes the Crownstone.</li>
+        <li><strong>Barracks:</strong> optional. Their fall <a href="#waves">upgrades your waves</a>.</li>
+      </ul>
+    </section>
+    <section id="unit-panel">
+      <h3>Unit panel</h3>
+      <p>Select or hover over a unit to see its panel on the right. Hover over an icon or a name to read its tooltip.</p>
+      <div class="scroll" tabindex="0" role="region" aria-labelledby="panel-caption">
+        <table>
+          <caption id="panel-caption">What each part of the panel shows</caption>
+          <thead><tr><th scope="col">Part</th><th scope="col">Shows</th></tr></thead>
+          <tbody>
+          <tr><th scope="row">Top right, next to HP</th><td>Health effects only. See the next table.</td></tr>
+          <tr><th scope="row">HP, XP, MP</th><td>Current and maximum HP. XP and the XP cost of the next level. Remaining and maximum movement points.</td></tr>
+          <tr><th scope="row">def</th><td>Chance to dodge on the current hex.</td></tr>
+          <tr><th scope="row">lvl</th><td>The hero level, from 0 to 20. All creeps are level 0. Structures are level 1 or 2.</td></tr>
+          <tr><th scope="row">Alignment</th><td>The day/night damage bonus.</td></tr>
+          <tr><th scope="row">Trait row</th><td>The skills you chose, with their skill ranks. For example: Shield Lock 1, Shock 2.</td></tr>
+          <tr><th scope="row">Bottom icon row</th><td>A laurel for active combat auras on this unit, then one icon for each item. The item tooltip shows its name and effects.</td></tr>
+          <tr><th scope="row">Attack</th><td>Damage per strike &times; strikes, damage type, range, and weapon effects. An effect from more than one source appears once, with its total. For example, two critical chance items show one <strong>Item critical hit</strong> line.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The icons next to HP show only effects that heal, hurt or protect the unit:</p>
+      <div class="scroll" tabindex="0" role="region" aria-labelledby="health-icons-caption">
+        <table>
+          <caption id="health-icons-caption">Health icons at the top right</caption>
+          <thead><tr><th scope="col">Icon</th><th scope="col">Meaning</th><th scope="col">Tooltip</th></tr></thead>
+          <tbody>
+          <tr><th scope="row">Heart and green number</th><td>HP this unit recovers per round. A hero always has this icon, also at +0. A creep has it only when an ally heals it.</td><td>Each source and its amount: safe recovery, items, fountain, and allied healers. The number after <strong>Safe Recovery</strong> is its step, from 0 to 5. It also says when damage stops safe recovery.</td></tr>
+          <tr><th scope="row">Fireball or flaming sword</th><td>Burn, or the stronger Ember Brand.</td><td>Damage per turn and turns left.</td></tr>
+          <tr><th scope="row">Red bolt</th><td>A visible enemy tower will damage this unit if it stays in range.</td><td>Damage at the start of the enemy army's turn.</td></tr>
+          <tr><th scope="row">Helmet</th><td>Temporary HP.</td><td>The amount left.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The number is the amount offered. Recovery stops at maximum HP. For enemy units the heart is hidden, because it would show if the hero took damage out of your sight. Hidden enemy towers and healers do not appear.</p>
+      <p>Right-click a unit and choose <strong>Inspect Unit</strong> for everything else: Slow, Pin, Daze, combat auras, accuracy effects, resistances, skills and items.</p>
     </section>
     <section id="experience">
-      <h3>Hero ranks and XP</h3>
-      <p>Heroes start at rank 0. Spend XP to choose an upgrade and gain one rank. Rank 1 costs 10 XP, and each later rank costs 2 XP more. Keep any leftover XP. Rank 20 is the cap.</p>
+      <h3>Levels and XP</h3>
+      <p>Heroes start at level 0. Going from level N to level N + 1 costs <strong>10 + 2 &times; N XP</strong>. Leftover XP stays. When you have enough XP, a window opens and you choose one skill upgrade. Level 20 is the cap.</p>
+      <p><strong>A level gives one skill upgrade and nothing else.</strong> It gives no HP, no healing, no damage and no resistance. A higher level also makes your hero worth more <a href="#bounties">XP and gold</a> and makes your <a href="#respawn">respawn</a> longer. Your level before the pick decides which skill ranks are open:</p>
+      <ul class="notes-list">
+        <li><strong>Any branch:</strong> ranks 1 and 2 are open from level 0. Rank 3 needs level 3. Rank 4 needs level 5.</li>
+        <li><strong>Signature branch:</strong> rank 1 needs level 4.</li>
+        <li><strong>Capstone</strong> (rank 5 of the signature branch): needs level 10 and the first four ranks.</li>
+      </ul>
       <div class="scroll" tabindex="0" role="region" aria-labelledby="xp-caption">
         <table>
-          <caption id="xp-caption">Hero rank XP curve</caption>
-          <thead><tr><th scope="col">Hero rank reached</th><th scope="col" class="number">XP for this rank</th><th scope="col" class="number">Total XP spent</th></tr></thead>
+          <caption id="xp-caption">XP cost of each level</caption>
+          <thead><tr><th scope="col">Level reached</th><th scope="col" class="number">XP for this level</th><th scope="col" class="number">Total XP spent</th></tr></thead>
           <tbody>
           <tr><th scope="row">0 (start)</th><td class="number">0</td><td class="number">0</td></tr>
           <tr><th scope="row">1</th><td class="number">10</td><td class="number">10</td></tr>
@@ -4081,11 +4140,16 @@ footer { color: var(--muted); font-size: .92rem; }
           </tbody>
         </table>
       </div>
-      <p>All creeps are combat level 0. Combat against a creep gives 0 XP unless you kill it. Against other opponents, combat without a kill gives XP equal to the opponent's combat level. For enemy heroes, that means 1 XP at ranks 0-9, 2 XP at ranks 10-19, and 3 XP at rank 20. A killing blow gives <a href="#bounties">kill XP</a> instead.</p>
+      <p>There are two ways to earn XP:</p>
+      <ul class="notes-list">
+        <li><strong>Kill:</strong> the hero that lands the killing blow gets the <a href="#bounties">kill XP</a>. It replaces the fight XP. For a hero kill it is <code>(LVL / 10 + 1) &times; 8</code>, with LVL / 10 rounded down.</li>
+        <li><strong>Fight without a kill:</strong> both heroes get <code>LVL / 10 + 1</code> XP, from the level of the opponent. That is 1 XP at levels 0-9, 2 XP at levels 10-19 and 3 XP at level 20. Hits, misses and damage do not matter. An outer tower or barracks gives 1 XP. An inner tower, guard tower or Crownstone gives 2 XP. A creep gives 0 XP.</li>
+      </ul>
+      <p>Kills by splash, chain hits, Burn, Cold Snap and Cinderfield pay the same XP to the hero that caused them. Burn and Cinderfield pay only while that hero is on the map. Assists, healing, waiting and kills by your army give no XP.</p>
     </section>
     <section id="bounties">
       <h3>Kill rewards</h3>
-      <p>Only the hero who lands the killing blow earns the bounty. Army kills do not pay players. All creeps give 4 XP per kill. Higher-tier creeps give less gold. Hero kill XP changes at ranks 10 and 20, but gold rises at every rank: <strong>20 gold + 2 gold per defeated hero rank</strong>.</p>
+      <p>Only the hero that lands the killing blow earns the reward. Hero gold is <strong>20 + 2 &times; level of the defeated hero</strong>.</p>
       <div class="scroll" tabindex="0" role="region" aria-labelledby="bounties-caption">
         <table>
           <caption id="bounties-caption">XP and gold for the killing blow</caption>
@@ -4098,9 +4162,9 @@ footer { color: var(--muted); font-size: .92rem; }
           <tr><th scope="row">Inner or guard tower</th><td class="number">16</td><td class="number">25</td></tr>
           <tr><th scope="row">Barracks</th><td class="number">8</td><td class="number">35</td></tr>
           <tr><th scope="row">Crownstone (wins the match)</th><td class="number">16</td><td class="number">0</td></tr>
-          <tr><th scope="row">Hero, ranks 0-9</th><td class="number">8</td><td class="number">20-38</td></tr>
-          <tr><th scope="row">Hero, ranks 10-19</th><td class="number">16</td><td class="number">40-58</td></tr>
-          <tr><th scope="row">Hero, rank 20</th><td class="number">24</td><td class="number">60</td></tr>
+          <tr><th scope="row">Hero, levels 0-9</th><td class="number">8</td><td class="number">20-38</td></tr>
+          <tr><th scope="row">Hero, levels 10-19</th><td class="number">16</td><td class="number">40-58</td></tr>
+          <tr><th scope="row">Hero, level 20</th><td class="number">24</td><td class="number">60</td></tr>
           </tbody>
         </table>
       </div>
@@ -4108,8 +4172,181 @@ footer { color: var(--muted); font-size: .92rem; }
     <section id="opening-gold">
       <span id="price-targets"></span>
       <h3>Gold and shopping</h3>
-      <p>Each player starts with <strong>30 gold</strong> and earns no passive income. Spend gold at your own Fountain Shop after drafting on turn 1. See the <a href="#rules">purchase and resale rules</a> and the <a href="#summary-table">full item price table</a>.</p>
-      <p>Death does not deduct gold. A 30% loss of unspent gold on death is a proposal, not a current rule.</p>
+      <p>Each player starts with <strong>30 gold</strong>. There is no passive income. Killing blows are the only income. Assists and army kills pay nothing. Death costs no gold.</p>
+      <p>Shop at your own fountain, within 2 hexes, on your turn. You can also shop on turn 1 after the draft. A hero has 3 item slots. An upgrade credits the full price of the ingredients you own. A sale returns half the full price, rounded down. See the <a href="#rules">purchase and resale rules</a> and the <a href="#summary-table">item price table</a>.</p>
+    </section>
+    <section id="health">
+      <h3>HP and regen</h3>
+      <p>All regen happens at the start of a turn. HP cannot go above the maximum. Resting gives no HP. All sources add together. For example, 8 HP from safe recovery and 10 HP from the fountain give 18 HP.</p>
+      <div class="scroll" tabindex="0" role="region" aria-labelledby="regen-caption">
+        <table>
+          <caption id="regen-caption">Sources of HP</caption>
+          <thead><tr><th scope="col">Source</th><th scope="col" class="number">HP</th><th scope="col">Rule</th></tr></thead>
+          <tbody>
+          <tr><th scope="row">Safe recovery</th><td class="number">1, 2, 3, 5, 8</td><td>From turn 2, at the start of your turn. Each safe turn moves one step up. The last step repeats. Damage from a hero or tower gives 0 on your next turn and restarts at 1. This includes Burn. Creep damage does not stop it.</td></tr>
+          <tr><th scope="row">Recovery items</th><td class="number">see item</td><td>Field Dressing and items like it add HP only on turns with safe recovery. Copies stack.</td></tr>
+          <tr><th scope="row">Bastion Shield</th><td class="number">+2</td><td>Every turn, also after damage.</td></tr>
+          <tr><th scope="row">Fountain</th><td class="number">10</td><td>Within 2 hexes of your own fountain, also after damage. It also removes Slow, Pin and Daze from items.</td></tr>
+          <tr><th scope="row">Radiant Mend, Frost Mend</th><td class="number">2 per rank</td><td>Lightkeeper and Frostcaller heal adjacent allied heroes and creeps at the start of the healer's turn. Per healer turn, a unit gets only the strongest Mend. Rank 4 also cleanses.</td></tr>
+          <tr><th scope="row">Banner Buckler</th><td class="number">3</td><td>Heals adjacent allied heroes and creeps at the start of the owner's turn.</td></tr>
+          <tr><th scope="row">Mender's Staff</th><td class="number">4</td><td>As Banner Buckler. Also removes Burn from these allies.</td></tr>
+          <tr><th scope="row">Vampirism</th><td class="number">% of damage</td><td>Heals from the damage each strike deals, only against heroes and creeps. Only the strongest item counts.</td></tr>
+          <tr><th scope="row">Second Wind and other skills</th><td class="number">see skill</td><td>Use the rule on the skill card.</td></tr>
+          <tr><th scope="row">Towers</th><td class="number">2</td><td>At the start of the army's turn, if the tower took no damage since its last turn. Barracks and the Crownstone do not recover.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Example: a hero with Field Dressing stays safe for three turns. The hero recovers 1, 2, then 3 HP, plus the Field Dressing bonus each time. An enemy hero then hits it. The next turn gives 0 HP, and the turn after that gives 1 HP plus the bonus.</p>
+    </section>
+    <section id="damage">
+      <h3>Damage</h3>
+      <p>The game calculates the damage of each strike in this order. The attack forecast uses the same values.</p>
+      <ol>
+        <li><strong>Base:</strong> take the weapon damage, with permanent skill and item bonuses.</li>
+        <li><strong>Add:</strong> add flat bonuses for this fight, such as item damage against heroes, or the Shock streak.</li>
+        <li><strong>Multiply:</strong> apply Leadership, then the stronger of Winter Dread and Frost Ward, and other skill multipliers. Drop the fraction. Creep weapons deal 25% damage against heroes.</li>
+        <li><strong>Day/night and resistance:</strong> multiply by both, then round once to the nearest whole number. A half rounds toward the value before this step.</li>
+        <li><strong>Slow:</strong> a slowed attacker deals half damage.</li>
+        <li><strong>Minimum:</strong> a strike that hits deals at least 1 damage.</li>
+      </ol>
+      <p>Example: a Vanguard spear deals 8. Blade adds 2, for 10. A Duelist has -20% pierce resistance, so each hit deals 10 &times; 1.2 = 12 damage. Three hits deal 36.</p>
+      <p>The attacker strikes first. Then both sides take turns until all strikes are used. A defender retaliates only with a weapon of the same range, melee or ranged. Towers, barracks and the Crownstone do not attack or retaliate.</p>
+    </section>
+    <section id="resistances">
+      <h3>Resistances</h3>
+      <p><strong>Physical</strong> damage is blade, pierce and impact. <strong>Magical</strong> damage is fire, cold and arcane.</p>
+      <ul class="notes-list">
+        <li>A positive resistance reduces damage. A negative resistance increases it. +20% means 20% less damage. -20% means 20% more damage.</li>
+        <li>Resistance bonuses from skills, items and auras add together as percentage points. A hero with -15% impact and an item with +8% physical has -7% impact. Hero auras cannot raise resistance above 100%.</li>
+        <li>Resistance reduces strikes, splash, Cinderfield, Backdraft (fire) and Cold Snap (cold).</li>
+        <li>Resistance does not reduce tower auras or Burn.</li>
+      </ul>
+      <div class="scroll" tabindex="0" role="region" aria-labelledby="base-stats-caption">
+        <table>
+          <caption id="base-stats-caption">Hero values at level 0</caption>
+          <thead><tr><th scope="col">Hero</th><th scope="col" class="number">HP</th><th scope="col" class="number">MP</th><th scope="col">Weapon</th><th scope="col" class="number">Blade</th><th scope="col" class="number">Pierce</th><th scope="col" class="number">Impact</th><th scope="col" class="number">Fire</th><th scope="col" class="number">Cold</th><th scope="col" class="number">Arcane</th></tr></thead>
+          <tbody>
+          <tr><th scope="row">Vanguard</th><td class="number">42</td><td class="number">5</td><td>8 &times; 3 pierce, melee</td><td class="number">+15%</td><td class="number">0%</td><td class="number">-15%</td><td class="number">0%</td><td class="number">0%</td><td class="number">0%</td></tr>
+          <tr><th scope="row">Archer</th><td class="number">36</td><td class="number">5</td><td>8 &times; 3 pierce, ranged</td><td class="number">-15%</td><td class="number">0%</td><td class="number">+15%</td><td class="number">0%</td><td class="number">0%</td><td class="number">0%</td></tr>
+          <tr><th scope="row">Pyromancer</th><td class="number">33</td><td class="number">5</td><td>8 &times; 3 fire, ranged</td><td class="number">-5%</td><td class="number">0%</td><td class="number">0%</td><td class="number">+25%</td><td class="number">-25%</td><td class="number">0%</td></tr>
+          <tr><th scope="row">Shieldbearer</th><td class="number">46</td><td class="number">4</td><td>10 &times; 2 impact, melee</td><td class="number">+20%</td><td class="number">+20%</td><td class="number">0%</td><td class="number">-25%</td><td class="number">-10%</td><td class="number">0%</td></tr>
+          <tr><th scope="row">Duelist</th><td class="number">34</td><td class="number">6</td><td>6 &times; 3 blade, melee</td><td class="number">+20%</td><td class="number">-20%</td><td class="number">0%</td><td class="number">0%</td><td class="number">0%</td><td class="number">0%</td></tr>
+          <tr><th scope="row">Rider</th><td class="number">39</td><td class="number">8</td><td>11 &times; 2 pierce, melee</td><td class="number">+20%</td><td class="number">-25%</td><td class="number">+10%</td><td class="number">0%</td><td class="number">0%</td><td class="number">0%</td></tr>
+          <tr><th scope="row">Javelineer</th><td class="number">39</td><td class="number">5</td><td>10 &times; 2 pierce, ranged</td><td class="number">0%</td><td class="number">+15%</td><td class="number">-20%</td><td class="number">0%</td><td class="number">0%</td><td class="number">0%</td></tr>
+          <tr><th scope="row">General</th><td class="number">41</td><td class="number">5</td><td>8 &times; 3 blade, melee</td><td class="number">+10%</td><td class="number">+15%</td><td class="number">-20%</td><td class="number">-5%</td><td class="number">0%</td><td class="number">0%</td></tr>
+          <tr><th scope="row">Frostcaller</th><td class="number">34</td><td class="number">5</td><td>11 &times; 2 cold, ranged</td><td class="number">0%</td><td class="number">-5%</td><td class="number">0%</td><td class="number">-25%</td><td class="number">+25%</td><td class="number">0%</td></tr>
+          <tr><th scope="row">Lightkeeper</th><td class="number">35</td><td class="number">5</td><td>7 &times; 3 arcane, ranged</td><td class="number">0%</td><td class="number">-20%</td><td class="number">0%</td><td class="number">0%</td><td class="number">0%</td><td class="number">+25%</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section id="strikes">
+      <h3>Hit chance, criticals and splash</h3>
+      <ul class="notes-list">
+        <li><strong>Hit chance:</strong> 100% minus the defense of the target on its hex. Accuracy bonuses cannot raise it above 90%. Accuracy penalties cannot lower it below 20%.</li>
+        <li><strong>Critical hit:</strong> each strike that hits can deal double damage. Skill and item chances add together, up to 100%. The forecast does not include the critical roll.</li>
+        <li><strong>Splash and chain hits:</strong> Sweeping Spear, Chain Arrow, Fireburst, Aftershock and Javelin Fan hit other enemy heroes and creeps. They use the strike damage before the resistance of the first target, then the skill percentage, then the resistance of the new target. They never include critical damage.</li>
+        <li><strong>No chain reaction:</strong> splash does not trigger on-hit effects or Vampirism.</li>
+      </ul>
+    </section>
+    <section id="control">
+      <h3>Temporary HP, Burn and control</h3>
+      <div class="scroll" tabindex="0" role="region" aria-labelledby="control-caption">
+        <table>
+          <caption id="control-caption">Effects on heroes and creeps</caption>
+          <thead><tr><th scope="col">Effect</th><th scope="col">What it does</th><th scope="col">End</th></tr></thead>
+          <tbody>
+          <tr><th scope="row">Temporary HP</th><td>Damage uses these HP first. Does not stack: the strongest source applies.</td><td>At the next turn of the side that gave it. The end never leaves a living hero below 1 HP.</td></tr>
+          <tr><th scope="row">Burn, Ember Brand</th><td>Deals damage at the start of the target's turn. Resistance does not reduce it. It stops safe recovery and can kill. A new hit restarts the duration.</td><td>After its last tick, or a cleanse.</td></tr>
+          <tr><th scope="row">Slow</th><td>Halves damage and movement.</td><td>After the next turn of the target. Then the target is immune to Slow from items for one of its turns.</td></tr>
+          <tr><th scope="row">Pin</th><td>Limits the next turn of the target to 1 MP.</td><td>After that turn. Then the target is immune to Pin for one of its turns.</td></tr>
+          <tr><th scope="row">Daze</th><td>Removes one attack action from the next turn of the target. Does not stack. The target still retaliates.</td><td>After that turn. No immunity.</td></tr>
+          <tr><th scope="row">Cleanse</th><td>Mend rank 4 removes Burn, Slow, Pin, Daze and enemy skill effects from adjacent allies.</td><td>-</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Different control effects can apply together. Immunity to one does not block another.</p>
+    </section>
+    <section id="auras">
+      <h3>Auras and towers</h3>
+      <p>Hero auras with the same name do not stack: the strongest source applies. Auras with different names stack. The game stores the aura values when a fight starts. A source that dies or moves during the fight does not change it.</p>
+      <div class="scroll" tabindex="0" role="region" aria-labelledby="tower-caption">
+        <table>
+          <caption id="tower-caption">Structures</caption>
+          <thead><tr><th scope="col">Structure</th><th scope="col" class="number">HP</th><th scope="col" class="number">Aura damage</th></tr></thead>
+          <tbody>
+          <tr><th scope="row">Outer tower</th><td class="number">45</td><td class="number">8</td></tr>
+          <tr><th scope="row">Inner tower</th><td class="number">55</td><td class="number">16</td></tr>
+          <tr><th scope="row">Crownstone Guard Tower</th><td class="number">65</td><td class="number">24</td></tr>
+          <tr><th scope="row">Barracks</th><td class="number">70</td><td class="number">-</td></tr>
+          <tr><th scope="row">Crownstone</th><td class="number">100</td><td class="number">-</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>A tower damages enemy heroes and creeps within 3 hexes at the start of its army's turn. Only the strongest tower counts. Protected towers do this too. Resistance does not reduce it. It stops safe recovery and it can kill. A tower or creep kill gives no reward to the enemy heroes.</p>
+    </section>
+    <section id="waves">
+      <h3>Waves and barracks</h3>
+      <p>From turn 5, each army sends one wave down each lane every five turns. A wave has three melee creeps and two archers. Every fifth wave adds one melee creep of the next tier, up to tier 2.</p>
+      <ul class="notes-list">
+        <li>Destroy one enemy barracks: your waves in that lane become tier 1.</li>
+        <li>Destroy both: your waves in both lanes become tier 2.</li>
+        <li>Creeps follow their lane. They chase visible enemy heroes and creeps within 6 hexes if they can reach them near the lane.</li>
+        <li>Creep weapons deal 25% damage per strike against heroes.</li>
+      </ul>
+      <div class="scroll" tabindex="0" role="region" aria-labelledby="creep-caption">
+        <table>
+          <caption id="creep-caption">Creep values (5 MP)</caption>
+          <thead><tr><th scope="col">Tier</th><th scope="col" class="number">Melee HP</th><th scope="col" class="number">Melee attack</th><th scope="col" class="number">Archer HP</th><th scope="col" class="number">Archer attack</th></tr></thead>
+          <tbody>
+          <tr><th scope="row">0</th><td class="number">20</td><td class="number">8 &times; 2 impact</td><td class="number">16</td><td class="number">6 &times; 2 pierce</td></tr>
+          <tr><th scope="row">1</th><td class="number">28</td><td class="number">9 &times; 2 impact</td><td class="number">23</td><td class="number">7 &times; 2 pierce</td></tr>
+          <tr><th scope="row">2</th><td class="number">36</td><td class="number">10 &times; 2 impact</td><td class="number">30</td><td class="number">8 &times; 2 pierce</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section id="respawn">
+      <h3>Death and respawn</h3>
+      <p>A defeated hero returns at its fountain with full HP. It keeps its level, XP, skills, items and gold. The delay is <strong>1 round, plus 1 for every 4 levels</strong>. A gray statue with a number shows the rounds left.</p>
+      <div class="scroll" tabindex="0" role="region" aria-labelledby="respawn-caption">
+        <table>
+          <caption id="respawn-caption">Respawn delay</caption>
+          <thead><tr><th scope="col">Level</th><th scope="col" class="number">Rounds</th></tr></thead>
+          <tbody>
+          <tr><th scope="row">0-3</th><td class="number">1</td></tr>
+          <tr><th scope="row">4-7</th><td class="number">2</td></tr>
+          <tr><th scope="row">8-11</th><td class="number">3</td></tr>
+          <tr><th scope="row">12-15</th><td class="number">4</td></tr>
+          <tr><th scope="row">16-19</th><td class="number">5</td></tr>
+          <tr><th scope="row">20</th><td class="number">6</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The scoreboard counts an assist for each other hero on the killer's team that damaged the victim in the last full round. Assists pay no XP or gold.</p>
+    </section>
+    <section id="movement">
+      <h3>Movement, sight and day/night</h3>
+      <ul class="notes-list">
+        <li><strong>Zone of control:</strong> heroes stop enemy movement in adjacent hexes at every level, also at level 0. A hero with Skirmisher ignores this.</li>
+        <li><strong>Fog:</strong> teammates share sight. You always see your own base. Effects do not show hidden enemies.</li>
+        <li><strong>Day and night:</strong> a cycle has six turns: dawn, morning, afternoon, dusk, first watch, second watch. Lightkeeper deals 25% more damage in the morning and afternoon and 25% less in both watches. Frostcaller has the opposite. Other heroes do not change.</li>
+        <li><strong>Night sight:</strong> heroes, creeps and towers lose 2 vision in both watches, to a minimum of 1.</li>
+      </ul>
+    </section>
+    <section id="turn-order">
+      <h3>Turn order</h3>
+      <p>These steps run at the start of each side's turn, in this order:</p>
+      <ol>
+        <li>Temporary HP and control effects end or start. General skills give new temporary HP.</li>
+        <li>Mender's Staff removes Burn from adjacent allies on this side.</li>
+        <li>Burn deals damage.</li>
+        <li>Regen, healers and the fountain restore HP. On an army's turn, its towers recover, then their auras deal damage.</li>
+        <li>On an army's turn, a new wave appears. On a player's turn, a fallen hero returns if its delay is over.</li>
+        <li>Skill upgrades open if the hero has enough XP.</li>
+        <li>Pin, Frozen Crossing and similar effects set the movement points.</li>
+      </ol>
+      <p>Burn ticks before regen. A burning hero can die before the heal, and does not get safe recovery that turn.</p>
     </section>
   </section>
   <section id="art-direction" aria-labelledby="art-direction-title">

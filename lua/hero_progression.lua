@@ -28,6 +28,8 @@ local function active_catalog(unit)
     return unit.variables.cp_hero_rework and rework_catalog or catalog
 end
 
+-- The unit level mirrors this value. The variable stays correct while the
+-- engine rebuilds a unit, and in saves made before the level showed it.
 function progression.hero_rank(unit)
     return unit.variables.cp_hero_rank or 0
 end
@@ -40,6 +42,7 @@ end
 
 function progression.initialize(unit, use_rework)
     unit.variables.cp_hero_rank = 0
+    unit.level = 0
     unit.max_experience = progression.cost(0)
     if use_rework then
         unit.variables.cp_hero_rework = true
@@ -96,7 +99,7 @@ function progression.purchase(unit, id)
             unit.variables[trait_id] = choice.rank
             unit.variables.cp_hero_rank = new_rank
             if not rework then traits.update(unit) end
-            unit.level = 1 + new_rank // 10
+            unit.level = new_rank
             unit.experience = xp
             unit.max_experience = new_rank < RANK_LIMIT and progression.cost(new_rank) or 99999
             unit.hitpoints, unit.moves, unit.attacks_left = math.min(hp, unit.max_hitpoints), moves, attacks
@@ -114,7 +117,7 @@ local function choose_upgrade(unit, options)
     if wesnoth.sides[unit.side].controller == "ai" then return ai_plan.upgrade_index(unit, options) end
     local result = wesnoth.sync.evaluate_single(_ "Hero Upgrades", function()
         local rank = progression.hero_rank(unit)
-        local heading = stringx.vformat(_ "Choose a Rank $rank Upgrade", { rank = rank + 1 })
+        local heading = stringx.vformat(_ "Choose a Level $rank Upgrade", { rank = rank + 1 })
         local xp = stringx.vformat(_ "$xp/$cost XP", { xp = unit.experience, cost = progression.cost(rank) })
         return { index = upgrade_dialog.choose(unit.type, heading, xp, options) }
     end, default, unit.side)
@@ -142,6 +145,12 @@ function actions.cp_advance_hero()
     progression.advance(wesnoth.units.get(ctx.x1, ctx.y1))
 end
 
+-- The level that sets XP rewards. Hero levels 0-9, 10-19, and 20 count as 1, 2,
+-- and 3. Other units use their native level.
+function progression.xp_level(unit)
+    return unit.variables.cp_hero and 1 + progression.hero_rank(unit) // 10 or unit.level
+end
+
 function progression.kill_xp(level)
     local base = wesnoth.game_config.kill_experience
     return level == 0 and base // 2 or base * level
@@ -152,14 +161,6 @@ function progression.show_xp(unit, amount)
     local viewer = wesnoth.interface.get_viewing_side()
     if viewer and viewer > 0 and not unit:matches { tags.filter_vision { side = viewer, visible = true } } then return end
     actions.floating_text { x = unit.x, y = unit.y, text = string.format(tostring(_ "+%d XP"), amount), color = "130,195,255" }
-end
-
-function progression.progress_text(unit)
-    local rank = progression.hero_rank(unit)
-    if rank == RANK_LIMIT then return _ "Hero Rank 20 (maximum)" end
-    return stringx.vformat(_ "Hero Rank $rank: $xp/$cost XP toward the next rank.", {
-        rank = rank, xp = unit.experience, cost = progression.cost(rank),
-    })
 end
 
 return progression

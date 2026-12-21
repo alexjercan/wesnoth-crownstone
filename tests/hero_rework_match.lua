@@ -46,7 +46,7 @@ function actions.cp_test_hero_rework()
         for rank = current, 9 do xp = xp + progression.cost(rank) end
         hero.experience = xp + 1
         progression.advance(hero, 10 - current)
-        assert(progression.hero_rank(hero) == 10 and hero.level == 2)
+        assert(progression.hero_rank(hero) == 10 and hero.level == 10)
         assert(hero.experience == 1 and hero.max_experience == 30 and hero.attacks_left == armed)
         assert(shop.inventory(hero)[1] == SHIELD and hero.max_hitpoints >= hp + 3)
         if side == 2 then wesnoth.log("warning", "Crownstone hero rework match test passed.") end

@@ -103,7 +103,7 @@ local function team_table(name, rows, totals, live)
         cell(label(_ "Side", "default_bold")),
         cell(label(_ "Player", "default_bold"), "left"),
         cell(label(_ "Hero", "default_bold"), "left"),
-        cell(label(_ "Rank", "default_bold")),
+        cell(label(_ "Level", "default_bold")),
         cell(label(_ "K/D/A", "default_bold")),
     }
     local heading_wrap = not live and 8 or nil

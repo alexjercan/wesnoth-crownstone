@@ -250,7 +250,7 @@ local function run_main_checks()
     local function run_bounty_case(label, victim_rank, assisters, exp_killer, exp_assist, exp_xp)
         h2 = respawn_immediately(2)
         h2.variables.cp_hero_rank = victim_rank
-        h2.level = 1 + (victim_rank // 10)
+        h2.level = victim_rank
         h2.hitpoints = 10
         place_adjacent(h2, h1)
         wml.variables["cp_scoreboard.hits_2"] = nil

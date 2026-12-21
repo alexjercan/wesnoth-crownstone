@@ -94,7 +94,7 @@ function setup.apply(x, y, hero_id, choice)
         local ok, reason = stage(hero, choice)
         if not ok then return false, reason end
     else
-        return false, _ "Invalid setup value, or the hero is at maximum rank."
+        return false, _ "Invalid setup value, or the hero is at the maximum level."
     end
     actions.disallow_undo {}
     return true

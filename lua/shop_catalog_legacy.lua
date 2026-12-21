@@ -51,7 +51,7 @@ local items = {
         category = "Utility",
         purchase_gold = 15,
         effects = { safe_recovery_hp_per_turn = 1 },
-        effect_text = "Recover +1 extra HP on turns you regenerate out of combat (outside the Fountain).",
+        effect_text = "Recover +1 extra HP on turns you regenerate out of combat.",
     },
     {
         id = "scout-lens",
@@ -134,7 +134,7 @@ local items = {
             total_gold = 35,
         },
         effects = { max_hp = 5, safe_recovery_hp_per_turn = 2 },
-        effect_text = "+5 maximum HP. Recover +2 extra HP on turns you regenerate out of combat (outside the Fountain).",
+        effect_text = "+5 maximum HP. Recover +2 extra HP on turns you regenerate out of combat.",
     },
     {
         id = "scout-kit",
@@ -146,7 +146,7 @@ local items = {
             total_gold = 45,
         },
         effects = { vision_hexes = 2, safe_recovery_hp_per_turn = 1 },
-        effect_text = "+2 vision hexes. Recover +1 extra HP on turns you regenerate out of combat (outside the Fountain).",
+        effect_text = "+2 vision hexes. Recover +1 extra HP on turns you regenerate out of combat.",
     },
     {
         id = "wayfinder-kit",
@@ -158,7 +158,7 @@ local items = {
             total_gold = 65,
         },
         effects = { vision_hexes = 2, movement_points = 1, max_hp = 5, safe_recovery_hp_per_turn = 1 },
-        effect_text = "+2 vision hexes, +1 movement point, and +5 maximum HP. Recover +1 extra HP on turns you regenerate out of combat (outside the Fountain).",
+        effect_text = "+2 vision hexes, +1 movement point, and +5 maximum HP. Recover +1 extra HP on turns you regenerate out of combat.",
     },
 }
 

@@ -4,7 +4,7 @@ The scoreboard tracks one enrolled hero per player slot. Totals start at zero an
 
 | Field | What counts |
 | --- | --- |
-| `rank` | Current hero progression rank, not unit level or a new counter. While the hero is dead, use the rank in the respawn record. |
+| `rank` | Current hero level, from 0 to 20. The internal field name is `rank`. While the hero is dead, use the level in the respawn record. |
 | `gold_earned` | Hero, creep, and structure bounties that actually pay out, plus positive turn-start gold income after upkeep. Starting gold, item sales and other refunds, ingredient credit, and test grants do not count. Spending and negative net income do not subtract from the total. |
 | `hero_damage_dealt` | Effective HP removed from enrolled enemy heroes by this hero. Includes attacks, retaliation, critical bonus damage, area and chain hits, and scripted status or terrain abilities. Does not count damage to allies, self, creeps, or structures. |
 | `damage_taken` | Effective HP removed from this hero by native strikes, scripted hits, tower pulses, or native poison. Includes enemy, allied, self, and source-less damage where those effects apply. Does not count non-damage HP changes such as expiring buffers, changing equipment, arbitrary HP edits, or scripted removal without a damaging hit. |

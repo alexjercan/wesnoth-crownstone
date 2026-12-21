@@ -28,9 +28,9 @@ nix develop --command python3 scripts/dev_1v1.py
 
 This opens the test match directly, with both sides controlled on the same computer. It uses a temporary Wesnoth profile and removes that profile when Wesnoth exits, including any saves made there. The private test scenario does not appear in Create Game and does not load in the normal add-on.
 
-After you pick a hero, right-click your live hero during your turn and select **Grant XP for Next Rank**. Select an upgrade and click **Choose Upgrade**. Repeat to test more ranks.
+After you pick a hero, right-click your live hero during your turn and select **Grant XP for Next Level**. Select an upgrade and click **Choose Upgrade**. Repeat to test more levels.
 
-Each use adds only the XP needed for one rank and keeps any excess XP. The standard upgrade dialog requires a choice once it opens. The shortcut is not available on either public map.
+Each use adds only the XP needed for one level and keeps any excess XP. The standard upgrade dialog requires a choice once it opens. The shortcut is not available on either public map.
 
 ## Hero pool
 
@@ -51,15 +51,15 @@ Choose a hero in **Hero Selection** on turn 1. The preview shows the hero's role
 
 ## Hero upgrades
 
-All creeps are combat level 0. Killing one gives your hero 4 XP. Combat against a creep gives 0 XP if it survives.
+All creeps are level 0. Killing one gives your hero 4 XP. Combat against a creep gives 0 XP if it survives.
 
-A blue `+XP` appears over your hero when they earn experience. When you have enough XP, **Choose a Rank Upgrade** opens automatically. Choose an upgrade to continue. Select your hero and hover over the upgrade icon in the right-hand unit panel to check your rank and XP progress.
+A blue `+XP` appears over your hero when they earn experience. When you have enough XP, **Choose a Level Upgrade** opens automatically. Choose an upgrade to continue. The right-hand unit panel shows your level and XP.
 
-The first upgrade costs 10 XP, the second 12, and each later upgrade costs 2 XP more. You keep leftover XP. Each choice adds one hero rank, up to 20. Native Wesnoth level rises to 2 at rank 10 and to 3 at rank 20. Upgrades appear as ranked traits and stay with the hero after respawn. You can start your signature ability on the pick that takes you to Hero Rank 5. Its fifth point requires Hero Rank 10 before the pick.
+The first upgrade costs 10 XP, the second 12, and each later upgrade costs 2 XP more. You keep leftover XP. Each choice adds one level, from 0 up to 20. A level gives one upgrade and nothing else. A hero kill pays 8 XP at levels 0-9, 16 XP at levels 10-19, and 24 XP at level 20. Upgrades appear as ranked traits and stay with the hero after respawn. You can start your signature ability on the pick that takes you to level 5. Its fifth point requires level 10 before the pick.
 
 An orange glow and a **Burning** icon mark units that will take burn damage. Hover over the icon to see the remaining ticks. A Duelist critical hit shows **Critical x2!** and leaves a temporary stain on human targets. Sweeping Spear, Chain Arrow, and Javelin Fan show where their extra hits land.
 
-[Game design reference](game-design.html): [Hero branches and rank demos](game-design.html#hero-rework), [Items](game-design.html#items), and [Game Mechanics](game-design.html#game-mechanics).
+[Game design reference](game-design.html): [Hero branches and rank demos](game-design.html#hero-rework), [Items](game-design.html#items), and [Mechanics](game-design.html#mechanics).
 
 ## Match rules
 
@@ -77,12 +77,12 @@ The six-turn day/night cycle starts at dawn. Lightkeeper deals 25% more damage i
 - Destroying an enemy barracks upgrades your waves on that lane to tier 1. Destroying both enemy barracks upgrades both lanes to tier 2.
 - Every fifth wave adds one melee creep of the next tier, up to tier 2.
 - Creep weapons deal 25% of normal damage per strike against heroes. The attack forecast includes this modifier.
-- A hero earns 5, 3, or 1 gold for an enemy creep kill at tier 0, 1, or 2. An enemy hero kill pays 20 gold plus 2 per rank of the defeated hero. Any tower pays 25 gold, and a barracks pays 35. The Crownstone ends the match without paying gold. Kills by your army do not pay you.
-- A fallen hero leaves a gray statue at their fountain spawn. The number shows how many turns remain. The hero returns with full health and keeps their experience. The delay grows with hero level and is capped at 10 turns.
+- A hero earns 5, 3, or 1 gold for an enemy creep kill at tier 0, 1, or 2. An enemy hero kill pays 20 gold plus 2 per level of the defeated hero. Any tower pays 25 gold, and a barracks pays 35. The Crownstone ends the match without paying gold. Kills by your army do not pay you.
+- A fallen hero leaves a gray statue at their fountain spawn. The number shows how many turns remain. The hero returns with full health and keeps their experience. The delay grows with hero level, from 1 to 6 rounds.
 
 ## Team scoreboard
 
-After you pick a hero, right-click a map hex and select **Team Scoreboard**. The table shows your team's hero ranks, kills, deaths, assists, creep last hits, gold earned, hero damage, damage taken, and healing done. It includes a team total. It does not show enemy rows and is not available to observers. Reopen it for the latest totals. You can also assign **Team Scoreboard** a key in Wesnoth's hotkey settings.
+After you pick a hero, right-click a map hex and select **Team Scoreboard**. The table shows your team's hero levels, kills, deaths, assists, creep last hits, gold earned, hero damage, damage taken, and healing done. It includes a team total. It does not show enemy rows and is not available to observers. Reopen it for the latest totals. You can also assign **Team Scoreboard** a key in Wesnoth's hotkey settings.
 
 After a Crownstone falls, **Match Result** shows the winner, final turn, hero kill score, and the final rows and totals for both teams. Highlights show the leaders for kills, assists, and creep last hits. Ties go to the lowest side number. A stat with no positive score has no highlight.
 
@@ -96,9 +96,9 @@ Verified on `260fdda` with two human Wesnoth 1.18.8 clients on a loopback server
 
 ## Respawn, recovery, and tower auras
 
-Your hero respawns at your base after 1 round plus 1 more for every 4 hero ranks. At ranks 0, 4, 8, 12, 16, and 20, the delay is 1, 2, 3, 4, 5, and 6 rounds, respectively.
+Your hero respawns at your base after 1 round plus 1 more for every 4 levels. At levels 0, 4, 8, 12, 16, and 20, the delay is 1, 2, 3, 4, 5, and 6 rounds, respectively.
 
-At the start of your turn, your hero recovers 1, 2, 3, 5, then 8 HP per turn. Damage from a hero or tower skips one recovery and restarts the sequence at 1 HP. Creep damage neither skips recovery nor resets it. Poison suspends passive recovery without resetting the sequence. Within two hexes of your fountain, recover 10 HP instead, even after taking damage. This replaces normal hero rest healing; healing from unit abilities still applies.
+At the start of your turn, your hero recovers 1, 2, 3, 5, then 8 HP per turn. Damage from a hero or tower skips one recovery and restarts the sequence at 1 HP. Creep damage neither skips recovery nor resets it. Poison suspends passive recovery without resetting the sequence. Within two hexes of your fountain, recover 10 more HP, even after taking damage. All HP regeneration adds together, including items and allied healers. Heroes do not get Wesnoth's normal rest healing.
 
 | Tower | Aura | Damage |
 | --- | --- | ---: |
@@ -108,7 +108,7 @@ At the start of your turn, your hero recovers 1, 2, 3, 5, then 8 HP per turn. Da
 
 At the start of the tower army's turn, towers damage enemy heroes and creeps within three hexes. Only the strongest applicable aura counts. A tower restores 2 of its own HP if it took no damage since its army's previous turn began. It does not heal other units. Healing plays the standard Wesnoth animation and shows a green `+HP` number. Southwest damage flashes orange with flames; Northeast damage flashes green like poison. The number shows HP lost. Neither effect applies a lingering status. Protected towers still use their auras, but no tower attacks or retaliates in combat.
 
-Select a tower or barracks and hover over its ability in the unit panel for the rules. Select a hero or creep to see status icons for nearby visible tower effects. A red bolt warns of incoming tower damage, and a blue drop shows fountain healing.
+Select a tower or barracks and hover over its ability in the unit panel for the rules. Select a hero or creep to see its health icons at the top right of the unit panel. The heart and green number show the HP it recovers per round. Hover over it to see each source. Other icons show Burn, a visible enemy tower in range (red bolt), and temporary HP. Use **Inspect Unit** for movement, control, and accuracy effects.
 
 ## Fountain Shop
 
@@ -120,7 +120,7 @@ For example, start with Wooden Shield (20 gold) and Iron Rivet (10 gold). Their 
 
 Sell items only at your own Fountain Shop, under the same conditions as buying. Each occupied slot shows a **Sell** button with its payout. Select the button for the slot you want to empty. The sale is immediate, with no confirmation. You get half the full catalog price, rounded down, even if you used ingredient credit when buying the item. Other slots stay in place. To sell a duplicate, select the slot for that copy.
 
-Each copy takes one slot. The shop marks items whose bonuses do not stack with duplicate copies. Boots together add at most 1 maximum movement point. Vampirism uses the highest item percentage. Safe recovery items add healing only on turns when you recover safely outside the fountain. Bastion Shield also heals after damage outside the fountain. Item resistance does not reduce tower aura damage.
+Each copy takes one slot. The shop marks items whose bonuses do not stack with duplicate copies. Boots together add at most 1 maximum movement point. Vampirism uses the highest item percentage. Safe recovery items add healing only on turns when you recover safely. Bastion Shield also heals after damage. Item resistance does not reduce tower aura damage.
 
 The attack forecast includes item changes to damage, strikes, hit chance, resistances, Vampirism, and native Slow. It does not roll critical hits or show next-turn control effects. Daze removes one attack action from the target's next turn. Pin limits its next turn to 1 movement point. Slow and Pin each grant one target turn of immunity to the same effect after they end. Harrier Bow sets remaining moves to 4 after a kill during your attack. Kite sets remaining moves to its rank after an attack. Kite and Momentum take priority, and movement limits still apply.
 

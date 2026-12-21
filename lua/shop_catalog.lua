@@ -176,10 +176,10 @@ local items = {
         effects = {
             resistance_pp = { blade = 16, pierce = 16, impact = 16 },
             max_hp = 5,
-            outside_fountain_hp_per_turn = 2,
+            turn_start_hp = 2,
         },
         effect_text = "+16% physical resistance; +5 maximum HP."
-            .. " Recover +2 HP at the start of your turn when outside your fountain.",
+            .. " Recover +2 HP at the start of your turn.",
     },
     {
         id = "cp254-banner-buckler",

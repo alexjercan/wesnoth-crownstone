@@ -471,24 +471,24 @@ local function check_progression()
     local progression = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
     local unit = units.create { type = "CP_Hero_Vanguard", random_traits = false }
     progression.initialize(unit)
-    assert(unit.max_experience == 10 and unit.level == 1)
+    assert(unit.max_experience == 10 and unit.level == 0)
     assert(not progression.purchase(unit, "vitality"), "Bought an upgrade without XP")
     unit.experience = 700
     unit.hitpoints = 10
     for _ = 1, 4 do assert(progression.purchase(unit, "sweeping_spear")) end
     for _ = 1, 5 do assert(progression.purchase(unit, "conditioning")) end
-    assert(unit.level == 1 and not progression.purchase(unit, "sweeping_spear"), "Early capstone unlocked")
-    assert(progression.purchase(unit, "vitality") and unit.level == 2 and unit.max_experience == 30)
+    assert(unit.level == 9 and not progression.purchase(unit, "sweeping_spear"), "Early capstone unlocked")
+    assert(progression.purchase(unit, "vitality") and unit.level == 10 and unit.max_experience == 30)
     assert(progression.purchase(unit, "sweeping_spear"), "Capstone locked after rank 10")
     for _ = 1, 4 do assert(progression.purchase(unit, "vitality")) end
     for _ = 1, 5 do assert(progression.purchase(unit, "mobility")) end
-    assert(unit.level == 3 and unit.experience == 120 and unit.hitpoints == 10)
+    assert(unit.level == 20 and unit.experience == 120 and unit.hitpoints == 10)
     assert(unit.max_hitpoints == 77 and unit.max_moves == 10 and unit.vision == 10,
         "Vitality, Strong and Mobility do not contribute their full rank bonuses")
     assert(unit:resistance_against("impact") == 0, "Conditioning was not applied to impact resistance")
     assert(not progression.purchase(unit, "brace"), "Bought an upgrade past rank 20")
     local restored = units.create(unit.__cfg)
-    assert(restored.level == 3 and restored.experience == 120 and progression.hero_rank(restored) == 20)
+    assert(restored.level == 20 and restored.experience == 120 and progression.hero_rank(restored) == 20)
     assert(progression.rank(restored, "sweeping_spear") == 5)
     local count = 0
     for trait in wml.child_range(wml.get_child(restored.__cfg, "modifications"), "trait") do
@@ -764,11 +764,11 @@ local function check_hero_combat()
     recruit:advance(false, true)
     assert(progression.hero_rank(recruit) == 3 and progression.rank(recruit, "vitality") == 3,
         "Native pre advance did not resolve both affordable hero upgrades")
-    assert(recruit.experience == 3 and recruit.max_experience == 16 and recruit.level == 1,
-        "Native advancement spent overflow or changed the hero's Wesnoth level too soon")
+    assert(recruit.experience == 3 and recruit.max_experience == 16 and recruit.level == 3,
+        "Native advancement spent overflow or did not match the hero level")
     recruit.experience = 700
     recruit:advance(false, true)
-    assert(progression.hero_rank(recruit) == 20 and recruit.level == 3 and recruit.experience == 156,
+    assert(progression.hero_rank(recruit) == 20 and recruit.level == 20 and recruit.experience == 156,
         "Rank cap must keep overflow and prevent a native marker advancement")
     recruit:erase()
     rival:erase()

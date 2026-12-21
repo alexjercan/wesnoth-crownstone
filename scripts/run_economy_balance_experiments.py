@@ -233,8 +233,8 @@ def classify_utility_eligibility(item: dict[str, Any]) -> tuple[bool, bool, str]
         qualifiers.append("vision")
     if eff.get("safe_recovery_hp_per_turn", 0) > 0:
         qualifiers.append("safe_recovery")
-    if eff.get("outside_fountain_hp_per_turn", 0) > 0:
-        qualifiers.append("outside_recovery")
+    if eff.get("turn_start_hp", 0) > 0:
+        qualifiers.append("turn_recovery")
     if eff.get("adjacent_ally_healing"):
         if eff["adjacent_ally_healing"].get("cleanse_burn"):
             qualifiers.append("ally_heal+cleanse")
@@ -579,7 +579,7 @@ def evaluate_build(items_in_build: tuple[dict[str, Any], ...]) -> dict[str, Any]
     boots_mp = max((it["effects"].get("movement_points", 0) for it in active), default=0)
     vision = sum(it["effects"].get("vision_hexes", 0) for it in active)
     safe_rec = sum(it["effects"].get("safe_recovery_hp_per_turn", 0) for it in active)
-    out_rec = sum(it["effects"].get("outside_fountain_hp_per_turn", 0) for it in active)
+    out_rec = sum(it["effects"].get("turn_start_hp", 0) for it in active)
     ally_heal = sum(
         it["effects"].get("adjacent_ally_healing", {}).get("hp", 0) for it in active
     )

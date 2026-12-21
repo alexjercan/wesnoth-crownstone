@@ -37,8 +37,32 @@ function effects.recovery(unit)
     return sum(unit, "safe_recovery_hp_per_turn")
 end
 
-function effects.outside_recovery(unit)
-    return sum(unit, "outside_fountain_hp_per_turn")
+function effects.turn_recovery(unit)
+    return sum(unit, "turn_start_hp")
+end
+
+-- One entry per item name, so that stacked copies show their total once.
+local function item_sources(unit, field)
+    local list, by_id = {}, {}
+    for entry, item in each_effect(unit) do
+        if (entry[field] or 0) > 0 then
+            local source = by_id[item.id]
+            if not source then
+                source = { name = item.name, amount = 0 }
+                by_id[item.id], list[#list + 1] = source, source
+            end
+            source.amount = source.amount + entry[field]
+        end
+    end
+    return list
+end
+
+function effects.recovery_sources(unit)
+    return item_sources(unit, "safe_recovery_hp_per_turn")
+end
+
+function effects.turn_recovery_sources(unit)
+    return item_sources(unit, "turn_start_hp")
 end
 
 function effects.ally_healing(unit)
@@ -110,20 +134,29 @@ local function attack_effects(unit, cfg)
         cfg[#cfg + 1] = tags.effect { apply_to = "attack", increase_damage = flat, increase_attacks = strikes }
     end
     local specials = {}
+    -- The unit panel lists every named special, so one effect must have one name.
+    -- A named dummy describes the unnamed specials that do the work.
+    local function describe(id, name, lines)
+        specials[#specials + 1] = tags.dummy { id = id, name = name, active_on = "offense",
+            description = table.concat(lines, "\n") }
+    end
     -- Use native specials so the same rules run in the forecast and each strike.
+    local damage_lines = {}
     for _index, target in ipairs {
-        { "enemy_hero", "wml_vars.cp_hero", _ "Extra damage against heroes when initiating combat." },
-        { "enemy_creep", "wml_vars.cp_lane and (not wml_vars.cp_hero)", _ "Extra damage against creeps when initiating combat." },
-        { "default", "not " .. MOBILE, _ "Extra damage against structures when initiating combat." },
+        { "enemy_hero", "wml_vars.cp_hero", _ "+$n damage per strike against heroes when initiating combat." },
+        { "enemy_creep", "wml_vars.cp_lane and (not wml_vars.cp_hero)", _ "+$n damage per strike against creeps when initiating combat." },
+        { "default", "not " .. MOBILE, _ "+$n damage per strike against structures when initiating combat." },
     } do
         local add = effects.initiated_damage(unit, target[1])
         if add > 0 then
             specials[#specials + 1] = tags.damage {
-                id = "cp_shop_damage", name = _ "Item damage", description = target[3],
-                add = add, active_on = "offense", tags.filter_opponent { formula = target[2] },
+                id = "cp_shop_damage", add = add, active_on = "offense",
+                tags.filter_opponent { formula = target[2] },
             }
+            damage_lines[#damage_lines + 1] = tostring(stringx.vformat(target[3], { n = add }))
         end
     end
+    if damage_lines[1] then describe("cp_shop_damage_note", _ "Item damage", damage_lines) end
     local vampirism, accuracy = effects.vampirism(unit), nil
     for entry in each_effect(unit) do accuracy = accuracy or entry.initiated_hit_chance end
     if vampirism > 0 then
@@ -138,17 +171,20 @@ local function attack_effects(unit, cfg)
             local location = tags.filter_location { terrain = traits.woodcraft_terrain }
             local filter = forest and location or tags["not"] { location }
             specials[#specials + 1] = tags.chance_to_hit {
-                id = "cp_shop_accuracy", name = _ "Harrier", active_on = "offense",
-                description = _ "When initiating combat, gain up to 5 percentage points of hit chance, up to 90%. Does not lower higher hit chance.",
+                id = "cp_shop_accuracy", active_on = "offense",
                 add = auras.shop_accuracy_formula(accuracy.bonus_pp, accuracy.ceiling_pct, forest),
                 tags.filter_opponent { filter },
             }
         end
+        describe("cp_shop_accuracy_note", _ "Harrier", { tostring(_ "When initiating combat, gain up to 5 percentage points of hit chance, up to 90%. Does not lower higher hit chance.") })
     end
-    if effects.crit_chance(unit) > 0 then
+    local crit = effects.crit_chance(unit)
+    if crit > 0 then
         local description = unit.variables.cp_hero_rework
             and _ "Critical hits deal double damage. The forecast does not include critical hit rolls. With Killing Frenzy, item critical chance adds to the 50% chance on each hit."
             or _ "Critical hits deal double damage. The forecast does not include critical hit rolls. Killing Frenzy disables these rolls."
+        description = tostring(stringx.vformat(_ "+$n% critical hit chance per strike from all items.", { n = crit }))
+            .. "\n" .. tostring(description)
         specials[#specials + 1] = tags.cp_item_crit { id = "cp_item_crit", name = _ "Item critical hit", description = description }
     end
     if effects.has_control(unit, "slow") then

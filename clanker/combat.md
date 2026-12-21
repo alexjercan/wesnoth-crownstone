@@ -42,7 +42,7 @@ On defense, only the attacker's Sanctuary applies, with the same 20% floor.
 
 ## Item damage
 
-`shop_effects.refresh()` adds one `cp_shop_damage` special per target kind: enemy heroes, enemy creeps, and other units. Each special has an opponent filter, so only one applies. The special is named **Item damage** and applies only when the hero initiates combat. `effects.damage()` is the reference rule.
+`shop_effects.refresh()` adds one `cp_shop_damage` special per target kind: enemy heroes, enemy creeps, and other units. Each special has an opponent filter, so only one applies. They apply only when the hero initiates combat. These specials are unnamed. One `[dummy]` special named **Item damage** describes them, so the unit panel shows one line. `effects.damage()` is the reference rule.
 
 ## Strike-dependent effects
 
@@ -52,7 +52,7 @@ These effects change between strikes. The forecast shows only the next strike.
 - **Critical Strike** (new standard matches): ranks 1 to 4 roll on every hit, including retaliation. Killing Frenzy doubles initiating damage in the forecast without adding combat rounds. On retaliation it adds 50% critical chance to any item bonuses. The forecast does not include this roll.
 - **Critical Strike** (legacy catalog): ranks 1 to 4 roll on offensive hits only. Rank 5 (Killing Frenzy) uses native damage and berserk specials. The forecast includes those specials, but not critical rolls.
 
-A kill by a critical hit pays the normal kill XP once. A level-1 kill pays 8 XP.
+A kill by a critical hit pays the normal kill XP once. A hero kill pays 8 XP at levels 0-9, 16 XP at levels 10-19, and 24 XP at level 20. `unit.level` shows the hero level, so `progression.xp_level()` gives the XP level. At `attack end`, Lua replaces the native XP award with the award for that XP level.
 
 ## Secondary damage
 
