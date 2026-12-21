@@ -29,71 +29,61 @@ local function check_recipes(unit, check_inventory, check_shop_choice)
     equip(unit, nil)
     local base_moves, base_vision, base_hp = unit.max_moves, unit.vision, unit.max_hitpoints
     equip(unit, { slot1 = "cp254-marching-boots", slot2 = "cp254-wayfinder-boots", slot3 = "cp254-ironclad-greaves" })
-    assert(unit.max_moves == base_moves + 1 and unit.vision == base_vision + 4,
+    assert(unit.max_moves == base_moves + 1 and unit.vision == base_vision + 3,
         "Boots must share the max movement cap but add vision")
+    equip(unit, { slot1 = "cp254-marching-boots", slot2 = "cp254-fleetstep-boots" })
+    assert(unit.max_moves == base_moves + 2 and unit.vision == base_vision + 3, "The highest boot movement bonus must apply")
     equip(unit, { slot1 = "cp254-iron-rivet", slot2 = "cp254-iron-rivet" })
     assert(unit.max_hitpoints == base_hp + 6 and unit.max_moves == base_moves and unit.vision == base_vision,
         string.format("Duplicate Rivets or removed Boots: HP %d/%d, move %d/%d, vision %d/%d",
             unit.max_hitpoints, base_hp + 6, unit.max_moves, base_moves, unit.vision, base_vision))
 
-    local crown, edge, blade = "cp254-crownbreaker", "cp254-duelists-edge", "cp254-blade"
+    -- Every recipe: exact ingredients leave only the fee, and one item remains.
+    local count, crafted = 0, 0
+    for _, item in ipairs(shop.catalog.items) do
+        count = count + 1
+        if item.recipe then
+            crafted = crafted + 1
+            local slots, total = {}, item.recipe.fee_gold
+            for _, entry in ipairs(item.recipe.ingredients) do
+                local part = shop.catalog.by_id[entry.id]
+                for _ = 1, entry.count do
+                    slots[#slots + 1] = entry.id
+                    total = total + (part.purchase_gold or part.recipe.total_gold)
+                end
+            end
+            assert(#slots <= shop.capacity and total == item.recipe.total_gold, "Wrong recipe price: " .. item.id)
+            equip(unit, { slot1 = slots[1], slot2 = slots[2], slot3 = slots[3] })
+            player.gold = item.recipe.fee_gold
+            assert(shop.apply(unit.id, item.id) and player.gold == 0, "Exact ingredients did not craft " .. item.id)
+            check_inventory(unit, { item.id })
+        end
+    end
+    assert(count == 41 and crafted == 27, "Wrong catalog size")
+
+    local crown, edge, breaker = "cp254-crownbreaker", "cp254-duelists-edge", "cp254-breaker-blade"
     local fang, rivet = "cp254-keen-fang", "cp254-iron-rivet"
-    fill { rivet, edge, blade }
-    player.gold = 29
+    fill { edge, breaker, rivet }
+    player.gold = 15
     local offer = offer_for(unit, crown)
-    assert(offer.full_price == 120 and offer.credit == 90 and offer.net_price == 30
+    assert(offer.full_price == 170 and offer.credit == 154 and offer.net_price == 16
         and not offer.available and offer.reason == "insufficient_gold", "Wrong full-slot Crownbreaker quote")
     local ok, reason = shop.apply(unit.id, crown)
-    assert(not ok and reason == "insufficient_gold" and player.gold == 29, "Crownbreaker accepted insufficient gold")
-    check_inventory(unit, { rivet, edge, blade })
-    player.gold = 30
-    local choice = check_shop_choice(unit, crown, true, 30, { "Slot 2: Duelist's Edge", "Slot 3: Blade" })
+    assert(not ok and reason == "insufficient_gold" and player.gold == 15, "Crownbreaker accepted insufficient gold")
+    check_inventory(unit, { edge, breaker, rivet })
+    player.gold = 16
+    local choice = check_shop_choice(unit, crown, true, 16, { "Slot 1: Duelist's Edge", "Slot 2: Breaker Blade" })
     assert(shop.apply(unit.id, choice) and player.gold == 0, "Crownbreaker did not charge only the combine fee")
-    check_inventory(unit, { rivet, crown })
+    check_inventory(unit, { [1] = crown, [3] = rivet })
 
-    fill { fang, blade, rivet }
-    player.gold = 96
+    fill { breaker, fang, rivet }
+    player.gold = 102
     offer = offer_for(unit, crown)
-    assert(offer.credit == 24 and offer.net_price == 96, "Crownbreaker credited a transitive ingredient")
-    choice = check_shop_choice(unit, crown, true, 96, { "Slot 2: Blade" })
-    assert(shop.apply(unit.id, choice) and player.gold == 0, "Wrong Crownbreaker charge with only Blade credit")
-    check_inventory(unit, { fang, crown, rivet })
-
+    assert(offer.credit == 68 and offer.net_price == 102, "Crownbreaker credited an ingredient of a missing ingredient")
+    choice = check_shop_choice(unit, crown, true, 102, { "Slot 1: Breaker Blade" })
+    assert(shop.apply(unit.id, choice) and player.gold == 0, "Wrong Crownbreaker charge with only Breaker Blade credit")
+    check_inventory(unit, { crown, fang, rivet })
     equip(unit, nil)
-    local max_hp = unit.max_hitpoints
-    local blade_res = unit:resistance_against("blade", false)
-    local impact_res = unit:resistance_against("impact", false)
-    local fire_res = unit:resistance_against("fire", false)
-    local arcane_res = unit:resistance_against("arcane", false)
-    local legacy = { "wooden-shield", "bastion-shield", "ward-bead" }
-    equip(unit, { slot1 = legacy[1], slot2 = legacy[2], slot3 = legacy[3] })
-    local restored = units.create(unit.__cfg)
-    effects.refresh(restored)
-    check_inventory(restored, legacy)
-    assert(restored.max_hitpoints == max_hp + 6 and restored:resistance_against("blade", false) == blade_res + 18
-        and restored:resistance_against("impact", false) == impact_res
-        and restored:resistance_against("fire", false) == fire_res + 11
-        and restored:resistance_against("arcane", false) == arcane_res and effects.turn_recovery(restored) == 0,
-        "Reloaded legacy shields and bead did not keep their original effects")
-    player.gold = 48
-    local spellguard = "cp254-spellguard-shield"
-    offer = offer_for(unit, spellguard)
-    assert(offer.credit == 0 and offer.net_price == 48 and not offer.available and offer.reason == "inventory_full",
-        "Legacy Wooden Shield or Ward Bead credited the new Spellguard recipe")
-    ok, reason = shop.apply(unit.id, spellguard)
-    assert(not ok and reason == "inventory_full" and player.gold == 48, "A legacy ingredient freed a slot")
-    check_inventory(unit, legacy)
-    local view = assert(shop.status(unit.id))
-    for _, listed in ipairs(view.offers) do
-        for _, id in ipairs(legacy) do assert(listed.item.id ~= id, "Offered a retired item: " .. id) end
-    end
-    assert(view.sale_values[1] == 10 and view.sale_values[2] == 32 and view.sale_values[3] == 7,
-        "Legacy resale did not use original prices")
-    assert(shop.sell(unit.id, 2, legacy[2]) and player.gold == 80, "Wrong applied resale for legacy Bastion Shield")
-    check_inventory(unit, { [1] = legacy[1], [3] = legacy[3] })
-    choice = check_shop_choice(unit, spellguard, true, 48, {})
-    assert(shop.apply(unit.id, choice) and player.gold == 32, "A legacy item discounted the Spellguard purchase")
-    check_inventory(unit, { legacy[1], spellguard, legacy[3] })
 end
 
 function tests.recipes(unit, check_inventory, check_shop_choice)
@@ -188,7 +178,7 @@ local function before_refresh(side, turn)
     local item_healer = probe("item_healer", "CP_Hero_Vanguard", 18, 26)
     equip(item_healer, { slot1 = "cp254-banner-buckler", slot2 = "cp254-menders-staff" })
     local restoration = probe("restoration", "CP_Hero_Lightkeeper", 18, 24)
-    restoration.variables.cp_upgrade_restoration = 1
+    restoration.variables.cp_upgrade_radiant_mend = 1
     local stacked = probe("stacked", "CP_Hero_Vanguard", 18, 25)
     local items_only = probe("items_only", "CP_SW_Creep_0", 18, 27)
     for _, unit in ipairs { stacked, items_only } do
@@ -200,11 +190,11 @@ end
 local function after_refresh(side, turn)
     if side == 1 and turn == 2 then
         local recovery = get("recovery")
-        assert(recovery.hitpoints == 12 and recovery.variables.cp_safe_turns == 0,
-            "Bastion must heal after damage while Field Dressing and safe recovery do not")
+        assert(recovery.hitpoints == 13 and recovery.variables.cp_safe_turns == 0,
+            "Bastion Shield and Field Dressing must heal after damage while safe recovery does not")
         local stacked, items_only = get("stacked"), get("items_only")
-        assert(stacked.hitpoints == 19, "Banner (3), Mender (4) and Restoration (2) must stack")
-        assert(items_only.hitpoints == 17, "Banner and Mender must stack and prevent the recipient's Burn tick")
+        assert(stacked.hitpoints == 18, "Banner (2), Mender (4) and Radiant Mend (2) must stack")
+        assert(items_only.hitpoints == 16, "Banner and Mender must stack and prevent the recipient's Burn tick")
         for _, unit in ipairs { stacked, items_only } do assert_burn_cleared(unit) end
         for _, unit in ipairs { stacked, items_only } do
             assert_inactive(unit)
@@ -216,7 +206,7 @@ local function after_refresh(side, turn)
         recovery.moves, recovery.attacks_left = 0, 0
     elseif side == 1 and turn == 3 then
         local recovery = get("recovery")
-        assert(recovery.hitpoints == 16 and recovery.variables.cp_safe_turns == 1,
+        assert(recovery.hitpoints == 17 and recovery.variables.cp_safe_turns == 1,
             "Bastion (2), Field Dressing (1) and first safe recovery (1) must stack")
         -- Continue at the fountain. All sources must add there too.
         local fountain = wesnoth.current.map.special_locations.sw_fountain
@@ -259,8 +249,8 @@ local function after_refresh(side, turn)
             assert(cost == 2 * normal_cost, ("Slow movement cost: expected %d, got %d"):format(2 * normal_cost, cost))
         else
             local recovery = get("recovery")
-            assert(recovery.hitpoints == 26 and recovery.variables.cp_safe_turns == 0,
-                "Fountain (10), Bastion (2) and Mender's Staff (4) must stack after damage")
+            assert(recovery.hitpoints == 27 and recovery.variables.cp_safe_turns == 0,
+                "Fountain (10), Bastion (2), Field Dressing (1) and Mender's Staff (4) must stack after damage")
             erase(recovery)
             erase(get("fountain_healer"))
             assert_inactive(pin)

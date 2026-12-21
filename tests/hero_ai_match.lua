@@ -30,7 +30,7 @@ end
 -- each branch's ranks. Every shopping list names real items.
 local function check_plans()
     for id, order in pairs(plan.upgrades) do
-        local hero = assert(progression.rework_catalog[id], "Unknown hero in AI builds: " .. id)
+        local hero = assert(progression.catalog[id], "Unknown hero in AI builds: " .. id)
         local limits, counts = {}, {}
         for _, branch in ipairs(hero.branches) do limits[branch.id] = #branch.ranks end
         assert(#order == 20, id .. " build order must have 20 picks")
@@ -51,8 +51,8 @@ local function check_full_inventory_quote()
     }
     assert(plan.next_price(hero) == nil, "AI planned a shop trip for a purchase with no free slot")
 
-    hero.variables.cp_ai_shop_step = 1
-    assert(plan.next_price(hero) == 32, "AI did not quote Breaker Blade with credit for the held Blade")
+    hero.variables.cp_ai_shop_step = 2
+    assert(plan.next_price(hero) == 44, "AI did not quote Breaker Blade with credit for the held Blade")
 end
 
 local function sorted_roles(roles)

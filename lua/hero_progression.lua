@@ -6,27 +6,24 @@ local traits = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_traits.lua")
 local upgrade_dialog = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_upgrade_dialog.lua")
 local auras = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/combat_auras.lua")
 local ai_plan = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_ai_plan.lua")
+local preserve = wesnoth.require("~add-ons/wesnoth-crownstone/lua/unit_state.lua")
 local RANK_LIMIT = 20
-local function load_catalog(path)
+local function load_catalog()
     local catalog = {}
-    for hero in wml.child_range(wml.load("~add-ons/wesnoth-crownstone/lua/" .. path), "hero") do
+    for hero in wml.child_range(wml.load("~add-ons/wesnoth-crownstone/lua/hero_rework.cfg"), "hero") do
         local branches = {}
         for branch in wml.child_range(hero, "branch") do
             branches[#branches + 1] = { id = branch.id, title = branch.title, description = branch.description,
                 icon = branch.icon, ranks = wml.child_array(branch, "rank") }
         end
-        catalog[hero.id] = { role = hero.role, inherited = hero.inherited, branches = branches }
+        catalog[hero.id] = { role = hero.role, branches = branches }
     end
     return catalog
 end
 
-local catalog = load_catalog("hero_upgrades.cfg")
-local rework_catalog = load_catalog("hero_rework.cfg")
-local progression = { catalog = catalog, rework_catalog = rework_catalog }
-
-local function active_catalog(unit)
-    return unit.variables.cp_hero_rework and rework_catalog or catalog
-end
+local catalog = load_catalog()
+-- Increase RULES when saved heroes, items or creeps need a migration.
+local progression = { catalog = catalog, RULES = 2 }
 
 -- The unit level mirrors this value. The variable stays correct while the
 -- engine rebuilds a unit, and in saves made before the level showed it.
@@ -40,29 +37,27 @@ function progression.cost(rank)
     return 10 + 2 * rank
 end
 
-function progression.initialize(unit, use_rework)
+local function upgrade_trait(unit, branch, rank)
+    local id, ranks = "cp_upgrade_" .. branch.id, branch.ranks
+    local label = #ranks == 1 and branch.title or string.format("%s %d", branch.title, rank)
+    local trait = { id = id, name = label, description = tostring(ranks[rank].description) .. "\n" .. tostring(branch.description) }
+    for _, effect in ipairs(traits.effects(branch.id, rank)) do trait[#trait + 1] = effect end
+    unit:remove_modifications({ id = id }, "trait")
+    unit:add_modification("trait", trait)
+    unit.variables[id] = rank
+end
+
+function progression.initialize(unit)
     unit.variables.cp_hero_rank = 0
+    unit.variables.cp_hero_rework = true
+    unit.variables.cp_rules = progression.RULES
     unit.level = 0
     unit.max_experience = progression.cost(0)
-    if use_rework then
-        unit.variables.cp_hero_rework = true
-        auras.attach(unit)
-        return
-    end
-    local hero = assert(catalog[unit.type])
-    local effects = traits.inherited_effects(unit.type)
-    local trait = { id = "cp_inherited" }
-    -- Engine abilities and weapon specials already provide their own label.
-    if #effects == 0 then
-        trait.name, trait.description = hero.inherited:match("^[^.]+"), hero.inherited
-    end
-    for _, effect in ipairs(effects) do trait[#trait + 1] = effect end
-    unit:add_modification("trait", trait)
     auras.attach(unit)
 end
 
 function progression.options(unit)
-    local hero = active_catalog(unit)[unit.type]
+    local hero = catalog[unit.type]
     local rank, available = progression.hero_rank(unit), {}
     if not hero or rank >= RANK_LIMIT or unit.experience < progression.cost(rank) then return available end
     for _, branch in ipairs(hero.branches) do
@@ -70,7 +65,7 @@ function progression.options(unit)
         local choice = branch.ranks[next_rank]
         if choice and rank >= choice.min_rank then
             local label = #branch.ranks == 1 and branch.title or string.format("%s %d", branch.title, next_rank)
-            available[#available + 1] = { id = branch.id, title = branch.title, label = label, rank = next_rank,
+            available[#available + 1] = { id = branch.id, branch = branch, title = branch.title, label = label, rank = next_rank,
                 icon = branch.icon, effect = choice.effect or choice.description, prose = branch.description,
                 description = tostring(choice.description) .. "\n" .. tostring(branch.description) }
         end
@@ -82,34 +77,72 @@ function progression.purchase(unit, id)
     for _, choice in ipairs(progression.options(unit)) do
         if choice.id == id then
             local rank = progression.hero_rank(unit)
-            local xp = unit.experience - progression.cost(rank)
-            local trait_id = "cp_upgrade_" .. id
-            local new_rank = rank + 1
-            local hp, moves, attacks = unit.hitpoints, unit.moves, unit.attacks_left
-            local upkeep, resting, halo = unit.upkeep, unit.resting, unit.halo
-            local rework = unit.variables.cp_hero_rework
-            if not rework and choice.title == catalog[unit.type].inherited:match("^[^.]+") then
-                unit:remove_modifications({ id = "cp_inherited" }, "trait")
-            end
-            unit:remove_modifications({ id = trait_id }, "trait")
-            local trait = { id = trait_id, name = choice.label, description = choice.description }
-            local effects = rework and traits.rework_effects or traits.effects
-            for _, effect in ipairs(effects(id, choice.rank)) do trait[#trait + 1] = effect end
-            unit:add_modification("trait", trait)
-            unit.variables[trait_id] = choice.rank
+            local xp, new_rank = unit.experience - progression.cost(rank), rank + 1
+            preserve(unit, function() upgrade_trait(unit, choice.branch, choice.rank) end)
             unit.variables.cp_hero_rank = new_rank
-            if not rework then traits.update(unit) end
             unit.level = new_rank
             unit.experience = xp
             unit.max_experience = new_rank < RANK_LIMIT and progression.cost(new_rank) or 99999
-            unit.hitpoints, unit.moves, unit.attacks_left = math.min(hp, unit.max_hitpoints), moves, attacks
-            unit.upkeep, unit.resting, unit.halo = upkeep, resting, halo
-            if rework and id == "woodcraft" then traits.update_woodcraft_vision(unit) end
-            if rework and id == "recon" then traits.update_night_vision(unit) end
+            traits.update_percent_hp(unit)
+            if id == "woodcraft" then traits.update_woodcraft_vision(unit) end
+            if id == "recon" then traits.update_night_vision(unit) end
             return true
         end
     end
     return false
+end
+
+-- Skills of the first rework version that have a replacement keep their rank.
+local RENAMED = {
+    flurry = "blade_mastery", riposte = "parry", cinderfield = "flame_mastery", backdraft = "searing_heat",
+    heavy_footing = "fortitude", quiet_draw = "woodland_marksman", javelin_quiver = "javelin_mastery",
+    set_javelin = "field_armor", rescue_beacon = "blessed_march",
+}
+
+-- Rebuild a hero from a save with older rules. A hero with skills that no longer
+-- exist gets its XP back, and chooses again at its next turn.
+function progression.migrate(unit)
+    local vars, previous = unit.variables, {}
+    if vars.cp_rules == progression.RULES then return false end
+    for _, branch in ipairs(catalog[unit.type].branches) do previous[branch.id] = 0 end
+    local level, total, valid = progression.hero_rank(unit), 0, vars.cp_hero_rework
+    for name, value in pairs(vars.__cfg) do
+        local id = type(name) == "string" and name:match("^cp_upgrade_([%w_]+)$")
+        if id then
+            local current = RENAMED[id] or id
+            if previous[current] then
+                previous[current], total = math.max(previous[current], value), total + value
+            else
+                valid = false
+            end
+            vars[name] = nil
+        end
+    end
+    valid = valid and total == level
+    preserve(unit, function()
+        for trait in wml.child_range(wml.get_child(unit.__cfg, "modifications") or {}, "trait") do
+            if trait.id == "cp_inherited" or tostring(trait.id):match("^cp_upgrade_") then
+                unit:remove_modifications({ id = trait.id }, "trait")
+            end
+        end
+        for _, id in ipairs { "cp_strong_hp", "cp_archer_aim" } do unit:remove_modifications { id = id } end
+        unit:remove_modifications { id = auras.OBJECT }
+        for _, branch in ipairs(catalog[unit.type].branches) do
+            local rank = valid and math.min(previous[branch.id], #branch.ranks) or 0
+            if rank > 0 then upgrade_trait(unit, branch, rank) end
+        end
+        auras.attach(unit)
+    end)
+    vars.cp_hero_rework = true
+    vars.cp_rules = progression.RULES
+    if not valid then
+        for rank = 0, level - 1 do unit.experience = unit.experience + progression.cost(rank) end
+        vars.cp_hero_rank = 0
+        level = 0
+    end
+    unit.level = level
+    unit.max_experience = level < RANK_LIMIT and progression.cost(level) or 99999
+    return true
 end
 
 local function choose_upgrade(unit, options)
@@ -119,7 +152,7 @@ local function choose_upgrade(unit, options)
         local rank = progression.hero_rank(unit)
         local heading = stringx.vformat(_ "Choose a Level $rank Upgrade", { rank = rank + 1 })
         local xp = stringx.vformat(_ "$xp/$cost XP", { xp = unit.experience, cost = progression.cost(rank) })
-        return { index = upgrade_dialog.choose(unit.type, heading, xp, options) }
+        return { index = upgrade_dialog.choose(heading, xp, options) }
     end, default, unit.side)
     return options[result.index] and result.index or 1
 end

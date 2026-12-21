@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="192" height="228" viewBox="0 0 192 228">
-    <!-- Outside edge of the seven hexes, at Wesnoth's 72-pixel zoom. -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="300" height="372" viewBox="0 0 300 372">
+    <!-- Outside edge of the 19 hexes, at Wesnoth's 72-pixel zoom. -->
     <defs>
-        <path id="rim" d="M6,78 24,114 6,150 24,186 60,186 78,222 114,222 132,186 168,186 186,150 168,114 186,78 168,42 132,42 114,6 78,6 60,42 24,42Z"/>
+        <path id="rim" d="M6,114 24,150 6,186 24,222 6,258 24,294 60,294 78,330 114,330 132,366 168,366 186,330 222,330 240,294 276,294 294,258 276,222 294,186 276,150 294,114 276,78 240,78 222,42 186,42 168,6 132,6 114,42 78,42 60,78 24,78Z"/>
     </defs>
     <g fill="none" stroke-linejoin="round">
         <use xlink:href="#rim" stroke="#147bcb" stroke-opacity=".2" stroke-width="10"/>

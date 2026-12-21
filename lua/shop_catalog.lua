@@ -1,394 +1,192 @@
--- Approved card order and effects from clanker/game-design.html#items.
--- All live IDs use cp254- so saved legacy IDs cannot resolve to new items.
--- Effects are per-item bonuses. Only entries with stack_duplicates can add
--- multiple copies of the same item. Vampirism uses the highest item value.
--- Resistance is in percentage points and applies only to combat damage.
--- Initiated combat damage adds to weapon_damage_per_strike. A matching
--- target value replaces only the default initiation bonus.
--- Boots share a +1 movement_points cap; distinct items still add their vision.
-local items = {
-    {
-        id = "cp254-marching-boots",
-        name = "Marching Boots",
-        category = "Utility",
-        purchase_gold = 20,
-        effects = { movement_points = 1, vision_hexes = 1 },
-        effect_text = "+1 max movement point and +1 vision hex. Max movement from Boots items does not stack.",
-    },
-    {
-        id = "cp254-wooden-shield",
-        name = "Wooden Shield",
-        category = "Defense",
-        purchase_gold = 20,
-        effects = { resistance_pp = { blade = 10, pierce = 10, impact = 10 }, max_hp = 3 },
-        effect_text = "+10% physical resistance; +3 maximum HP.",
-    },
-    {
-        id = "cp254-blade",
-        name = "Blade",
-        category = "Attack",
-        purchase_gold = 24,
-        effects = { weapon_damage_per_strike = 2 },
-        effect_text = "+2 weapon damage per strike.",
-    },
-    {
-        id = "cp254-hunters-bow",
-        name = "Hunter's Bow",
-        category = "Attack",
-        purchase_gold = 20,
-        effects = {
-            vision_hexes = 1,
-            initiated_combat_damage_per_strike = { default = 0, enemy_creep = 2 },
-        },
-        effect_text = "+1 vision hex. When initiating combat, +2 weapon damage per strike against enemy creeps.",
-    },
-    {
-        id = "cp254-oak-staff",
-        name = "Oak Staff",
-        category = "Utility",
-        purchase_gold = 20,
-        effects = {
-            resistance_pp = { fire = 6, cold = 6, arcane = 6 },
-            max_hp = 3,
-            safe_recovery_hp_per_turn = 1,
-        },
-        effect_text = "+6% magical resistance; +3 maximum HP. Recover +1 HP each turn that safe recovery applies.",
-    },
-    {
-        id = "cp254-iron-rivet",
-        stack_duplicates = true,
-        name = "Iron Rivet",
-        category = "Defense",
-        purchase_gold = 10,
-        effects = { max_hp = 3 },
-        effect_text = "+3 maximum HP.",
-    },
-    {
-        id = "cp254-padded-vest",
-        stack_duplicates = true,
-        name = "Padded Vest",
-        category = "Defense",
-        purchase_gold = 16,
-        effects = { resistance_pp = { blade = 8, pierce = 8, impact = 8 } },
-        effect_text = "+8% physical resistance.",
-    },
-    {
-        id = "cp254-ward-bead",
-        stack_duplicates = true,
-        name = "Ward Bead",
-        category = "Defense",
-        purchase_gold = 10,
-        effects = { resistance_pp = { fire = 6, cold = 6, arcane = 6 } },
-        effect_text = "+6% magical resistance.",
-    },
-    {
-        id = "cp254-keen-fang",
-        stack_duplicates = true,
-        name = "Keen Fang",
-        category = "Attack",
-        purchase_gold = 22,
-        effects = { critical_hit_chance_pp = 10 },
-        effect_text = "+10% critical hit chance per strike.",
-    },
-    {
-        id = "cp254-siphon-vial",
-        name = "Siphon Vial",
-        category = "Utility",
-        purchase_gold = 22,
-        effects = { vampirism_pct = 15 },
-        effect_text = "15% vampirism per strike against heroes and creeps. Only the highest vampirism applies.",
-    },
-    {
-        id = "cp254-field-dressing",
-        stack_duplicates = true,
-        name = "Field Dressing",
-        category = "Utility",
-        purchase_gold = 10,
-        effects = { safe_recovery_hp_per_turn = 1 },
-        effect_text = "Recover +1 HP each turn that safe recovery applies.",
-    },
-    {
-        id = "cp254-wayfinder-boots",
-        name = "Wayfinder Boots",
-        category = "Utility",
-        recipe = {
-            ingredients = { { id = "cp254-marching-boots", count = 1 }, { id = "cp254-field-dressing", count = 1 } },
-            fee_gold = 16,
-            total_gold = 46,
-        },
-        effects = { movement_points = 1, vision_hexes = 2, safe_recovery_hp_per_turn = 2 },
-        effect_text = "+1 max movement point and +2 vision hexes. Recover +2 HP each turn that safe recovery applies."
-            .. " Max movement from Boots items does not stack.",
-    },
-    {
-        id = "cp254-ironclad-greaves",
-        name = "Ironclad Greaves",
-        category = "Defense",
-        recipe = {
-            ingredients = { { id = "cp254-marching-boots", count = 1 }, { id = "cp254-padded-vest", count = 1 } },
-            fee_gold = 16,
-            total_gold = 52,
-        },
-        effects = {
-            movement_points = 1,
-            vision_hexes = 1,
-            resistance_pp = { blade = 10, pierce = 10, impact = 10 },
-        },
-        effect_text = "+1 max movement point and +1 vision hex; +10% physical resistance."
-            .. " Max movement from Boots items does not stack.",
-    },
-    {
-        id = "cp254-bulwark-shield",
-        name = "Bulwark Shield",
-        category = "Defense",
-        recipe = {
-            ingredients = { { id = "cp254-wooden-shield", count = 1 }, { id = "cp254-iron-rivet", count = 1 } },
-            fee_gold = 12,
-            total_gold = 42,
-        },
-        effects = { resistance_pp = { blade = 12, pierce = 12, impact = 12 }, max_hp = 7 },
-        effect_text = "+12% physical resistance; +7 maximum HP.",
-    },
-    {
-        id = "cp254-spellguard-shield",
-        name = "Spellguard Shield",
-        category = "Defense",
-        recipe = {
-            ingredients = { { id = "cp254-wooden-shield", count = 1 }, { id = "cp254-ward-bead", count = 1 } },
-            fee_gold = 18,
-            total_gold = 48,
-        },
-        effects = {
-            resistance_pp = { blade = 10, pierce = 10, impact = 10, fire = 14, cold = 14, arcane = 14 },
-            max_hp = 3,
-        },
-        effect_text = "+10% physical resistance; +14% magical resistance; +3 maximum HP.",
-    },
-    {
-        id = "cp254-bastion-shield",
-        name = "Bastion Shield",
-        category = "Defense",
-        recipe = {
-            ingredients = { { id = "cp254-wooden-shield", count = 1 }, { id = "cp254-padded-vest", count = 1 } },
-            fee_gold = 20,
-            total_gold = 56,
-        },
-        effects = {
-            resistance_pp = { blade = 16, pierce = 16, impact = 16 },
-            max_hp = 5,
-            turn_start_hp = 2,
-        },
-        effect_text = "+16% physical resistance; +5 maximum HP."
-            .. " Recover +2 HP at the start of your turn.",
-    },
-    {
-        id = "cp254-banner-buckler",
-        name = "Banner Buckler",
-        category = "Utility",
-        recipe = {
-            ingredients = { { id = "cp254-wooden-shield", count = 1 }, { id = "cp254-field-dressing", count = 1 } },
-            fee_gold = 20,
-            total_gold = 50,
-        },
-        effects = {
-            resistance_pp = { blade = 10, pierce = 10, impact = 10 },
-            max_hp = 4,
-            adjacent_ally_healing = { hp = 3 },
-        },
-        effect_text = "+10% physical resistance; +4 maximum HP."
-            .. " Adjacent allied heroes and creeps recover 3 HP at the start of their turn.",
-    },
-    {
-        id = "cp254-breaker-blade",
-        name = "Breaker Blade",
-        category = "Attack",
-        recipe = {
-            ingredients = { { id = "cp254-blade", count = 1 }, { id = "cp254-padded-vest", count = 1 } },
-            fee_gold = 16,
-            total_gold = 56,
-        },
-        effects = {
-            weapon_damage_per_strike = 2,
-            resistance_pp = { blade = 8, pierce = 8, impact = 8 },
-            initiated_hit_control = "daze",
-        },
-        effect_text = "+2 weapon damage per strike; +8% physical resistance."
-            .. " Daze: When initiating combat against heroes and creeps, a hit removes one attack action"
-            .. " from the target's next turn. Daze does not stack.",
-    },
-    {
-        id = "cp254-duelists-edge",
-        name = "Duelist's Edge",
-        category = "Attack",
-        recipe = {
-            ingredients = { { id = "cp254-blade", count = 1 }, { id = "cp254-keen-fang", count = 1 } },
-            fee_gold = 20,
-            total_gold = 66,
-        },
-        effects = {
-            weapon_damage_per_strike = 2,
-            initiated_combat_damage_per_strike = { default = 0, enemy_hero = 1 },
-            critical_hit_chance_pp = 20,
-        },
-        effect_text = "+2 weapon damage per strike, or +3 when initiating against enemy heroes;"
-            .. " +20% critical hit chance per strike.",
-    },
-    {
-        id = "cp254-crimson-blade",
-        name = "Crimson Blade",
-        category = "Attack",
-        recipe = {
-            ingredients = { { id = "cp254-blade", count = 1 }, { id = "cp254-siphon-vial", count = 1 } },
-            fee_gold = 20,
-            total_gold = 66,
-        },
-        effects = { weapon_damage_per_strike = 2, vampirism_pct = 25 },
-        effect_text = "+2 weapon damage per strike; 25% vampirism per strike against heroes and creeps."
-            .. " Only the highest vampirism applies.",
-    },
-    {
-        id = "cp254-twinfang-blade",
-        name = "Twinfang Blade",
-        category = "Attack",
-        recipe = {
-            ingredients = { { id = "cp254-blade", count = 1 }, { id = "cp254-iron-rivet", count = 1 } },
-            fee_gold = 38,
-            total_gold = 72,
-        },
-        effects = { weapon_damage_per_strike = 1, strikes_per_combat = 1, max_hp = 3 },
-        effect_text = "+1 weapon damage per strike; +1 strike per combat; +3 maximum HP.",
-    },
-    {
-        id = "cp254-crownbreaker",
-        name = "Crownbreaker",
-        category = "Attack",
-        recipe = {
-            ingredients = { { id = "cp254-duelists-edge", count = 1 }, { id = "cp254-blade", count = 1 } },
-            fee_gold = 30,
-            total_gold = 120,
-        },
-        effects = {
-            weapon_damage_per_strike = 4,
-            initiated_combat_damage_per_strike = { default = 0, enemy_hero = 1 },
-            critical_hit_chance_pp = 35,
-        },
-        effect_text = "+4 weapon damage per strike, or +5 when initiating against enemy heroes;"
-            .. " +35% critical hit chance per strike.",
-    },
-    {
-        id = "cp254-siege-bow",
-        name = "Siege Bow",
-        category = "Attack",
-        recipe = {
-            ingredients = { { id = "cp254-hunters-bow", count = 1 }, { id = "cp254-iron-rivet", count = 1 } },
-            fee_gold = 20,
-            total_gold = 50,
-        },
-        effects = {
-            vision_hexes = 1,
-            max_hp = 4,
-            weapon_damage_per_strike = 1,
-            initiated_combat_damage_per_strike = { default = 0, enemy_creep = 2 },
-        },
-        effect_text = "+1 vision hex; +4 maximum HP; +1 weapon damage per strike, or +3 when initiating against enemy creeps.",
-    },
-    {
-        id = "cp254-harrier-bow",
-        name = "Harrier Bow",
-        category = "Attack",
-        recipe = {
-            ingredients = { { id = "cp254-hunters-bow", count = 1 }, { id = "cp254-keen-fang", count = 1 } },
-            fee_gold = 18,
-            total_gold = 60,
-        },
-        effects = {
-            vision_hexes = 1,
-            critical_hit_chance_pp = 15,
-            initiated_hit_chance = { bonus_pp = 5, ceiling_pct = 90 },
-            post_combat_moves_on_kill = 4,
-        },
-        effect_text = "+1 vision hex; +15% critical hit chance per strike."
-            .. " When initiating combat, add up to 5 percentage points to hit chance, up to 90%."
-            .. " After a kill during your attack, set remaining moves to 4, subject to movement limits. Kite and Momentum take priority.",
-    },
-    {
-        id = "cp254-frostbite-bow",
-        name = "Frostbite Bow",
-        category = "Utility",
-        recipe = {
-            ingredients = { { id = "cp254-hunters-bow", count = 1 }, { id = "cp254-ward-bead", count = 1 } },
-            fee_gold = 28,
-            total_gold = 58,
-        },
-        effects = {
-            vision_hexes = 1,
-            resistance_pp = { fire = 6, cold = 6, arcane = 6 },
-            initiated_hit_control = "slow",
-        },
-        effect_text = "+1 vision hex; +6% magical resistance."
-            .. " Slow: When initiating combat against heroes and creeps, hits halve movement and weapon damage"
-            .. " through the target's next turn. When Slow ends, the target gains one turn of Slow immunity.",
-    },
-    {
-        id = "cp254-menders-staff",
-        name = "Mender's Staff",
-        category = "Utility",
-        recipe = {
-            ingredients = { { id = "cp254-oak-staff", count = 1 }, { id = "cp254-field-dressing", count = 1 } },
-            fee_gold = 20,
-            total_gold = 50,
-        },
-        effects = {
-            resistance_pp = { fire = 6, cold = 6, arcane = 6 },
-            max_hp = 4,
-            safe_recovery_hp_per_turn = 2,
-            adjacent_ally_healing = { hp = 4, cleanse = true },
-        },
-        effect_text = "+6% magical resistance; +4 maximum HP; +2 safe recovery HP/turn."
-            .. " Adjacent allied heroes and creeps recover 4 HP at the start of their turn. Cleanses them of all negative effects.",
-    },
-    {
-        id = "cp254-soulleech-staff",
-        name = "Soulleech Staff",
-        category = "Utility",
-        recipe = {
-            ingredients = { { id = "cp254-oak-staff", count = 1 }, { id = "cp254-siphon-vial", count = 1 } },
-            fee_gold = 22,
-            total_gold = 64,
-        },
-        effects = {
-            resistance_pp = { fire = 6, cold = 6, arcane = 6 },
-            max_hp = 3,
-            weapon_damage_per_strike = 1,
-            vampirism_pct = 30,
-        },
-        effect_text = "+6% magical resistance; +3 maximum HP; +1 weapon damage per strike;"
-            .. " 30% vampirism per strike against heroes and creeps. Only the highest vampirism applies.",
-    },
-    {
-        id = "cp254-snare-staff",
-        name = "Snare Staff",
-        category = "Utility",
-        recipe = {
-            ingredients = { { id = "cp254-oak-staff", count = 1 }, { id = "cp254-ward-bead", count = 1 } },
-            fee_gold = 24,
-            total_gold = 54,
-        },
-        effects = {
-            resistance_pp = { fire = 12, cold = 12, arcane = 12 },
-            max_hp = 3,
-            initiated_hit_control = "pin",
-        },
-        effect_text = "+12% magical resistance; +3 maximum HP."
-            .. " Pin: When initiating combat against heroes and creeps, a hit limits the target to 1 movement point"
-            .. " on its next turn. When Pin ends, the target gains one turn of Pin immunity.",
-    },
-}
+-- Approved card order, prices and effects from clanker/game-design.html#items.
+-- IDs use cp254- so that IDs from older saves cannot resolve to new items.
+--
+-- Effects are bonuses of one copy. Duplicate copies add only the effects that
+-- `stacks` names. Different items always add, except that boots share the
+-- highest movement_points and vampirism uses the highest value.
+-- physical = blade, pierce and impact weapons; magical = fire, cold and arcane.
+-- Resistance is in percentage points.
+local function physical(pp) return { blade = pp, pierce = pp, impact = pp } end
+local function magical(pp) return { fire = pp, cold = pp, arcane = pp } end
+local function all(pp) return { blade = pp, pierce = pp, impact = pp, fire = pp, cold = pp, arcane = pp } end
 
-local by_id = {}
-for _, item in ipairs(items) do
-    item.image = "items/" .. item.id .. ".png"
-    by_id[item.id] = item
+local function item(id, name, category, price, effects, stacks)
+    return { id = "cp254-" .. id, name = name, category = category, purchase_gold = price, effects = effects, stacks = stacks }
 end
 
-return { items = items, by_id = by_id }
+-- ingredients: { id, count } pairs. total is the full price of the finished item.
+local function recipe(id, name, category, total, fee, ingredients, effects, stacks)
+    local list = {}
+    for i, entry in ipairs(ingredients) do list[i] = { id = "cp254-" .. entry[1], count = entry[2] or 1 } end
+    return { id = "cp254-" .. id, name = name, category = category, effects = effects, stacks = stacks,
+        recipe = { ingredients = list, fee_gold = fee, total_gold = total } }
+end
+
+local items = {
+    -- Components
+    item("marching-boots", "Marching Boots", "Utility", 20, { movement_points = 1, vision_hexes = 1 }),
+    item("wooden-shield", "Wooden Shield", "Defense", 20, { resistance_pp = physical(10), max_hp = 3 }, { max_hp = true }),
+    item("blade", "Blade", "Attack", 24, { weapon_damage = { physical = 2 } }, { weapon_damage = true }),
+    item("hunters-bow", "Hunter's Bow", "Attack", 20, { creep_damage = 2, vision_hexes = 1 }, { creep_damage = true }),
+    item("oak-staff", "Oak Staff", "Attack", 24, { weapon_damage = { magical = 2 } }, { weapon_damage = true }),
+    item("iron-rivet", "Iron Rivet", "Defense", 10, { max_hp = 3 }, { max_hp = true }),
+    item("padded-vest", "Padded Vest", "Defense", 16, { resistance_pp = physical(6), max_hp = 2, hp_regen = 1 }, { max_hp = true }),
+    item("cloak", "Cloak", "Defense", 16, { resistance_pp = magical(6), max_hp = 2, hp_regen = 1 }, { max_hp = true }),
+    item("keen-fang", "Keen Fang", "Attack", 32, { crit = { any = 10 } }, { crit = true }),
+    item("siphon-vial", "Siphon Vial", "Utility", 32, { vampirism = { any = 15 } }),
+    item("field-dressing", "Field Dressing", "Utility", 10, { hp_regen = 1 }, { hp_regen = true }),
+    item("iron-orb", "Iron Orb", "Defense", 10, { resistance_pp = physical(5) }),
+    item("aether-orb", "Aether Orb", "Defense", 10, { resistance_pp = magical(5) }),
+    item("scouts-lens", "Scout's Lens", "Utility", 10, { vision_hexes = 1 }),
+
+    -- Boots, shields, cloaks and support
+    recipe("aegis-orb", "Aegis Orb", "Defense", 26, 6, { { "iron-orb" }, { "aether-orb" } }, { resistance_pp = all(5) }),
+    recipe("healing-charm", "Healing Charm", "Utility", 26, 6, { { "field-dressing", 2 } },
+        { hp_regen = 1, ally_heal = { hp = 1 } }, { hp_regen = true, ally_heal = true }),
+    recipe("wayfinder-boots", "Wayfinder Boots", "Utility", 50, 10, { { "marching-boots" }, { "field-dressing", 2 } },
+        { movement_points = 1, vision_hexes = 1, hp_regen = 2 }),
+    recipe("ironclad-greaves", "Ironclad Greaves", "Defense", 52, 12, { { "marching-boots" }, { "iron-rivet", 2 } },
+        { movement_points = 1, vision_hexes = 1, max_hp = 10 }),
+    recipe("fleetstep-boots", "Fleetstep Boots", "Utility", 56, 26, { { "marching-boots" }, { "scouts-lens" } },
+        { movement_points = 2, vision_hexes = 2 }),
+    recipe("wardwalker-boots", "Wardwalker Boots", "Defense", 62, 16, { { "marching-boots" }, { "aegis-orb" } },
+        { movement_points = 1, vision_hexes = 1, resistance_pp = all(10) }),
+    recipe("bulwark-shield", "Bulwark Shield", "Defense", 52, 12, { { "wooden-shield" }, { "iron-rivet" }, { "iron-orb" } },
+        { resistance_pp = physical(15), max_hp = 7 }),
+    recipe("spellguard-cloak", "Spellguard Cloak", "Defense", 52, 16, { { "cloak" }, { "iron-rivet" }, { "aether-orb" } },
+        { resistance_pp = magical(15), max_hp = 7, hp_regen = 1 }),
+    recipe("bastion-shield", "Bastion Shield", "Defense", 90, 12, { { "bulwark-shield" }, { "iron-orb" }, { "padded-vest" } },
+        { resistance_pp = physical(20), max_hp = 7, hp_regen = 2 }),
+    recipe("banner-buckler", "Banner Buckler", "Utility", 66, 10, { { "wooden-shield" }, { "healing-charm" }, { "iron-rivet" } },
+        { resistance_pp = physical(10), max_hp = 4, hp_regen = 2, ally_heal = { hp = 2 } }),
+
+    -- Swords
+    recipe("breaker-blade", "Breaker Blade", "Attack", 68, 18, { { "blade" }, { "iron-rivet" }, { "padded-vest" } },
+        { weapon_damage = { physical = 2 }, max_hp = 3, resistance_pp = physical(8), hp_regen = 1,
+            control = { kind = "daze", weapon = "physical" } }),
+    recipe("duelists-edge", "Duelist's Edge", "Attack", 86, 20, { { "blade" }, { "iron-rivet" }, { "keen-fang" } },
+        { weapon_damage = { physical = 2 }, max_hp = 3, crit = { physical = 20 } }),
+    recipe("crimson-blade", "Crimson Blade", "Attack", 86, 20, { { "blade" }, { "iron-rivet" }, { "siphon-vial" } },
+        { weapon_damage = { physical = 2 }, max_hp = 3, vampirism = { physical = 25 } }),
+    recipe("twinfang-blade", "Twinfang Blade", "Attack", 76, 18, { { "blade", 2 }, { "iron-rivet" } },
+        { weapon_damage = { physical = 1 }, strikes = { physical = 1 }, max_hp = 3 }),
+    recipe("crownbreaker", "Crownbreaker", "Attack", 170, 16, { { "breaker-blade" }, { "duelists-edge" } },
+        { weapon_damage = { physical = 3 }, max_hp = 6, resistance_pp = physical(8), hp_regen = 1, crit = { physical = 25 },
+            control = { kind = "daze", weapon = "physical" } }),
+    recipe("bloodfang-blade", "Bloodfang Blade", "Attack", 188, 16, { { "duelists-edge" }, { "crimson-blade" } },
+        { weapon_damage = { physical = 3 }, max_hp = 6, crit = { physical = 25 }, vampirism = { physical = 30 } }),
+    recipe("stormfang-blade", "Stormfang Blade", "Attack", 178, 16, { { "twinfang-blade" }, { "duelists-edge" } },
+        { weapon_damage = { physical = 3 }, strikes = { physical = 1 }, max_hp = 6, crit = { physical = 25 } }),
+    recipe("crimson-reaver", "Crimson Reaver", "Attack", 178, 16, { { "twinfang-blade" }, { "crimson-blade" } },
+        { weapon_damage = { physical = 3 }, strikes = { physical = 1 }, max_hp = 6, vampirism = { physical = 30 } }),
+
+    -- Bows
+    recipe("harvest-bow", "Harvest Bow", "Attack", 56, 16, { { "hunters-bow" }, { "iron-rivet", 2 } },
+        { creep_damage = 2, vision_hexes = 1, max_hp = 6, harvest_cleave = 50 }),
+    recipe("bounty-bow", "Bounty Bow", "Utility", 52, 12, { { "hunters-bow" }, { "iron-rivet" }, { "scouts-lens" } },
+        { creep_damage = 2, vision_hexes = 2, max_hp = 3, creep_gold = 1 }),
+    recipe("slayer-bow", "Slayer Bow", "Attack", 66, 12, { { "hunters-bow" }, { "iron-rivet" }, { "blade" } },
+        { creep_damage = 5, vision_hexes = 1, max_hp = 3 }),
+
+    -- Staves
+    recipe("frostbite-staff", "Frostbite Staff", "Attack", 68, 18, { { "oak-staff" }, { "cloak" }, { "iron-rivet" } },
+        { weapon_damage = { magical = 2 }, resistance_pp = magical(6), max_hp = 5, hp_regen = 1,
+            control = { kind = "slow", weapon = "magical" } }),
+    recipe("menders-staff", "Mender's Staff", "Utility", 80, 14, { { "oak-staff" }, { "cloak" }, { "healing-charm" } },
+        { weapon_damage = { magical = 2 }, resistance_pp = magical(6), max_hp = 4, hp_regen = 2,
+            ally_heal = { hp = 4, cleanse = true } }),
+    recipe("soulleech-staff", "Soulleech Staff", "Attack", 86, 20, { { "oak-staff" }, { "iron-rivet" }, { "siphon-vial" } },
+        { weapon_damage = { magical = 2 }, max_hp = 3, vampirism = { magical = 25 } }),
+    recipe("starshard-staff", "Starshard Staff", "Attack", 86, 20, { { "oak-staff" }, { "iron-rivet" }, { "keen-fang" } },
+        { weapon_damage = { magical = 2 }, max_hp = 3, crit = { magical = 20 } }),
+    recipe("eclipse-staff", "Eclipse Staff", "Attack", 188, 16, { { "starshard-staff" }, { "soulleech-staff" } },
+        { weapon_damage = { magical = 3 }, max_hp = 6, crit = { magical = 25 }, vampirism = { magical = 30 } }),
+    recipe("snare-staff", "Snare Staff", "Attack", 68, 18, { { "oak-staff" }, { "cloak" }, { "aether-orb" } },
+        { weapon_damage = { magical = 2 }, resistance_pp = magical(12), max_hp = 3, hp_regen = 1,
+            control = { kind = "pin", weapon = "magical" } }),
+}
+
+local CONTROL = {
+    daze = "Daze: When you initiate combat with a $weapon weapon, each hit prevents the target from initiating combat"
+        .. " on its next turn. Works only against heroes and creeps. Does not stack.",
+    slow = "Slow: When you initiate combat with a $weapon weapon, each hit halves the target's movement and weapon damage"
+        .. " until the end of its next turn. The target is then immune to Slow for one turn. Works only against heroes and creeps. Does not stack.",
+    pin = "Pin: When you initiate combat with a $weapon weapon, each hit limits the target to 1 movement point"
+        .. " on its next turn. The target is then immune to Pin for one turn. Works only against heroes and creeps. Does not stack.",
+}
+
+-- One source for effects and their text. The shop list splits these sentences.
+local function describe(entry)
+    local e, bonuses, rules = entry.effects, {}, {}
+    local function bonus(text) bonuses[#bonuses + 1] = text end
+    local function typed(values, format)
+        for _, kind in ipairs { "physical", "magical", "any" } do
+            local value = values and values[kind]
+            if value then bonus(format:format(value) .. (kind == "any" and "" or " with " .. kind .. " weapons")) end
+        end
+    end
+    typed(e.weapon_damage, "+%d damage per strike")
+    typed(e.strikes, "+%d strike per combat")
+    if e.creep_damage then bonus(("+%d damage per strike only against creeps"):format(e.creep_damage)) end
+    typed(e.crit, "+%d%% critical hit chance per strike")
+    typed(e.vampirism, "%d%% vampirism per strike")
+    if e.resistance_pp then
+        local a, b = e.resistance_pp.blade, e.resistance_pp.fire
+        bonus(("+%d%% %sresistance"):format(a or b, a and b and "" or a and "physical " or "magical "))
+    end
+    if e.max_hp then bonus(("+%d maximum HP"):format(e.max_hp)) end
+    if e.movement_points then bonus(("+%d max movement point%s"):format(e.movement_points, e.movement_points > 1 and "s" or "")) end
+    if e.vision_hexes then bonus(("+%d vision hex%s"):format(e.vision_hexes, e.vision_hexes > 1 and "es" or "")) end
+    if e.creep_gold then bonus(("+%d gold for each creep you kill"):format(e.creep_gold)) end
+    if e.hp_regen then bonus(("Recover +%d HP at the start of your turn"):format(e.hp_regen)) end
+    if e.ally_heal then
+        rules[#rules + 1] = ("Adjacent allied heroes and creeps recover %d HP%s at the start of their turn."):format(
+            e.ally_heal.hp, e.ally_heal.cleanse and " and lose all negative effects" or "")
+    end
+    if e.harvest_cleave then
+        rules[#rules + 1] = ("Harvest Cleave: When you attack a creep, each hit also deals %d%% damage to creeps"):format(e.harvest_cleave)
+            .. " in the two hexes next to both you and the target."
+    end
+    if e.control then rules[#rules + 1] = (CONTROL[e.control.kind]:gsub("$weapon", e.control.weapon)) end
+    if e.vampirism then rules[#rules + 1] = "Vampirism works only against heroes and creeps. Only the highest vampirism applies." end
+    if e.movement_points then rules[#rules + 1] = "Only the highest movement bonus from boots applies." end
+    return table.concat(bonuses, "; ") .. "." .. (rules[1] and " " .. table.concat(rules, " ") or "")
+end
+
+local NAMES = { "resistance_pp", "resistance", "vision_hexes", "vision", "hp_regen", "recovery" }
+
+-- Duplicate copies: nil when every effect adds, else the restriction.
+local function duplicate_note(entry)
+    if not entry.stacks then return "Bonuses from duplicate copies do not stack." end
+    local fixed = {}
+    for i = 1, #NAMES, 2 do
+        if entry.effects[NAMES[i]] and not entry.stacks[NAMES[i]] then fixed[#fixed + 1] = NAMES[i + 1] end
+    end
+    if #fixed == 0 then return nil end
+    local text = table.concat(fixed, " and ")
+    return text:sub(1, 1):upper() .. text:sub(2) .. " from duplicate copies " .. (#fixed > 1 and "do" or "does") .. " not stack."
+end
+
+local by_id = {}
+for _, entry in ipairs(items) do
+    entry.image = "items/" .. entry.id .. ".png"
+    entry.effect_text = describe(entry)
+    entry.duplicate_note = duplicate_note(entry)
+    by_id[entry.id] = entry
+end
+
+-- Items from older saves become the item that replaced them.
+local replaced = {
+    ["cp254-ward-bead"] = "cp254-cloak", ["cp254-spellguard-shield"] = "cp254-spellguard-cloak",
+    ["cp254-siege-bow"] = "cp254-harvest-bow", ["cp254-harrier-bow"] = "cp254-bounty-bow",
+    ["cp254-frostbite-bow"] = "cp254-frostbite-staff",
+    ["wooden-shield"] = "cp254-wooden-shield", ["iron-rivet"] = "cp254-iron-rivet", ["ward-bead"] = "cp254-cloak",
+    ["whetstone"] = "cp254-blade", ["hunters-cord"] = "cp254-hunters-bow", ["field-dressing"] = "cp254-field-dressing",
+    ["scout-lens"] = "cp254-scouts-lens", ["reinforced-shield"] = "cp254-bulwark-shield",
+    ["spellguard-shield"] = "cp254-spellguard-cloak", ["bastion-shield"] = "cp254-bastion-shield",
+    ["militia-edge"] = "cp254-breaker-blade", ["dueling-edge"] = "cp254-duelists-edge",
+    ["field-satchel"] = "cp254-healing-charm", ["scout-kit"] = "cp254-marching-boots",
+    ["wayfinder-kit"] = "cp254-wayfinder-boots",
+}
+
+return { items = items, by_id = by_id, replaced = replaced }

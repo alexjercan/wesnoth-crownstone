@@ -5,7 +5,8 @@ local _ = wesnoth.textdomain("wesnoth-crownstone-pass")
 local interface, units, sides, map = wesnoth.interface, wesnoth.units, wesnoth.sides, wesnoth.map
 local root = "~add-ons/wesnoth-crownstone/lua/"
 local view = wesnoth.require(root .. "aura_view.lua")
-local rank = wesnoth.require(root .. "hero_traits.lua").rank
+local traits = wesnoth.require(root .. "hero_traits.lua")
+local rank = traits.rank
 local towers = wesnoth.require(root .. "towers.lua")
 local overlay = {}
 local name = "cp_selected_aura_coverage"
@@ -21,25 +22,20 @@ local previous_side, previous_team, geometry_key
 -- traits.auras and the live combat formulas. Turn-start healing is not an aura.
 -- A tower attacks its enemies at the start of its army's turn.
 function overlay.radii(source)
-    local revised = source.variables.cp_hero_rework
     local kind = source.type
     if towers.pulses[kind] then return 0, towers.RADIUS end
     if kind == "CP_Hero_General" then
-        local rally = rank(source, "grand_rally")
-        if not revised then return rally == 1 and 3 or 1, 0 end
         if rank(source, "leadership") + rank(source, "formation") + rank(source, "good_fortune") > 0 then
-            return math.min(5, math.max(1, rally)), 0
+            return math.max(1, rank(source, "grand_rally")), 0
         end
     elseif kind == "CP_Hero_Shieldbearer" then
         return rank(source, "guard_aura") > 0 and 1 or 0, 0
     elseif kind == "CP_Hero_Vanguard" then
-        return revised and rank(source, "intercept") > 0 and 1 or 0, 0
+        return rank(source, "intercept") > 0 and 1 or 0, 0
     elseif kind == "CP_Hero_Frostcaller" or kind == "CP_Hero_Lightkeeper" then
         local light = kind == "CP_Hero_Lightkeeper"
-        local support = revised and (light and "beacon" or "rime_armor") or "sanctuary"
         local penalty = rank(source, light and "blinding_light" or "winter_dread")
-        local enemy_radius = penalty >= 5 and 3 or not revised and penalty >= 3 and 2 or penalty > 0 and 1 or 0
-        return rank(source, support) > 0 and 1 or 0, enemy_radius
+        return rank(source, light and "beacon" or "rime_armor") > 0 and 1 or 0, penalty > 0 and traits.SUPPRESSION_RADIUS or 0
     end
     return 0, 0
 end

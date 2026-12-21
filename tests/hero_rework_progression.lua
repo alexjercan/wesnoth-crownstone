@@ -10,10 +10,10 @@ end
 
 return function()
     local count = 0
-    for id, spec in pairs(progression.rework_catalog) do
+    for id, spec in pairs(progression.catalog) do
         count = count + 1
         local hero = wesnoth.units.create { type = id, side = 1 }
-        progression.initialize(hero, true)
+        progression.initialize(hero)
         assert(progression.hero_rank(hero) == 0 and hero.level == 0)
         local base_type = wesnoth.unit_types[id]
         assert(not wml.get_child(base_type.__cfg, "variation"), id .. " has a Help variation")
@@ -86,7 +86,7 @@ return function()
         local hero = wesnoth.units.create { type = "CP_Hero_" .. hero_name, side = 1 }
         local original = { hp = hero.max_hitpoints, damage = hero.attacks[1].damage,
             strikes = hero.attacks[1].number, moves = hero.max_moves }
-        progression.initialize(hero, true)
+        progression.initialize(hero)
         hero.experience = 1000
         for _ = 1, ranks do
             stage_pick(progression, hero, id)
@@ -95,7 +95,7 @@ return function()
         return hero, original
     end
     local rider = wesnoth.units.create { type = "CP_Hero_Rider", side = 1 }
-    progression.initialize(rider, true)
+    progression.initialize(rider)
     rider.experience = 1000
     for rank = 1, 4 do
         stage_pick(progression, rider, "trailblazer")
@@ -139,65 +139,9 @@ return function()
         end
     end
     mage:erase()
-    local vanguard, original = train("Vanguard", "iron_constitution", 0)
-    for rank = 1, 4 do
-        vanguard.hitpoints = original.hp - rank
-        stage_pick(progression, vanguard, "iron_constitution")
-        assert(progression.purchase(vanguard, "iron_constitution"))
-        assert(vanguard.max_hitpoints == original.hp + 4 * rank and vanguard.hitpoints == original.hp - rank,
-            "Iron Constitution should raise max HP without healing")
-    end
-    local support = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_rework_support.lua")
-    vanguard.hitpoints = 12
-    support.grant(vanguard, 8, 1)
-    support.grant(vanguard, 2, 1)
-    assert(vanguard.hitpoints == 20 and vanguard.max_hitpoints == original.hp + 24)
-    vanguard.hitpoints = vanguard.hitpoints - 3
-    support.spend(vanguard, 3)
-    assert(vanguard.hitpoints == 17 and vanguard.max_hitpoints == original.hp + 21)
-    support.clear(vanguard)
-    assert(vanguard.hitpoints == 12 and vanguard.max_hitpoints == original.hp + 16)
-    local function place(id, kind, side, x, y, hp, max_hp)
-        assert(not wesnoth.units.get(x, y), "Occupied Rally fixture hex")
-        local creep = kind == "Creep"
-        local unit = wesnoth.units.create { id = id, type = creep and "CP_SW_Creep_0" or "CP_Hero_" .. kind,
-            side = side, canrecruit = not creep, random_traits = false }
-        unit.max_hitpoints, unit.hitpoints = max_hp, hp
-        if creep then unit.variables.cp_lane = "north" else unit.variables.cp_hero = true end
-        wesnoth.units.to_map(unit, x, y)
-        return unit
-    end
-    local general = place("general_probe", "General", 1, 21, 20, 40, 40)
-    general.variables.cp_hero_rework = true
-    general.variables.cp_upgrade_grand_rally = 3
-    general.variables.cp_upgrade_reserve_orders = 4
-    local close = place("rally_1", "Creep", 7, 21, 19, 20, 20)
-    local healthy = place("rally_2", "Rider", 1, 21, 21, 19, 20)
-    local wounded = place("rally_3", "Vanguard", 1, 22, 20, 25, 50)
-    local distant = place("rally_4", "Creep", 7, 21, 23, 20, 20)
-    support.start(1)
-    assert(close.variables.cp_temporary_hp == 2 and wounded.variables.cp_temporary_hp == 8)
-    assert(not healthy.variables.cp_temporary_hp and not distant.variables.cp_temporary_hp)
-    support.expire(7)
-    assert(close.variables.cp_temporary_hp == 2 and wounded.variables.cp_temporary_hp == 8)
-    support.expire(1)
-    assert(close.hitpoints == 20 and wounded.hitpoints == 25)
-    close:erase(); healthy:erase(); wounded:erase()
-    support.start(1)
-    assert(distant.variables.cp_temporary_hp == 2, "Grand Rally did not use its expanded radius")
-    support.expire(1)
-    general.variables.cp_upgrade_grand_rally = 2
-    support.start(1)
-    assert(not distant.variables.cp_temporary_hp, "Grand Rally affected an ally outside its radius")
-    distant:erase(); general:erase()
-
-    local duelist, saber = train("Duelist", "flurry", 4)
-    assert(saber.strikes == 3, "Duelist must start with three saber strikes")
-    assert(duelist.attacks[1].damage == saber.damage + 2 and duelist.attacks[1].number == 5,
-        "Flurry 4 must retain both bonus strikes")
     local traits = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_traits.lua")
     local rider = wesnoth.units.create { type = "CP_Hero_Rider", side = 1 }
-    progression.initialize(rider, true)
+    progression.initialize(rider)
     local base_vision, base_moves = rider.vision, rider.max_moves
     local was_night = wml.variables.cp_night
     wml.variables.cp_night = true
@@ -224,7 +168,8 @@ return function()
         ghost.moves = remaining
         stage_pick(progression, ghost, "ghost_step")
         assert(progression.purchase(ghost, "ghost_step"))
-        local bonus = math.min(rank, 2)
+        local bonus = math.min(rank, 3)
+        assert(ghost:matches { ability_type = "skirmisher" } == (rank == 4), "Wrong Skirmisher rank")
         assert(ghost.max_moves == ghost_moves + bonus and ghost.vision == ghost_vision + bonus - 2,
             "Ghost Step lost the movement or night vision bonus")
         assert(ghost.moves == remaining, "Ghost Step purchase changed the remaining movement budget")
@@ -235,9 +180,4 @@ return function()
         assert(ghost.moves == remaining, "Removing the night penalty changed remaining movement")
     end
     wml.variables.cp_night = was_night
-    for rank, defense in ipairs { 50, 55, 60, 70 } do
-        local evasive = train("Duelist", "evasion", rank)
-        assert(evasive:defense_on("Gg") == defense, "Evasion did not set the flat-ground defense floor")
-        assert(evasive:defense_on("Ww") == defense, "Evasion did not set the shallow-water defense floor")
-    end
 end

@@ -1,5 +1,7 @@
 # Cinderfield Delayed Eruption Prototype (Todo #447)
 
+> Historical record. The hero and item rework (see [hero-item-rework-spec.md](hero-item-rework-spec.md)) replaced the rules tested here and removed the experiment script. Get it from the evaluated revision with Git.
+
 **Base revision:** `c958010` (`master`, untouched; includes live Duelist adjustment)
 
 **Scope:** Isolated Crownstone Pass engine prototype and test suite only. No production Lua, units, scenarios, or control variants were modified in `main`.

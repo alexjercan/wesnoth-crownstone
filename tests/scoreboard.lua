@@ -79,11 +79,11 @@ local function check_shop_replay()
     local side, home = wesnoth.sides[1], wesnoth.current.map.special_locations.sw_fountain
     local gold = side.gold
     place_near(a, home.x, home.y, 2)
-    side.gold = 146
+    side.gold = 206
     assert(shop.apply(a.id, "cp254-crownbreaker"))
     assert(shop.apply(a.id, "cp254-keen-fang"))
     assert(side.gold == 4 and shop.inventory(a)[2] == "cp254-keen-fang")
-    assert(shop.sell(a.id, 2, "cp254-keen-fang") and side.gold == 15)
+    assert(shop.sell(a.id, 2, "cp254-keen-fang") and side.gold == 20)
     shop_effects.refresh(a)
     force_weapon(a, true)
     force_weapon(d, false)
@@ -125,7 +125,8 @@ local function check_chain_replay()
     units.to_map(archer, center.x, center.y)
     local function target_at(loc)
         local target = creep(8)
-        target:add_modification("object", { tag.effect { apply_to = "hitpoints", increase_total = 100, heal_full = true } })
+        target:add_modification("object", { tag.effect { apply_to = "hitpoints", increase_total = 100, heal_full = true },
+            tag.effect { apply_to = "resistance", replace = true, tag.resistance { pierce = 100 } } })
         units.to_map(target, loc.x, loc.y)
         return target
     end
@@ -143,16 +144,20 @@ local function check_chain_replay()
     local targets = { primary, target_at(wesnoth.map.get_direction(center.x, center.y, "se")),
         target_at(wesnoth.map.get_direction(center.x, center.y, "sw")) }
     attack(archer, primary)
-    local bounce = math.floor(weapon.damage / 2 + 0.5)
+    -- Each bounce keeps 70% of the previous raw damage, at least 1.
+    local expected, raw = 0, weapon.damage
+    for _ = 1, 10 do
+        raw = math.max(1, raw * 7 // 10)
+        expected = expected + raw
+    end
     local losses, total = {}, 0
     for i, target in ipairs(targets) do
-        local loss = target.max_hitpoints - target.hitpoints - (i == 1 and weapon.damage or 0)
-        assert(loss >= 0 and loss % bounce == 0, "Unexpected damage from Chain Arrow")
-        losses[i] = loss / bounce
+        losses[i] = target.max_hitpoints - target.hitpoints - (i == 1 and weapon.damage or 0)
         total = total + losses[i]
         target:erase()
     end
-    assert(total == 10 and math.max(table.unpack(losses)) > 1, "Chain Arrow did not revisit targets for ten bounces")
+    assert(total == expected and losses[2] > 0 and losses[3] > 0,
+        "Chain Arrow did not deal ten decaying bounces: " .. total .. "/" .. expected)
     wesnoth.log("warn", "Crownstone Chain Arrow replay bounces: " .. table.concat(losses, ","))
     archer:erase()
 end
@@ -180,7 +185,7 @@ local function check_drain_and_sale()
     a.hitpoints = a.max_hitpoints
     attack(a, target)
     assert(row(1).healing_done == before.healing_done + 1, "Drain credited overhealing")
-    assert(shop.sell(a.id, 1, "cp254-siphon-vial") and player.gold == wallet - 11)
+    assert(shop.sell(a.id, 1, "cp254-siphon-vial") and player.gold == wallet - 16)
     assert(row(1).gold_earned == before.gold_earned, "Shop purchase or sale changed gold earned")
     a:remove_modifications { id = "cp_test_drain_damage" }
     shop_effects.refresh(a)
@@ -211,11 +216,16 @@ function actions.cp_test_scoreboard()
             assert(d.hitpoints < d.max_hitpoints, "Native contribution did not land")
         end
         assert(state["cp_scoreboard.hits_2.slot_3"] == 11, "Native assist timestamp is incorrect")
+        -- Slot 1 hit this creep, but a creep kill pays only the killer: 5 gold and 4 XP.
         local target = creep(8)
         pair(a, target)
+        scoreboard.damage(hero(1), target, 1)
+        local ally_gold, ally_xp, xp = wesnoth.sides[1].gold, hero(1).experience, a.experience
         target.hitpoints = 1
         attack(a, target)
         check(3, 0, 0, 0, 1)
+        assert(a.experience == xp + 4 and wesnoth.sides[1].gold == ally_gold and hero(1).experience == ally_xp,
+            "A creep kill shared its reward or paid the wrong XP")
 
         -- Stage an unlocked Fireburst without adding unrelated traits.
         -- It hits a hero and finishes a creep, but the primary creep survives.
@@ -260,7 +270,10 @@ function actions.cp_test_scoreboard()
     elseif turn == 1 and side == 7 then
         local victim = hero(4)
         local taken, dealt = row(4).damage_taken, row(3).hero_damage_dealt
-        support.grant(victim, 5, 4)
+        local rank = victim.variables.cp_upgrade_shield_lock
+        victim.variables.cp_upgrade_shield_lock = 4
+        assert(support.shield_lock(victim) > 0, "Shield Lock fixture gave no temporary HP")
+        victim.variables.cp_upgrade_shield_lock = rank
         local hp = victim.hitpoints
         victim.variables.cp_burn_turns = 1
         victim.variables.cp_burn_source = hero(3).id
@@ -307,7 +320,15 @@ function actions.cp_test_scoreboard()
         -- Refresh the killer's own contribution; it must not count as an assist.
         scoreboard.damage(a, d, 1)
         state["cp_scoreboard.slot_2.kill_streak"] = 2
+        local helper, killer_gold = hero(3), wesnoth.sides[1].gold
+        local helper_gold, helper_xp, helper_earned = wesnoth.sides[3].gold, helper.experience, row(3).gold_earned
+        local bounty = 20 + 2 * progression.hero_rank(d)
         kill(d, a)
+        -- The killer keeps the full bounty. The pool is 40% of the gold and 50% of the 8 XP.
+        assert(wesnoth.sides[1].gold == killer_gold + bounty, "The assist pool reduced the killer's bounty")
+        assert(wesnoth.sides[3].gold == helper_gold + bounty * 40 // 100 and helper.experience == helper_xp + 4
+            and row(3).gold_earned == helper_earned + bounty * 40 // 100, "The only helper did not get the whole pool")
+        state.cp_stats_helper_gold = wesnoth.sides[3].gold
         kill_chat_test.count(1)
         kill_chat_test.latest("CP_Hero_Vanguard", "CP_Hero_Archer")
         assert(state["cp_scoreboard.slot_1.kill_streak"] == 1 and not state["cp_scoreboard.slot_2.kill_streak"],
@@ -323,11 +344,14 @@ function actions.cp_test_scoreboard()
         assert(not state["cp_scoreboard.hits_2.slot_3"], "Death did not clear the assist history")
         local tower = assert(units.get("ne_north_outer_tower"))
         kill(tower, a)
+        assert(wesnoth.sides[3].gold == state.cp_stats_helper_gold, "A structure kill paid an assist")
         kill_chat_test.count(1)
         assert(state["cp_scoreboard.slot_1.kill_streak"] == 1, "Structure kill advanced a streak")
         check(1, 1, 0, 0, 0)
     elseif turn == 2 and side == 8 then
+        local helper_gold = wesnoth.sides[3].gold
         kill(hero(4), hero(1))
+        assert(wesnoth.sides[3].gold == helper_gold, "An expired assist was paid")
         kill_chat_test.count(2)
         check(4, 0, 1, 0, 0)
         check(3, 0, 0, 1, 3) -- Nine side slots have passed; the assist has expired.

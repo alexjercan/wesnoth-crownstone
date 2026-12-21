@@ -26,30 +26,43 @@ local EXPECTED_PRICES = {
     ["cp254-wooden-shield"] = 20,
     ["cp254-blade"] = 24,
     ["cp254-hunters-bow"] = 20,
-    ["cp254-oak-staff"] = 20,
+    ["cp254-oak-staff"] = 24,
     ["cp254-iron-rivet"] = 10,
     ["cp254-padded-vest"] = 16,
-    ["cp254-ward-bead"] = 10,
-    ["cp254-keen-fang"] = 22,
-    ["cp254-siphon-vial"] = 22,
+    ["cp254-cloak"] = 16,
+    ["cp254-keen-fang"] = 32,
+    ["cp254-siphon-vial"] = 32,
     ["cp254-field-dressing"] = 10,
-    ["cp254-wayfinder-boots"] = 46,
+    ["cp254-iron-orb"] = 10,
+    ["cp254-aether-orb"] = 10,
+    ["cp254-scouts-lens"] = 10,
+    ["cp254-aegis-orb"] = 26,
+    ["cp254-healing-charm"] = 26,
+    ["cp254-wayfinder-boots"] = 50,
     ["cp254-ironclad-greaves"] = 52,
-    ["cp254-bulwark-shield"] = 42,
-    ["cp254-spellguard-shield"] = 48,
-    ["cp254-bastion-shield"] = 56,
-    ["cp254-banner-buckler"] = 50,
-    ["cp254-breaker-blade"] = 56,
-    ["cp254-duelists-edge"] = 66,
-    ["cp254-crimson-blade"] = 66,
-    ["cp254-twinfang-blade"] = 72,
-    ["cp254-crownbreaker"] = 120,
-    ["cp254-siege-bow"] = 50,
-    ["cp254-harrier-bow"] = 60,
-    ["cp254-frostbite-bow"] = 58,
-    ["cp254-menders-staff"] = 50,
-    ["cp254-soulleech-staff"] = 64,
-    ["cp254-snare-staff"] = 54,
+    ["cp254-fleetstep-boots"] = 56,
+    ["cp254-wardwalker-boots"] = 62,
+    ["cp254-bulwark-shield"] = 52,
+    ["cp254-spellguard-cloak"] = 52,
+    ["cp254-bastion-shield"] = 90,
+    ["cp254-banner-buckler"] = 66,
+    ["cp254-breaker-blade"] = 68,
+    ["cp254-duelists-edge"] = 86,
+    ["cp254-crimson-blade"] = 86,
+    ["cp254-twinfang-blade"] = 76,
+    ["cp254-crownbreaker"] = 170,
+    ["cp254-bloodfang-blade"] = 188,
+    ["cp254-stormfang-blade"] = 178,
+    ["cp254-crimson-reaver"] = 178,
+    ["cp254-harvest-bow"] = 56,
+    ["cp254-bounty-bow"] = 52,
+    ["cp254-slayer-bow"] = 66,
+    ["cp254-frostbite-staff"] = 68,
+    ["cp254-menders-staff"] = 80,
+    ["cp254-soulleech-staff"] = 86,
+    ["cp254-starshard-staff"] = 86,
+    ["cp254-eclipse-staff"] = 188,
+    ["cp254-snare-staff"] = 68,
 }
 
 local function mark(name)
@@ -95,19 +108,15 @@ local function check_catalog_and_tagging()
         if item.utility_slot then
             tagged_count = tagged_count + 1
             local fx = item.effects or {}
-            assert(not fx.weapon_damage_per_strike, "Utility item has weapon damage: " .. item.id)
-            assert(not fx.strikes_per_combat, "Utility item has extra strikes: " .. item.id)
-            assert(not fx.critical_hit_chance_pp, "Utility item has crit: " .. item.id)
-            assert(not fx.initiated_hit_chance, "Utility item has offensive accuracy: " .. item.id)
-            assert(not fx.initiated_hit_control, "Utility item has hit control: " .. item.id)
-            assert(not (fx.initiated_combat_damage_per_strike and fx.initiated_combat_damage_per_strike.enemy_hero),
-                "Utility item has hero initiation damage: " .. item.id)
+            assert(not fx.strikes, "Utility item has extra strikes: " .. item.id)
+            assert(not fx.crit, "Utility item has crit: " .. item.id)
+            assert(not fx.control, "Utility item has hit control: " .. item.id)
         end
     end
     assert(tagged_count == 9, "Expected exactly 9 utility-eligible items, got " .. tagged_count)
     assert(shop.catalog.by_id["cp254-bastion-shield"].utility_slot == false, "Bastion Shield must be excluded")
     local mender = shop.catalog.by_id["cp254-menders-staff"]
-    assert(mender.effects.adjacent_ally_healing.hp == 4 and mender.effects.adjacent_ally_healing.cleanse == true,
+    assert(mender.effects.ally_heal.hp == 4 and mender.effects.ally_heal.cleanse == true,
         "Mender's Staff must heal 4 HP and cleanse")
     mark("catalog_tagging_and_prices")
 end
@@ -141,13 +150,13 @@ local function check_quoting_and_rules(hero)
     assert_slots(hero, "cp254-field-dressing", "cp254-field-dressing", nil, "cp254-marching-boots",
         "utility_in_general_and_stacking")
 
-    -- 4. Crafting Wayfinder Boots consumes slot 1 Field Dressing + slot 4 Marching Boots,
-    --    and lands in slot 4 (preferred Utility destination), leaving slot 2 Field Dressing.
+    -- 4. Crafting Wayfinder Boots consumes slot 4 Marching Boots, slot 1 Field Dressing
+    --    and slot 2 Field Dressing, and lands in slot 4 (preferred Utility destination).
     offer = offer_for(hero, "cp254-wayfinder-boots")
-    assert(offer.available and offer.credit == 30 and offer.net_price == 16 and offer.destination == 4,
+    assert(offer.available and offer.credit == 40 and offer.net_price == 10 and offer.destination == 4,
         "Wayfinder Boots quote/destination wrong")
     assert(shop.apply(hero.id, "cp254-wayfinder-boots"))
-    assert_slots(hero, nil, "cp254-field-dressing", nil, "cp254-wayfinder-boots", "craft_into_utility_slot")
+    assert_slots(hero, nil, nil, nil, "cp254-wayfinder-boots", "craft_into_utility_slot")
 
     -- 5. General slots full, Utility slot empty: reject non-Utility, allow Utility, allow crafting into general slot.
     clear_inventory(hero)
@@ -163,39 +172,39 @@ local function check_quoting_and_rules(hero)
     ok, reason = shop.apply(hero.id, "cp254-padded-vest")
     assert(not ok and reason == "general_slots_full")
 
-    offer = offer_for(hero, "cp254-bastion-shield")
-    assert(offer.available and offer.destination == 2 and offer.credit == 20 and offer.net_price == 36,
-        "Bastion Shield should replace Wooden Shield in general slot 2")
+    offer = offer_for(hero, "cp254-bulwark-shield")
+    assert(offer.available and offer.destination == 2 and offer.credit == 20 and offer.net_price == 32,
+        "Bulwark Shield should replace Wooden Shield in general slot 2")
 
     offer = offer_for(hero, "cp254-hunters-bow")
     assert(offer.available and offer.destination == 4, "Hunter's Bow should land in empty Utility slot 4")
     assert(shop.apply(hero.id, "cp254-hunters-bow"))
     assert_slots(hero, "cp254-blade", "cp254-wooden-shield", "cp254-keen-fang", "cp254-hunters-bow", "four_full")
 
-    -- 6. All 4 full: Siege Bow consumes Hunter's Bow (slot 4) ONLY -> cannot land in slot 4 -> REJECTED!
-    offer = offer_for(hero, "cp254-siege-bow")
+    -- 6. All 4 full: Harvest Bow consumes Hunter's Bow (slot 4) ONLY -> cannot land in slot 4 -> REJECTED!
+    offer = offer_for(hero, "cp254-harvest-bow")
     assert(not offer.available and offer.reason == "general_slots_full" and offer.credit == 20,
-        "Siege Bow consuming only slot 4 must be rejected with general_slots_full, got " .. tostring(offer.reason))
-    ok, reason = shop.apply(hero.id, "cp254-siege-bow")
+        "Harvest Bow consuming only slot 4 must be rejected with general_slots_full, got " .. tostring(offer.reason))
+    ok, reason = shop.apply(hero.id, "cp254-harvest-bow")
     assert(not ok and reason == "general_slots_full")
 
-    -- 7. Sell slot 3 (Keen Fang) and buy Iron Rivet, now Siege Bow consumes slot 3 + slot 4 -> lands in slot 3!
+    -- 7. Sell slot 3 (Keen Fang) and buy Iron Rivet, now Harvest Bow consumes slot 3 + slot 4 -> lands in slot 3!
     assert(shop.sell(hero.id, 3, "cp254-keen-fang"))
     assert(shop.apply(hero.id, "cp254-iron-rivet"))
-    offer = offer_for(hero, "cp254-siege-bow")
-    assert(offer.available and offer.destination == 3 and offer.credit == 30 and offer.net_price == 20,
-        "Siege Bow consuming slot 3 + slot 4 should land in slot 3")
-    assert(shop.apply(hero.id, "cp254-siege-bow"))
-    assert_slots(hero, "cp254-blade", "cp254-wooden-shield", "cp254-siege-bow", nil, "craft_from_utility_to_general")
+    offer = offer_for(hero, "cp254-harvest-bow")
+    assert(offer.available and offer.destination == 3 and offer.credit == 30 and offer.net_price == 26,
+        "Harvest Bow consuming slot 3 + slot 4 should land in slot 3")
+    assert(shop.apply(hero.id, "cp254-harvest-bow"))
+    assert_slots(hero, "cp254-blade", "cp254-wooden-shield", "cp254-harvest-bow", nil, "craft_from_utility_to_general")
 
     -- 8. Craft Mender's Staff in slot 4 when general slots 1..3 are full.
     assert(shop.apply(hero.id, "cp254-oak-staff"))
-    assert_slots(hero, "cp254-blade", "cp254-wooden-shield", "cp254-siege-bow", "cp254-oak-staff", "oak_in_4")
+    assert_slots(hero, "cp254-blade", "cp254-wooden-shield", "cp254-harvest-bow", "cp254-oak-staff", "oak_in_4")
     offer = offer_for(hero, "cp254-menders-staff")
-    assert(offer.available and offer.destination == 4 and offer.credit == 20 and offer.net_price == 30,
+    assert(offer.available and offer.destination == 4 and offer.credit == 24 and offer.net_price == 56,
         "Mender's Staff should replace Oak Staff in slot 4 even when general slots are full")
     assert(shop.apply(hero.id, "cp254-menders-staff"))
-    assert_slots(hero, "cp254-blade", "cp254-wooden-shield", "cp254-siege-bow", "cp254-menders-staff", "mender_in_4")
+    assert_slots(hero, "cp254-blade", "cp254-wooden-shield", "cp254-harvest-bow", "cp254-menders-staff", "mender_in_4")
 
     -- 9. Resale & stale guards on slot 4, plus out-of-range slot rejection.
     local gold_before = player.gold
@@ -205,23 +214,23 @@ local function check_quoting_and_rules(hero)
     assert(not ok and reason == "invalid_slot", "Slot 5 should be rejected")
     ok, reason = shop.sell(hero.id, 0, "cp254-menders-staff")
     assert(not ok and reason == "invalid_slot", "Slot 0 should be rejected")
-    assert(shop.sell(hero.id, 4, "cp254-menders-staff") and player.gold == gold_before + 25,
+    assert(shop.sell(hero.id, 4, "cp254-menders-staff") and player.gold == gold_before + 40,
         "Slot 4 resale value wrong")
-    assert_slots(hero, "cp254-blade", "cp254-wooden-shield", "cp254-siege-bow", nil, "after_sell_slot_4")
+    assert_slots(hero, "cp254-blade", "cp254-wooden-shield", "cp254-harvest-bow", nil, "after_sell_slot_4")
 
     -- 10. Read-only inventory detachment.
     local detached = shop.inventory(hero)
     detached[4] = "cp254-blade"
     detached[1] = nil
-    assert_slots(hero, "cp254-blade", "cp254-wooden-shield", "cp254-siege-bow", nil, "readonly_inventory")
+    assert_slots(hero, "cp254-blade", "cp254-wooden-shield", "cp254-harvest-bow", nil, "readonly_inventory")
 
     -- 11. Crimson Blade consumes Blade (slot 1) + Siphon Vial (slot 4) -> lands in slot 1, frees slot 4.
     assert(shop.apply(hero.id, "cp254-siphon-vial"))
     offer = offer_for(hero, "cp254-crimson-blade")
-    assert(offer.available and offer.destination == 1 and offer.credit == 46 and offer.net_price == 20,
+    assert(offer.available and offer.destination == 1 and offer.credit == 56 and offer.net_price == 30,
         "Crimson Blade should land in slot 1 and free slot 4")
     assert(shop.apply(hero.id, "cp254-crimson-blade"))
-    assert_slots(hero, "cp254-crimson-blade", "cp254-wooden-shield", "cp254-siege-bow", nil, "crimson_from_1_and_4")
+    assert_slots(hero, "cp254-crimson-blade", "cp254-wooden-shield", "cp254-harvest-bow", nil, "crimson_from_1_and_4")
 
     clear_inventory(hero)
     player.gold = saved_gold
@@ -260,7 +269,7 @@ local function check_effects_overlay_and_reload(hero)
     assert(shop.apply(hero.id, "cp254-blade"))           -- slot 1: +2 dmg
     assert(shop.apply(hero.id, "cp254-wooden-shield"))   -- slot 2: +10% phys, +3 max HP
     assert(shop.apply(hero.id, "cp254-keen-fang"))       -- slot 3: +10% crit
-    assert(shop.apply(hero.id, "cp254-wayfinder-boots")) -- slot 4: +1 MP, +2 vision, +2 safe recovery
+    assert(shop.apply(hero.id, "cp254-wayfinder-boots")) -- slot 4: +1 MP, +1 vision, +2 HP regeneration
     effects.refresh(hero)
 
     assert(hero.attacks[1].damage == base_dmg + 2, "Slot 1 Blade damage missing")
@@ -268,8 +277,8 @@ local function check_effects_overlay_and_reload(hero)
     assert(hero:resistance_against("blade", false) == base_blade_res + 10, "Slot 2 physical res missing")
     assert(effects.crit_chance(hero) == 10, "Slot 3 Keen Fang crit missing")
     assert(hero.max_moves == base_moves + 1, "Slot 4 Wayfinder Boots movement missing")
-    assert(hero.vision == base_vision + 2, "Slot 4 Wayfinder Boots vision missing")
-    assert(effects.recovery(hero) == 2, "Slot 4 Wayfinder Boots safe recovery missing")
+    assert(hero.vision == base_vision + 1, "Slot 4 Wayfinder Boots vision missing")
+    assert(effects.recovery(hero) == 2, "Slot 4 Wayfinder Boots regeneration missing")
 
     assert(count_blits(hero) == 0, "Items must not appear on the map unit")
 
@@ -280,15 +289,15 @@ local function check_effects_overlay_and_reload(hero)
     assert_slots(hero, "cp254-blade", "cp254-wooden-shield", "cp254-ironclad-greaves", "cp254-wayfinder-boots",
         "two_boots_across_general_and_utility")
     assert(hero.max_moves == base_moves + 1, "Boots movement cap violated across slots 3 and 4")
-    assert(hero.vision == base_vision + 3, "Boots vision should still stack across distinct boots")
+    assert(hero.vision == base_vision + 2, "Boots vision should still stack across distinct boots")
 
     -- Save/reload round-trip with 4 equipped items.
     local reloaded = wesnoth.units.create(hero.__cfg)
     effects.refresh(reloaded)
     assert_slots(reloaded, "cp254-blade", "cp254-wooden-shield", "cp254-ironclad-greaves", "cp254-wayfinder-boots",
         "reloaded_4_slots")
-    assert(reloaded.max_moves == base_moves + 1 and reloaded.vision == base_vision + 3
-        and reloaded.max_hitpoints == base_hp + 3 and reloaded.attacks[1].damage == base_dmg + 2,
+    assert(reloaded.max_moves == base_moves + 1 and reloaded.vision == base_vision + 2
+        and reloaded.max_hitpoints == base_hp + 13 and reloaded.attacks[1].damage == base_dmg + 2,
         "Reloaded 4-slot hero lost effects")
 
     -- Swap slot 4 to Mender's Staff and check effects + sell removal.
@@ -296,14 +305,14 @@ local function check_effects_overlay_and_reload(hero)
     assert(shop.apply(hero.id, "cp254-menders-staff"))
     effects.refresh(hero)
     assert(hero:resistance_against("fire", false) == base_fire_res + 6, "Slot 4 Mender's Staff magic res missing")
-    assert(hero.max_hitpoints == base_hp + 7, "Slot 4 Mender's Staff max HP missing")
+    assert(hero.max_hitpoints == base_hp + 17, "Slot 4 Mender's Staff max HP missing")
     local ally_hp, cleanse = effects.ally_healing(hero)
     assert(ally_hp == 4 and cleanse == true, "Slot 4 Mender's Staff ally heal/cleanse missing")
 
     assert(shop.sell(hero.id, 4, "cp254-menders-staff"))
     effects.refresh(hero)
     assert(hero:resistance_against("fire", false) == base_fire_res, "Selling slot 4 did not remove magic res")
-    assert(hero.max_hitpoints == base_hp + 3, "Selling slot 4 did not remove max HP")
+    assert(hero.max_hitpoints == base_hp + 13, "Selling slot 4 did not remove max HP")
     ally_hp, cleanse = effects.ally_healing(hero)
     assert(ally_hp == 0 and cleanse == false, "Selling slot 4 did not remove ally healing")
 

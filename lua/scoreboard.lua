@@ -14,6 +14,10 @@ local function contributor_key(victim_side, source_side)
     return hits_key(victim_side) .. ".slot_" .. source_side
 end
 
+local function support_key(ally_side, source_side)
+    return "cp_scoreboard.support_" .. ally_side .. ".slot_" .. source_side
+end
+
 local function stamp()
     -- Keep empty slots in the clock so a controller change cannot change the window.
     return wesnoth.current.turn * SIDES_PER_ROUND + wesnoth.current.side
@@ -65,6 +69,14 @@ function scoreboard.heal(source, amount)
     end
 end
 
+-- SOURCE gave real help to an allied hero: healing that restored HP, a cleanse that
+-- removed an effect, an intercepted strike, or temporary HP that absorbed damage.
+function scoreboard.support(source, ally)
+    if wesnoth.current.synced_state ~= "synced" or not enrolled_hero(source) or not enrolled_hero(ally)
+        or source.side == ally.side or wesnoth.sides.is_enemy(source.side, ally.side) then return end
+    state[support_key(ally.side, source.side)] = stamp()
+end
+
 function scoreboard.earn_gold(side, amount)
     if wesnoth.current.synced_state == "synced" and amount > 0 and state[row_key(side) .. ".hero_id"] then
         increment(side, "gold_earned", amount)
@@ -94,6 +106,30 @@ function scoreboard.after_refresh(side)
     end
 end
 
+-- Sides that helped KILLER_SIDE to kill the hero of VICTIM_SIDE within one full
+-- round: they damaged the victim, or supported a hero who did.
+local function assistants(victim_side, killer_side)
+    local now, fighters, result = stamp(), { [killer_side] = true }, {}
+    local function recent(key)
+        local last = state[key]
+        return last and now - last <= SIDES_PER_ROUND
+    end
+    for side = 1, HERO_SLOTS do
+        if wesnoth.sides.is_enemy(side, victim_side) and recent(contributor_key(victim_side, side)) then fighters[side] = true end
+    end
+    for side = 1, HERO_SLOTS do
+        if side ~= killer_side and not wesnoth.sides.is_enemy(side, killer_side) then
+            local helped = fighters[side]
+            for ally = 1, HERO_SLOTS do
+                helped = helped or (fighters[ally] and recent(support_key(ally, side)))
+            end
+            if helped then result[#result + 1] = side end
+        end
+    end
+    return result
+end
+
+-- Return the killer's streak and the assisting sides after a hero kill.
 function scoreboard.death(victim, killer)
     if wesnoth.current.synced_state ~= "synced" then return end
     local credited = enrolled_hero(killer) and wesnoth.sides.is_enemy(killer.side, victim.side)
@@ -101,21 +137,16 @@ function scoreboard.death(victim, killer)
         local side = victim.side
         increment(side, "deaths")
         state[row_key(side) .. ".kill_streak"] = nil
-        local streak
+        local streak, helpers
         if credited then
             increment(killer.side, "kills")
             streak = increment(killer.side, "kill_streak")
-            local now = stamp()
-            for contributor = 1, HERO_SLOTS do
-                if contributor ~= killer.side and wesnoth.sides.is_enemy(contributor, side) then
-                    local last = state[contributor_key(side, contributor)]
-                    if last and now - last <= SIDES_PER_ROUND then increment(contributor, "assists") end
-                end
-            end
+            helpers = assistants(side, killer.side)
+            for _, helper in ipairs(helpers) do increment(helper, "assists") end
         end
         -- Clear even after an environmental death, before saving the hero for respawn.
         state[hits_key(side)] = nil
-        return streak -- Only an opposing hero kill gets an announcement.
+        return streak, helpers -- Only an opposing hero kill gets an announcement.
     elseif credited and victim.variables.cp_lane then
         increment(killer.side, "last_hits")
     end

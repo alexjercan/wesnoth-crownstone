@@ -72,50 +72,21 @@ def _wire_main_trial_hooks(addon: Path) -> None:
     )
     _replace_once(
         gameplay,
-        "    local killer = ctx.x2 and ctx.y2 and wesnoth.units.get(ctx.x2, ctx.y2)\n"
-        "    local streak = scoreboard.death(victim, killer)\n"
-        "    if killer and killer.variables.cp_hero and army_for(killer.side) ~= army_for(victim.side) then\n"
-        "        local moves_before_kill = killer.moves\n"
-        "        local momentum, used_momentum = hero_combat.momentum(killer, victim)\n"
-        "        hero_combat.shop_kill(killer, victim, used_momentum)\n"
-        "        hero_combat.cap_frozen_moves(killer)\n"
-        "        shop_control.cap_pin_moves(killer, moves_before_kill)\n"
-        "        local bounty = victim.variables.cp_hero and (20 + 2 * progression.hero_rank(victim)) or structure_gold[victim.type]\n"
-        "        if victim.variables.cp_lane then bounty = creeps.bounty(victim) end\n"
-        "        local caption, color\n"
+        "    local streak, helpers = scoreboard.death(victim, killer)\n",
+        "    local assist_sides = economy_playtest.eligible_assists(victim, killer)\n"
+        "    local streak, helpers = scoreboard.death(victim, killer)\n",
+    )
+    # The main trial splits the killer's bounty 70/30 instead of the live assist pool.
+    _replace_once(
+        gameplay,
         "        if bounty then\n"
         "            local player = wesnoth.sides[killer.side]\n"
         "            player.gold = player.gold + bounty\n"
         "            scoreboard.earn_gold(killer.side, bounty)\n"
         '            caption, color = string.format(tostring(_ "+%d gold"), bounty), "255,220,80"\n'
-        "        end\n"
-        "        if momentum then\n"
-        "            local viewer, full = wesnoth.interface.get_viewing_side()\n"
-        "            if full or visible_to(killer, viewer) then\n"
-        '                local name = momentum == 5 and _ "Unbroken Charge" or _ "Momentum"\n'
-        '                local label = stringx.vformat(_ "$skill: $moves MP, 1 attack", { skill = name, moves = killer.moves })\n'
-        '                caption = caption and (tostring(label) .. "\\n" .. caption) or label\n'
-        '                color = "135,215,255"\n'
-        "            end\n"
-        "        end\n"
-        "        if caption then\n"
-        "            actions.floating_text { x = killer.x, y = killer.y, text = caption, color = color }\n"
-        "        end\n"
-        "    end\n",
-        "    local killer = ctx.x2 and ctx.y2 and wesnoth.units.get(ctx.x2, ctx.y2)\n"
-        "    local assist_sides = economy_playtest.eligible_assists(victim, killer)\n"
-        "    local streak = scoreboard.death(victim, killer)\n"
-        "    if killer and killer.variables.cp_hero and army_for(killer.side) ~= army_for(victim.side) then\n"
-        "        local moves_before_kill = killer.moves\n"
-        "        local momentum, used_momentum = hero_combat.momentum(killer, victim)\n"
-        "        hero_combat.shop_kill(killer, victim, used_momentum)\n"
-        "        hero_combat.cap_frozen_moves(killer)\n"
-        "        shop_control.cap_pin_moves(killer, moves_before_kill)\n"
-        "        local bounty = victim.variables.cp_hero and (20 + 2 * progression.hero_rank(victim)) or structure_gold[victim.type]\n"
-        "        if victim.variables.cp_lane then bounty = creeps.bounty(victim) end\n"
-        "        local caption, color\n"
-        "        local viewer, full = wesnoth.interface.get_viewing_side()\n"
+        "        end\n",
         "        if bounty then\n"
+        "            local viewer, full = wesnoth.interface.get_viewing_side()\n"
         "            local killer_gold = bounty\n"
         "            if assist_sides then\n"
         "                killer_gold = economy_playtest.payout_hero_bounty(\n"
@@ -130,19 +101,13 @@ def _wire_main_trial_hooks(addon: Path) -> None:
         "                or economy_playtest.can_show_feedback(killer, visible_to, viewer, full) then\n"
         '                caption, color = string.format(tostring(_ "+%d gold"), killer_gold), "255,220,80"\n'
         "            end\n"
-        "        end\n"
-        "        if momentum then\n"
-        "            if full or visible_to(killer, viewer) then\n"
-        '                local name = momentum == 5 and _ "Unbroken Charge" or _ "Momentum"\n'
-        '                local label = stringx.vformat(_ "$skill: $moves MP, 1 attack", { skill = name, moves = killer.moves })\n'
-        '                caption = caption and (tostring(label) .. "\\n" .. caption) or label\n'
-        '                color = "135,215,255"\n'
-        "            end\n"
-        "        end\n"
-        "        if caption then\n"
-        "            actions.floating_text { x = killer.x, y = killer.y, text = caption, color = color }\n"
-        "        end\n"
-        "    end\n",
+        "        end\n",
+    )
+    _replace_once(
+        gameplay,
+        "    if helpers and helpers[1] and victim.variables.cp_hero and killer and killer.variables.cp_hero then\n",
+        "    if helpers and helpers[1] and victim.variables.cp_hero and killer and killer.variables.cp_hero\n"
+        "        and not economy_playtest.is_main() then\n",
     )
 
 
@@ -155,9 +120,9 @@ def _wire_utility_slot_hooks(addon: Path) -> None:
     shop_catalog = addon / "lua/shop_catalog.lua"
     _replace_once(
         shop_catalog,
-        "return { items = items, by_id = by_id }\n",
+        "return { items = items, by_id = by_id, replaced = replaced }\n",
         'local utility_playtest = wesnoth.require("~add-ons/wesnoth-crownstone/dev/lua/utility_slot_playtest.lua")\n'
-        "return utility_playtest.tag_catalog({ items = items, by_id = by_id })\n",
+        "return utility_playtest.tag_catalog({ items = items, by_id = by_id, replaced = replaced })\n",
     )
 
     shop = addon / "lua/shop.lua"
@@ -179,8 +144,10 @@ def _wire_utility_slot_hooks(addon: Path) -> None:
     )
     _replace_once(
         shop,
-        '    for i = 1, CAPACITY do slots[i] = stored["slot" .. i] end\n',
-        '    for i = 1, capacity() do slots[i] = stored["slot" .. i] end\n',
+        "    for i = 1, CAPACITY do\n"
+        '        local id = stored["slot" .. i]\n',
+        "    for i = 1, capacity() do\n"
+        '        local id = stored["slot" .. i]\n',
     )
     _replace_once(
         shop,
@@ -264,9 +231,7 @@ def _wire_utility_slot_hooks(addon: Path) -> None:
         "local function details(offer, items, owned)\n"
         "    local item = offer.item\n"
         "    local lines = effect_lines(item.effect_text)\n"
-        "    if not item.stack_duplicates then\n"
-        '        lines[#lines + 1] = tint(_ "Bonuses from duplicate copies do not stack.", color.muted)\n'
-        "    end\n"
+        "    if item.duplicate_note then lines[#lines + 1] = tint(item.duplicate_note, color.muted) end\n"
         "    if item.recipe or offer.credit > 0 then\n"
         '        lines[#lines + 1] = ""\n'
         '        lines[#lines + 1] = tint(vformat(_ "Full price: $price", { price = gold(offer.full_price) }), color.muted)\n'
@@ -284,9 +249,7 @@ def _wire_utility_slot_hooks(addon: Path) -> None:
         "local function details(offer, items, owned, utility_mode)\n"
         "    local item = offer.item\n"
         "    local lines = effect_lines(item.effect_text)\n"
-        "    if not item.stack_duplicates then\n"
-        '        lines[#lines + 1] = tint(_ "Bonuses from duplicate copies do not stack.", color.muted)\n'
-        "    end\n"
+        "    if item.duplicate_note then lines[#lines + 1] = tint(item.duplicate_note, color.muted) end\n"
         "    if utility_mode and offer.destination then\n"
         '        local dest = utility_playtest.slot_label(offer.destination)\n'
         '        local shade = offer.destination == utility_playtest.UTILITY_SLOT and color.Utility or color.muted\n'
@@ -414,9 +377,9 @@ def _wire_utility_slot_hooks(addon: Path) -> None:
         "    local slots, cells = shop.inventory(unit), {}\n"
         "    for i = 1, shop.capacity do\n"
         "        local item = shop.item(slots[i])\n"
-        '        local description = item and item.effect_text:gsub(" pp", "%%") or nil\n'
+        '        local description = item and item.effect_text\n'
         '        local tip = description or _ "Empty slot"\n'
-        '        if item and not item.stack_duplicates then tip = tip .. "\\n" .. tostring(_ "Bonuses from duplicate copies do not stack.") end\n'
+        '        if item and item.duplicate_note then tip = tip .. "\\n" .. item.duplicate_note end\n'
         '        cells[i] = card(item and item.image or "misc/blank-hex.png", item and bold(item.name) or tint("--", "#999999"),\n'
         '            description, tip, "inventory_slot", 28, 99)\n'
         "    end\n"
@@ -427,11 +390,11 @@ def _wire_utility_slot_hooks(addon: Path) -> None:
         "    local utility_mode = utility_playtest.is_enabled()\n"
         "    for i = 1, shop.capacity do\n"
         "        local item = shop.item(slots[i])\n"
-        '        local description = item and item.effect_text:gsub(" pp", "%%") or nil\n'
+        '        local description = item and item.effect_text\n'
         "        local tip = description or (utility_mode and i == 4\n"
         '            and _ "Empty Utility slot (utility items only; not general inventory)."\n'
         '            or _ "Empty slot")\n'
-        '        if item and not item.stack_duplicates then tip = tip .. "\\n" .. tostring(_ "Bonuses from duplicate copies do not stack.") end\n'
+        '        if item and item.duplicate_note then tip = tip .. "\\n" .. item.duplicate_note end\n'
         "        if utility_mode and item and i == 4 then\n"
         '            tip = tip .. "\\n" .. tostring(_ "Equipped in Utility slot (not general inventory).")\n'
         "        end\n"
@@ -460,15 +423,11 @@ def _wire_utility_slot_hooks(addon: Path) -> None:
     )
     _replace_once(
         gameplay,
-        '            local tooltip = item.name .. "\\n" .. item.effect_text:gsub(" pp", "%%")\n'
-        "            if not item.stack_duplicates then\n"
-        '                tooltip = tooltip .. "\\n" .. _ "Bonuses from duplicate copies do not stack."\n'
-        "            end\n",
+        '            local tooltip = item.name .. "\\n" .. item.effect_text\n'
+        '            if item.duplicate_note then tooltip = tooltip .. "\\n" .. item.duplicate_note end\n',
         '            local prefix = utility_playtest.is_utility_slot(slot) and tostring(_ "[Utility slot] ") or ""\n'
-        '            local tooltip = prefix .. item.name .. "\\n" .. item.effect_text:gsub(" pp", "%%")\n'
-        "            if not item.stack_duplicates then\n"
-        '                tooltip = tooltip .. "\\n" .. _ "Bonuses from duplicate copies do not stack."\n'
-        "            end\n"
+        '            local tooltip = prefix .. item.name .. "\\n" .. item.effect_text\n'
+        '            if item.duplicate_note then tooltip = tooltip .. "\\n" .. item.duplicate_note end\n'
         "            if utility_playtest.is_utility_slot(slot) then\n"
         '                tooltip = tooltip .. "\\n" .. tostring(_ "Equipped in Utility slot (not general inventory).")\n'
         "            end\n",

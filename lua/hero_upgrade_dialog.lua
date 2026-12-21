@@ -1,7 +1,6 @@
 --! #textdomain wesnoth-crownstone-pass
 
 local _ = wesnoth.textdomain("wesnoth-crownstone-pass")
-local icons = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_upgrade_icons.lua")
 local path = "~add-ons/wesnoth-crownstone/gui/hero_upgrades.cfg"
 local dialog = {}
 
@@ -9,7 +8,7 @@ local function escape(text)
     return (tostring(text):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"))
 end
 
-local function show(id, heading, entries, read_only, xp)
+local function show(heading, entries, read_only, xp)
     local cfg = wml.get_child(wml.load(path), "resolution")
     local selected
     local function preshow(window)
@@ -21,10 +20,9 @@ local function show(id, heading, entries, read_only, xp)
             window.xp.label = '<b>' .. escape(xp) .. '</b>'
         end
         local rows, images = {}, {}
-        local hero_icons = icons[id] or {}
         for i, entry in ipairs(entries) do
             local row = window.upgrades:add_item()
-            images[i] = entry.icon or hero_icons[entry.id] or icons[entry.id] or "icons/amla-default.png"
+            images[i] = entry.icon or "icons/amla-default.png"
             row.upgrade_icon.label = images[i] .. "~SCALE(36,36)"
             rows[i] = row.upgrade_name
         end
@@ -59,8 +57,8 @@ local function show(id, heading, entries, read_only, xp)
     until false
 end
 
-function dialog.choose(id, heading, xp, entries)
-    return show(id, heading, entries, false, xp)
+function dialog.choose(heading, xp, entries)
+    return show(heading, entries, false, xp)
 end
 
 function dialog.preview(id, branches)
@@ -78,7 +76,7 @@ function dialog.preview(id, branches)
             description = table.concat(details, "\n") }
     end
     local name = wesnoth.unit_types[id].name
-    show(id, stringx.vformat(_ "$hero: Upgrade Branches", { hero = name }), entries, true)
+    show(stringx.vformat(_ "$hero: Upgrade Branches", { hero = name }), entries, true)
 end
 
 return dialog

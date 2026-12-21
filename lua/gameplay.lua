@@ -14,6 +14,7 @@ local shop = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/shop.lua")
 local shop_control = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/shop_control.lua")
 local shop_effects = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/shop_effects.lua")
 local shop_ui = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/shop_ui.lua")
+local preserve = wesnoth.require("~add-ons/wesnoth-crownstone/lua/unit_state.lua")
 local combat_auras = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/combat_auras.lua")
 local inspect_ui = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/inspect_unit.lua")
 local scoreboard = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/scoreboard.lua")
@@ -86,7 +87,7 @@ end
 function actions.cp_rework_enter_hex()
     local ctx = wesnoth.current.event_context
     local unit = wesnoth.units.get(ctx.x1, ctx.y1)
-    if not unit or not unit.variables.cp_hero_rework then actions.allow_undo {}; return end
+    if not unit or not unit.variables.cp_hero then actions.allow_undo {}; return end
     if hero_traits.update_woodcraft_vision(unit) then actions.disallow_undo {} else actions.allow_undo {} end
 end
 
@@ -322,13 +323,11 @@ local function draft_hero(side)
         if not state["cp_draft." .. id] then available[#available + 1] = id end
     end
     assert(available[1], "No undrafted heroes remain")
-    local use_rework = state.cp_hero_rework == true
-    local catalog = use_rework and progression.rework_catalog or progression.catalog
     local chosen
     if wesnoth.sides[side].controller == "ai" then
         chosen = hero_ai_plan.draft(side, available) or available[1]
     else
-        chosen = select_hero(available, side, catalog)
+        chosen = select_hero(available, side, progression.catalog)
     end
     state["cp_draft." .. chosen] = side
     local x, y = placeholder.x, placeholder.y
@@ -336,7 +335,7 @@ local function draft_hero(side)
         id = placeholder.id, type = chosen, side = side, canrecruit = true, random_traits = false, upkeep = "loyal",
     }
     hero.variables.cp_hero = true
-    progression.initialize(hero, use_rework)
+    progression.initialize(hero)
     update_night_vision(hero)
     hero.resting = false
     hero.moves = 0
@@ -416,18 +415,50 @@ local function put_at_fountain(hero, side)
     return true
 end
 
+local OLD_HERO_STATE = { "cp_rescue_moves", "cp_ghost_revealed", "cp_shock_chain", "cp_heavy_footing_used",
+    "cp_riposte_pending", "cp_riposte_damage", "cp_riposte_strikes_left", "cp_guiding_used", "cp_ember_brand_used",
+    "cp_fireburst_brand_used", "cp_backdraft_used", "cp_crossing_hit", "cp_before_attack_moves",
+    "cp_shop_combat_kill", "cp_shop_refund_target", "cp_battle_effects", "cp_temporary_hp_side",
+    "cp_snap_resistance" }
+
+-- Remove timed effects and temporary HP. Keep skills, items, XP and permanent HP.
+local function clear_timed_state(hero)
+    hero_combat.clear_combat_state(hero)
+    hero_combat.clear_rework_debuffs(hero)
+    hero_combat.clear_burn(hero)
+    rework_support.clear(hero)
+    shop_control.clear(hero)
+    -- State of older versions, which a hero that died in combat can keep.
+    for _, name in ipairs(OLD_HERO_STATE) do hero.variables[name] = nil end
+    preserve(hero, function() hero:remove_modifications({ id = "cp_battle_effects" }, "object") end)
+end
+
+-- Bring a hero from an older save to the current skills and items.
+local function migrate_hero(hero)
+    if hero.variables.cp_rules == progression.RULES then return end
+    -- The former temporary HP has no pool, so remove its object here.
+    local buffer = hero.variables.cp_temporary_hp
+    if buffer then
+        local hp = math.max(1, hero.hitpoints - buffer)
+        preserve(hero, function() hero:remove_modifications({ id = "cp_temporary_hp" }, "object") end)
+        hero.variables.cp_temporary_hp = nil
+        hero.hitpoints = math.min(hp, hero.max_hitpoints)
+    end
+    clear_timed_state(hero)
+    progression.migrate(hero)
+    shop_effects.refresh(hero)
+    update_night_vision(hero)
+    hero_traits.update_woodcraft_vision(hero)
+end
+
 local function respawn_hero(side, turn)
     local key = respawn_key(side)
     if not state[key .. ".turn"] or state[key .. ".turn"] > turn then return end
     local cfg = state[key .. ".unit"]
     local hero = wesnoth.units.create(cfg)
+    migrate_hero(hero)
     -- A hero killed by a WML effect during combat is saved with its combat snapshot.
-    hero_combat.clear_combat_state(hero)
-    rework_support.clear(hero)
-    hero.variables.cp_rescue_moves = nil
-    hero.variables.cp_ghost_revealed = nil
-    shop_control.clear(hero)
-    hero_combat.clear_rework_debuffs(hero)
+    clear_timed_state(hero)
     combat_auras.attach(hero)
     update_night_vision(hero)
     hero.hitpoints = hero.max_hitpoints
@@ -438,11 +469,12 @@ local function respawn_hero(side, turn)
     hero.status.petrified = false
     hero.status.unhealable = false
     hero.status.uncovered = false
-    hero_combat.clear_burn(hero)
     hero.resting = false
     hero.variables.cp_safe_turns = 0
     hero.variables.cp_took_damage = nil
+    for _, name in ipairs { "cp_momentum_turn", "cp_momentum_used", "cp_momentum_budget" } do hero.variables[name] = nil end
     if put_at_fountain(hero, side) then
+        hero_traits.update_woodcraft_vision(hero)
         local x, y = location(tostring(side))
         actions.remove_item { x = x, y = y, image = key }
         respawn_label(side, "")
@@ -477,10 +509,8 @@ local function local_report(viewer, full)
     for slot = 1, shop.capacity do
         local item = shop.item(slots[slot])
         if item then
-            local tooltip = item.name .. "\n" .. item.effect_text:gsub(" pp", "%%")
-            if not item.stack_duplicates then
-                tooltip = tooltip .. "\n" .. _ "Bonuses from duplicate copies do not stack."
-            end
+            local tooltip = item.name .. "\n" .. item.effect_text
+            if item.duplicate_note then tooltip = tooltip .. "\n" .. item.duplicate_note end
             status[#status + 1] = tags.element {
                 image = item.image .. "~SCALE(12,12)", tooltip = tooltip,
             }
@@ -545,10 +575,10 @@ local function hero_recovery(unit, fx, fy, preview, harmed)
     -- Keep this line at 0 HP, so the tooltip always explains safe recovery.
     add(safe and HERO_REGEN[turns] or 0, stringx.vformat(
         _ "Safe Recovery $n. Gives 1, 2, 3, 5, then 8 HP per turn. Damage from a hero or tower restarts it.", { n = turns }))
-    if safe then
-        for _index, item in ipairs(shop_effects.recovery_sources(unit)) do add(item.amount, item.name) end
-    end
-    for _index, item in ipairs(shop_effects.turn_recovery_sources(unit)) do add(item.amount, item.name) end
+    for _index, item in ipairs(shop_effects.recovery_sources(unit)) do add(item.amount, item.name) end
+    local missing = unit.max_hitpoints - unit.hitpoints
+    local ground = hero_traits.rank(unit, "hold_ground")
+    if ground > 0 and missing > 0 then add(math.max(1, missing * 10 * ground // 100), _ "Hold Ground") end
     if at_fountain(unit, fx, fy) then add(FOUNTAIN_HEAL, _ "Fountain") end
     return heal, parts
 end
@@ -558,8 +588,7 @@ end
 local function ally_healing(unit)
     local heal, cleansed, healers = hero_traits.restoration(unit)
     for _index, entry in ipairs(healers) do
-        entry.skill = not entry.source.variables.cp_hero_rework and _ "Restoration"
-            or entry.source.type == "CP_Hero_Frostcaller" and _ "Frost Mend" or _ "Radiant Mend"
+        entry.skill = entry.source.type == "CP_Hero_Frostcaller" and _ "Frost Mend" or _ "Radiant Mend"
     end
     for x, y in wesnoth.map.iter_adjacent(wesnoth.current.map, unit.x, unit.y) do
         local source = wesnoth.units.get(x, y)
@@ -568,7 +597,9 @@ local function ally_healing(unit)
             local hp, cleanse = shop_effects.ally_healing(source)
             heal = heal + hp
             cleansed = cleansed or cleanse
-            if hp > 0 then healers[#healers + 1] = { source = source, amount = hp, skill = _ "Item healing" } end
+            if hp > 0 or cleanse then
+                healers[#healers + 1] = { source = source, amount = hp, cleanse = cleanse, skill = _ "Item healing" }
+            end
         end
     end
     return heal, cleansed, healers
@@ -589,7 +620,7 @@ local function ally_recovery(unit, viewer)
     local heal, parts = 0, {}
     local _heal, cleanse, healers = ally_healing(unit)
     for _index, entry in ipairs(healers) do
-        if visible_to(entry.source, viewer) then
+        if entry.amount > 0 and visible_to(entry.source, viewer) then
             heal = heal + entry.amount
             parts[#parts + 1] = { amount = entry.amount, source = stringx.vformat(_ "$skill from adjacent $hero", {
                 skill = entry.skill, hero = wesnoth.unit_types[entry.source.type].name }) }
@@ -658,26 +689,20 @@ function actions.cp_combat_damage(cfg)
     local source, victim = attacker, defender
     if not cfg.defender then source, victim = defender, attacker end
     hero_combat.finish_strike_healing(victim, amount)
-    local pre_hit_hp = victim and victim.hitpoints + (amount or 0)
-    if amount ~= nil then hero_combat.rework_strike(source, victim, true, cfg.defender) end
-    if amount == 0 then return end
-    mark_damage(victim, amount, source and (source.variables.cp_hero or tower_pulses[source.type]))
-    if pre_hit_hp then scoreboard.damage(source, victim, math.min(amount or 0, pre_hit_hp)) end
-    -- Initiating heroes resolve their weapon's hit effects before Cold Snap
-    -- can remove the target. Other strikes have no offensive-hit callback work.
-    local strike = wml.get_child(ctx, cfg.defender and "weapon" or "second_weapon")
-    if not cfg.defender or not (source and source.variables.cp_hero) then
-        hero_combat.direct_rework_hit(source, victim, amount, cfg.defender, strike and strike.type)
-    end
-    if not cfg.defender and victim and victim.valid then
-        hero_combat.retaliation_hit(source, victim, amount, strike and strike.range)
-    end
+    if not amount or not source or not victim then return end
+    local pre_hp, buffer = victim.hitpoints + amount, victim.variables.cp_temporary_hp or 0
+    mark_damage(victim, amount, source.variables.cp_hero or tower_pulses[source.type])
+    -- A lethal strike can take more than the remaining HP. Count only the HP lost.
+    scoreboard.damage(source, victim, math.min(amount, pre_hp))
+    -- An intercepted strike can leave no damage for the ally, and still count as a hit.
+    hero_combat.native_hit(source, victim, amount, cfg.defender, pre_hp, buffer)
 end
 
 function actions.cp_end_turn()
     local side = wesnoth.current.side
     shop_control.end_turn(side)
-    hero_combat.end_rework_control(side)
+    hero_combat.end_turn(side)
+    rework_support.end_turn(side)
 end
 
 function actions.cp_inspect_unit()
@@ -714,7 +739,7 @@ local function needs_cleanse(unit)
     local vars, status = unit.variables, unit.status
     return status.poisoned or status.slowed or status.petrified
         or (vars.cp_burn_turns or 0) > 0 or vars.cp_cold_snap or vars.cp_guiding_side
-        or vars.cp_frozen_crossing or vars.cp_frozen_move_limit
+        or vars.cp_frozen_crossing or vars.cp_frozen_move_limit or vars.cp_searing_heat
         or vars.cp_shop_slow_turn or vars.cp_shop_pin_turn or vars.cp_shop_daze_turn
 end
 
@@ -750,13 +775,16 @@ local function apply_pulses(side, burn_cleansed)
         if hero or unit.variables.cp_lane then
             if unit.side == side then
                 local heal, cleanse, healers = ally_healing(unit)
-                if hero then rework_support.rescue(unit, healers) end
-                if cleanse and (burn_cleansed[unit.id] or needs_cleanse(unit)) and (full or visible_to(unit, viewer)) then
-                    cleanses[#cleanses + 1] = unit
+                if cleanse and (burn_cleansed[unit.id] or needs_cleanse(unit)) then
+                    if full or visible_to(unit, viewer) then cleanses[#cleanses + 1] = unit end
+                    for _, healer in ipairs(healers) do
+                        if healer.cleanse then scoreboard.support(healer.source, unit) end
+                    end
                 end
                 if cleanse or (hero and at_fountain(unit, fx, fy)) then shop_control.cleanse(unit) end
                 if cleanse then
                     hero_combat.clear_rework_debuffs(unit)
+                    shop_control.cleanse_heat(unit)
                     unit.status.poisoned = false
                     unit.status.slowed = false
                     unit.status.petrified = false
@@ -792,6 +820,7 @@ local function apply_pulses(side, burn_cleansed)
         for _, contribution in ipairs(recovery.contributions or {}) do
             local credited = math.min(remaining, contribution.amount)
             scoreboard.heal(contribution.source, credited)
+            if credited > 0 then scoreboard.support(contribution.source, recovery.unit) end
             remaining = remaining - credited
         end
     end
@@ -811,22 +840,28 @@ local function apply_pulses(side, burn_cleansed)
     end
 end
 
--- Older saves can keep the former combat level of a hero, from 1 to 3, and
--- item icons on the map sprite.
-local function update_old_heroes()
-    for _, unit in ipairs(wesnoth.units.find_on_map { canrecruit = true }) do
+-- Correct units from older saves as soon as a save loads, not at the next turn.
+local function update_old_units()
+    if state.cp_rules == progression.RULES then return end
+    for _, unit in ipairs(wesnoth.units.find_on_map {}) do
         if unit.variables.cp_hero then
-            unit.level = progression.hero_rank(unit)
-            if table.concat(unit.overlays, ","):find("~BLIT(items/", 1, true) then shop_effects.refresh(unit) end
+            migrate_hero(unit)
+        elseif unit.variables.cp_lane then
+            clear_timed_state(unit)
+            preserve(unit, function()
+                unit:remove_modifications { id = combat_auras.OBJECT }
+                combat_auras.attach(unit)
+            end)
         end
     end
+    hero_combat.remove_cinderfields()
+    state.cp_rules = progression.RULES
 end
--- Correct them as soon as a save loads, not at the next turn.
-wesnoth.game_events.add { name = "preload", first_time_only = false, action = update_old_heroes }
+wesnoth.game_events.add { name = "preload", first_time_only = false, action = update_old_units }
 
 function actions.cp_before_refresh()
     scoreboard.before_refresh(wesnoth.current.side)
-    update_old_heroes()
+    update_old_units()
     -- The engine heals resting units right after this event. Nothing rests here.
     for _, unit in ipairs(wesnoth.units.find_on_map { side = wesnoth.current.side }) do unit.resting = false end
     for _, unit in ipairs(wesnoth.units.find_on_map { side = "7,8" }) do
@@ -846,12 +881,11 @@ function actions.cp_refresh()
         draft_hero(side)
     end
     hero_combat.expire_stains(turn)
-    hero_combat.refresh_rework_control(side)
+    hero_combat.start_turn(side)
     rework_support.expire(side)
     rework_support.start(side)
     for _, unit in ipairs(wesnoth.units.find_on_map { side = side, canrecruit = true }) do
-        if unit.variables.cp_hero_rework then
-            unit.variables.cp_ghost_revealed = nil
+        if unit.variables.cp_hero then
             update_night_vision(unit)
             hero_traits.update_woodcraft_vision(unit)
         end
@@ -870,7 +904,7 @@ function actions.cp_refresh()
         hero_ai_plan.prepare(side)
         hero_ai_plan.shop(side)
     end
-    rework_support.moves(side)
+    if turn >= 2 then rework_support.moves(side) end
     hero_combat.apply_frozen_moves(side)
     shop_control.refresh(side)
 end
@@ -897,20 +931,43 @@ local function conclude(loser)
     actions.endlevel(results)
 end
 
+-- Help with a hero kill pays from a separate pool. The killer keeps the full reward.
+local ASSIST_GOLD, ASSIST_XP = 40, 50
+
+-- The part of POOL for helper number INDEX of COUNT. The first helpers get the remainder.
+local function pool_share(pool, index, count)
+    return pool // count + (index <= pool % count and 1 or 0)
+end
+
+local function pay_assists(helpers, bounty, xp)
+    local gold_pool, xp_pool, count = bounty * ASSIST_GOLD // 100, xp * ASSIST_XP // 100, #helpers
+    for index, side in ipairs(helpers) do
+        local gold, bonus = pool_share(gold_pool, index, count), pool_share(xp_pool, index, count)
+        local player = wesnoth.sides[side]
+        player.gold = player.gold + gold
+        scoreboard.earn_gold(side, gold)
+        local hero = wesnoth.units.find_on_map { side = side, canrecruit = true }[1]
+        if hero and hero.hitpoints > 0 then
+            -- The hero spends this XP at the start of its next turn.
+            hero.experience = hero.experience + bonus
+            progression.show_xp(hero, bonus)
+        elseif state[respawn_key(side) .. ".unit"] then
+            local key = respawn_key(side) .. ".unit.experience"
+            state[key] = (state[key] or 0) + bonus
+        end
+    end
+end
+
 function actions.cp_death()
     local ctx = wesnoth.current.event_context
     local victim = wesnoth.units.get(ctx.x1, ctx.y1)
     if not victim then return end
     local killer = ctx.x2 and ctx.y2 and wesnoth.units.get(ctx.x2, ctx.y2)
-    local streak = scoreboard.death(victim, killer)
+    local streak, helpers = scoreboard.death(victim, killer)
     if killer and killer.variables.cp_hero and army_for(killer.side) ~= army_for(victim.side) then
-        local moves_before_kill = killer.moves
-        local momentum, used_momentum = hero_combat.momentum(killer, victim)
-        hero_combat.shop_kill(killer, victim, used_momentum)
-        hero_combat.cap_frozen_moves(killer)
-        shop_control.cap_pin_moves(killer, moves_before_kill)
+        local momentum = hero_combat.momentum(killer, victim)
         local bounty = victim.variables.cp_hero and (20 + 2 * progression.hero_rank(victim)) or structure_gold[victim.type]
-        if victim.variables.cp_lane then bounty = creeps.bounty(victim) end
+        if victim.variables.cp_lane then bounty = creeps.bounty(victim) + shop_effects.creep_gold(killer) end
         local caption, color
         if bounty then
             local player = wesnoth.sides[killer.side]
@@ -930,6 +987,10 @@ function actions.cp_death()
         if caption then
             actions.floating_text { x = killer.x, y = killer.y, text = caption, color = color }
         end
+    end
+    -- Only a hero kill of an enemy hero shares a pool.
+    if helpers and helpers[1] and victim.variables.cp_hero and killer and killer.variables.cp_hero then
+        pay_assists(helpers, 20 + 2 * progression.hero_rank(victim), progression.kill_xp(progression.xp_level(victim)))
     end
     if victim.type == "CP_Outer_Tower" then
         unlock((victim.id:gsub("_outer_tower$", "_inner_tower")))

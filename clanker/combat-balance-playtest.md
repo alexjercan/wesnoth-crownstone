@@ -1,5 +1,7 @@
 # Combat Balance Experiments (Todo #441)
 
+> Historical record. The hero and item rework (see [hero-item-rework-spec.md](hero-item-rework-spec.md)) replaced the rules tested here and removed the experiment script. Get it from the evaluated revision with Git.
+
 **Evaluated revision:** `ea4523d` (`master`, untouched)
 **Balance target:** Crownstone Pass (official balance target; Crownstone Lake is compact turbo/duel test only)
 **Methodology:** Reproducible, isolated Wesnoth 1.18.8 (`--nogui`) engine experiments run in disposable `TemporaryDirectory` profiles. Native combat forecasts (`wesnoth.simulate_combat`), exact synced strike logs (`wesnoth.sync.invoke_command("attack", ...)`), and real multi-turn `turn refresh` / `side turn end` lifecycles were recorded directly from the engine. Where Wesnoth's forecast excludes Lua combat hooks (such as Critical Strike rolls) or where multi-attacker focus fire is summarized, explicit deterministic arithmetic is separated from engine measurements. No multiplayer matches, win rates, or pick rates were invented.

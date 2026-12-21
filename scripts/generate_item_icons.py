@@ -10,12 +10,12 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 ITEM_PREFIX = "cp254-"
-ITEM_COUNT = 28
+ITEM_COUNT = 41
 
 
 def approved_sprites():
     page = (ROOT / "clanker/game-design.html").read_text(encoding="utf-8")
-    items = page.split('<section id="items">', 1)[1].split('<section id="economy">', 1)[0]
+    items = page.split('<section id="items" class="item-catalog">', 1)[1].split('<section id="mechanics">', 1)[0]
     definitions = re.search(r'<svg class="sprite-sheet"[^>]*>.*?</svg>', page, re.S)
     if definitions is None:
         raise ValueError("Missing approved SVG sprite sheet")

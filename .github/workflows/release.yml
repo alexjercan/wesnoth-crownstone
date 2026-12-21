@@ -21,7 +21,6 @@ jobs:
       - uses: cachix/install-nix-action@v31
       - name: Check generated hero data
         run: |
-          python3 scripts/generate_hero_upgrades.py --check
           python3 scripts/generate_hero_rework.py --check
       - name: Build and extract public ZIP
         env:

@@ -14,18 +14,14 @@ local PER_ROW, SIZE = 3, 14
 local LONG_VALUE = 5 -- A longer HP or XP value, such as 98/100, covers the first place in its row.
 local HELPS, HARMS = "60,170,70", "205,50,45"
 
--- An aura field for retaliation shares the icon of its attack field.
 local AURAS = {
     leadership = { "icons/helmet_crested.png" },
     fortune = { "icons/ring_gold.png" },
     guard = { "icons/shield_steel.png" },
-    resistance = { "icons/shield_steel.png" },
     formation = { "icons/shield_tower.png" },
     beacon = { "attacks/sword-holy.png" },
     rime = { "icons/breastplate.png~CS(-20,10,70)" },
     intercept = { "attacks/heater-shield.png" },
-    frost_ward = { "icons/silver_buckler.png~CS(-20,10,70)" },
-    sanctuary = { "icons/silver_buckler.png" },
     dread = { "attacks/iceball.png", true },
     blind = { "attacks/lightbeam.png", true },
 }
@@ -63,17 +59,20 @@ function status.read(unit, viewer)
     if unit.status.poisoned then add("misc/poisoned.png", true, _ "Poisoned: No safe recovery.") end
     if vars.cp_frozen_crossing then
         add("attacks/staff-necromantic.png", true,
-            vformat(_ "Frozen Crossing: Up to $n fewer movement points.", { n = vars.cp_frozen_crossing }))
+            vformat(_ "Frozen Crossing: -$n movement until the end of its next turn.", { n = vars.cp_frozen_crossing }))
     end
-    local cold = 0
-    for mark in wml.child_range(vars.cp_cold_snap or {}, "mark") do cold = math.max(cold, mark.damage) end
-    if cold > 0 then
+    if vars.cp_searing_heat then
+        add("attacks/fire-breath-drake.png", true, vformat(
+            _ "Searing Heat: -$n% arcane, fire and cold resistance until the end of its next turn.", { n = vars.cp_searing_heat }))
+    end
+    local cold = vars.cp_cold_snap
+    if cold then
         add("attacks/lightning.png", true, vformat(
-            _ "Cold Snap: Hits by the Frostcaller's allies deal +$n cold damage to this unit. Cold resistance changes this damage.", { n = cold }))
+            _ "Cold Snap: Hits by the Frostcaller's allies deal $n% extra cold damage to this unit. Cold resistance changes this damage.", { n = cold }))
     end
     if vars.cp_guiding_side and not wesnoth.sides.is_enemy(viewer, vars.cp_guiding_side) then
         add("attacks/faerie-fire.png", true, vformat(
-            _ "Guiding Light: The next strike by another allied hero gains +$n% hit chance and spends the mark, hit or miss.",
+            _ "Guiding Light: Other allied heroes gain +$n% hit chance per strike against this unit.",
             { n = vars.cp_guiding_bonus or 0 }))
     end
     local values, sources = aura_view.values(unit, viewer)
@@ -81,8 +80,8 @@ function status.read(unit, viewer)
     local shared, helpful = {}, {}
     for i, text in ipairs(lines) do
         local image, harmful = table.unpack(AURAS[fields[i]])
-        local tooltip = format(tostring(text):gsub(" pp", "%%"))
-        local source = wesnoth.units.get(origins[i][1] or origins[i][2] or "")
+        local tooltip = format(text)
+        local source = wesnoth.units.get(origins[i] or "")
         if source and aura_view.visible(source, viewer) then
             tooltip = tooltip .. "\n" .. tostring(vformat(_ "Source: $name", { name = wesnoth.unit_types[source.type].name }))
         end

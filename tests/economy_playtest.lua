@@ -134,7 +134,7 @@ local function check_duelist_and_shop(h1)
     assert(shop.capacity == 3, "Expected 3 shop slots")
     assert(shop.apply(h1.id, "cp254-iron-rivet"))
     assert(shop.apply(h1.id, "cp254-padded-vest"))
-    assert(shop.apply(h1.id, "cp254-ward-bead"))
+    assert(shop.apply(h1.id, "cp254-cloak"))
     local ok_full, err_full = shop.apply(h1.id, "cp254-field-dressing")
     assert(not ok_full and err_full == "inventory_full", "Expected 4th item rejected with inventory_full")
     h1.variables.cp_shop_inventory = {}
@@ -395,7 +395,7 @@ local function run_control_checks()
     local t1_gained = total_hero_xp(h1) - xp_t1_before
     assert(t1_gained == 4, "Control variant T1 Burn creep kill must grant 4 XP; got " .. t1_gained)
 
-    -- Hero bounty with 1 assist must stay live 100/0 (killer 30g, assist 0g, assist count +1).
+    -- Hero bounty with 1 assist uses the live pool (killer 30g, assist 40% = 12g, assist count +1).
     h2.variables.cp_hero_rank = 5
     h2.hitpoints = 1
     place_adjacent(h2, h1)
@@ -404,7 +404,7 @@ local function run_control_checks()
     local g1, g3, a3 = wesnoth.sides[1].gold, wesnoth.sides[3].gold, scoreboard.player_row(3).assists
     native_attack(h1, h2)
     assert(wesnoth.sides[1].gold - g1 == 30, "Control variant killer bounty must stay 30g")
-    assert(wesnoth.sides[3].gold - g3 == 0, "Control variant assist gold must stay 0g")
+    assert(wesnoth.sides[3].gold - g3 == 12, "Control variant assist gold must be 12g; got " .. (wesnoth.sides[3].gold - g3))
     assert(scoreboard.player_row(3).assists - a3 == 1, "Control variant assist count must still increment")
     log_pass("control_isolation_ok")
 end

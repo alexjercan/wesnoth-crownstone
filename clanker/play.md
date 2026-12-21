@@ -8,7 +8,7 @@ Each player must install the same checkout as `wesnoth-crownstone` in their Wesn
 2. Leave the fixed **Crownstone Heroes** faction and its placeholder leader selected in the lobby.
 3. Play 1v1, 2v2, or 3v3. Leave at least one player on each team and set unused hero slots to **Nobody**. Southwest uses slots 1, 3, and 5; northeast uses 2, 4, and 6. The scenario runs the army sides.
 
-New standard matches use the [reworked hero catalog](game-design.html#hero-rework). This change does not convert existing saves. For an older replay or if an older save does not load, use the add-on revision that created it.
+Standard matches use the [hero catalog](game-design.html#hero-rework) and the [41-item shop](game-design.html#items). Saved matches migrate on load: removed skills and items become their replacements. Replays need the add-on revision that recorded them.
 
 ## Crownstone Lake
 
@@ -34,7 +34,7 @@ Each use adds only the XP needed for one level and keeps any excess XP. The stan
 
 ## Hero pool
 
-Choose a hero in **Hero Selection** on turn 1. The preview shows the hero's role. Open **Unit Description** for the hero's profile, resistances, and upgrade ranks. A pick removes that hero from the pool for both teams. After picking, you can shop before ending your turn. Movement and combat start on turn 2. In standard matches, each hero starts with one weapon and no inherited perk. Each hero has five upgrade branches. Regular skill levels 3 and 4 unlock on the picks that reach hero ranks 4 and 6. The signature skill starts on pick 5. Its fifth level first becomes available on pick 11.
+Choose a hero in **Hero Selection** on turn 1. The preview shows the hero's role. Open **Unit Description** for the hero's profile, resistances, and upgrade ranks. A pick removes that hero from the pool for both teams. After picking, you can shop before ending your turn. Movement and combat start on turn 2. Each hero starts at level 0 with one weapon, zone of control, and no perk. Each hero has four branches with 4 ranks and one signature branch with 5 ranks. That is 21 ranks for 20 levels, so a level-20 hero leaves one rank unbought. Regular ranks 3 and 4 unlock on picks 4 and 6. The signature branch starts on pick 5, and its rank 5 unlocks on pick 11.
 
 | Hero | Weapon | Watch out for |
 | --- | --- | --- |
@@ -55,9 +55,9 @@ All creeps are level 0. Killing one gives your hero 4 XP. Combat against a creep
 
 A blue `+XP` appears over your hero when they earn experience. When you have enough XP, **Choose a Level Upgrade** opens automatically. Choose an upgrade to continue. The right-hand unit panel shows your level and XP.
 
-The first upgrade costs 10 XP, the second 12, and each later upgrade costs 2 XP more. You keep leftover XP. Each choice adds one level, from 0 up to 20. A level gives one upgrade and nothing else. A hero kill pays 8 XP at levels 0-9, 16 XP at levels 10-19, and 24 XP at level 20. Upgrades appear as ranked traits and stay with the hero after respawn. You can start your signature ability on the pick that takes you to level 5. Its fifth point requires level 10 before the pick.
+The first upgrade costs 10 XP, the second 12, and each later upgrade costs 2 XP more. You keep leftover XP. Each choice adds one level, from 0 up to 20. A level gives one upgrade and nothing else. A hero kill pays 8 XP at levels 0-9, 16 XP at levels 10-19, and 24 XP at level 20. Each rank replaces the value of the previous rank. Upgrades appear as ranked traits and stay with the hero after respawn. You can start your signature ability on the pick that takes you to level 5. Its fifth point requires level 10 before the pick.
 
-An orange glow and a **Burning** icon mark units that will take burn damage. Hover over the icon to see the remaining ticks. A Duelist critical hit shows **Critical x2!** and leaves a temporary stain on human targets. Sweeping Spear, Chain Arrow, and Javelin Fan show where their extra hits land.
+An orange glow and a **Burning** icon mark units that will take burn damage. Hover over the icon to see the remaining ticks. A critical hit shows **Critical!** and the extra damage, and leaves a temporary stain on human targets. Sweeping Spear, Chain Arrow, and Javelin Fan show where their extra hits land.
 
 [Game design reference](game-design.html): [Hero branches and rank demos](game-design.html#hero-rework), [Items](game-design.html#items), and [Mechanics](game-design.html#mechanics).
 
@@ -79,6 +79,7 @@ The six-turn day/night cycle starts at dawn. Lightkeeper deals 25% more damage i
 - Creep weapons deal 25% of normal damage per strike against heroes. The attack forecast includes this modifier.
 - Each player starts with 30 gold and gets 1 gold at the start of their turn from turn 2.
 - A hero earns 5, 3, or 1 gold for an enemy creep kill at tier 0, 1, or 2. An enemy hero kill pays 20 gold plus 2 per level of the defeated hero. Any tower pays 25 gold, and a barracks pays 35. The Crownstone ends the match without paying gold. Kills by your army do not pay you.
+- A hero kill of an enemy hero also pays an assist pool to the allied heroes that helped: 40% of the kill gold and 50% of the kill XP, shared evenly. The killer keeps the full reward. Creep and structure kills pay only the killer.
 - A fallen hero leaves a gray statue at their fountain spawn. The number shows how many turns remain. The hero returns with full health and keeps their experience. The delay grows with hero level, from 1 to 6 rounds.
 
 ## Team scoreboard
@@ -99,7 +100,7 @@ Verified on `260fdda` with two human Wesnoth 1.18.8 clients on a loopback server
 
 Your hero respawns at your base after 1 round plus 1 more for every 4 levels. At levels 0, 4, 8, 12, 16, and 20, the delay is 1, 2, 3, 4, 5, and 6 rounds, respectively.
 
-At the start of your turn, your hero recovers 1, 2, 3, 5, then 8 HP per turn. Damage from a hero or tower skips one recovery and restarts the sequence at 1 HP. Creep damage neither skips recovery nor resets it. Poison suspends passive recovery without resetting the sequence. Within two hexes of your fountain, recover 10 more HP, even after taking damage. All HP regeneration adds together, including items and allied healers. Allied healers heal a hero or creep that is next to them at the start of its turn, in the same heal as its other recovery. Standing still restores no HP.
+From turn 2, at the start of your turn, your hero recovers 1, 2, 3, 5, then 8 HP per turn. Damage from a hero, including Burn and splash, or from a tower skips one recovery and restarts the sequence at 1 HP. Creep damage and misses neither skip recovery nor reset it. Poison suspends passive recovery without resetting the sequence. Within two hexes of your fountain, recover 10 more HP, even after taking damage. Item recovery also applies after damage. All HP regeneration adds together in one heal, capped at maximum HP, including items and allied healers. Allied healers heal a hero or creep that is next to them at the start of its turn, in the same heal as its other recovery. Standing still restores no HP.
 
 | Tower | Aura | Damage |
 | --- | --- | ---: |
@@ -113,20 +114,20 @@ Select a tower or barracks and hover over its ability in the unit panel for the 
 
 ## Fountain Shop
 
-The invulnerable fountain and its two spires mark the plaza. The mint outline marks the two-hex fountain area. After drafting on turn 1, right-click your spawn hex to open **Fountain Shop**. On later turns, keep your hero inside the outline and right-click a hex in the area. The shop shows your gold, three inventory slots, and [28 items](game-design.html#items).
+The invulnerable fountain and its two spires mark the plaza. The mint outline marks the two-hex fountain area. After drafting on turn 1, right-click your spawn hex to open **Fountain Shop**. On later turns, keep your hero inside the outline and right-click a hex in the area. The shop shows your gold, three inventory slots, and [41 items](game-design.html#items).
 
 Select an item to see its price and the ingredients it will consume. The shop subtracts the full price of each matching direct ingredient you own. Select **Buy** to pay the difference and consume those ingredients. The item uses the first consumed slot, or the first empty slot if it consumes nothing. A full inventory allows a purchase only if it consumes an ingredient. Purchases and sales update your gold and inventory immediately. Select **Close** when you finish shopping. Items stay with you after respawn.
 
-For example, start with Wooden Shield (20 gold) and Iron Rivet (10 gold). Their full prices count toward Bulwark Shield (42 gold), so you pay 12 gold and free one slot. Crownbreaker credits Duelist's Edge and Blade, not the Keen Fang used to make Duelist's Edge.
+For example, start with Wooden Shield (20 gold), Iron Rivet (10 gold), and Iron Orb (10 gold). Their full prices count toward Bulwark Shield (52 gold), so you pay the 12 gold fee and free two slots. Crownbreaker credits Breaker Blade and Duelist's Edge, not the Blade used to make them.
 
 Sell items only at your own Fountain Shop, under the same conditions as buying. Each occupied slot shows a **Sell** button with its payout. Select the button for the slot you want to empty. The sale is immediate, with no confirmation. You get half the full catalog price, rounded down, even if you used ingredient credit when buying the item. Other slots stay in place. To sell a duplicate, select the slot for that copy.
 
-Each copy takes one slot. The shop marks items whose bonuses do not stack with duplicate copies. Boots together add at most 1 maximum movement point. Vampirism uses the highest item percentage. Safe recovery items add healing only on turns when you recover safely. Bastion Shield also heals after damage. Item resistance does not reduce tower aura damage.
+Each copy takes one slot. The shop marks bonuses that do not stack with duplicate copies. Only the highest movement bonus from boots applies. Vampirism uses the highest item percentage. Physical sword bonuses apply only to blade, pierce, and impact weapons. Staff bonuses apply only to fire, cold, and arcane weapons. Bow damage applies only against creeps. Item resistance does not reduce tower aura damage.
 
-The attack forecast includes item changes to damage, strikes, hit chance, resistances, Vampirism, and native Slow. It does not roll critical hits or show next-turn control effects. Daze removes one attack action from the target's next turn. Pin limits its next turn to 1 movement point. Slow and Pin each grant one target turn of immunity to the same effect after they end. Harrier Bow sets remaining moves to 4 after a kill during your attack. Kite sets remaining moves to its rank after an attack. Kite and Momentum take priority, and movement limits still apply.
+The attack forecast includes item changes to damage, strikes, resistances, creep damage, Vampirism, and native Slow. It does not roll critical hits or show next-turn control effects. Daze stops the target from initiating combat on its next turn. Pin limits its next turn to 1 movement point, including refunds. Slow and Pin each grant one target turn of immunity to the same effect after they end. Daze, Slow, and Pin apply only when you initiate combat.
 
 Equipped items appear in the bottom icon row of the unit panel, not on the map. Hover over an icon to read its name and effects.
 
-Items from the previous 15-item catalog retain their old bonuses and resale value in saved inventories. They do not give ingredient credit in the new shop. Replays recorded with the old catalog require the old add-on version.
+Saved inventories with removed items get the item that replaced them, such as Cloak for Ward Bead or Harvest Bow for Siege Bow. Replays recorded with an old catalog require the old add-on version.
 
 Right-click a visible unit, including an opponent, and select **Inspect Unit**. The dialog shows current stats, terrain defense on its hex, and resistances when attacking or defending. For a hero, it also shows all three equipment slots and item effects. This does not change the match. The weapon lines show base damage and strikes; use the attack forecast for a specific target.

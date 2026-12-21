@@ -1,5 +1,7 @@
 # Economy and Inventory Balance Analysis (Todo #442)
 
+> Historical record. The hero and item rework (see [hero-item-rework-spec.md](hero-item-rework-spec.md)) replaced the rules tested here and removed the experiment script. Get it from the evaluated revision with Git.
+
 > The live game now pays each player 1 gold per turn from turn 2. This document was written when passive income was 0.
 
 **Evaluated revision:** `d7d0fe7` (`master`, untouched)

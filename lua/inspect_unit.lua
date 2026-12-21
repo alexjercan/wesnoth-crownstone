@@ -94,16 +94,6 @@ end
 function inspect.weapons(unit, cfg)
     local base, rows = {}, {}
     for attack in wml.child_range(wesnoth.unit_types[unit.type].__cfg, "attack") do base[attack.name] = attack end
-    -- Draft-time bow and lance swaps are part of the untrained rework weapon.
-    for object in wml.child_range(wml.get_child(cfg, "modifications") or {}, "object") do
-        if object.id == "cp_rework_bow" or object.id == "cp_rework_lance" then
-            for effect in wml.child_range(object, "effect") do
-                for name, attack in pairs(base) do
-                    if not effect.name or effect.name == name then attack.damage = effect.set_damage or attack.damage end
-                end
-            end
-        end
-    end
     for attack in wml.child_range(cfg, "attack") do
         local original = base[attack.name]
         local names, tips, seen = {}, {}, {}
@@ -169,43 +159,39 @@ end
 
 function inspect.attributes(unit, recovery)
     local heal, cleanse = effects.ally_healing(unit)
+    local damage_type = unit.attacks[1].type
     return {
-        crit_attack = combat.critical_chance(unit, true), crit_defense = combat.critical_chance(unit, false),
-        item_crit = effects.crit_chance(unit), vampirism = effects.vampirism(unit), recovery = recovery, safe_heal = effects.recovery(unit),
-        turn_heal = effects.turn_recovery(unit), ally_heal = heal, cleanse = cleanse,
-        kill_moves = effects.kill_moves(unit), pin = effects.has_control(unit, "pin"), daze = effects.has_control(unit, "daze"),
+        crit = combat.critical_chance(unit, damage_type), item_crit = effects.crit_chance(unit, damage_type),
+        vampirism = effects.vampirism(unit, damage_type), recovery = recovery, item_recovery = effects.recovery(unit),
+        ally_heal = heal, cleanse = cleanse, creep_damage = effects.creep_damage(unit), creep_gold = effects.creep_gold(unit),
+        harvest = effects.harvest_cleave(unit),
+        pin = effects.has_control(unit, "pin", damage_type), daze = effects.has_control(unit, "daze", damage_type),
     }
 end
 
 local function attributes(unit, recovery)
     local a, rows = inspect.attributes(unit, recovery), {}
-    if a.crit_attack > 0 or a.crit_defense > 0 then
-        local crit = a.crit_attack .. "%"
-        if a.crit_attack ~= a.crit_defense then crit = crit .. " / " .. a.crit_defense .. "%" end
-        local tip = vformat(_ "Attack / retaliation when different. Equipment contributes $n percentage points before the cap. Random rolls are not in the forecast.", { n = a.item_crit })
-        stat(rows, _ "Critical chance", crit, tip)
+    if a.crit > 0 then
+        stat(rows, _ "Critical chance", a.crit .. "%",
+            vformat(_ "Items give $n percentage points. The forecast does not include critical hits.", { n = a.item_crit }))
     end
     if a.vampirism > 0 then
-        stat(rows, _ "Lifesteal", a.vampirism .. "%", _ "Only the strongest item lifesteal applies. Works against drainable heroes and creeps.")
+        stat(rows, _ "Vampirism", a.vampirism .. "%", _ "Only the highest vampirism applies. Works only against heroes and creeps.")
     end
     if a.recovery and a.recovery > 0 then
-        stat(rows, _ "Self recovery here", a.recovery .. " HP", _ "Current passive and item recovery at this hex, before missing-HP limits. Excludes healing received from allies.")
+        stat(rows, _ "Self recovery here", a.recovery .. " HP", _ "Safe recovery, skills and items at this hex, before the maximum HP limit. Excludes healing from allies.")
     end
-    if a.safe_heal > 0 then stat(rows, _ "Safe recovery bonus", delta(a.safe_heal) .. " HP", _ "Applies while passive recovery is active.") end
-    if a.turn_heal > 0 then stat(rows, _ "Recovery each turn", delta(a.turn_heal) .. " HP") end
+    if a.item_recovery > 0 then stat(rows, _ "Item recovery each turn", delta(a.item_recovery) .. " HP") end
     if a.ally_heal > 0 then
         stat(rows, _ "Item healing to allies", delta(a.ally_heal) .. " HP", a.cleanse
-            and _ "Heals adjacent allied heroes and creeps at the start of their turn, and cleanses them of all negative effects."
+            and _ "Heals adjacent allied heroes and creeps at the start of their turn, and removes all negative effects."
             or _ "Heals adjacent allied heroes and creeps at the start of their turn.")
     end
-    for _index, target in ipairs { { "enemy_hero", _ "Initiation vs. heroes" }, { "enemy_creep", _ "Initiation vs. creeps" },
-        { "default", _ "Initiation vs. structures" } } do
-        local damage = effects.initiated_damage(unit, target[1])
-        if damage ~= 0 then stat(rows, target[2], delta(damage), _ "Item damage per strike when initiating. Included in the matchup forecast.") end
-    end
-    if a.kill_moves > 0 then stat(rows, _ "Item move budget on kill", tostring(a.kill_moves)) end
-    if a.pin then stat(rows, _ "Pin on attack", escape(_ "First hit"), _ "Limits movement. See the item tooltip for immunity and timing.") end
-    if a.daze then stat(rows, _ "Daze on attack", escape(_ "First hit"), _ "See the item tooltip for eligible targets and timing.") end
+    if a.creep_damage > 0 then stat(rows, _ "Damage vs. creeps", delta(a.creep_damage), _ "Item damage per strike.") end
+    if a.harvest > 0 then stat(rows, _ "Harvest Cleave", a.harvest .. "%") end
+    if a.creep_gold > 0 then stat(rows, _ "Gold per creep kill", delta(a.creep_gold)) end
+    if a.pin then stat(rows, _ "Pin on attack", escape(_ "Each hit"), _ "Limits movement. See the item tooltip for immunity and timing.") end
+    if a.daze then stat(rows, _ "Daze on attack", escape(_ "Each hit"), _ "See the item tooltip for eligible targets and timing.") end
     if #rows > 0 then return section(_ "Combat attributes", rows) end
 end
 
@@ -224,21 +210,19 @@ local function modifiers(unit, values, sources, viewer)
     if unit.status.slowed and not vars.cp_shop_slow_turn then active(_ "Slowed") end
     if vars.cp_temporary_hp then active(_ "Temporary HP: $n left.", { n = vars.cp_temporary_hp }) end
     if vars.cp_frozen_crossing then
-        active(_ "Frozen Crossing: Up to $n fewer movement points.", { n = vars.cp_frozen_crossing })
+        active(_ "Frozen Crossing: -$n movement until the end of its next turn.", { n = vars.cp_frozen_crossing })
     end
-    local cold = 0
-    for mark in wml.child_range(vars.cp_cold_snap or {}, "mark") do cold = math.max(cold, mark.damage) end
-    if cold > 0 then active(_ "Cold Snap: Hits by the Frostcaller's allies deal +$n cold damage to this unit.", { n = cold }) end
+    if vars.cp_searing_heat then
+        active(_ "Searing Heat: -$n% arcane, fire and cold resistance until the end of its next turn.", { n = vars.cp_searing_heat })
+    end
+    if vars.cp_cold_snap then
+        active(_ "Cold Snap: Hits by the Frostcaller's allies deal $n% extra cold damage to this unit.", { n = vars.cp_cold_snap })
+    end
     if vars.cp_burn_turns and vars.cp_burn_turns > 0 then
-        active(_ "Burning: $n ticks left.", { n = vars.cp_burn_turns })
+        active(_ "Burn: $hp damage at the start of its turn. Turns left: $n.", { hp = vars.cp_burn_damage or 2, n = vars.cp_burn_turns })
     end
     if vars.cp_guiding_side and not wesnoth.sides.is_enemy(viewer, vars.cp_guiding_side) then
-        active(_ "Guiding Light: The next strike by another allied hero uses the accuracy bonus and spends the mark, hit or miss.")
-    end
-    -- Readiness depends on concealed enemies too. Give the rule, not the state.
-    if unit.side == viewer and vars.cp_hero_rework and unit.type == "CP_Hero_Javelineer"
-        and progression.rank(unit, "pinpoint_throw") > 0 then
-        active(_ "Pinpoint Throw: If no enemy is adjacent at turn start, the first throw when you attack gains accuracy.")
+        active(_ "Guiding Light: Other allied heroes gain +$n% hit chance per strike against this unit.", { n = vars.cp_guiding_bonus or 0 })
     end
     local notes = aura_view.notes(unit, values)
     for i, text in ipairs(notes) do notes[i] = tostring(text) end
@@ -247,16 +231,12 @@ local function modifiers(unit, values, sources, viewer)
     for i, text in ipairs(lines) do
         local name, effect = tostring(text):match("^([^:]+):%s*(.*)$")
         rows[#rows + 1] = row(name and (bold(name) .. ": " .. escape(effect)) or escape(text), 33, notes)
-        local names, seen = {}, {}
-        for _index, id in pairs(origins[i] or {}) do
-            local source = wesnoth.units.get(id)
-            if aura_view.visible(source, viewer) and not seen[id] then
-                seen[id] = true
-                local individual = tostring(source.name or "")
-                names[#names + 1] = individual ~= "" and individual or tostring(wesnoth.unit_types[source.type].name)
-            end
+        local source = wesnoth.units.get(origins[i] or "")
+        if aura_view.visible(source, viewer) then
+            local name = tostring(source.name or "")
+            if name == "" then name = wesnoth.unit_types[source.type].name end
+            rows[#rows + 1] = row(escape(vformat(_ "Source: $name", { name = name })), 33)
         end
-        if #names > 0 then rows[#rows + 1] = row(escape(vformat(_ "Source: $name", { name = table.concat(names, ", ") })), 33) end
     end
     if #rows == 0 then rows[1] = row(escape(_ "None from visible sources."), 33) end
     return section(_ "Active modifiers", rows)
@@ -292,8 +272,7 @@ local function card_section(title, cells)
 end
 
 local function learned(unit)
-    local catalog = unit.variables.cp_hero_rework and progression.rework_catalog or progression.catalog
-    local hero = catalog[unit.type]
+    local hero = progression.catalog[unit.type]
     local cells = {}
     for _index, branch in ipairs(hero and hero.branches or {}) do
         local n = progression.rank(unit, branch.id)
@@ -311,9 +290,9 @@ local function inventory(unit, shop)
     local slots, cells = shop.inventory(unit), {}
     for i = 1, shop.capacity do
         local item = shop.item(slots[i])
-        local description = item and item.effect_text:gsub(" pp", "%%") or nil
+        local description = item and item.effect_text
         local tip = description or _ "Empty slot"
-        if item and not item.stack_duplicates then tip = tip .. "\n" .. tostring(_ "Bonuses from duplicate copies do not stack.") end
+        if item and item.duplicate_note then tip = tip .. "\n" .. item.duplicate_note end
         cells[i] = card(item and item.image or "misc/blank-hex.png", item and bold(item.name) or tint("--", "#999999"),
             description, tip, "inventory_slot", 28, 99)
     end

@@ -32,9 +32,7 @@ local function price(offer, balance)
 end
 
 local function effect_lines(text)
-    -- Use the live catalog wording. Split listed bonuses, but keep qualifiers
-    -- such as ", or +3 when initiating..." attached to their bonus.
-    local clauses = text:gsub(" pp", "%%"):gsub("; ", ";\n"):gsub("%. ", ".\n"):gsub(" and (%+%d)", "\n%1")
+    local clauses = text:gsub("; ", ";\n"):gsub("%. ", ".\n")
     local bonuses, prose = {}, {}
     for clause in clauses:gmatch("[^\n]+") do
         if clause:match("^[+%d]") or clause:match("^Recover %+") then
@@ -53,9 +51,7 @@ end
 local function details(offer, items, owned)
     local item = offer.item
     local lines = effect_lines(item.effect_text)
-    if not item.stack_duplicates then
-        lines[#lines + 1] = tint(_ "Bonuses from duplicate copies do not stack.", color.muted)
-    end
+    if item.duplicate_note then lines[#lines + 1] = tint(item.duplicate_note, color.muted) end
     if item.recipe or offer.credit > 0 then
         lines[#lines + 1] = ""
         lines[#lines + 1] = tint(vformat(_ "Full price: $price", { price = gold(offer.full_price) }), color.muted)

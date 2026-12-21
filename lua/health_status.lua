@@ -39,7 +39,7 @@ function health.elements(info)
                 name = info.burn.brand and _ "Ember Brand" or _ "Burning", hp = info.burn.damage }), {
                 vformat(_ "Takes $hp damage at the start of its next turn. Turns left: $n.",
                     { hp = info.burn.damage, n = info.burn.ticks }),
-                _ "Resistance does not reduce it. A cleanse removes it. A new brand restarts the duration.",
+                _ "Resistance does not reduce it. A cleanse removes it. A new hit restarts the duration and keeps the strongest Burn.",
             }),
         }
     end

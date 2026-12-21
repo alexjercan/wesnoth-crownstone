@@ -42,15 +42,14 @@ On defense, only the attacker's Sanctuary applies, with the same 20% floor.
 
 ## Item damage
 
-`shop_effects.refresh()` adds one `cp_shop_damage` special per target kind: enemy heroes, enemy creeps, and other units. Each special has an opponent filter, so only one applies. They apply only when the hero initiates combat. These specials are unnamed. One `[dummy]` special named **Item damage** describes them, so the unit panel shows one line. `effects.damage()` is the reference rule.
+`shop_effects.refresh()` adds flat item damage and extra strikes to the hero's weapon with an `[effect] apply_to=attack`. Sword items change only physical weapons and staff items only magical weapons. These bonuses apply on offense and retaliation, before percentage multipliers. Bow damage is a creep-only `add` in the aura damage special. A `[dummy]` special named **Creep hunter** describes it. Daze, Slow, Pin, and Harvest Cleave apply only on offense.
 
 ## Strike-dependent effects
 
 These effects change between strikes. The forecast shows only the next strike.
 
 - **Shock**: each consecutive hit adds the Shock rank to the next strike. A miss or the end of combat resets the streak. The engine reads `cp_shock_chain` after each strike, so each strike uses the correct value. The special description says that the forecast shows the next strike only.
-- **Critical Strike** (new standard matches): ranks 1 to 4 roll on every hit, including retaliation. Killing Frenzy doubles initiating damage in the forecast without adding combat rounds. On retaliation it adds 50% critical chance to any item bonuses. The forecast does not include this roll.
-- **Critical Strike** (legacy catalog): ranks 1 to 4 roll on offensive hits only. Rank 5 (Killing Frenzy) uses native damage and berserk specials. The forecast includes those specials, but not critical rolls.
+- **Critical hits**: hero and item critical chances add, up to 100%. Each landed strike rolls once, on offense and retaliation. A critical hit doubles the strike against the primary target only. Splash, Burn, Cold Snap, and vampirism use the non-critical damage. Killing Frenzy adds 50% to the critical chance. The forecast does not include critical hits.
 
 A kill by a critical hit pays the normal kill XP once. A hero kill pays 8 XP at levels 0-9, 16 XP at levels 10-19, and 24 XP at level 20. `unit.level` shows the hero level, so `progression.xp_level()` gives the XP level. At `attack end`, Lua replaces the native XP award with the award for that XP level.
 
@@ -58,14 +57,15 @@ A kill by a critical hit pays the normal kill XP once. A hero kill pays 8 XP at 
 
 Sweeping Spear, Chain Arrow, Fireburst, Aftershock, and Javelin Fan hit other units with Lua:
 
-1. Raw damage is the strike damage divided by the primary target's resistance. The strike damage includes time of day, Leadership, Winter Dread, and the primary target's Frost Ward.
-2. Each extra victim takes `raw * scale * (100 - resistance) / 100`, rounded to the nearest integer.
+1. Raw damage is the non-critical strike damage before the primary target's resistance. It includes time of day, Leadership, Winter Dread, and the primary target's Frost Ward. Creep-only bow damage is in the raw damage only for creep victims.
+2. Each extra victim takes `max(1, floor(raw * scale / 100))`, then its own resistance, rounded to the nearest integer and at least 1.
+3. Splash never hits structures, never rolls a critical hit, and never heals by vampirism. Chain Arrow keeps 70% of the previous raw damage on each jump.
 
 The victim's resistance is its live defending resistance. Formation, Guard, Steadfast, Brace, Conditioning, and items count. The victim's Frost Ward and Sanctuary do not count, because they change only the strikes of a combat.
 
 ## Old saves
 
-Units created before this change have no `cp_combat_auras` object. Heroes get it when they respawn, and creeps get it when they spawn. Item damage specials appear after the next shop change on that hero.
+Units created before this change have no `cp_combat_auras` object. Heroes get it when they respawn, and creeps get it when they spawn. On load, `hero_progression.lua` maps removed skills to their replacements, and the shop maps removed items to the items that replaced them.
 
 ## Tests
 
@@ -75,7 +75,9 @@ Units created before this change have no `cp_combat_auras` object. Heroes get it
 - Forecast, in-combat values, and every real strike for both units, with all auras active.
 - Move-and-attack previews, and a source that dies or arrives during combat.
 - Hit chance limits for Steady Aim, Good Fortune, Sanctuary, and Blinding Light.
-- Item damage against each target kind, and no item damage on retaliation.
+- Creep damage against heroes, and creep retaliation.
 - Shock strikes, the Critical Strike description, and 8 XP for both critical and native kills.
 - Secondary damage with Guard and Frost Ward on the victim.
 - Unchanged unit stats and no combat state after combat or respawn.
+
+`tests/combat_rules.lua` also runs from the smoke test. It checks the section 5 rules of [the rework spec](hero-item-rework-spec.md) in real synced fights: the full attack profile with items on offense and retaliation, Parry, Searing Heat, Intercept, Cold Snap, Guiding Light, item control, and migration. `tests/scoreboard.lua` checks the assist pool.

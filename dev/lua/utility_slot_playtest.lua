@@ -121,7 +121,8 @@ function M.plan(item, slots, gold, catalog, full_price)
         utility_eligible = utility_eligible,
     }
 
-    if not item.stack_duplicates then
+    -- Items whose copies add nothing cannot be bought twice in this trial.
+    if item.duplicate_note then
         for i = 1, M.UTILITY_CAPACITY do
             if result[i] == item.id then
                 return quote, nil, "duplicate_item"

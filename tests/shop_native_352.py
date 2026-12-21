@@ -67,9 +67,9 @@ FIXTURE = '''
                 local ui = wesnoth.require(root .. "shop_ui.lua")
                 local player = wesnoth.sides[1]
                 local hero = assert(wesnoth.units.get("cp_shop_native_hero"))
-                local shield, rivet, bead = "cp254-wooden-shield", "cp254-iron-rivet", "cp254-ward-bead"
+                local shield, rivet, orb = "cp254-wooden-shield", "cp254-iron-rivet", "cp254-iron-orb"
                 local bulwark = "cp254-bulwark-shield"
-                hero.variables.cp_shop_inventory = { slot1 = shield, slot2 = rivet, slot3 = bead }
+                hero.variables.cp_shop_inventory = { slot1 = shield, slot2 = rivet, slot3 = orb }
                 player.gold = 11
 
                 local function mark(text)
@@ -94,17 +94,17 @@ FIXTURE = '''
                 end
 
                 interact("blocked", false)
-                check("blocked", 11, shield, rivet, bead)
+                check("blocked", 11, shield, rivet, orb)
                 if BASELINE_ONLY then return end
                 player.gold = 12
                 interact("combine", true)
-                check("combine", 0, bulwark, nil, bead)
+                check("combine", 0, bulwark, nil, nil)
                 interact("sell", true)
-                check("sell", 21, nil, nil, bead)
+                check("sell", 26, nil, nil, nil)
                 interact("buy", true)
-                check("buy", 1, shield, nil, bead)
+                check("buy", 6, shield, nil, nil)
                 interact("final", false)
-                check("final", 1, shield, nil, bead)
+                check("final", 6, shield, nil, nil)
             >>
         [/lua]
     [/event]
@@ -195,8 +195,8 @@ def main():
                     xdo("mousemove", str(x), str(y), "click", button)
 
                 def select_bulwark():
-                    # Production catalog order: start at Marching Boots, move to row 14.
-                    xdo("key", "--repeat", "13", "--delay", "45", "Down")
+                    # Production catalog order: start at Marching Boots, move to row 21.
+                    xdo("key", "--repeat", "20", "--delay", "45", "Down")
 
                 def blocked_buy():
                     target("buy")

@@ -2,22 +2,23 @@
 
 local _ = wesnoth.textdomain("wesnoth-crownstone-pass")
 local catalog = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/shop_catalog.lua")
-local legacy = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/shop_catalog_legacy.lua")
 local CAPACITY = 3
 local FOUNTAIN_RADIUS = 2 -- Match the Fountain Shop menu in gameplay.lua.
 local shop = { catalog = catalog, capacity = CAPACITY }
 
--- Keep old saves' equipment and resale values without offering the retired
--- items for purchase or conflating them with same-name replacements.
 function shop.item(id)
-    return catalog.by_id[id] or legacy.by_id[id]
+    return catalog.by_id[id]
 end
 
 -- A detached, sparse array of item IDs. Iterate from 1 to capacity, not with ipairs.
--- Unit variables are part of the hero's save and respawn snapshot.
+-- Unit variables are part of the hero's save and respawn snapshot. An item from
+-- an older save reads as its replacement.
 function shop.inventory(unit)
     local stored, slots = unit.variables.cp_shop_inventory or {}, {}
-    for i = 1, CAPACITY do slots[i] = stored["slot" .. i] end
+    for i = 1, CAPACITY do
+        local id = stored["slot" .. i]
+        slots[i] = catalog.replaced[id] or id
+    end
     return slots
 end
 

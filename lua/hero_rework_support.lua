@@ -1,140 +1,158 @@
 --! #textdomain wesnoth-crownstone-pass
 
+-- Temporary HP and Blessed March.
+--
+-- Each temporary HP source keeps its own pool. The unit gets the largest pool,
+-- not the sum, and damage reduces every pool. Unit HP and maximum HP include
+-- that buffer, so losing it never changes ordinary HP.
 local _ = wesnoth.textdomain("wesnoth-crownstone-pass")
 local tags = wml.tag
-local traits = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_traits.lua")
+local traits = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_traits.lua")
+local scoreboard = wesnoth.require("~add-ons/wesnoth-crownstone/lua/scoreboard.lua")
+local preserve = wesnoth.require("~add-ons/wesnoth-crownstone/lua/unit_state.lua")
 local support = {}
 local OBJECT = "cp_temporary_hp"
+local LOCK, RESERVE = "cp_shield_lock_hp", "cp_reserve_hp"
 
-local function set_buffer(unit, remaining, hp)
-    local xp, max_xp, level = unit.experience, unit.max_experience, unit.level
-    local moves, attacks = unit.moves, unit.attacks_left
-    local resting, upkeep, halo = unit.resting, unit.upkeep, unit.halo
-    if unit.variables.cp_temporary_hp then unit:remove_modifications({ id = OBJECT }, "object") end
-    if remaining > 0 then
-        unit:add_modification("object", { id = OBJECT, silent = true,
-            tags.effect { apply_to = "hitpoints", increase_total = remaining } })
+local function buffer(unit) return unit.variables.cp_temporary_hp or 0 end
+
+function support.ordinary_max(unit)
+    return unit.max_hitpoints - buffer(unit)
+end
+
+-- LOST is the damage that the unit's HP already includes.
+local function update(unit, lost)
+    local vars, before = unit.variables, buffer(unit)
+    local after = math.max(vars[LOCK] or 0, vars[RESERVE] or 0)
+    if after == before then return end
+    local hp = unit.hitpoints + after - before + math.min(lost or 0, before)
+    preserve(unit, function()
+        if before > 0 then unit:remove_modifications({ id = OBJECT }, "object") end
+        if after > 0 then
+            unit:add_modification("object", { id = OBJECT, silent = true,
+                tags.effect { apply_to = "hitpoints", increase_total = after } })
+        end
+    end)
+    vars.cp_temporary_hp = after > 0 and after or nil
+    unit.hitpoints = math.max(1, math.min(hp, unit.max_hitpoints))
+end
+
+local function set_pool(unit, pool, amount)
+    unit.variables[pool] = amount > 0 and amount or nil
+    if pool == RESERVE and amount <= 0 then
+        unit.variables.cp_reserve_source = nil
+        unit.variables.cp_reserve_side = nil
     end
-    unit.variables.cp_temporary_hp = remaining > 0 and remaining or nil
-    unit.hitpoints = math.min(hp, unit.max_hitpoints)
-    unit.experience, unit.max_experience, unit.level = xp, max_xp, level
-    unit.moves, unit.attacks_left = moves, attacks
-    unit.resting, unit.upkeep, unit.halo = resting, upkeep, halo
 end
 
-function support.grant(unit, amount, side)
-    local current = unit.variables.cp_temporary_hp or 0
-    if amount <= current or unit.hitpoints <= 0 then return end
-    set_buffer(unit, amount, unit.hitpoints + amount - current)
-    unit.variables.cp_temporary_hp_side = side
+-- The General whose temporary HP absorbs damage now.
+local function reserve_source(unit)
+    local reserve = unit.variables[RESERVE] or 0
+    if reserve > 0 and reserve >= (unit.variables[LOCK] or 0) then
+        return wesnoth.units.get(unit.variables.cp_reserve_source or "")
+    end
 end
 
+-- Call after DAMAGE has reduced the unit's HP.
 function support.spend(unit, damage)
-    local remaining = unit.variables.cp_temporary_hp
-    if not remaining or unit.hitpoints <= 0 or damage <= 0 then return end
-    remaining = math.max(0, remaining - damage)
-    set_buffer(unit, remaining, unit.hitpoints)
-    if remaining == 0 then unit.variables.cp_temporary_hp_side = nil end
+    if unit.hitpoints <= 0 or damage <= 0 or buffer(unit) == 0 then return end
+    local source = reserve_source(unit)
+    if source then scoreboard.support(source, unit) end
+    for _, pool in ipairs { LOCK, RESERVE } do
+        if unit.variables[pool] then set_pool(unit, pool, unit.variables[pool] - damage) end
+    end
+    update(unit, damage)
 end
 
 function support.clear(unit)
-    local remaining = unit.variables.cp_temporary_hp
-    if not remaining then return end
-    set_buffer(unit, 0, math.max(1, unit.hitpoints - remaining))
-    unit.variables.cp_temporary_hp_side = nil
+    set_pool(unit, LOCK, 0)
+    set_pool(unit, RESERVE, 0)
+    update(unit)
 end
 
-local function health_without_buffer(unit)
-    local buffer = unit.variables.cp_temporary_hp or 0
-    return unit.hitpoints - buffer, unit.max_hitpoints - buffer
-end
-
-local function more_wounded(unit, other)
-    if not other then return true end
-    local hp, max_hp = health_without_buffer(unit)
-    local other_hp, other_max_hp = health_without_buffer(other)
-    local a, b = hp * other_max_hp, other_hp * max_hp
-    return a < b or (a == b and unit.id < other.id)
-end
-
-local function general_targets(source, rally)
-    local reserve_target, rally_target, nearest
-    for _, unit in ipairs(wesnoth.units.find_on_map { tags.filter_location {
-        x = source.x, y = source.y, radius = math.max(1, rally),
-    } }) do
-        local hero = unit.variables.cp_hero
-        if (hero or unit.variables.cp_lane) and unit.id ~= source.id and unit.hitpoints > 0
-            and not wesnoth.sides.is_enemy(source.side, unit.side) then
-            local distance = wesnoth.map.distance_between(source.x, source.y, unit.x, unit.y)
-            if hero and distance == 1 and more_wounded(unit, reserve_target) then reserve_target = unit end
-            if distance <= rally and (not nearest or distance < nearest
-                or (distance == nearest and unit.id < rally_target.id)) then
-                rally_target, nearest = unit, distance
-            end
-        end
-    end
-    return reserve_target, rally_target
+-- Return the new temporary HP, which can be 0 behind a larger source.
+function support.shield_lock(unit)
+    local rank = traits.rank(unit, "shield_lock")
+    if rank == 0 or unit.hitpoints <= 0 then return 0 end
+    local before = buffer(unit)
+    local gain = math.max(1, support.ordinary_max(unit) * 2 * rank // 100)
+    set_pool(unit, LOCK, (unit.variables[LOCK] or 0) + gain)
+    update(unit)
+    return buffer(unit) - before
 end
 
 function support.expire(side)
     for _, unit in ipairs(wesnoth.units.find_on_map {}) do
-        if unit.variables.cp_temporary_hp_side == side then support.clear(unit) end
-    end
-end
-
-function support.start(side)
-    for _, source in ipairs(wesnoth.units.find_on_map { side = side, canrecruit = true }) do
-        if source.variables.cp_hero_rework and source.hitpoints > 0 and source.type == "CP_Hero_General" then
-            local reserve = traits.rank(source, "reserve_orders")
-            local rally = traits.rank(source, "grand_rally")
-            local reserve_target, rally_target = general_targets(source, rally)
-            if reserve_target and reserve > 0 then support.grant(reserve_target, 2 * reserve, side) end
-            if rally_target then support.grant(rally_target, 2, side) end
+        if unit.side == side and unit.variables[LOCK] then
+            set_pool(unit, LOCK, 0)
+            update(unit)
+        end
+        if unit.variables.cp_reserve_side == side then
+            set_pool(unit, RESERVE, 0)
+            update(unit)
         end
     end
 end
 
-local function below_half(unit)
-    return unit.variables.cp_hero and unit.hitpoints > 0 and unit.hitpoints * 2 < unit.max_hitpoints
+local function adjacent_allies(source)
+    local list = {}
+    for _, unit in ipairs(wesnoth.units.find_on_map { tags.filter_adjacent { id = source.id } }) do
+        if (unit.variables.cp_hero or unit.variables.cp_lane) and unit.hitpoints > 0
+            and not wesnoth.sides.is_enemy(source.side, unit.side) then list[#list + 1] = unit end
+    end
+    return list
 end
 
--- Call at the start of the unit's turn, before its healing. Each Lightkeeper helps
--- once per turn number, and only the adjacent allied hero with the lowest HP.
-function support.rescue(unit, healers)
-    if not below_half(unit) then return end
-    for _, entry in ipairs(healers) do
-        local source, turn = entry.source, wesnoth.current.turn
-        local rank = source.variables.cp_hero_rework and source.type == "CP_Hero_Lightkeeper"
-            and traits.rank(source, "rescue_beacon") or 0
-        if rank > 0 and source.variables.cp_rescue_turn ~= turn then
-            local lowest = unit
-            for _, other in ipairs(wesnoth.units.find_on_map { tags.filter_adjacent { id = source.id } }) do
-                if below_half(other) and not wesnoth.sides.is_enemy(source.side, other.side)
-                    and (other.hitpoints < lowest.hitpoints
-                        or (other.hitpoints == lowest.hitpoints and other.id < lowest.id)) then
-                    lowest = other
+-- Reserve Orders, at the start of the General's turn.
+function support.start(side)
+    for _, source in ipairs(wesnoth.units.find_on_map { side = side, type = "CP_Hero_General" }) do
+        local rank = traits.rank(source, "reserve_orders")
+        if rank > 0 and source.hitpoints > 0 then
+            local amount = math.max(1, support.ordinary_max(source) * 3 * rank // 100)
+            for _, unit in ipairs(adjacent_allies(source)) do
+                if amount > (unit.variables[RESERVE] or 0) then
+                    set_pool(unit, RESERVE, amount)
+                    unit.variables.cp_reserve_source = source.id
+                    unit.variables.cp_reserve_side = side
+                    update(unit)
                 end
             end
-            if lowest.id == unit.id then
-                source.variables.cp_rescue_turn = turn
-                unit.variables.cp_rescue_moves = math.max(unit.variables.cp_rescue_moves or 0, rank)
+        end
+    end
+end
+
+-- After the General's or the recipient's turn, an ally that is not adjacent to
+-- the General loses the unused temporary HP.
+function support.end_turn(side)
+    for _, unit in ipairs(wesnoth.units.find_on_map {}) do
+        local vars = unit.variables
+        if vars[RESERVE] and (unit.side == side or vars.cp_reserve_side == side) then
+            local source = wesnoth.units.get(vars.cp_reserve_source or "")
+            if not source or wesnoth.map.distance_between(unit.x, unit.y, source.x, source.y) ~= 1 then
+                set_pool(unit, RESERVE, 0)
+                update(unit)
             end
         end
     end
 end
 
+-- Blessed March. The bonus can exceed maximum movement for this turn.
 function support.moves(side)
-    local caption = tostring(_ "Rescue Beacon: +%d MP")
+    local caption = tostring(_ "Blessed March: +%d MP")
     for _, unit in ipairs(wesnoth.units.find_on_map { side = side, canrecruit = true }) do
-        local moves = unit.variables.cp_rescue_moves
-        if moves then
+        local moves = 0
+        for _, source in ipairs(wesnoth.units.find_on_map { type = "CP_Hero_Lightkeeper",
+            tags.filter_adjacent { id = unit.id } }) do
+            if source.hitpoints > 0 and not wesnoth.sides.is_enemy(source.side, side) then
+                moves = math.max(moves, traits.rank(source, "blessed_march"))
+            end
+        end
+        if unit.variables.cp_hero and moves > 0 then
             unit.moves = unit.moves + moves
-            unit.variables.cp_rescue_moves = nil
             local viewer, full = wesnoth.interface.get_viewing_side()
             if full or not wesnoth.sides[viewer] or (not wesnoth.sides.is_enemy(viewer, unit.side)
                 and unit:matches { tags.filter_vision { side = viewer, visible = true } }) then
-                wesnoth.interface.float_label(unit.x, unit.y,
-                    string.format(caption, moves), "135,215,255")
+                wesnoth.interface.float_label(unit.x, unit.y, string.format(caption, moves), "135,215,255")
             end
         end
     end
