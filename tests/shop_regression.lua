@@ -185,6 +185,10 @@ local function before_refresh(side, turn)
         burn(unit, item_healer)
         tests.seed_control(unit, turn)
     end
+    -- An ally on a later side. The cleanse comes on side 1's turn, before its own turn.
+    local later = probe("later_side", "CP_SW_Creep_0", 17, 26)
+    later.side = 7
+    tests.seed_control(later, turn)
 end
 
 local function after_refresh(side, turn)
@@ -202,6 +206,11 @@ local function after_refresh(side, turn)
                 and unit.variables.cp_shop_pin_immune == turn + 1 and unit.variables.cp_shop_slow_immune == turn + 1,
                 "A cleanse must preserve this turn's actions and grant immunity through the next turn: " .. unit.id)
         end
+        local later = get("later_side")
+        assert_inactive(later)
+        assert(later.hitpoints == 16 and later.variables.cp_shop_pin_immune == turn
+            and later.variables.cp_shop_slow_immune == turn,
+            "A cleanse on the healer's turn must heal and grant immunity through the ally's next turn")
         for _, id in ipairs { "item_healer", "restoration", "stacked", "items_only" } do erase(get(id)) end
         recovery.moves, recovery.attacks_left = 0, 0
     elseif side == 1 and turn == 3 then
@@ -265,7 +274,11 @@ local function after_refresh(side, turn)
 end
 
 local function after_end_turn(side, turn)
-    if side == 2 and turn == 3 then
+    if side == 7 and turn == 2 then
+        local later = get("later_side")
+        tests.assert_no_control(later)
+        erase(later)
+    elseif side == 2 and turn == 3 then
         -- Start from saved post-combat state; combat_forecast.lua applies the actual attack.
         local pin = probe("pin", "CP_Hero_Vanguard", 16, 24)
         local slow = probe("slow", "CP_Hero_Vanguard", 16, 25)
@@ -274,7 +287,7 @@ local function after_end_turn(side, turn)
         -- Both stand still. The damaged hero gets no safe recovery either.
         probe("rest_hero", "CP_Hero_Vanguard", 18, 24).resting = true
         probe("rest_creep", "CP_SW_Creep_0", 18, 26).resting = true
-        -- A healer on another side adds to safe recovery on the recipient's turn.
+        -- A healer on another side heals on its own turn. The preview shows both.
         local mended = probe("mended", "CP_Hero_Vanguard", 20, 26)
         mended.variables.cp_safe_turns, mended.variables.cp_took_damage = 4, nil
         local mender = probe("mender", "CP_Hero_Lightkeeper", 20, 27)
@@ -289,7 +302,9 @@ local function after_end_turn(side, turn)
         interface.get_displayed_unit, interface.get_viewing_side = displayed, viewing
         assert(ok, report)
         local text = tostring(wml.get_child(report, "element").tooltip)
-        assert(text:find("Health regen: +10 HP at the start of its turn", 1, true)
+        assert(text:find("Health regen: +10 HP per turn", 1, true)
+            and text:find("At the start of its turn: +8 HP", 1, true)
+            and text:find("At the start of each healer's turn: +2 HP", 1, true)
             and text:find("+2 HP: Radiant Mend from adjacent", 1, true), "Wrong recovery preview: " .. text)
     elseif side == 1 and (turn == 4 or turn == 5) then
         local pin, slow = get("pin"), get("slow")

@@ -583,16 +583,17 @@ local function hero_recovery(unit, fx, fy, preview, harmed)
     return heal, parts
 end
 
--- Healing from adjacent allies at the start of this unit's turn. The tooltip and
--- the turn start both use this list, so they always agree.
-local function ally_healing(unit)
-    local heal, cleansed, healers = hero_traits.restoration(unit)
+-- Healing from adjacent allies. Each healer heals at the start of its own turn.
+-- Give SIDE to count only the healers of that side. The tooltip and the turn
+-- start both use this list, so they always agree.
+local function ally_healing(unit, side)
+    local heal, cleansed, healers = hero_traits.restoration(unit, side)
     for _index, entry in ipairs(healers) do
         entry.skill = entry.source.type == "CP_Hero_Frostcaller" and _ "Frost Mend" or _ "Radiant Mend"
     end
     for x, y in wesnoth.map.iter_adjacent(wesnoth.current.map, unit.x, unit.y) do
         local source = wesnoth.units.get(x, y)
-        if source and source.variables.cp_hero and source.hitpoints > 0
+        if source and source.variables.cp_hero and source.hitpoints > 0 and (not side or source.side == side)
             and not wesnoth.sides.is_enemy(unit.side, source.side) then
             local hp, cleanse = shop_effects.ally_healing(source)
             heal = heal + hp
@@ -603,6 +604,18 @@ local function ally_healing(unit)
         end
     end
     return heal, cleansed, healers
+end
+
+-- True if an adjacent healer cleanses this unit before its next turn starts.
+-- A healer on the unit's own side cleanses before Burn ticks.
+local function cleansed_before_turn(unit)
+    local count, current = #wesnoth.sides, wesnoth.current.side
+    local function order(side) return (side - current - 1) % count end
+    local _heal, _cleanse, healers = ally_healing(unit)
+    for _index, entry in ipairs(healers) do
+        if entry.cleanse and order(entry.source.side) <= order(unit.side) then return true end
+    end
+    return false
 end
 
 local function tower_threat(unit, viewer)
@@ -618,7 +631,7 @@ end
 -- The part of that healing which the viewer can see.
 local function ally_recovery(unit, viewer)
     local heal, parts = 0, {}
-    local _heal, cleanse, healers = ally_healing(unit)
+    local _heal, _cleanse, healers = ally_healing(unit)
     for _index, entry in ipairs(healers) do
         if entry.amount > 0 and visible_to(entry.source, viewer) then
             heal = heal + entry.amount
@@ -626,7 +639,7 @@ local function ally_recovery(unit, viewer)
                 skill = entry.skill, hero = wesnoth.unit_types[entry.source.type].name }) }
         end
     end
-    return heal, parts, cleanse
+    return heal, parts
 end
 
 -- Local UI only. This preview must not reveal hidden units or change unit state.
@@ -642,13 +655,13 @@ local function health_info(unit, viewer, full)
     -- An enemy must not learn from this icon whether a hero took hidden damage.
     if seer and wesnoth.sides[seer] and wesnoth.sides.is_enemy(seer, unit.side) then return info end
     info.regen, info.parts = 0, {}
-    local heal, parts, cleanse = ally_recovery(unit, seer)
+    local heal, parts = ally_recovery(unit, seer)
     if vars.cp_hero then
         local fx, fy = location(armies[army_for(unit.side)] .. "_fountain")
-        info.regen, info.parts = hero_recovery(unit, fx, fy, true, (info.burn and not cleanse) or info.tower)
+        local harmed = (info.burn and not cleansed_before_turn(unit)) or info.tower
+        info.regen, info.parts = hero_recovery(unit, fx, fy, true, harmed)
     end
-    info.regen = info.regen + heal
-    for _, part in ipairs(parts) do info.parts[#info.parts + 1] = part end
+    info.ally_regen, info.ally_parts = heal, parts
     return info
 end
 
@@ -676,7 +689,8 @@ local function mark_damage(unit, amount, from_hero_or_tower)
     if (unit.variables.cp_hero and from_hero_or_tower) or unit:matches { type = STRUCTURE_TYPES } then
         unit.variables.cp_took_damage = true
     end
-    if unit.variables.cp_hero or tower_pulses[unit.type] then
+    -- Heroes and creeps can hold temporary HP from Shield Lock or Reserve Orders.
+    if unit.variables.cp_hero or unit.variables.cp_lane then
         rework_support.spend(unit, amount)
     end
 end
@@ -713,26 +727,11 @@ function actions.cp_inspect_unit()
     local recovery
     if unit.variables.cp_hero and not wesnoth.sides.is_enemy(wesnoth.interface.get_viewing_side(), unit.side) then
         local fx, fy = location(armies[army_for(unit.side)] .. "_fountain")
-        local _heal, cleanse = ally_healing(unit)
-        local harmed = ((unit.variables.cp_burn_turns or 0) > 0 and not cleanse) or tower_threat(unit, wesnoth.interface.get_viewing_side())
+        local harmed = ((unit.variables.cp_burn_turns or 0) > 0 and not cleansed_before_turn(unit))
+            or tower_threat(unit, wesnoth.interface.get_viewing_side())
         recovery = hero_recovery(unit, fx, fy, true, harmed)
     end
     inspect_ui.show(unit, shop, recovery)
-end
-
--- Item cleanses remove Burn before it ticks. burn_turn does the same for Mend.
-local function cleanse_item_burn(side)
-    local cleansed = {}
-    for _, unit in ipairs(wesnoth.units.find_on_map { side = side }) do
-        if (unit.variables.cp_hero or unit.variables.cp_lane) and (unit.variables.cp_burn_turns or 0) > 0 then
-            local _, cleanse = ally_healing(unit)
-            if cleanse then
-                hero_combat.clear_burn(unit)
-                cleansed[unit.id] = true
-            end
-        end
-    end
-    return cleansed
 end
 
 local function needs_cleanse(unit)
@@ -743,13 +742,41 @@ local function needs_cleanse(unit)
         or vars.cp_shop_slow_turn or vars.cp_shop_pin_turn or vars.cp_shop_daze_turn
 end
 
-local function apply_pulses(side, burn_cleansed)
+-- At the start of the healer's turn, before Burn ticks. Cleanse works at full HP.
+-- Returns the visible cleansed units for the labels.
+local function healer_cleanse(side)
+    local viewer, full = wesnoth.interface.get_viewing_side()
+    local labels = {}
+    for _, unit in ipairs(wesnoth.units.find_on_map {}) do
+        if unit.variables.cp_hero or unit.variables.cp_lane then
+            local _heal, cleanse, healers = ally_healing(unit, side)
+            if cleanse then
+                if needs_cleanse(unit) then
+                    if full or visible_to(unit, viewer) then labels[#labels + 1] = unit end
+                    for _index, healer in ipairs(healers) do
+                        if healer.cleanse then scoreboard.support(healer.source, unit) end
+                    end
+                end
+                shop_control.cleanse(unit)
+                hero_combat.clear_rework_debuffs(unit)
+                shop_control.cleanse_heat(unit)
+                unit.status.poisoned = false
+                unit.status.slowed = false
+                unit.status.petrified = false
+                hero_combat.clear_burn(unit)
+            end
+        end
+    end
+    return labels
+end
+
+local function apply_pulses(side, cleanses)
     local towers = wesnoth.units.find_on_map { ability = TOWER_ABILITY }
     table.sort(towers, function(a, b) return a.id < b.id end)
     local fx, fy = location(armies[army_for(side)] .. "_fountain")
     local viewer, full = wesnoth.interface.get_viewing_side()
     local animator, audible_heal
-    local recoveries, hits, cleanses = {}, {}, {}
+    local recoveries, hits = {}, {}
     local function animate(unit, flag, amount, color)
         if full or visible_to(unit, viewer) then
             animator = animator or wesnoth.units.create_animator()
@@ -773,29 +800,13 @@ local function apply_pulses(side, burn_cleansed)
     for _, unit in ipairs(wesnoth.units.find_on_map {}) do
         local hero = unit.variables.cp_hero
         if hero or unit.variables.cp_lane then
-            if unit.side == side then
-                local heal, cleanse, healers = ally_healing(unit)
-                if cleanse and (burn_cleansed[unit.id] or needs_cleanse(unit)) then
-                    if full or visible_to(unit, viewer) then cleanses[#cleanses + 1] = unit end
-                    for _, healer in ipairs(healers) do
-                        if healer.cleanse then scoreboard.support(healer.source, unit) end
-                    end
-                end
-                if cleanse or (hero and at_fountain(unit, fx, fy)) then shop_control.cleanse(unit) end
-                if cleanse then
-                    hero_combat.clear_rework_debuffs(unit)
-                    shop_control.cleanse_heat(unit)
-                    unit.status.poisoned = false
-                    unit.status.slowed = false
-                    unit.status.petrified = false
-                    hero_combat.clear_burn(unit)
-                end
-                if hero then
-                    local recovery = hero_recovery(unit, fx, fy)
-                    heal = heal + recovery
-                end
-                queue_recovery(unit, heal, healers)
+            -- Healers of this side heal adjacent allies of every side.
+            local heal, _cleanse, healers = ally_healing(unit, side)
+            if unit.side == side and hero then
+                if at_fountain(unit, fx, fy) then shop_control.cleanse(unit) end
+                heal = heal + hero_recovery(unit, fx, fy)
             end
+            queue_recovery(unit, heal, healers)
             local attacker, damage = nil, 0
             for _, tower in ipairs(towers) do
                 local pulse = tower_pulses[tower.type]
@@ -890,10 +901,10 @@ function actions.cp_refresh()
             hero_traits.update_woodcraft_vision(unit)
         end
     end
-    -- Burn ticks on the recipient's turn before recovery, unless an adjacent healer cleanses it.
-    local burn_cleansed = cleanse_item_burn(side)
-    for id in pairs(hero_combat.burn_turn(side)) do burn_cleansed[id] = true end
-    apply_pulses(side, burn_cleansed)
+    -- Healers of this side cleanse first. Then Burn ticks on the burning unit's turn, before recovery.
+    local cleanses = healer_cleanse(side)
+    hero_combat.burn_turn(side)
+    apply_pulses(side, cleanses)
     if armies[side] then
         if turn % WAVE_INTERVAL == 0 then
             spawn_wave(side, turn // WAVE_INTERVAL)

@@ -62,7 +62,7 @@ local function live(who, list, field)
     local rally = rank("cp_s", "grand_rally")
     local radius, value, hostile = "1", "5 * " .. r, false
     if hero == "General" then
-        radius = "max(1, " .. rally .. ")"
+        radius = "min(5, 1 + " .. rally .. ")"
         value = string.format("(5 * %s * if(%s >= 5, 5, 4)) / 4", r, rally)
     elseif field == "intercept" then
         value = "10 * " .. r

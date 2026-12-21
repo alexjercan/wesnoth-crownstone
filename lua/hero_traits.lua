@@ -127,11 +127,13 @@ function traits.update_percent_hp(unit)
     unit.variables.cp_percent_hp = bonus > 0 and bonus or nil
 end
 
--- Total Mend healing at the start of this unit's turn, and { source, amount } for each healer.
-function traits.restoration(unit)
+-- Total Mend healing for this unit, and { source, amount, cleanse } for each healer.
+-- Each healer heals at the start of its own turn. Give SIDE to count only the
+-- healers of that side.
+function traits.restoration(unit, side)
     local heal, cleanse, healers = 0, false, {}
     if not (unit.variables.cp_hero or unit.variables.cp_lane) then return heal, cleanse, healers end
-    for _, source in ipairs(units.find_on_map { type = "CP_Hero_Frostcaller,CP_Hero_Lightkeeper" }) do
+    for _, source in ipairs(units.find_on_map { type = "CP_Hero_Frostcaller,CP_Hero_Lightkeeper", side = side }) do
         if source.hitpoints > 0 and source.id ~= unit.id and not wesnoth.sides.is_enemy(unit.side, source.side)
             and wesnoth.map.distance_between(unit.x, unit.y, source.x, source.y) == 1 then
             local rank = traits.rank(source, source.type == "CP_Hero_Frostcaller" and "frost_mend" or "radiant_mend")
@@ -172,7 +174,8 @@ function traits.auras(unit, source_allowed)
                 raise("blind", traits.SUPPRESSION_RADIUS, penalty("blinding_light"))
             end
         elseif source.type == "CP_Hero_General" then
-            local radius = math.max(1, rank("grand_rally"))
+            -- Grand Rally ranks 0-5 give radius 1, 2, 3, 4, 5, 5.
+            local radius = math.min(5, 1 + rank("grand_rally"))
             -- Field Command multiplies by 1.25.
             local function command(id) return 5 * rank(id) * (rank("grand_rally") == 5 and 5 or 4) // 4 end
             raise("leadership", radius, command("leadership"))

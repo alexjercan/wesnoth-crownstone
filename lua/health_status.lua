@@ -20,13 +20,27 @@ local function tooltip(title, lines)
 end
 
 -- info.regen is nil when the viewer must not see the recovery of this unit.
+-- info.regen is the recovery at the start of its own turn. info.ally_regen comes
+-- from adjacent healers at the start of each healer's turn.
 local function regen(info)
-    if not info.regen or (not info.hero and info.regen == 0) then return end
+    if not info.regen then return end
+    local total = info.regen + info.ally_regen
+    if not info.hero and total == 0 then return end
     local lines = {}
-    for _index, part in ipairs(info.parts) do
-        lines[#lines + 1] = vformat(_ "+$hp HP: $source", { hp = part.amount, source = part.source })
+    local function add(parts)
+        for _index, part in ipairs(parts) do
+            lines[#lines + 1] = vformat(_ "+$hp HP: $source", { hp = part.amount, source = part.source })
+        end
     end
-    local title = vformat(_ "Health regen: +$hp HP at the start of its turn", { hp = info.regen })
+    if info.hero then
+        lines[#lines + 1] = vformat(_ "At the start of its turn: +$hp HP", { hp = info.regen })
+        add(info.parts)
+    end
+    if #info.ally_parts > 0 then
+        lines[#lines + 1] = vformat(_ "At the start of each healer's turn: +$hp HP", { hp = info.ally_regen })
+        add(info.ally_parts)
+    end
+    local title = vformat(_ "Health regen: +$hp HP per turn", { hp = total })
     return tags.element { image = REGEN_IMAGE, tooltip = tooltip(title, lines) }
 end
 

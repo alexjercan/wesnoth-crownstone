@@ -200,55 +200,59 @@ local function check_restoration(side)
     local overlap = units.get("restoration_overlap")
     local cross_side = units.get("restoration_cross_side")
     local burning_hero = units.get("restoration_burning_hero")
+    local item_ally = assert(units.get("restoration_item_ally"))
+    local late_ally = units.get("restoration_late_ally")
     if side == 1 then
+        -- Each healer heals and cleanses at the start of its own turn.
         assert(units.get("restoration_same_side").hitpoints == 18
             and not units.get("restoration_same_side").variables.cp_burn_turns,
-            "Restoration must prevent the burn tick and heal once")
-        -- Only the Lightkeeper is next to the Frostcaller on side 7. No healer heals itself.
-        assert(units.get("restoration_weak").hitpoints == 18 and units.get("restoration_strong").hitpoints == 10,
-            "A healer must heal another healer and not itself: " .. units.get("restoration_weak").hitpoints
-            .. ", " .. units.get("restoration_strong").hitpoints)
-        assert(overlap.hitpoints == 10 and cross_side.hitpoints == 10,
-            "A healer must not heal an ally on the healer's turn")
-        assert(units.get("restoration_full_hp").variables.cp_burn_turns == 2,
-            "A healer must not cleanse an ally on the healer's turn")
-        assert(burning_hero.hitpoints == 20 and not burning_hero.variables.cp_burn_turns
-            and (burning_hero.halo or "") == "", "Healers on another side must heal and stop Burn on the recipient's turn")
+            "A healer on the same side must cleanse before the Burn tick and heal once")
+        -- Only the Frostcaller on side 7 is next to the Lightkeeper. No healer heals itself.
+        assert(units.get("restoration_weak").hitpoints == 10 and units.get("restoration_strong").hitpoints == 10,
+            "A healer on side 7 healed on side 1's turn, or a healer healed itself: "
+            .. units.get("restoration_weak").hitpoints .. ", " .. units.get("restoration_strong").hitpoints)
+        assert(overlap.hitpoints == 22 and cross_side.hitpoints == 14,
+            "Healers on side 1 must heal allies on another side on side 1's turn: "
+            .. overlap.hitpoints .. ", " .. cross_side.hitpoints)
+        local full_hp = units.get("restoration_full_hp")
+        assert(full_hp.hitpoints == full_hp.max_hitpoints and not (full_hp.status.poisoned or full_hp.status.slowed
+            or full_hp.status.petrified or full_hp.variables.cp_burn_turns) and (full_hp.halo or "") == "",
+            "A healer must cleanse an ally on another side at the start of the healer's turn, even at full HP")
+        assert(burning_hero.hitpoints == 8 and burning_hero.variables.cp_burn_turns == 1,
+            "Burn must tick on the burning unit's turn before healers on a later side act: " .. burning_hero.hitpoints)
+        assert(late_ally.hitpoints == 10 and item_ally.hitpoints == 10,
+            "A healer on side 7 healed on side 1's turn")
+        -- Hold the side 1 units in place until the creeps' turn.
+        for _, name in ipairs { "weak", "strong", "burning_hero", "late_ally", "item_ally" } do
+            local unit = units.get("restoration_" .. name)
+            unit.moves, unit.attacks_left = 0, 0
+        end
+    else
+        assert(overlap.hitpoints == 30, "Every adjacent healer must heal on its own turn: " .. overlap.hitpoints)
+        assert(cross_side.hitpoints == 14 and units.get("restoration_same_side").hitpoints == 18,
+            "A unit healed again without a healer on side 7")
+        assert(units.get("restoration_weak").hitpoints == 18, "A healer on side 7 did not heal a hero on side 1")
+        assert(burning_hero.hitpoints == 18 and not burning_hero.variables.cp_burn_turns
+            and (burning_hero.halo or "") == "", "Healers on side 7 must heal and cleanse on their own turn")
+        assert(late_ally.hitpoints == 12, "A rank 1 healer must heal every adjacent ally")
+        assert(item_ally.hitpoints == 12, "Banner Buckler did not heal an ally on another side")
         for _, name in ipairs { "frost_full", "radiant_full", "frost_low_full", "mender_full" } do
             local unit = assert(units.get("restoration_" .. name))
             if name == "frost_low_full" then
                 assert(unit.status.slowed and unit.status.petrified and unit.variables.cp_frozen_crossing
-                    and unit.variables.cp_burn_turns == 1, "Rank-3 Frost Mend cleansed early")
+                    and unit.variables.cp_burn_turns == 1, "Rank-3 Frost Mend cleansed")
             else
                 assert(unit.hitpoints == unit.max_hitpoints)
                 assert(not (unit.status.slowed or unit.status.petrified
                     or unit.variables.cp_frozen_crossing or unit.variables.cp_shop_daze_turn
                     or unit.variables.cp_burn_turns) and (unit.halo or "") == "",
-                    "A cleanse missed a full-HP allied creep: " .. name)
+                    "A cleanse before the Burn tick missed a full-HP allied creep: " .. name)
             end
             unit:erase()
         end
-        for _, name in ipairs { "radiant", "frost_low", "mender" } do units.get("restoration_" .. name):erase() end
-        local item_ally = assert(units.get("restoration_item_ally"))
-        assert(item_ally.hitpoints == 12, "Banner Buckler did not heal an ally on another side")
-        item_ally:erase()
-        units.get("restoration_item_healer"):erase()
-        assert(units.get("restoration_late_ally").hitpoints == 12, "A rank 1 healer must heal every adjacent ally")
-        -- Hold the healers in place until the creeps' turn.
-        for _, name in ipairs { "weak", "strong" } do
-            local healer = units.get("restoration_" .. name)
-            healer.moves, healer.attacks_left = 0, 0
-        end
-    else
-        assert(overlap.hitpoints == 30, "Every adjacent healer must heal in one total: " .. overlap.hitpoints)
-        assert(cross_side.hitpoints == 14, "Restoration must heal multiple allies on another side")
-        assert(units.get("restoration_same_side").hitpoints == 18 and burning_hero.hitpoints == 20,
-            "A recipient must not heal again on the healer's turn")
-        local full_hp = units.get("restoration_full_hp")
-        assert(full_hp.hitpoints == full_hp.max_hitpoints and not (full_hp.status.poisoned or full_hp.status.slowed
-            or full_hp.status.petrified or full_hp.variables.cp_burn_turns) and (full_hp.halo or "") == "",
-            "Restoration must cleanse allies on another side even at full HP")
-        for _, name in ipairs { "weak", "strong", "off_side", "overlap", "cross_side", "same_side", "full_hp", "late", "burning_hero", "late_ally", "late_partner" } do
+        for _, name in ipairs { "radiant", "frost_low", "mender", "item_ally", "item_healer", "weak", "strong",
+            "off_side", "overlap", "cross_side", "same_side", "full_hp", "late", "burning_hero", "late_ally",
+            "late_partner" } do
             units.get("restoration_" .. name):erase()
         end
     end
@@ -282,11 +286,11 @@ function actions.cp_test_before_refresh()
             healer.variables["cp_upgrade_" .. branch] = rank
             units.to_map(healer, x, y)
         end
-        aura_creep("restoration_frost_full", 22, 20, 20, 1)
-        aura_creep("restoration_radiant_full", 29, 23, 20, 1)
-        aura_creep("restoration_frost_low_full", 29, 19, 20, 1)
+        aura_creep("restoration_frost_full", 22, 20, 20)
+        aura_creep("restoration_radiant_full", 29, 23, 20)
+        aura_creep("restoration_frost_low_full", 29, 19, 20)
         units.get("restoration_mender").variables.cp_shop_inventory = { slot1 = "cp254-menders-staff" }
-        aura_creep("restoration_mender_full", 29, 27, 20, 1)
+        aura_creep("restoration_mender_full", 29, 27, 20)
         for _, name in ipairs { "frost_full", "radiant_full", "frost_low_full", "mender_full" } do
             local unit = assert(units.get("restoration_" .. name))
             unit.hitpoints = unit.max_hitpoints

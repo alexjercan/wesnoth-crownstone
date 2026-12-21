@@ -300,18 +300,25 @@ function actions.cp_test_scoreboard()
         check_chain_replay()
     elseif turn == 2 and side == 2 then
         assert(row(2).gold_earned == 1, "Passive income must count as 1 gold earned on turn 2")
-        -- The item heals at the start of the ally's turn, on side 3.
-        local a, ally = hero(1), hero(3)
-        place_near(ally, a.x, a.y, 1)
-        ally.hitpoints = ally.max_hitpoints - 1
-        a.variables.cp_shop_inventory = { slot2 = "cp254-banner-buckler" }
-        state.cp_stats_healing_before = row(1).healing_done
+        -- The item heals at the start of the carrier's turn, on side 3.
+        local a, carrier = hero(1), hero(3)
+        place_near(carrier, a.x, a.y, 1)
+        a.hitpoints = a.max_hitpoints - 1
+        carrier.variables.cp_shop_inventory = { slot2 = "cp254-banner-buckler" }
+        state.cp_stats_healing_before = row(3).healing_done
+        state.cp_stats_recipient_before = row(1).healing_done
     elseif turn == 2 and side == 3 then
         local a, d = hero(1), hero(2)
-        assert(hero(3).hitpoints == hero(3).max_hitpoints
-            and row(1).healing_done == state.cp_stats_healing_before + 1, "Allied healing was not credited once")
-        assert(row(3).healing_done == 0, "Healing went to the recipient instead of the source")
-        a.variables.cp_shop_inventory = nil
+        assert(a.hitpoints == a.max_hitpoints
+            and row(3).healing_done == state.cp_stats_healing_before + 1, string.format(
+            "Allied healing was not credited once: HP %d/%d, healing %d to %d, distance %d", a.hitpoints, a.max_hitpoints,
+            state.cp_stats_healing_before, row(3).healing_done, wesnoth.map.distance_between(a, hero(3))))
+        assert(row(1).healing_done == state.cp_stats_recipient_before,
+            "Healing went to the recipient instead of the source")
+        hero(3).variables.cp_shop_inventory = nil
+        -- The heal counts as support for an assist. Clear it, so that the assist checks below use only hits.
+        assert(state["cp_scoreboard.support_1.slot_3"] == turn * 8 + side, "Allied healing did not count as support")
+        state["cp_scoreboard.support_1.slot_3"] = nil
         state.cp_scoreboard_test_hero = d.id
         d.variables.cp_hero_rank = math.max(4, progression.hero_rank(d))
         d.experience = progression.cost(progression.hero_rank(d))

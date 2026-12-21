@@ -26,7 +26,7 @@ function overlay.radii(source)
     if towers.pulses[kind] then return 0, towers.RADIUS end
     if kind == "CP_Hero_General" then
         if rank(source, "leadership") + rank(source, "formation") + rank(source, "good_fortune") > 0 then
-            return math.max(1, rank(source, "grand_rally")), 0
+            return math.min(5, 1 + rank(source, "grand_rally")), 0
         end
     elseif kind == "CP_Hero_Shieldbearer" then
         return rank(source, "guard_aura") > 0 and 1 or 0, 0

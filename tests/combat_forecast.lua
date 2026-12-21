@@ -453,7 +453,7 @@ local function check_coverage_radii()
     local cases = {
         { "General", { grand_rally = 5 }, 0, 0 },
         { "General", { leadership = 1 }, 1, 0 },
-        { "General", { grand_rally = 2, formation = 1 }, 2, 0 },
+        { "General", { grand_rally = 2, formation = 1 }, 3, 0 },
         { "General", { grand_rally = 5, good_fortune = 1 }, 5, 0 },
         { "Shieldbearer", { guard_aura = 2 }, 1, 0 },
         { "Vanguard", { intercept = 2 }, 1, 0 },
@@ -758,11 +758,19 @@ local function check_health_status()
         unit.variables.cp_shop_pin_turn, unit.variables.cp_frozen_crossing = nil, nil
 
         unit.variables.cp_burn_turns, unit.variables.cp_burn_damage = 2, 5
-        -- An adjacent cleanse removes Burn before it ticks, so safe recovery continues.
+        -- A healer whose turn comes first removes Burn before it ticks, so safe recovery continues.
         healer.variables.cp_upgrade_radiant_mend = 4
         text = read()
-        assert(text:find("Health regen: +" .. 3 + dressing + 8 .. " HP at the start of its turn", 1, true)
+        assert(text:find("Health regen: +" .. 3 + dressing + 8 .. " HP per turn", 1, true)
+            and text:find("At the start of its turn: +" .. 3 + dressing .. " HP", 1, true)
+            and text:find("At the start of each healer's turn: +8 HP", 1, true)
             and text:find("+3 HP: Safe Recovery 3.", 1, true), "The regen preview ignored a cleanse: " .. text)
+        -- On side 1's turn, side 3 acts before side 5. Burn ticks before that healer cleanses it.
+        unit.side, healer.side = 3, 5
+        text = read()
+        assert(text:find("+0 HP: Safe Recovery 0.", 1, true),
+            "The regen preview used a cleanse that comes after the Burn tick: " .. text)
+        unit.side, healer.side = 1, 3
         healer.variables.cp_upgrade_radiant_mend = 3
         text, icons = read()
         assert(icons == 2 and text:find("Ember Brand: -5 HP", 1, true) and text:find("Turns left: 2", 1, true)

@@ -184,8 +184,8 @@ local function attributes(unit, recovery)
     if a.item_recovery > 0 then stat(rows, _ "Item recovery each turn", delta(a.item_recovery) .. " HP") end
     if a.ally_heal > 0 then
         stat(rows, _ "Item healing to allies", delta(a.ally_heal) .. " HP", a.cleanse
-            and _ "Heals adjacent allied heroes and creeps at the start of their turn, and removes all negative effects."
-            or _ "Heals adjacent allied heroes and creeps at the start of their turn.")
+            and _ "Heals adjacent allied heroes and creeps at the start of its turn, and removes all negative effects."
+            or _ "Heals adjacent allied heroes and creeps at the start of its turn.")
     end
     if a.creep_damage > 0 then stat(rows, _ "Damage vs. creeps", delta(a.creep_damage), _ "Item damage per strike.") end
     if a.harvest > 0 then stat(rows, _ "Harvest Cleave", a.harvest .. "%") end

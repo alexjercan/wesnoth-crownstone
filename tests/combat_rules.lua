@@ -723,6 +723,20 @@ local function check_general()
     support.expire(1)
     same((small.variables.cp_temporary_hp or 0) .. "/" .. small.hitpoints, "0/" .. small.max_hitpoints, "Reserve Orders expiry")
     clear()
+
+    -- A creep spends Reserve Orders in real combat, and expiry keeps its ordinary HP.
+    general = spawn("General", 1, at(), { reserve_orders = 4 })
+    hp(general, 100)
+    small = fighter(CREEP, 7, at("n"), nil, false, "creep")
+    support.start(1)
+    same(small.variables.cp_temporary_hp .. "/" .. small.hitpoints, "12/1012", "Reserve Orders on a creep")
+    foe = fighter("Vanguard", 2, at("n", "n"), nil, true)
+    weapon(foe, 5, 1)
+    attack(foe, small)
+    same(small.variables.cp_temporary_hp .. "/" .. small.hitpoints, "7/1007", "A creep hit did not spend Reserve Orders")
+    support.expire(1)
+    same((small.variables.cp_temporary_hp or 0) .. "/" .. small.hitpoints, "0/1000", "Reserve Orders expiry took ordinary creep HP")
+    clear()
 end
 
 local function check_suppression()
@@ -850,13 +864,43 @@ local function check_hold_ground_and_command()
     clear()
 end
 
+-- Grand Rally ranks 0-5 give radius 1, 2, 3, 4, 5, 5 in the rule, the forecast and the overlay.
+local function check_grand_rally_radius()
+    local overlay = wesnoth.require(root .. "aura_overlay.lua")
+    for rank = 0, 5 do
+        local radius = math.min(5, 1 + rank)
+        local bonus = 5 * (rank == 5 and 5 or 4) // 4
+        for _, distance in ipairs { radius, radius + 1 } do
+            local ranks = { leadership = 1, formation = 1, good_fortune = 1 }
+            if rank > 0 then ranks.grand_rally = rank end
+            local general = spawn("General", 1, at(), ranks)
+            local steps = {}
+            for i = 1, distance do steps[i] = "n" end
+            local ally = spawn("Vanguard", 1, at(table.unpack(steps)))
+            steps[#steps + 1] = "se"
+            local foe = spawn("Vanguard", 2, at(table.unpack(steps)))
+            weapon(ally, 100, 1)
+            resist(foe)
+            local inside = distance <= radius
+            local auras = traits.auras(ally)
+            same(auras.leadership .. "/" .. auras.formation .. "/" .. auras.fortune,
+                inside and (bonus .. "/" .. bonus .. "/" .. bonus) or "0/0/0",
+                "Grand Rally rank " .. rank .. " auras at distance " .. distance)
+            same(forecast(ally, foe).a_dmg, inside and 100 + bonus or 100,
+                "Grand Rally rank " .. rank .. " forecast at distance " .. distance)
+            same(overlay.radii(general), radius, "Grand Rally rank " .. rank .. " overlay radius")
+            clear()
+        end
+    end
+end
+
 return function()
     local gold = { wesnoth.sides[1].gold, wesnoth.sides[2].gold }
     fixture.start()
     for _, check in ipairs { check_full_profile, check_parry, check_duelist_profile, check_pyromancer, check_shieldbearer,
         check_percentages, check_archer, check_sweep_and_harvest, check_javelineer, check_intercept, check_cold_snap,
         check_guiding_light, check_item_control, check_rider, check_general, check_suppression, check_blessed_march,
-        check_migration, check_duplicates, check_hold_ground_and_command } do
+        check_migration, check_duplicates, check_hold_ground_and_command, check_grand_rally_radius } do
         local ok, err = xpcall(check, debug and debug.traceback or function(e) return e end)
         if not ok then wesnoth.log("error", tostring(err)); clear() end
     end

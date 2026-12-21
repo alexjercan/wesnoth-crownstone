@@ -140,7 +140,7 @@ local function describe(entry)
     if e.creep_gold then bonus(("+%d gold for each creep you kill"):format(e.creep_gold)) end
     if e.hp_regen then bonus(("Recover +%d HP at the start of your turn"):format(e.hp_regen)) end
     if e.ally_heal then
-        rules[#rules + 1] = ("Adjacent allied heroes and creeps recover %d HP%s at the start of their turn."):format(
+        rules[#rules + 1] = ("Adjacent allied heroes and creeps recover %d HP%s at the start of your turn."):format(
             e.ally_heal.hp, e.ally_heal.cleanse and " and lose all negative effects" or "")
     end
     if e.harvest_cleave then

@@ -1100,7 +1100,7 @@
         {
           "id": "frost_mend",
           "title": "Frost Mend",
-          "description": "Adjacent allied heroes and creeps recover HP at the start of their turn. Cleanse removes all negative effects.",
+          "description": "Adjacent allied heroes and creeps recover HP at the start of your turn. Cleanse removes all negative effects.",
           "icon": "icons/potion_green_small.png",
           "ranks": [
             {
@@ -1232,7 +1232,7 @@
         {
           "id": "radiant_mend",
           "title": "Radiant Mend",
-          "description": "Adjacent allied heroes and creeps recover HP at the start of their turn. Cleanse removes all negative effects.",
+          "description": "Adjacent allied heroes and creeps recover HP at the start of your turn. Cleanse removes all negative effects.",
           "icon": "icons/potion_green_medium.png",
           "ranks": [
             {

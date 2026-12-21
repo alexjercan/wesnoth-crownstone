@@ -471,24 +471,23 @@ local function freeze(target, moves)
     end
 end
 
+-- Burn ticks at the start of the burning unit's turn. A healer cleanses it at the
+-- start of the healer's turn, before this.
 function combat.burn_turn(side)
-    local cleansed = {}
     for _, unit in ipairs(units.find_on_map { side = side }) do
         local duration = unit.variables.cp_burn_turns
         if duration and duration > 0 then
-            local _, cleanse = traits.restoration(unit)
             local source_id = unit.variables.cp_burn_source
             local source = source_id and units.get(source_id)
             local damage = unit.variables.cp_burn_damage or 2 -- Old saves can have no stored damage.
-            if cleanse or duration == 1 then
+            if duration == 1 then
                 combat.clear_burn(unit)
             else
                 unit.variables.cp_burn_turns = duration - 1
             end
-            if cleanse then cleansed[unit.id] = true else harm(unit, damage, source, source_id, show_burn) end
+            harm(unit, damage, source, source_id, show_burn)
         end
     end
-    return cleansed
 end
 
 local function self_heal(hero, amount)

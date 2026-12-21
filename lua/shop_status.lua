@@ -61,8 +61,8 @@ function status.read(unit, viewer, temporary_only)
         if recovery > 0 then add(other, vformat(_ "Items: Recover $hp HP at the start of its turn.", { hp = recovery })) end
         if heal > 0 then
             local text = cleanse
-                and _ "Adjacent allied heroes and creeps recover $hp HP and lose all negative effects at the start of their turn."
-                or _ "Adjacent allied heroes and creeps recover $hp HP at the start of their turn."
+                and _ "Adjacent allied heroes and creeps recover $hp HP and lose all negative effects at the start of its turn."
+                or _ "Adjacent allied heroes and creeps recover $hp HP at the start of its turn."
             add(other, vformat(text, { hp = heal }))
         end
         if crit > 0 then add(other, vformat(_ "Items: +$chance% critical hit chance per strike.", { chance = crit })) end
