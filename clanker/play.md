@@ -92,7 +92,7 @@ A hero earns a kill or creep last hit only for dealing the lethal damage. Other 
 
 ## Kill announcements
 
-Match chat shows one line for each credited hero kill, with both player and hero names. A milestone adds its title to that same line: 3 Killing Spree, 4 Dominating, 5 Mega Kill, 6 Unstoppable, 7 Wicked Sick, 8 Monster Kill, 9 Godlike, and 10 Beyond Godlike. Later kills use the normal line. Every death resets the streak. Tower, creep, and other non-hero finishes do not announce a kill.
+Match chat shows one line for each credited hero kill, with both player and hero names. A milestone adds its title to that same line: 3 Killing Spree, 4 Dominating, 5 Mega Kill, 6 Unstoppable, 7 Wicked Sick, 8 Monster Kill, 9 Godlike, and 10 Beyond Godlike. Every later kill repeats Beyond Godlike. Every death resets the streak. Tower, creep, and other non-hero finishes do not announce a kill.
 
 Verified on `260fdda` with two human Wesnoth 1.18.8 clients on a loopback server. A temporary fixture triggered credited and source-less deaths through the synced death handler. Both chat logs showed one line per credited kill, no extra line at Killing Spree, no line for the source-less death, and a normal line with streak 1 on the next kill after respawn.
 

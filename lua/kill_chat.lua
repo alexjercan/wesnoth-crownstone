@@ -21,7 +21,8 @@ local function identity(unit)
 end
 
 return function(killer, victim, streak)
-    local milestone = milestones[streak]
+    -- Every kill after the tenth repeats the last title.
+    local milestone = milestones[math.min(streak, 10)]
     local format = milestone and _ "$killer killed $victim. $milestone!" or _ "$killer killed $victim."
     -- This writes to the local chat display, not the network chat channel.
     -- Every client processing the synced death displays the same announcement once.

@@ -37,11 +37,13 @@ function test.check_milestones()
             }),
         }
         local initial = #messages
-        for streak = 1, 11 do
+        for streak = 1, 12 do
             announce(killer, victim, streak)
             test.count(initial + streak)
-            names.milestone = labels[streak]
-            local expected = stringx.vformat(labels[streak] and _ "$killer killed $victim. $milestone!"
+            local label = labels[math.min(streak, 10)]
+            assert(streak < 10 or label == labels[10], "No Beyond Godlike at streak " .. streak)
+            names.milestone = label
+            local expected = stringx.vformat(label and _ "$killer killed $victim. $milestone!"
                 or _ "$killer killed $victim.", names)
             assert(messages[#messages] == tostring(expected), "Unexpected chat at streak " .. streak)
         end
