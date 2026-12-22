@@ -784,7 +784,7 @@ footer { color: var(--muted); font-size: .92rem; }
                     </video>
                     <figcaption class="meta">
                       <strong id="vanguard-anchor-stance-rank-4-title">Anchor Stance rank 4</strong><br>
-                      <span id="vanguard-anchor-stance-rank-4-summary">The mace drops from 11 to 10 damage per strike when Vanguard defends. It still deals 11 when Vanguard attacks.</span>
+                      <span id="vanguard-anchor-stance-rank-4-summary">Recorded with the old defense-only rule. Anchor Stance now gives +5% physical resistance per rank at all times, so rank 4 gives +20% on attack and defense.</span>
                     </figcaption>
                   </figure>
                 </li>
@@ -2180,7 +2180,7 @@ footer { color: var(--muted); font-size: .92rem; }
                     </video>
                     <figcaption class="meta">
                       <strong id="javelineer-pinpoint-throw-rank-4-title">Pinpoint Throw rank 4</strong><br>
-                      <span id="javelineer-pinpoint-throw-rank-4-summary">The sidebar icon explains Pinpoint Throw. With no adjacent enemy at turn start, rank 4 raises the opening throw from 50% to 70%.</span>
+                      <span id="javelineer-pinpoint-throw-rank-4-summary">Recorded with the old opening-throw rule. Pinpoint Throw now adds 5% hit chance per rank to every strike, also in retaliation, with no position condition. Rank 4 raises a 50% throw to 70%.</span>
                     </figcaption>
                   </figure>
                 </li>
@@ -2706,7 +2706,7 @@ footer { color: var(--muted); font-size: .92rem; }
                     </video>
                     <figcaption class="meta">
                       <strong id="guiding-light-rank-4-title">Guiding Light rank 4</strong><br>
-                      <span id="guiding-light-rank-4-summary">A Lightkeeper hit raises the allied Archer's hit chance from 60% to 80%. The Archer misses. The mark is spent and the forecast returns to 60%.</span>
+                      <span id="guiding-light-rank-4-summary">Recorded with the old single-strike rule. A Lightkeeper hit raises the allied Archer's hit chance from 60% to 80%. The mark now stays for every strike of other allied heroes until the Lightkeeper's next turn.</span>
                     </figcaption>
                   </figure>
                 </li>
@@ -3879,7 +3879,7 @@ footer { color: var(--muted); font-size: .92rem; }
       <p>Under the health icons, each effect that a hero puts on the unit has one icon. A <strong>green frame</strong> helps the unit. A <strong>red frame</strong> harms it. Red frames come first. The tooltip shows the name and the effect. For an aura, it also shows the value and the hero that gives it.</p>
       <ul class="notes-list">
         <li><strong>Green:</strong> Leadership, Good Fortune, Formation, Guard Aura, Rime Armor, Beacon, Intercept.</li>
-        <li><strong>Red:</strong> Pin, Daze, Slow, Frozen Crossing, Cold Snap, Guiding Light, Winter Dread, Blinding Light.</li>
+        <li><strong>Red:</strong> Pin, Daze, Slow, Frozen Crossing, Cold Snap, Guiding Light, Searing Heat, Winter Dread, Blinding Light.</li>
       </ul>
       <p>Six icons fit, or five if maximum HP is 100 or more. With more effects, the last icon shows three dots and its tooltip lists the rest. Healing from allies is in the heart tooltip. Auras from hidden heroes do not appear. Only the team that placed a Guiding Light mark sees its icon.</p>
       <p>On the map, a unit shows only its state, such as the flames of Burn.</p>
@@ -3988,8 +3988,8 @@ footer { color: var(--muted); font-size: .92rem; }
       <p>The game calculates the damage of each strike in this order. The attack forecast uses the same values.</p>
       <ol>
         <li><strong>Base:</strong> take the weapon damage, with permanent skill and item bonuses.</li>
-        <li><strong>Add:</strong> add flat bonuses for this fight, such as item damage against heroes, or the Shock streak.</li>
-        <li><strong>Multiply:</strong> apply Leadership, then the stronger of Winter Dread and Frost Ward, and other skill multipliers. Drop the fraction. Creep weapons deal 25% damage against heroes. Hero and creep weapons deal 25% damage against towers, barracks and the Crownstone.</li>
+        <li><strong>Add:</strong> add flat bonuses for this fight, such as item damage against creeps, or the Steady Aim hit streak.</li>
+        <li><strong>Multiply:</strong> apply Shock, Woodland Marksman and Leadership, then Lance Charge and Winter Dread. Drop the fraction after each step. Creep weapons deal 25% damage against heroes. Hero and creep weapons deal 25% damage against towers, barracks and the Crownstone.</li>
         <li><strong>Day/night and resistance:</strong> multiply by both, then round once to the nearest whole number. A half rounds toward the value before this step.</li>
         <li><strong>Slow:</strong> a slowed attacker deals half damage.</li>
         <li><strong>Minimum:</strong> a strike that hits deals at least 1 damage.</li>
@@ -4015,8 +4015,8 @@ footer { color: var(--muted); font-size: .92rem; }
           <tr><th scope="row">Archer</th><td class="number">36</td><td class="number">5</td><td>8 &times; 3 pierce, ranged</td><td class="number">-15%</td><td class="number">0%</td><td class="number">+15%</td><td class="number">0%</td><td class="number">0%</td><td class="number">0%</td></tr>
           <tr><th scope="row">Pyromancer</th><td class="number">33</td><td class="number">5</td><td>8 &times; 3 fire, ranged</td><td class="number">-5%</td><td class="number">0%</td><td class="number">0%</td><td class="number">+25%</td><td class="number">-25%</td><td class="number">0%</td></tr>
           <tr><th scope="row">Shieldbearer</th><td class="number">46</td><td class="number">4</td><td>10 &times; 2 impact, melee</td><td class="number">+20%</td><td class="number">+20%</td><td class="number">0%</td><td class="number">-25%</td><td class="number">-10%</td><td class="number">0%</td></tr>
-          <tr><th scope="row">Duelist</th><td class="number">34</td><td class="number">6</td><td>6 &times; 3 blade, melee</td><td class="number">+20%</td><td class="number">-20%</td><td class="number">0%</td><td class="number">0%</td><td class="number">0%</td><td class="number">0%</td></tr>
-          <tr><th scope="row">Rider</th><td class="number">39</td><td class="number">8</td><td>11 &times; 2 pierce, melee</td><td class="number">+20%</td><td class="number">-25%</td><td class="number">+10%</td><td class="number">0%</td><td class="number">0%</td><td class="number">0%</td></tr>
+          <tr><th scope="row">Duelist</th><td class="number">28</td><td class="number">5</td><td>5 &times; 3 blade, melee</td><td class="number">+10%</td><td class="number">-20%</td><td class="number">0%</td><td class="number">0%</td><td class="number">0%</td><td class="number">0%</td></tr>
+          <tr><th scope="row">Rider</th><td class="number">39</td><td class="number">7</td><td>11 &times; 2 pierce, melee</td><td class="number">+20%</td><td class="number">-25%</td><td class="number">+10%</td><td class="number">0%</td><td class="number">0%</td><td class="number">0%</td></tr>
           <tr><th scope="row">Javelineer</th><td class="number">39</td><td class="number">5</td><td>10 &times; 2 pierce, ranged</td><td class="number">0%</td><td class="number">+15%</td><td class="number">-20%</td><td class="number">0%</td><td class="number">0%</td><td class="number">0%</td></tr>
           <tr><th scope="row">General</th><td class="number">41</td><td class="number">5</td><td>8 &times; 3 blade, melee</td><td class="number">+10%</td><td class="number">+15%</td><td class="number">-20%</td><td class="number">-5%</td><td class="number">0%</td><td class="number">0%</td></tr>
           <tr><th scope="row">Frostcaller</th><td class="number">34</td><td class="number">5</td><td>11 &times; 2 cold, ranged</td><td class="number">0%</td><td class="number">-5%</td><td class="number">0%</td><td class="number">-25%</td><td class="number">+25%</td><td class="number">0%</td></tr>
@@ -4024,6 +4024,7 @@ footer { color: var(--muted); font-size: .92rem; }
           </tbody>
         </table>
       </div>
+      <p>Terrain defense: the Duelist has 40% defense on flat and 30% on all other terrain. The Rider uses the mounted movement type. The other heroes use smallfoot.</p>
     </section>
     <section id="strikes">
       <h3>Hit chance, criticals and splash</h3>
@@ -4031,7 +4032,7 @@ footer { color: var(--muted); font-size: .92rem; }
         <li><strong>Hit chance:</strong> 100% minus the defense of the target on its hex. Accuracy bonuses cannot raise it above 90%. Accuracy penalties cannot lower it below 20%.</li>
         <li><strong>Critical hit:</strong> each strike that hits can deal double damage, only against heroes and creeps. Skill and item chances add together, up to 100%. The forecast does not include the critical roll.</li>
         <li><strong>Splash and chain hits:</strong> Sweeping Spear, Chain Arrow, Fireburst, Aftershock and Javelin Fan hit other enemy heroes and creeps. They use the strike damage before the resistance of the first target, then the skill percentage, then the resistance of the new target. A positive result is at least 1. They never include critical damage. Creep-only item damage counts only for creep victims.</li>
-        <li><strong>No chain reaction:</strong> splash does not trigger on-hit effects or Vampirism.</li>
+        <li><strong>No chain reaction:</strong> splash does not trigger on-hit effects or Vampirism. Fireburst splash is the exception: it applies Ember Brand.</li>
       </ul>
     </section>
     <section id="control">
