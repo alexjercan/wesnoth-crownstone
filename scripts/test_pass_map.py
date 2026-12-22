@@ -51,7 +51,11 @@ def check_geometry():
         guards = [locations[f"{team}_{lane}_base_tower"] for lane in LANES]
         # The raised court is the bluff paving joined to the Crownstone.
         court = connected(crown, {p for p in inside if terrain[p].endswith("^Qhh") and terrain[p].startswith(("Rrc", "Urb"))})
-        assert all(g in court for g in guards) and locations[f"{team}_fountain"] in court
+        fountain = locations[f"{team}_fountain"]
+        sites = [locations[f"{team}_{lane}_{site}"] for lane in LANES for site in ("gate", "barracks")]
+        assert all(p in court for p in guards + sites + [fountain]), team
+        # The two guards stand one hex apart, both next to the Crownstone.
+        assert distance(*guards) == 2 and all(distance(g, crown) == 1 for g in guards), team
         ramps = {n for p in court for n in adjacent(p) if terrain[n] == "Rr"} - court
         assert len(ramps) == 6, (team, sorted(ramps))
         # A dirt track at the court corner leads into the jungle.
@@ -60,20 +64,26 @@ def check_geometry():
         entrances = ramps | track
         # Without the ramps and the track, nothing outside reaches the rear court.
         enclosure = connected(crown, open_hexes - entrances)
-        assert not any(locations[f"{team}_{lane}_{site}"] in enclosure
-                       for lane in LANES for site in ("wave", "gate", "barracks")), team
+        assert not any(locations[f"{team}_{lane}_wave"] in enclosure for lane in LANES), team
+        # Cliffs close the fountain pocket. It opens onto one exit hex, next to the Crownstone.
+        pocket = connected(fountain, {p for p in open_hexes if distance(p, fountain) <= 2})
+        assert all(locations[f"{team}_fountain_spire_{s}"] in pocket for s in "ab"), team
+        exits = {n for p in pocket for n in adjacent(p)
+                 if n in open_hexes and n not in pocket and n not in structures}
+        assert len(exits) == 1 and distance(next(iter(exits)), crown) == 1, (team, sorted(exits))
         for lane in LANES:
             prefix = f"{team}_{lane}"
             gate, barracks, wave = (locations[f"{prefix}_{site}"] for site in ("gate", "barracks", "wave"))
-            ring = [n for n in adjacent(barracks)]
-            assert distance(gate, barracks) == 2, prefix
+            # The barracks stands on the court edge, so cliffs and its gate
+            # close some sides. The open hexes around it are its attack hexes.
+            ring = [n for n in adjacent(barracks) if n in open_hexes and n not in structures]
+            assert len(ring) >= 3, (prefix, ring)
+            assert distance(gate, barracks) == 1, prefix
             assert all(distance(n, gate) <= 3 for n in ring), prefix
-            # The guard auras reach neither the gate nor the hexes around the barracks.
-            assert all(distance(n, g) >= 4 for n in ring for g in guards), prefix
-            assert all(distance(gate, g) >= 4 for g in guards), prefix
-            # The barracks stands next to its ramp, close to the court.
-            assert any(distance(barracks, r) <= 2 for r in ramps), prefix
-            assert all(n in open_hexes and n not in structures for n in ring), prefix
+            # The gate stands on the court edge with its ramp just outside. No
+            # guard aura reaches the gate, the barracks or the hexes around it.
+            assert any(distance(gate, r) == 1 for r in ramps), prefix
+            assert all(distance(n, g) >= 4 for n in ring + [gate] for g in guards), prefix
             # A wave spawns with room to spread and reaches its barracks and both guards.
             free = open_hexes - structures
             spawn = connected(wave, free)
@@ -87,7 +97,7 @@ def check_geometry():
         # The track joins the jungle without a lane road.
         jungle = connected(next(iter(track)), {p for p in open_hexes - court if terrain[p] not in ("Rr", "Rrc")})
         assert track <= jungle and len(jungle) >= 20, team
-    print(f"Crownstone Pass geometry passed: {len(locations)} markers, four tower lines per base, raised rear courts, jungle entrances.")
+    print(f"Crownstone Pass geometry passed: {len(locations)} markers, four tower lines per base, raised rear courts, fountain pockets, jungle entrances.")
 
 
 def run(lane, public_addon):

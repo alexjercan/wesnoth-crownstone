@@ -144,8 +144,8 @@ end
 local heal_tests = {
     [2] = { 20, 20, 10 }, -- Hero strike resets recovery.
     [3] = { 8, 27, 11 }, -- First damage-free turn.
-    [4] = { 4, 39, 20 }, -- Fountain boundary: +10 HP despite a hit.
-    [9] = { 4, 40, 11 }, -- Just outside the fountain after respawn.
+    [4] = { 4, 38, 20 }, -- Fountain boundary: +10 HP despite a hit.
+    [9] = { 4, 37, 11 }, -- Just outside the fountain after respawn.
     [10] = { 20, 20, 12 },
     [11] = { 20, 20, 12 }, -- Creep strike: 9 HP + 3 recovery.
     [12] = { 20, 20, 15 },
@@ -401,31 +401,31 @@ function actions.cp_test_before_refresh()
         aura_creep("friendly_edge", 8, 27, 10)
         aura_creep("friendly_guard", 7, 35, 10)
         aura_creep("outside_edge", 8, 28, 10)
-        aura_creep("enemy_overlap", 34, 7, 48)
+        aura_creep("enemy_overlap", 34, 3, 48)
         aura_creep("burn_target", 6, 15, 16, 8)
     elseif side == 8 and turn == 2 then
         for _, lane in ipairs { "north", "south" } do
             local guard = units.get("ne_" .. lane .. "_base_tower")
-            assert(wesnoth.map.distance_between(34, 7, guard.x, guard.y) <= 3, "Invalid overlap fixture")
+            assert(wesnoth.map.distance_between(34, 3, guard.x, guard.y) <= 3, "Invalid overlap fixture")
         end
         -- This weaker tower sorts before both guards in the pulse scan.
         local inner = units.create { type = "CP_Inner_Tower", id = "aura_overlap_inner", side = 8 }
-        assert(not units.get(35, 8) and wesnoth.map.distance_between(34, 7, 35, 8) <= 3,
+        assert(not units.get(34, 6) and wesnoth.map.distance_between(34, 3, 34, 6) <= 3,
             "Invalid mixed-tier overlap fixture")
-        units.to_map(inner, 35, 8)
+        units.to_map(inner, 34, 6)
         local duelist = units.create {
             type = "CP_Hero_Duelist", id = "guard_pulse_duelist", side = 1, random_traits = false,
         }
         duelist.variables.cp_hero = true
-        assert(not units.get(32, 5), "Duelist fixture hex is occupied")
-        units.to_map(duelist, 32, 5)
+        assert(not units.get(38, 5), "Duelist fixture hex is occupied")
+        units.to_map(duelist, 38, 5)
         assert(duelist.max_hitpoints == 28 and duelist.hitpoints == 28, "Duelist must start at full 28 HP")
         local nearby = units.find_on_map { side = 8, ability = "cp_tower_aura", tag.filter_location {
             x = duelist.x, y = duelist.y, radius = 3,
         } }
         assert(#nearby == 1 and nearby[1].type == "CP_Base_Tower", "Duelist must face one guard pulse")
         assert(units.get("enemy_overlap").hitpoints == 48, "Damage fired on the target's turn")
-        aura_creep("enemy_lethal", 33, 6, 8)
+        aura_creep("enemy_lethal", 34, 4, 8)
         -- The HP warning shows the share with the current positions.
         local interface = wesnoth.interface
         local displayed, viewing = interface.get_displayed_unit, interface.get_viewing_side

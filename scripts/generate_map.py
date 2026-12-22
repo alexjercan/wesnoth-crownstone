@@ -170,47 +170,75 @@ features = {
     # Smaller washouts along the vertical road, mirrored northeast.
     (4, 27): 'Ww^Ewl', (4, 28): 'Ww', (4, 29): 'Ss',
     (5, 27): 'Ds', (5, 28): 'Rr^Dr',
+    # A trail cuts through the central ridge, with stones and pines beside it.
+    (19, 27): 'Re', (20, 27): 'Re', (21, 27): 'Re', (22, 27): 'Re',
+    (23, 27): 'Re', (24, 27): 'Re', (25, 27): 'Re',
+    (21, 26): 'Hh^Es', (22, 26): 'Gs^Efm', (23, 28): 'Hh^Fp', (20, 28): 'Hh', (24, 26): 'Gg^Es',
     (3, 18): 'Ww^Ewl', (3, 19): 'Ww', (4, 18): 'Ss', (4, 19): 'Rr^Dr',
 }
 for p, tile in features.items():
     terrain[p] = terrain[mirror(p)] = tile
 
 # Each base has a raised rear court. Bluff paving draws its raised edge. It is
-# still flat road for movement. A cliff rim frames it. Each lane road climbs a
-# 3-hex ramp into it, and a dirt track at the corner leads to the jungle.
-REAR_COURT = {(x, y) for x in range(3, 10) for y in range(33, 39)} | {(2, 37), (3, 39), (4, 39), (5, 39)}
-RAMPS = {(5, 32), (6, 32), (7, 32), (10, 34), (10, 35), (10, 36)}
-JUNGLE_GATE = {(9, 32), (10, 32), (10, 33)}
-RIM = {(2, 32), (3, 32), (4, 32), (8, 32), (10, 37), (10, 38), (10, 39), (10, 40)}
+# still flat road for movement. A cliff rim frames it. Each barracks stands on
+# the court edge with its gate beside it, and the lane road climbs a 3-hex
+# ramp just outside the gate. A dirt track at the court corner leads to the
+# jungle. The fountain sits deep in the corner pocket. Cliffs close the pocket
+# except for one mouth hex next to the Crownstone.
+CROWN, FOUNTAIN = (5, 38), (2, 39)
+FOUNTAIN_POCKET = {(1, 38), (2, 38), (3, 38), (1, 39), (2, 39), (3, 39), (4, 38)}
+FOUNTAIN_WALL = {(1, 37), (2, 37), (3, 37), (4, 39), (5, 39)}
+REAR_COURT = (({(x, y) for x in range(3, 10) for y in range(32, 39)} | {(10, y) for y in range(33, 38)}
+               | {(x, 39) for x in range(6, 10)}
+               | FOUNTAIN_POCKET) - FOUNTAIN_WALL)
+RAMPS = {(5, 31), (6, 31), (7, 31), (11, 34), (11, 35), (11, 36)}
+JUNGLE_GATE = {(10, 31), (10, 32), (11, 33)}
 
 def place(p, tile):
     terrain[p] = terrain[mirror(p)] = tile
 
+def neighbors(p):
+    x, y = p
+    if x % 2 == 0:
+        steps = [(0, -1), (0, 1), (-1, 0), (-1, 1), (1, 0), (1, 1)]
+    else:
+        steps = [(0, -1), (0, 1), (-1, -1), (-1, 0), (1, -1), (1, 0)]
+    return [(x + dx, y + dy) for dx, dy in steps]
+
+# The rim is every hex next to the court that is not an entrance.
+RIM = {n for p in REAR_COURT for n in neighbors(p) if 1 <= n[0] <= SIZE and 1 <= n[1] <= SIZE} \
+    - REAR_COURT - RAMPS - JUNGLE_GATE
 for p in REAR_COURT:
     place(p, 'Rrc^Qhh')
 for p in RAMPS:
     place(p, 'Rr')
 for p in JUNGLE_GATE:
     place(p, 'Re')
-for p in RIM:
+for p in RIM | FOUNTAIN_WALL:
     place(p, 'Mm^Xm')
+# Rock and pine frame the outer corner behind the court.
+for p, tile in {(8, 40): 'Mm', (9, 40): 'Hh^Fp', (10, 39): 'Mm', (11, 39): 'Hh^Fp', (11, 38): 'Hh',
+                (12, 38): 'Gg^Fp', (12, 37): 'Hh^Es', (2, 33): 'Hh^Fp', (1, 34): 'Mm', (2, 35): 'Hh'}.items():
+    if p not in RIM:
+        place(p, tile)
 
 markers = [
-    (base, 'sw_crownstone', 'ne_crownstone', 'Rrc'),
-    (fountain, 'sw_fountain', 'ne_fountain', 'Rrc'),
-    ((3, 36), 'sw_fountain_spire_a', 'ne_fountain_spire_a', 'Rrc'),
-    ((5, 37), 'sw_fountain_spire_b', 'ne_fountain_spire_b', 'Rrc'),
-    ((3, 38), '1', '2', 'Rrc'),
-    ((4, 38), '3', '4', 'Rrc'),
-    ((5, 38), '5', '6', 'Rrc'),
-    # The south guard stands deep in the court. No guard aura reaches the hexes
-    # around a barracks.
-    ((5, 34), 'sw_north_base_tower', 'ne_south_base_tower', 'Rrc'),
-    ((7, 37), 'sw_south_base_tower', 'ne_north_base_tower', 'Rrc'),
-    ((7, 30), 'sw_north_barracks', 'ne_south_barracks', 'Rrc'),
-    ((12, 35), 'sw_south_barracks', 'ne_north_barracks', 'Rrc'),
-    ((7, 28), 'sw_north_gate', 'ne_south_gate', 'Rrc'),
-    ((14, 35), 'sw_south_gate', 'ne_north_gate', 'Rrc'),
+    (CROWN, 'sw_crownstone', 'ne_crownstone', 'Rrc'),
+    (FOUNTAIN, 'sw_fountain', 'ne_fountain', 'Rrc'),
+    ((1, 39), 'sw_fountain_spire_a', 'ne_fountain_spire_a', 'Rrc'),
+    ((3, 39), 'sw_fountain_spire_b', 'ne_fountain_spire_b', 'Rrc'),
+    ((1, 38), '1', '2', 'Rrc'),
+    ((2, 38), '3', '4', 'Rrc'),
+    ((3, 38), '5', '6', 'Rrc'),
+    # The two guards stand one hex apart, both next to the Crownstone. Their
+    # aura does not reach a barracks or the hexes around it.
+    ((5, 37), 'sw_north_base_tower', 'ne_south_base_tower', 'Rrc'),
+    ((6, 38), 'sw_south_base_tower', 'ne_north_base_tower', 'Rrc'),
+    # Each barracks stands on the court edge with its gate beside it.
+    ((7, 32), 'sw_north_barracks', 'ne_south_barracks', 'Rrc'),
+    ((10, 34), 'sw_south_barracks', 'ne_north_barracks', 'Rrc'),
+    ((6, 32), 'sw_north_gate', 'ne_south_gate', 'Rrc'),
+    ((10, 35), 'sw_south_gate', 'ne_north_gate', 'Rrc'),
     ((6, 26), 'sw_north_wave', 'ne_south_wave', 'Rr'),
     ((16, 35), 'sw_south_wave', 'ne_north_wave', 'Rr'),
     ((7, 20), 'sw_north_inner_tower', 'ne_south_inner_tower', 'Gg'),
