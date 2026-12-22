@@ -16,7 +16,6 @@ export const UNITS_PATH = "units/heroes.cfg";
 
 interface ReworkRank {
     description: string;
-    min_rank?: number;
 }
 
 interface ReworkBranch {
@@ -37,7 +36,6 @@ interface ReworkHero {
 
 export interface Rank {
     description: string;
-    minLevel: number | null;
     demo: Demo | null;
 }
 
@@ -167,7 +165,6 @@ export class Site {
                     control: skill.demos.get(0) ?? null,
                     ranks: branch.ranks.map((rank, index) => ({
                         description: rank.description,
-                        minLevel: rank.min_rank || null,
                         demo: skill.demos.get(index + 1) ?? null,
                     })),
                 };

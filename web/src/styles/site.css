@@ -1565,46 +1565,54 @@ thead th {
     border-top: 1px solid rgba(162, 127, 68, 0.3);
 }
 
-.rank-lines {
-    margin: 0.6rem 0 0;
-    padding: 0;
+.stat-lines {
+    margin: 0.9rem 0 0;
+    padding: 0.7rem 0 0;
+    border-top: 1px solid rgba(162, 127, 68, 0.3);
     list-style: none;
 }
 
-.rank-lines li {
-    display: grid;
-    grid-template-columns: 5.2rem minmax(0, 1fr);
-    gap: 0.6rem;
-    align-items: baseline;
-    padding: 0.3rem 0;
-    font-size: 0.9rem;
+.stat-lines li {
+    padding: 0.2rem 0;
+    color: var(--text-dim);
+    font-size: 0.92rem;
 }
 
-.rank-lines li + li {
-    border-top: 1px solid rgba(162, 127, 68, 0.15);
+.stat-lines strong {
+    color: var(--gold-bright);
+}
+
+/* A named rank effect: the signature rank or a special rank 4. */
+.rank-bonus {
+    margin-top: 0.8rem;
+    padding: 0.6rem 0.8rem;
+    border: 1px solid rgba(162, 127, 68, 0.3);
+    border-left: 3px solid var(--gold-text);
+    background: rgba(162, 127, 68, 0.06);
+}
+
+.rank-bonus.is-signature {
+    border-color: rgba(230, 190, 110, 0.45);
+    border-left-color: var(--gold-bright);
+    background: rgba(230, 190, 110, 0.08);
 }
 
 .rank-tag {
+    display: block;
     color: var(--gold-text);
     font-size: 0.7rem;
     font-weight: 700;
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    white-space: nowrap;
 }
 
-.rank-lines p {
-    margin: 0;
+.rank-bonus p {
+    margin: 0.25rem 0 0;
+    font-size: 0.92rem;
 }
 
-.rank-lines strong {
+.rank-bonus strong {
     color: var(--gold-bright);
-}
-
-.rank-level {
-    margin-left: 0.5rem;
-    color: var(--text-dim);
-    font-size: 0.78rem;
 }
 
 .demo-bar {

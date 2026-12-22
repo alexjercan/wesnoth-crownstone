@@ -406,10 +406,10 @@ async function demos(tab: Tab, base: string): Promise<void> {
     check(heights.size === 1, `skill panels keep one height (${[...heights].join(", ")})`);
     check((await tab.eval<number>("document.querySelectorAll('.ability-media figcaption, .ability-media button').length")) === 0,
         "the media frame holds only media");
-    check((await tab.eval<string>("document.querySelector('#skill-hold-ground .rank-lines').textContent")).includes("Recover 10/20/30/40% of missing HP"),
-        "ranks merge into one line of values");
-    check((await tab.eval<string>("document.querySelector('#skill-sweeping-spear .rank-lines').textContent")).includes("Rank 5Whirlwind:"),
-        "the capstone rank has its own line");
+    check((await tab.eval<string>("document.querySelector('#skill-anchor-stance .stat-lines').textContent")).includes("Bonus physical resistance: +5/10/15/20%"),
+        "a skill shows one stat line with the value of each rank");
+    check((await tab.eval<string>("document.querySelector('#skill-sweeping-spear .rank-bonus.is-signature').textContent")).includes("Whirlwind:"),
+        "the signature rank has its own block");
     check(!rider.some((entry) => entry.startsWith("demo-trailblazer-1:")), "Trailblazer rank 1 has no demo");
     tab.takeProblems();
 }

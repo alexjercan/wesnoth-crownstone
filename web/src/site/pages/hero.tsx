@@ -3,7 +3,7 @@ import { ALIGNMENT_ICONS, DAMAGE_TYPES, LANDSCAPES } from "../config.ts";
 import { useBuild } from "../context.ts";
 import type { Branch, Hero } from "../data/site.ts";
 import { TERRAINS } from "../data/units.ts";
-import { rankLabel, rankLines } from "../ranks.ts";
+import { checkStats, joinValues } from "../skill-stats.ts";
 import { GridIcon, Portrait, Raw, RoleBadge, Sprite, StockImage } from "../components/common.tsx";
 import { FooterNav } from "../components/footer-nav.tsx";
 import { Layout } from "../components/layout.tsx";
@@ -208,11 +208,12 @@ function StatBar({ hero }: { hero: Hero }) {
 }
 
 // One skill. The left frame shows only media: a demo video, the hex diagram
-// or a placeholder. The card on the right holds the text, the merged rank
-// values, the demo buttons and the caption of the shown demo. Every panel
+// or a placeholder. The card on the right holds the text, the stat lines,
+// the demo buttons and the caption of the shown demo. Every panel
 // renders visible, so the page works without the client script.
 function SkillPanel({ hero, branch }: { hero: Hero; branch: Branch }) {
     const site = useBuild().site;
+    const stats = checkStats(branch);
     const demos = branch.ranks.flatMap((rank, index) =>
         rank.demo ? [{ id: `demo-${branch.id}-${index + 1}`, label: `Rank ${index + 1}`, demo: rank.demo }] : []);
     if (branch.control) demos.push({ id: `demo-${branch.id}-control`, label: "Without the skill", demo: branch.control });
@@ -252,21 +253,26 @@ function SkillPanel({ hero, branch }: { hero: Hero; branch: Branch }) {
                         </div>
                     </header>
                     <p class="ability-text">{branch.description}</p>
-                    <h4 class="eyebrow">Ranks</h4>
-                    <ul class="rank-lines" role="list">
-                        {rankLines(branch.ranks).map((line) => {
-                            const named = line.first === line.last && /^([A-Z][A-Za-z' ]+): (.+)$/.exec(line.text);
-                            return (
-                                <li>
-                                    <span class="rank-tag">{rankLabel(line)}</span>
-                                    <p>
-                                        {named ? <><strong>{named[1]}:</strong> {named[2]}</> : line.text}
-                                        {line.minLevel && <span class="rank-level">Level {line.minLevel}+</span>}
-                                    </p>
-                                </li>
-                            );
-                        })}
+                    <ul class="stat-lines" role="list">
+                        {stats.stats.map((line) => (
+                            <li>
+                                {line.label}: <strong>{joinValues(line.values)}{line.unit}</strong>
+                            </li>
+                        ))}
+                        {stats.note && <li>{stats.note}</li>}
                     </ul>
+                    {stats.extra && (
+                        <div class="rank-bonus">
+                            <span class="rank-tag">Rank {stats.extra.rank}</span>
+                            <p><strong>{stats.extra.name}:</strong> {stats.extra.text}</p>
+                        </div>
+                    )}
+                    {stats.signature && (
+                        <div class="rank-bonus is-signature">
+                            <span class="rank-tag">Rank {branch.ranks.length}</span>
+                            <p><strong>{stats.signature.name}:</strong> {stats.signature.text}</p>
+                        </div>
+                    )}
                     {buttons.length > 0 && (
                         <div class="demo-bar">
                             <span class="eyebrow">Watch</span>
