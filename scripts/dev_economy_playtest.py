@@ -66,8 +66,8 @@ def _wire_main_trial_hooks(addon: Path) -> None:
     gameplay = addon / "lua/gameplay.lua"
     _replace_once(
         gameplay,
-        'local kill_feed = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/kill_feed.lua")\n',
-        'local kill_feed = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/kill_feed.lua")\n'
+        'local kill_feed = wesnoth.require("~add-ons/wesnoth-crownstone/lua/kill_feed.lua")\n',
+        'local kill_feed = wesnoth.require("~add-ons/wesnoth-crownstone/lua/kill_feed.lua")\n'
         'local economy_playtest = wesnoth.require("~add-ons/wesnoth-crownstone/dev/lua/economy_playtest.lua")\n',
     )
     _replace_once(
@@ -83,6 +83,7 @@ def _wire_main_trial_hooks(addon: Path) -> None:
         "            local player = wesnoth.sides[killer.side]\n"
         "            player.gold = player.gold + bounty\n"
         "            scoreboard.earn_gold(killer.side, bounty)\n"
+        "            paid = bounty\n"
         '            caption, color = string.format(tostring(_ "+%d gold"), bounty), "255,220,80"\n'
         "        end\n",
         "        if bounty then\n"
@@ -97,6 +98,7 @@ def _wire_main_trial_hooks(addon: Path) -> None:
         "                player.gold = player.gold + bounty\n"
         "                scoreboard.earn_gold(killer.side, bounty)\n"
         "            end\n"
+        "            paid = killer_gold\n"
         "            if not economy_playtest.is_main()\n"
         "                or economy_playtest.can_show_feedback(killer, visible_to, viewer, full) then\n"
         '                caption, color = string.format(tostring(_ "+%d gold"), killer_gold), "255,220,80"\n'

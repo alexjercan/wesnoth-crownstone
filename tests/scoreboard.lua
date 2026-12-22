@@ -36,15 +36,29 @@ local function force_weapon(unit, hits)
         tag.set_specials { mode = "append", tag.chance_to_hit(chance) } } })
 end
 
-local function place_near(unit, x, y, radius)
-    for _, hex in ipairs(wesnoth.map.find { x = x, y = y, radius = radius }) do
-        if wesnoth.current.map:on_board(hex.x, hex.y) and not units.get(hex.x, hex.y)
-            and unit:movement_on(wesnoth.current.map[hex]) <= unit.max_moves then
-            units.to_map(unit, hex.x, hex.y)
-            return
-        end
+local function free(unit, hex)
+    return wesnoth.current.map:on_board(hex.x, hex.y) and not units.get(hex.x, hex.y)
+        and unit:movement_on(wesnoth.current.map[hex]) <= unit.max_moves
+end
+
+local function free_neighbors(unit, hex)
+    local count = 0
+    for _, near in ipairs(wesnoth.map.find { x = hex.x, y = hex.y, radius = 1 }) do
+        if (near.x ~= hex.x or near.y ~= hex.y) and free(unit, near) then count = count + 1 end
     end
-    error("No free test hex")
+    return count
+end
+
+-- The base courts have walled corners, and some tests put more units around
+-- a placed unit. Use the most open free hex.
+local function place_near(unit, x, y, radius)
+    local best, open = nil, -1
+    for _, hex in ipairs(wesnoth.map.find { x = x, y = y, radius = radius }) do
+        local count = free(unit, hex) and free_neighbors(unit, hex) or -1
+        if count > open then best, open = hex, count end
+    end
+    assert(best and open >= 0, "No free test hex")
+    units.to_map(unit, best.x, best.y)
 end
 
 local function pair(a, d, slot)

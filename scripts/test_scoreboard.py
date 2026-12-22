@@ -59,7 +59,7 @@ with TemporaryDirectory(prefix="crownstone-scoreboard-") as temp_dir:
     result = subprocess.run(
         ["wesnoth", "--nocache", "--userdata-dir", str(userdata),
          "--userconfig-dir", str(temp / "config"), "--usercache-dir", str(temp / "cache"),
-         "--unit", "cp_scoreboard_test", "--log-strict", "error"],
+         "--unit", "cp_scoreboard_test", "--log-strict", "error", "--log-none=halo"],
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=60,
     )
     shop_strikes = re.findall(r"Crownstone shop replay strikes: ([\d,]+)", result.stdout)

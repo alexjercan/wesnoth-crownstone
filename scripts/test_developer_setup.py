@@ -65,7 +65,7 @@ with TemporaryDirectory(prefix="crownstone-developer-setup-") as temp_dir:
     {~add-ons/wesnoth-crownstone/units}
 [/units]
 ''' + standard + compact)
-    output = run(profile, "--unit", COMPACT_ID, "--log-strict", "error")
+    output = run(profile, "--unit", COMPACT_ID, "--log-strict", "error", "--log-none=halo")
     checks = re.findall(r"Developer Setup side (\d) passed; post-combat HP (\d+/\d+)\.", output)
     if len(checks) != 4 or [side for side, _ in checks] != ["1", "2", "1", "2"] or checks[:2] != checks[2:]:
         raise SystemExit(output)

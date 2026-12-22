@@ -233,7 +233,7 @@ def run_replay_check() -> None:
         result = subprocess.run(
             [
                 "wesnoth", *profile_options(profile),
-                "--unit", "cp_utility_slot_replay_test", "--log-strict", "error",
+                "--unit", "cp_utility_slot_replay_test", "--log-strict", "error", "--log-none=halo",
             ],
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=90,
         )
