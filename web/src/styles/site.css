@@ -1565,20 +1565,20 @@ thead th {
     border-top: 1px solid rgba(162, 127, 68, 0.3);
 }
 
-.stat-lines {
+.skill-stats {
     margin: 0.9rem 0 0;
     padding: 0.7rem 0 0;
     border-top: 1px solid rgba(162, 127, 68, 0.3);
     list-style: none;
 }
 
-.stat-lines li {
+.skill-stats li {
     padding: 0.2rem 0;
     color: var(--text-dim);
     font-size: 0.92rem;
 }
 
-.stat-lines strong {
+.skill-stats strong {
     color: var(--gold-bright);
 }
 
@@ -2056,26 +2056,30 @@ thead th {
     font-size: 1.3rem;
 }
 
+/* One full-width row per box, in a fixed order: effects, recipe, builds into, guides. */
 .item-body {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
 }
 
+/* The item page uses the catalog preview box for its effects, without the sticky position. */
 .item-effects {
-    grid-column: 1 / -1;
+    position: static;
 }
 
-.stat-lines {
+.item-effects h2 {
     margin: 0;
-    padding: 0;
-    list-style: none;
+    font-size: 1.3rem;
+    color: var(--gold-bright);
 }
 
-.stat-lines li {
-    padding: 0.4rem 0 0.4rem 1.4rem;
-    border-bottom: 1px solid rgba(114, 79, 46, 0.25);
-    background: linear-gradient(135deg, transparent 45%, #8c6a3c 45%, #8c6a3c 55%, transparent 55%) 0.2rem 0.85rem / 0.55rem 0.55rem no-repeat;
+.item-effects ul {
+    font-size: 1rem;
+}
+
+.item-effects li + li {
+    margin-top: 0.3rem;
 }
 
 .note {
@@ -2350,8 +2354,7 @@ thead th {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .build-grid,
-    .item-body {
+    .build-grid {
         grid-template-columns: minmax(0, 1fr);
     }
 

@@ -42,14 +42,14 @@ export function ItemPage({ index }: { index: number }) {
                     </div>
                 </header>
                 <div class="item-body">
-                    <section class="panel parchment item-effects" aria-labelledby="effects-title">
+                    <section class="item-preview item-effects" aria-labelledby="effects-title">
                         <h2 id="effects-title">Effects</h2>
-                        <ul class="stat-lines" role="list">
+                        <ul>
                             {effectLines(item.text).map((line) => <li>{line}</li>)}
                         </ul>
                         {item.duplicate && <p class="note">{item.duplicate}</p>}
                     </section>
-                    <Recipe item={item} />
+                    {item.ingredients.length > 0 && <Recipe item={item} />}
                     {item.buildsInto.length > 0 && (
                         <section class="panel" aria-labelledby="builds-title">
                             <h2 id="builds-title">Builds into</h2>
@@ -100,32 +100,26 @@ function Recipe({ item }: { item: Item }) {
     return (
         <section class="panel recipe" aria-labelledby="recipe-title">
             <h2 id="recipe-title">Recipe</h2>
-            {item.ingredients.length === 0 ? (
-                <p>A component. Buy it directly in the Fountain Shop.</p>
-            ) : (
-                <>
-                    <ol class="recipe-parts" role="list">
-                        {item.ingredients.map(({ item: part, count }) => (
-                            <li>
-                                <a class="recipe-part" href={site.itemUrl(part)}>
-                                    <ItemIcon item={part} size={48} />
-                                    <span>{part.name}</span>
-                                    <Gold amount={part.price} />
-                                    {count > 1 && <span class="times">x{count}</span>}
-                                </a>
-                            </li>
-                        ))}
-                        <li>
-                            <span class="recipe-fee">
-                                <StockImage path={ART.gold} size={32} />
-                                <span>Recipe fee</span>
-                                <Gold amount={item.fee ?? 0} />
-                            </span>
-                        </li>
-                    </ol>
-                    <p class="meta">Held ingredients count at their full price. You pay for the missing ones plus the fee.</p>
-                </>
-            )}
+            <ol class="recipe-parts" role="list">
+                {item.ingredients.map(({ item: part, count }) => (
+                    <li>
+                        <a class="recipe-part" href={site.itemUrl(part)}>
+                            <ItemIcon item={part} size={48} />
+                            <span>{part.name}</span>
+                            <Gold amount={part.price} />
+                            {count > 1 && <span class="times">x{count}</span>}
+                        </a>
+                    </li>
+                ))}
+                <li>
+                    <span class="recipe-fee">
+                        <StockImage path={ART.gold} size={32} />
+                        <span>Recipe fee</span>
+                        <Gold amount={item.fee ?? 0} />
+                    </span>
+                </li>
+            </ol>
+            <p class="meta">Held ingredients count at their full price. You pay for the missing ones plus the fee.</p>
         </section>
     );
 }

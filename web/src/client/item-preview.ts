@@ -29,7 +29,10 @@ export function setupItemPreview(): void {
         head.append(icon, titles);
         const lines = element("ul");
         for (const line of effectLines(item.text)) lines.append(element("li", undefined, line));
-        preview!.replaceChildren(head, lines, element("p", "meta", `${item.family}. Select the item for its recipe.`));
+        const parts: HTMLElement[] = [head, lines];
+        if (item.duplicate) parts.push(element("p", "note", item.duplicate));
+        parts.push(element("p", "meta", `${item.family}. Select the item for its recipe.`));
+        preview!.replaceChildren(...parts);
     }
 
     for (const tile of all("[data-item]")) {

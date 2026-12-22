@@ -27,4 +27,6 @@ export interface ItemPreview {
     tier: string;
     text: string;
     family: string;
+    // Shown under the effects, as on the item page.
+    duplicate: string | null;
 }

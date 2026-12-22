@@ -253,7 +253,7 @@ function SkillPanel({ hero, branch }: { hero: Hero; branch: Branch }) {
                         </div>
                     </header>
                     <p class="ability-text">{branch.description}</p>
-                    <ul class="stat-lines" role="list">
+                    <ul class="skill-stats" role="list">
                         {stats.stats.map((line) => (
                             <li>
                                 {line.label}: <strong>{joinValues(line.values)}{line.unit}</strong>

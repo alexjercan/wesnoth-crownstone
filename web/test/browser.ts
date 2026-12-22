@@ -406,7 +406,7 @@ async function demos(tab: Tab, base: string): Promise<void> {
     check(heights.size === 1, `skill panels keep one height (${[...heights].join(", ")})`);
     check((await tab.eval<number>("document.querySelectorAll('.ability-media figcaption, .ability-media button').length")) === 0,
         "the media frame holds only media");
-    check((await tab.eval<string>("document.querySelector('#skill-anchor-stance .stat-lines').textContent")).includes("Bonus physical resistance: +5/10/15/20%"),
+    check((await tab.eval<string>("document.querySelector('#skill-anchor-stance .skill-stats').textContent")).includes("Bonus physical resistance: +5/10/15/20%"),
         "a skill shows one stat line with the value of each rank");
     check((await tab.eval<string>("document.querySelector('#skill-sweeping-spear .rank-bonus.is-signature').textContent")).includes("Whirlwind:"),
         "the signature rank has its own block");
@@ -423,6 +423,9 @@ async function items(tab: Tab, base: string): Promise<void> {
     check((await tab.eval<string[]>(itemMatches)).join() === "siphon-vial", "vampirism components: Siphon Vial");
     await tab.eval("document.querySelector('.item-tile[data-match=true] a').focus()");
     check((await tab.eval("document.querySelector('[data-item-preview] h3').textContent")) === "Siphon Vial", "focus updates the item preview");
+    await tab.eval("document.querySelector('[data-item=\"marching-boots\"]').dispatchEvent(new MouseEvent('mouseenter'))");
+    check((await tab.eval<string>("document.querySelector('[data-item-preview] .note')?.textContent ?? ''")).includes("do not stack"),
+        "the preview shows the duplicate rule");
     check((await tab.eval<string>("location.search")).includes("tier=component"), "item filters are in the URL");
     for (const query of ["duelists edge", "Duelist's", "DUELIST'S EDGE"]) {
         await tab.goto(base + "/items/?q=" + encodeURIComponent(query));
@@ -431,6 +434,12 @@ async function items(tab: Tab, base: string): Promise<void> {
     await tab.goto(base + "/item/bloodfang-blade/");
     check((await tab.eval("document.querySelectorAll('.recipe-part').length")) === 2, "Bloodfang Blade has two ingredients");
     check((await tab.eval("document.querySelector('.recipe-fee .gold').textContent.trim()")) === "16", "Bloodfang Blade fee is 16 gold");
+    const boxes = "[...document.querySelectorAll('.item-body > section h2')].map((h) => h.textContent).join(',')";
+    check((await tab.eval<string>(boxes)).startsWith("Effects,Recipe"), "item boxes keep the order effects, recipe, builds into, guides");
+    await tab.goto(base + "/item/marching-boots/");
+    check((await tab.eval<string>(boxes)) === "Effects,Builds into,In build guides", "a component has no recipe box");
+    check((await tab.eval<number>("new Set([...document.querySelectorAll('.item-body > section')].map((b) => b.offsetLeft)).size")) === 1,
+        "item boxes stack in one column");
     tab.takeProblems();
 }
 
