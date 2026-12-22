@@ -596,10 +596,26 @@ local function check_hero_combat()
     assert(progression.hero_rank(recruit) == 3, "Native pre advance did not resolve both affordable hero upgrades")
     assert(recruit.experience == 3 and recruit.max_experience == 16 and recruit.level == 3,
         "Native advancement spent overflow or did not match the hero level")
-    recruit.experience = 700
+    -- Stop one rank short of the cap. A level-20 hero with 50 XP must advance at once.
+    recruit.experience = 0
+    for rank = 3, 19 do recruit.experience = recruit.experience + progression.cost(rank) end
     recruit:advance(false, true)
-    assert(progression.hero_rank(recruit) == 21 and recruit.level == 21 and recruit.experience == 106,
-        "Rank cap must keep overflow and prevent a native marker advancement")
+    assert(progression.hero_rank(recruit) == 20 and recruit.experience == 0, "Fixture did not reach level 20")
+    recruit.experience = progression.cost(20)
+    recruit:advance(false, true)
+    assert(progression.hero_rank(recruit) == 21 and recruit.level == 21, "A level-20 hero did not advance")
+    assert(recruit.experience == 0 and recruit.max_experience == progression.cost(21),
+        "A max-level hero kept XP: " .. recruit.experience .. "/" .. recruit.max_experience)
+    local function markers()
+        return #wml.child_array(wml.get_child(recruit.__cfg, "modifications") or {}, "advancement")
+    end
+    local before = markers()
+    recruit.experience = 500
+    recruit:advance(false, true)
+    assert(progression.hero_rank(recruit) == 21 and markers() == before and not recruit:matches { tag.filter_wml {
+        tag.variables { cp_hero_rank = 20 } } }, "A max-level hero advanced again")
+    progression.clamp_xp(recruit)
+    assert(recruit.experience == 0, "Turn refresh did not clear max-level XP")
     recruit:erase()
     rival:erase()
 end

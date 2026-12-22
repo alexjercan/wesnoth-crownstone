@@ -47,6 +47,22 @@ local function upgrade_trait(unit, branch, rank)
     unit.variables[id] = rank
 end
 
+progression.MAX_RANK = RANK_LIMIT
+
+function progression.at_max_rank(unit)
+    return unit.variables.cp_hero and progression.hero_rank(unit) >= RANK_LIMIT
+end
+
+-- A max-level hero has no XP to spend, so it keeps none. XP is never negative.
+function progression.clamp_xp(unit)
+    if not unit.variables.cp_hero then return end
+    if progression.at_max_rank(unit) then
+        unit.experience, unit.max_experience = 0, progression.cost(RANK_LIMIT)
+    elseif unit.experience < 0 then
+        unit.experience = 0
+    end
+end
+
 function progression.initialize(unit)
     unit.variables.cp_hero_rank = 0
     unit.variables.cp_hero_rework = true
@@ -81,8 +97,8 @@ function progression.purchase(unit, id)
             preserve(unit, function() upgrade_trait(unit, choice.branch, choice.rank) end)
             unit.variables.cp_hero_rank = new_rank
             unit.level = new_rank
-            unit.experience = xp
-            unit.max_experience = new_rank < RANK_LIMIT and progression.cost(new_rank) or 99999
+            unit.experience, unit.max_experience = xp, progression.cost(new_rank)
+            progression.clamp_xp(unit)
             traits.update_percent_hp(unit)
             if id == "woodcraft" then traits.update_woodcraft_vision(unit) end
             if id == "recon" then traits.update_night_vision(unit) end
@@ -141,7 +157,8 @@ function progression.migrate(unit)
         level = 0
     end
     unit.level = level
-    unit.max_experience = level < RANK_LIMIT and progression.cost(level) or 99999
+    unit.max_experience = progression.cost(level)
+    progression.clamp_xp(unit)
     return true
 end
 
@@ -190,7 +207,7 @@ function progression.kill_xp(level)
 end
 
 function progression.show_xp(unit, amount)
-    if not unit.variables.cp_hero or amount <= 0 or unit.hitpoints <= 0 then return end
+    if not unit.variables.cp_hero or amount <= 0 or unit.hitpoints <= 0 or progression.at_max_rank(unit) then return end
     local viewer = wesnoth.interface.get_viewing_side()
     if viewer and viewer > 0 and not unit:matches { tags.filter_vision { side = viewer, visible = true } } then return end
     actions.floating_text { x = unit.x, y = unit.y, text = string.format(tostring(_ "+%d XP"), amount), color = "130,195,255" }

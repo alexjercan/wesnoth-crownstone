@@ -485,6 +485,8 @@ local function respawn_hero(side, turn)
     combat_auras.attach(hero)
     update_night_vision(hero)
     hero.hitpoints = hero.max_hitpoints
+    -- Older saves can hold negative XP from a combat death.
+    progression.clamp_xp(hero)
     hero.moves = hero.max_moves
     hero.attacks_left = hero.max_attacks
     hero.status.poisoned = false
@@ -925,7 +927,10 @@ function actions.cp_before_refresh()
     scoreboard.before_refresh(wesnoth.current.side)
     update_old_units()
     -- The engine heals resting units right after this event. Nothing rests here.
-    for _, unit in ipairs(wesnoth.units.find_on_map { side = wesnoth.current.side }) do unit.resting = false end
+    for _, unit in ipairs(wesnoth.units.find_on_map { side = wesnoth.current.side }) do
+        unit.resting = false
+        progression.clamp_xp(unit)
+    end
     for _, unit in ipairs(wesnoth.units.find_on_map { side = "7,8" }) do
         creeps.restore_level(unit)
         creeps.remove_stock_special(unit)

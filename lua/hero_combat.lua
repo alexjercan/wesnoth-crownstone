@@ -179,7 +179,8 @@ local function show_native_awards(attacker, defender)
     if defender and defender.id ~= started.unit[2] then defender = nil end
     local rate = wesnoth.game_config.combat_experience
     local function show(unit, opponent, level, xp_level)
-        if not unit then return end
+        -- Wesnoth gives no combat XP to a unit that dies in the fight.
+        if not alive(unit) then return end
         -- Wesnoth adds XP for the native level after attack end, before the pre
         -- advance event. Correct it now, because a hero's level is not its XP level.
         local killed = opponent and opponent.hitpoints <= 0

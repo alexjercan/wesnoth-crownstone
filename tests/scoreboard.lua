@@ -212,6 +212,27 @@ local function check_drain_and_sale()
     target:erase()
 end
 
+-- A hero killed by a high-level attacker keeps its XP for the respawn.
+local function check_attack_death_xp()
+    local victim = hero(1)
+    local killer = units.create { type = "CP_Hero_Archer", side = 2, random_traits = false }
+    killer.variables.cp_hero = true
+    progression.initialize(killer)
+    killer.variables.cp_hero_rank = 20
+    killer.level, killer.experience = 21, 0
+    force_weapon(killer, true)
+    place_near(killer, victim.x, victim.y, 3)
+    place_near(victim, killer.x, killer.y, 1)
+    victim.hitpoints, victim.experience = 1, 7
+    local id, reward = victim.id, progression.kill_xp(progression.xp_level(victim))
+    attack(killer, victim)
+    assert(not units.get(id), "The attack fixture did not kill the hero")
+    assert(state["cp_respawn_1.unit.experience"] == 7, "Attack death changed the dead hero's XP: "
+        .. tostring(state["cp_respawn_1.unit.experience"]))
+    assert(killer.experience == reward,
+        "Attack kill paid the wrong XP: " .. killer.experience)
+end
+
 function actions.cp_test_scoreboard()
     local turn, side = wesnoth.current.turn, wesnoth.current.side
     assert(wesnoth.current.synced_state == "synced")
@@ -419,7 +440,16 @@ function actions.cp_test_scoreboard()
         a.hitpoints = 1
         local taken, dealt, earned = row(2).damage_taken, row(1).hero_damage_dealt, row(1).gold_earned
         local bounty = 20 + 2 * progression.hero_rank(a)
+        -- A high-level killer must not move XP off the dead hero.
+        local level, killer_xp = d.level, d.experience
+        d.level, a.experience = 15, 5
+        local reward = progression.kill_xp(progression.xp_level(a))
         attack(a, d)
+        d.level = level
+        assert(state["cp_respawn_2.unit.experience"] == 5, "Retaliation death changed the dead hero's XP: "
+            .. tostring(state["cp_respawn_2.unit.experience"]))
+        assert(d.experience == killer_xp + reward,
+            "Retaliation kill paid the wrong XP: " .. d.experience - killer_xp)
         assert(row(2).damage_taken == taken + 1 and row(1).hero_damage_dealt == dealt + 1,
             "Lethal retaliation counted overkill")
         assert(row(1).gold_earned == earned + bounty, "Hero bounty did not count once")
@@ -496,6 +526,7 @@ function actions.cp_test_scoreboard()
                 value.damage_taken, value.healing_done }, ",")
         end
         wesnoth.log("warn", "Crownstone stat totals: " .. table.concat(totals, ";"))
+        check_attack_death_xp()
         wesnoth.log("warn", "Crownstone scoreboard checks passed")
         unit_test.succeed()
     end
