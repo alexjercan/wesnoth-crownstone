@@ -252,9 +252,7 @@ function SkillPanel({ hero, branch }: { hero: Hero; branch: Branch }) {
                         </div>
                     </header>
                     <p class="ability-text">{branch.description}</p>
-                    <h4 class="eyebrow">
-                        Ranks <span class="count">{branch.ranks.length}</span>
-                    </h4>
+                    <h4 class="eyebrow">Ranks</h4>
                     <ul class="rank-lines" role="list">
                         {rankLines(branch.ranks).map((line) => {
                             const named = line.first === line.last && /^([A-Z][A-Za-z' ]+): (.+)$/.exec(line.text);
