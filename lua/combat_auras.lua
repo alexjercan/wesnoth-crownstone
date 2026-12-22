@@ -22,7 +22,6 @@
 -- "not" has the lowest precedence, so always put it in parentheses.
 -- Resistance formulas get no attacker or defender. Only filters see the weapons.
 
-local _ = wesnoth.textdomain("wesnoth-crownstone-pass")
 local tags = wml.tag
 local traits = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_traits.lua")
 local auras = {}
@@ -204,8 +203,8 @@ function auras.object(unit_type)
         specials[#specials + 1] = tags.chance_to_hit { id = "cp_aura_accuracy_" .. role, active_on = role,
             add = auras.accuracy_formula(unit_type, role) }
     end
-    specials[#specials + 1] = tags.damage { id = "cp_structure_damage", name = _ "Reduced vs. structures",
-        description = _ "Deals 25% damage per strike against structures, rounded down.",
+    -- No name, so the special stays hidden in the sidebar.
+    specials[#specials + 1] = tags.damage { id = "cp_structure_damage",
         multiply = auras.STRUCTURE_DAMAGE, tags.filter_opponent { type = auras.STRUCTURE_TYPES } }
     return { id = OBJECT,
         tags.effect { apply_to = "attack", tags.set_specials(specials) },
