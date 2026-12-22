@@ -11,7 +11,7 @@ import time
 from record import FIXTURE, INPUTS, ROOT, SIZE, process, wait_for
 import clipframe
 
-REVISION = "cbe274aa83f16ed7ae176159af6fb3fe5ac00a9e"
+REVISION = "HEAD"
 RANKS = {"frozen-crossing": (0, 4), "cold-snap": (0, 4), "winter-dread": (4, 5),
          "frost-mend": (3, 4), "rime-armor": (4,)}
 PREFIX = "FROSTCALLER "

@@ -1,6 +1,6 @@
 """Re-record the published skill demo clips in the shared 1024x640 frame.
 
-Each job runs its capture driver at the driver's pinned revision in its own
+Each job runs its capture driver at the committed HEAD in its own
 empty directory, then collects the finished media. Drivers without an encode
 step use clipframe.encode with their documented crop, trim and poster time.
 Run from the repository root:
@@ -19,7 +19,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import clipframe  # noqa: E402
 
-PIN = "cbe274aa83f16ed7ae176159af6fb3fe5ac00a9e"
+REVISION = "HEAD"
 
 
 def run(script, *args):
@@ -50,11 +50,11 @@ def jobs(ff):
     table["spellshield-rank-4"] = lambda w, m: (
         run("pyromancer-325.py", "--case", "spellshield", "--ffmpeg", ff, w), collect(w / "media", ["spellshield-rank-4"], m))
     table["duelist-evasion-rank-4"] = lambda w, m: (
-        run("duelist-proof.py", "--case", "evasion-rank-4", "--ref", PIN, "--ffmpeg", ff, w),
+        run("duelist-proof.py", "--case", "evasion-rank-4", "--ref", REVISION, "--ffmpeg", ff, w),
         collect(w / "media", ["duelist-evasion-rank-4"], m))
     for case in ("formation-rank-4", "good-fortune-rank-4", "shieldbearer-guard-aura-rank-4"):
         table[case] = lambda w, m, c=case: (
-            run("general-327.py", "--case", c, "--revision", PIN, "--ffmpeg", ff, w), collect(w, [c], m))
+            run("general-327.py", "--case", c, "--revision", REVISION, "--ffmpeg", ff, w), collect(w, [c], m))
     table["javelineer-pinpoint-throw-rank-4"] = lambda w, m: (
         run("javelineer-proof.py", "--case", "pinpoint-throw", "--ffmpeg", ff, w),
         collect(w, ["javelineer-pinpoint-throw-rank-4"], m))

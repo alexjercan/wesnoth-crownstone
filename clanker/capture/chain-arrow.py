@@ -1,4 +1,4 @@
-"""Capture one real Wesnoth Chain Arrow rank from the fixed-art revision."""
+"""Capture one real Wesnoth Chain Arrow rank from the committed add-on."""
 
 import argparse
 from pathlib import Path
@@ -8,7 +8,7 @@ import subprocess
 import record
 import clipframe
 
-PINNED_REF = "6e2599e5e33c34eb782b2342726da71e361a2a19"
+PINNED_REF = "HEAD"
 
 
 def stage(out, rank):

@@ -1,6 +1,16 @@
 -- Only loaded by the temporary Javelin Fan capture profile.
 local units, tag = wesnoth.units, wml.tag
 local progression = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
+
+-- Later ranks need a minimum hero level. Raise the level without buying other skills.
+local function unlock(unit, id)
+    for _, branch in ipairs(progression.catalog[unit.type].branches) do
+        if branch.id == id then
+            local step = assert(branch.ranks[progression.rank(unit, id) + 1], id .. " is already maxed")
+            unit.variables.cp_hero_rank = math.max(progression.hero_rank(unit), step.min_rank)
+        end
+    end
+end
 local auras = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/combat_auras.lua")
 local x, y = 16, 24
 
@@ -38,6 +48,7 @@ function wesnoth.wml_actions.cp_capture_javelin_fan(cfg)
     progression.initialize(hero, wml.variables.cp_hero_rework == true)
     local function buy(branch, count)
         for _ = 1, count do
+            unlock(hero, branch)
             hero.experience = progression.cost(progression.hero_rank(hero))
             assert(progression.purchase(hero, branch))
         end

@@ -13,7 +13,7 @@ import time
 from fireburst import INPUTS, ROOT, SIZE, process, wait_for
 import clipframe
 
-REF = "cbe274aa83f16ed7ae176159af6fb3fe5ac00a9e"
+REF = "HEAD"
 CASES = (("hold_ground", 0), ("hold_ground", 4), ("iron_constitution", 4),
          ("anchor_stance", 0), ("anchor_stance", 4), ("intercept", 4))
 POSTER_SEC = {"hold_ground": "4.55", "iron_constitution": "12.6",

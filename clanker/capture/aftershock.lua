@@ -2,6 +2,16 @@
 -- aftershock.py supplies the local rank when it stages this file.
 local units, actions, tag = wesnoth.units, wesnoth.wml_actions, wml.tag
 local progression = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
+
+-- Later ranks need a minimum hero level. Raise the level without buying other skills.
+local function unlock(unit, id)
+    for _, branch in ipairs(progression.catalog[unit.type].branches) do
+        if branch.id == id then
+            local step = assert(branch.ranks[progression.rank(unit, id) + 1], id .. " is already maxed")
+            unit.variables.cp_hero_rank = math.max(progression.hero_rank(unit), step.min_rank)
+        end
+    end
+end
 local auras = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/combat_auras.lua")
 local x, y = 16, 24
 local expected = {
@@ -22,6 +32,7 @@ end
 
 local function buy(unit, branch, count)
     for _ = 1, count do
+        unlock(unit, branch)
         unit.experience = progression.cost(progression.hero_rank(unit))
         assert(progression.purchase(unit, branch), "Cannot purchase " .. branch)
     end
@@ -58,11 +69,6 @@ function actions.cp_capture_hero_demo(cfg)
     actions.terrain { x = x, y = y, radius = 5, terrain = "Gg" }
 
     local source = place("Hero_Shieldbearer", at(), 1)
-    if rank == 5 then
-        -- Reach hero rank 10 without boosting the initiating mace hit or its waves.
-        buy(source, "guard_aura", 4)
-        buy(source, "heavy_footing", 2)
-    end
     buy(source, "aftershock", rank)
     assert(progression.rank(source, "shock") == 0)
     local target = place("NE_Ranged_1", at("n"), 8)

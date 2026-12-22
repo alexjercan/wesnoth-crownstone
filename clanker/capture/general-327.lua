@@ -12,7 +12,7 @@ local function buy(unit, branch, count, isolate)
     local initial = progression.rank(unit, branch)
     local steps
     if isolate then
-        for _, spec in ipairs(progression.rework_catalog[unit.type].branches) do
+        for _, spec in ipairs(progression.catalog[unit.type].branches) do
             if spec.id == branch then steps = spec.ranks; break end
         end
     end
@@ -103,7 +103,6 @@ local function setup(case, rank)
             buy(general, "leadership", 1)
         end
         buy(general, "grand_rally", rank)
-        assert(progression.hero_rank(general) == 6 + rank)
         local five = hero("five", "Shieldbearer", 1, 16, 23, 32)
         local six = hero("six", "Shieldbearer", 1, 17, 26, 32)
         local target_five = hero("target_five", "Pyromancer", 2, 17, 23)

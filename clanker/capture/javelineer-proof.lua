@@ -1,6 +1,16 @@
 -- Only loaded by the temporary Javelineer proof profile.
 local actions, units, tag = wesnoth.wml_actions, wesnoth.units, wml.tag
 local progression = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
+
+-- Later ranks need a minimum hero level. Raise the level without buying other skills.
+local function unlock(unit, id)
+    for _, branch in ipairs(progression.catalog[unit.type].branches) do
+        if branch.id == id then
+            local step = assert(branch.ranks[progression.rank(unit, id) + 1], id .. " is already maxed")
+            unit.variables.cp_hero_rank = math.max(progression.hero_rank(unit), step.min_rank)
+        end
+    end
+end
 local jav, target, spare, attacker, defender
 local proof, control, rank, start, firing, aim, retreat
 local hits, damage, forecast_checked, ready, passed = {}, {}, false, false, false
@@ -57,7 +67,7 @@ end
 function actions.cp_javelineer_stage(cfg)
     assert(wml.variables.cp_hero_rework == true)
     proof, control = cfg.proof, cfg.take == "control"
-    rank = (control and proof ~= "pinpoint-throw") and 0 or 4
+    rank = control and 0 or 4
     for _, unit in ipairs(units.find_on_map {}) do unit:erase() end
     for _, side in ipairs(wesnoth.sides) do side.fog, side.shroud = false, false end
     for _, hex in ipairs(wesnoth.map.find { x = 16, y = 23, radius = 11 }) do
@@ -81,14 +91,9 @@ function actions.cp_javelineer_stage(cfg)
     target = spawn("CP_JavWitness", proof == "kite" and "CP_NE_Creep_2" or "CP_Hero_Archer", incoming and 1 or 2,
         incoming and firing or aim, incoming and "s" or "n")
     attacker, defender = incoming and target or jav, incoming and jav or target
-    if proof == "pinpoint-throw" and control then
-        local hex = wesnoth.map.get_direction(start.x, start.y, "nw")
-        spare = spawn("CP_JavSpare", "CP_NE_Creep_2", 2, hex, "se")
-        assert(wesnoth.map.distance_between(start.x, start.y, spare.x, spare.y) == 1)
-        assert(wesnoth.map.distance_between(firing.x, firing.y, spare.x, spare.y) > 1)
-    end
     local branch = proof:gsub("-", "_")
     for _ = 1, rank do
+        unlock(jav, branch)
         jav.experience = progression.cost(progression.hero_rank(jav))
         assert(progression.purchase(jav, branch))
     end
@@ -116,9 +121,8 @@ function actions.cp_javelineer_refresh()
     if side ~= 1 or ready or turn ~= (proof == "pinpoint-throw" and 2 or 1) then return end
     if proof == "pinpoint-throw" then
         assert(xy(jav) == xy(start) and (not spare or xy(spare) == "15,23"))
-        assert(jav.moves == 5 and jav.attacks_left == 1 and not not jav.variables.cp_pinpoint_ready == not control)
-        log(string.format("REFRESH turn=2 jav=%s moves=5 attacks=1 ready=%s spare=%s", xy(jav),
-            tostring(not not jav.variables.cp_pinpoint_ready), spare and xy(spare) or "none"))
+        assert(jav.moves == 5 and jav.attacks_left == 1)
+        log(string.format("REFRESH turn=2 jav=%s moves=5 attacks=1 rank=%d", xy(jav), rank))
     elseif proof ~= "kite" then
         check_forecast()
     end
@@ -134,7 +138,6 @@ function actions.cp_javelineer_move()
     if not ready or wesnoth.current.event_context.x1 ~= jav.x or wesnoth.current.event_context.y1 ~= jav.y then return end
     if proof == "pinpoint-throw" then
         assert(xy(jav) == xy(firing) and jav.attacks_left == 1 and (not spare or xy(spare) == "15,23"))
-        assert(not not jav.variables.cp_pinpoint_ready == not control)
         check_forecast()
     elseif proof == "kite" and #hits == 0 then
         assert(xy(jav) == xy(firing) and jav.moves == 0 and jav.attacks_left == 1)

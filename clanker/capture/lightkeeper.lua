@@ -202,9 +202,8 @@ function actions.cp_lightkeeper_strike(cfg)
     eq(target.id, enemy.id, "struck target")
     strikes[#strikes + 1] = cfg.hit and "hit" or "miss"
     if attacker.id == ally.id then
-        eq(target.variables.cp_guiding_side, nil, "mark consumed by strike event")
-        eq(target.variables.cp_guiding_source, nil, "mark source cleared")
-        eq(target.variables.cp_guiding_bonus, nil, "mark bonus cleared")
+        -- The mark stays for every strike until the Lightkeeper's next turn.
+        assert(target.variables.cp_guiding_side ~= nil, "mark stays after an allied strike")
     end
 end
 
@@ -230,11 +229,11 @@ function actions.cp_lightkeeper_attack_end()
         eq(table.concat(strikes, ","), "miss", "seeded allied strike")
         eq(enemy.hitpoints, marked_hp, "miss left target HP unchanged")
         eq(ally.attacks_left, 0, "ally action consumed")
-        log("ally fired one unforced miss; target remains at %d HP; mark cleared", enemy.hitpoints)
+        log("ally fired one unforced miss; target remains at %d HP; mark stays", enemy.hitpoints)
         -- Restore only the attack action for the post-strike dialog at the same hex.
         ally.attacks_left = 1
         local weapon = forecast(ally, enemy)
-        eq(weapon.chance_to_hit, 60, "post-miss accuracy")
+        eq(weapon.chance_to_hit, 80, "post-miss accuracy")
         forecast_log(ally, enemy, weapon)
         pass()
     end

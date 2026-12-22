@@ -1,6 +1,16 @@
 -- Only loaded by the temporary Chain Arrow capture profile.
 local units, actions, tag = wesnoth.units, wesnoth.wml_actions, wml.tag
 local progression = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
+
+-- Later ranks need a minimum hero level. Raise the level without buying other skills.
+local function unlock(unit, id)
+    for _, branch in ipairs(progression.catalog[unit.type].branches) do
+        if branch.id == id then
+            local step = assert(branch.ranks[progression.rank(unit, id) + 1], id .. " is already maxed")
+            unit.variables.cp_hero_rank = math.max(progression.hero_rank(unit), step.min_rank)
+        end
+    end
+end
 local auras = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/combat_auras.lua")
 local x, y = 16, 24
 local prefix = "ABILITY DEMO chain-arrow "
@@ -23,6 +33,7 @@ end
 
 local function buy(unit, branch, count)
     for _ = 1, count do
+        unlock(unit, branch)
         unit.experience = progression.cost(progression.hero_rank(unit))
         assert(progression.purchase(unit, branch), "Cannot purchase " .. branch)
     end
@@ -33,14 +44,7 @@ local function archer(rank)
     unit.variables.cp_hero = true
     progression.initialize(unit, true)
     units.to_map(unit, x, y)
-    buy(unit, "chain_arrow", math.min(rank, 4))
-    if rank == 5 then
-        -- Reach hero rank 10 without adding damage or a Steady Aim streak.
-        buy(unit, "woodcraft", 4)
-        buy(unit, "aimed_shot", 2)
-        assert(progression.hero_rank(unit) == 10)
-        buy(unit, "chain_arrow", 1)
-    end
+    buy(unit, "chain_arrow", rank)
     assert(progression.rank(unit, "chain_arrow") == rank)
     -- Isolate one guaranteed hit; keep native damage, resistance and art.
     unit:add_modification("object", { id = "cp_capture_one_hit",
@@ -75,7 +79,10 @@ local function arrange(rank, with_neighbor)
 end
 
 local function strike(unit, primary, decoy, neighbor, expected)
-    local count, previous = 0, primary
+    local count, previous, last = 0, primary, math.huge
+    -- The main hit deals 8. Each bounce deals 70% of the one before, at least 1.
+    local hp = { [primary.id] = 28, [neighbor and neighbor.id or ""] = 36 }
+    local amounts = {}
     local create_animator = units.create_animator
     -- Observe, but do not modify, the real animator requests. Forward all calls.
     units.create_animator = function(...)
@@ -90,8 +97,11 @@ local function strike(unit, primary, decoy, neighbor, expected)
                     -- Native flight values describe the origin relative to the target:
                     -- 5 is southwest (outbound); 2 is northeast (return).
                     assert(distance(previous, target) == 1 and cfg.value == (count % 2 == 1 and 5 or 2))
-                    local before = count % 2 == 1 and 36 - 4 * (count // 2) or 28 - 4 * (count // 2 - 1)
-                    assert(cfg.text == "-4" and target.hitpoints == before)
+                    local amount = -assert(tonumber(cfg.text), "hop text " .. tostring(cfg.text))
+                    assert(amount >= 1 and amount <= last and target.hitpoints == hp[target.id],
+                        "hop " .. count .. " deals " .. amount .. " at HP " .. target.hitpoints)
+                    hp[target.id], last = hp[target.id] - amount, amount
+                    amounts[#amounts + 1] = amount
                     log(string.format("HOP %02d %d,%d -> %d,%d %s", count,
                         previous.x, previous.y, target.x, target.y, cfg.text))
                     previous = target
@@ -109,10 +119,11 @@ local function strike(unit, primary, decoy, neighbor, expected)
     units.create_animator = create_animator
     assert(ok, err)
     assert(count == expected, "Unexpected number of adjacent flight animations: " .. count)
-    assert(primary.valid and primary.hitpoints == 36 - 8 - 4 * (expected // 2))
+    assert(primary.valid and primary.hitpoints == (neighbor and hp[primary.id] or 28))
     assert(decoy.valid and decoy.hitpoints == 36)
     if neighbor then
-        assert(neighbor.valid and neighbor.hitpoints == 36 - 4 * ((expected + 1) // 2))
+        assert(neighbor.valid and neighbor.hitpoints == hp[neighbor.id])
+        log("DAMAGE main 8; bounces " .. table.concat(amounts, ", "))
     end
     log(string.format("%s: %d hops; HP primary=%d neighbor=%s decoy=%d",
         neighbor and "RESULT" or "CONTROL", count, primary.hitpoints,

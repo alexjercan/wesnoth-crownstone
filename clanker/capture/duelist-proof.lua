@@ -2,6 +2,16 @@
 local units, actions, tag = wesnoth.units, wesnoth.wml_actions, wml.tag
 local interface = wesnoth.interface
 local progression = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
+
+-- Later ranks need a minimum hero level. Raise the level without buying other skills.
+local function unlock(unit, id)
+    for _, branch in ipairs(progression.catalog[unit.type].branches) do
+        if branch.id == id then
+            local step = assert(branch.ranks[progression.rank(unit, id) + 1], id .. " is already maxed")
+            unit.variables.cp_hero_rank = math.max(progression.hero_rank(unit), step.min_rank)
+        end
+    end
+end
 local start = { x = 14, y = 7 }
 local function south(n) return { x = start.x, y = start.y + n } end
 local gate, goal = south(1), south(3)
@@ -56,7 +66,7 @@ local function forecast()
     local _, _, weapon = wesnoth.simulate_combat(a, 1, d)
     local damage, blows, chance = weapon.damage, weapon.num_blows, weapon.chance_to_hit
     local expected = branch == "flurry" and (rank == 0 and { 6, 4, 60 } or { 8, 6, 60 })
-        or (rank == 0 and { 12, 2, 60 } or { 12, 2, 20 })
+        or (rank == 0 and { 12, 2, 60 } or { 12, 2, 30 })
     assert(damage == expected[1] and blows == expected[2] and chance == expected[3],
         string.format("Forecast: got %d-%d at %d%%", damage, blows, chance))
     log(string.format("native forecast from %d,%d to %d,%d: %d-%d at %d%%", a.x, a.y, d.x, d.y,
@@ -108,7 +118,7 @@ function actions.cp_duelist_capture_setup(cfg)
     local hero_side = branch == "evasion" and 2 or 1
     hero = spawn("cp_duelist_capture_hero", "CP_Hero_Duelist", hero_side, start, "s")
     local start_rank = 0
-    for _, spec in ipairs(progression.rework_catalog[hero.type].branches) do
+    for _, spec in ipairs(progression.catalog[hero.type].branches) do
         if spec.id == branch then
             for pick = 1, rank do start_rank = math.max(start_rank, spec.ranks[pick].min_rank - pick + 1) end
             break
@@ -117,10 +127,11 @@ function actions.cp_duelist_capture_setup(cfg)
     -- Keep this comparison free of unrelated skill effects.
     hero.variables.cp_hero_rank = start_rank
     for _ = 1, rank do
+        unlock(hero, branch)
         hero.experience = progression.cost(progression.hero_rank(hero))
         assert(progression.purchase(hero, branch), "Cannot purchase " .. branch)
     end
-    assert(progression.rank(hero, branch) == rank and progression.hero_rank(hero) == start_rank + rank)
+    assert(progression.rank(hero, branch) == rank)
     assert(hero.__cfg.image == "units/human-loyalists/duelist.png" and hero.attacks[1].name == "saber")
     if branch == "ghost_step" then
         assert(hero.max_moves == 8 and hero.vision == 8, "Ghost Step did not retain movement and vision")

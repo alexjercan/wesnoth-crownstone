@@ -10,7 +10,7 @@ sys.dont_write_bytecode = True
 from record import EVENTS, FIXTURE, INPUTS, ROOT, capture
 import clipframe
 
-PINNED_REF = "6e2599e5e33c34eb782b2342726da71e361a2a19"
+PINNED_REF = "HEAD"
 DEMO = "sweeping-spear"
 CROP = clipframe.crop("448:624:328:32")
 

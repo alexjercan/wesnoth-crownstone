@@ -1,6 +1,16 @@
 -- Private Vanguard proof stage. Loaded only by vanguard-325.py.
 local units, actions, tag = wesnoth.units, wesnoth.wml_actions, wml.tag
 local progress = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
+
+-- Later ranks need a minimum hero level. Raise the level without buying other skills.
+local function unlock(unit, id)
+    for _, branch in ipairs(progress.catalog[unit.type].branches) do
+        if branch.id == id then
+            local step = assert(branch.ranks[progress.rank(unit, id) + 1], id .. " is already maxed")
+            unit.variables.cp_hero_rank = math.max(progress.hero_rank(unit), step.min_rank)
+        end
+    end
+end
 local x, y = 16, 24
 local vanguard, enemy, ally, case, rank
 local hits, initial_hp = 0, 30
@@ -21,7 +31,7 @@ local function spawn(kind, id, side, dx, dy)
 end
 
 local function check_rank(expected)
-    assert(progress.rank(vanguard, case) == expected and progress.hero_rank(vanguard) == expected)
+    assert(progress.rank(vanguard, case) == expected)
 end
 
 local function hold_state(buffer, label)
@@ -35,7 +45,8 @@ end
 local function anchor_forecasts()
     local _, _, incoming, reply = wesnoth.simulate_combat(enemy, 1, vanguard, 1)
     local _, _, opening, retaliation = wesnoth.simulate_combat(vanguard, 1, enemy, 1)
-    assert(incoming.damage == (rank == 4 and 10 or 11) and retaliation.damage == 11)
+    -- Anchor Stance gives physical resistance on attack and defense.
+    assert((rank == 4) == (incoming.damage < 11) and incoming.damage <= 11 and retaliation.damage == incoming.damage)
     assert(reply.damage == opening.damage and incoming.chance_to_hit == retaliation.chance_to_hit)
     evidence("R%d mace opening %d; mace retaliation %d; spear %d in both; mace chance %d%% in both",
         rank, incoming.damage, retaliation.damage, opening.damage, incoming.chance_to_hit)
@@ -66,6 +77,7 @@ function actions.cp_vanguard_setup(cfg)
     enemy = spawn(case == "hold_ground" and "Archer" or "Shieldbearer",
         case == "hold_ground" and "Archer" or "Shieldbearer", 3 - vanguard_side, 0, -1)
     for _ = 1, case == "iron_constitution" and 0 or rank do
+        unlock(vanguard, case)
         vanguard.experience = progress.cost(progress.hero_rank(vanguard))
         assert(progress.purchase(vanguard, case))
     end

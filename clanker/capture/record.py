@@ -18,7 +18,7 @@ SIZE = "1280x800"
 HERO_DEMOS = (
     "vanguard", "archer", "pyromancer", "shieldbearer", "duelist", "rider", "general", "frostcaller", "lightkeeper",
 )
-PINNED_REF = "6e2599e5e33c34eb782b2342726da71e361a2a19"
+PINNED_REF = "HEAD"
 INPUTS = ("_main.cfg", "scenarios", "data", "eras", "gui", "images", "lua", "maps", "units")
 EVENTS = """
     [event]

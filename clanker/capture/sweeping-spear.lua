@@ -1,6 +1,16 @@
 -- Only loaded by the temporary Sweeping Spear capture profile.
 local units, actions, tag = wesnoth.units, wesnoth.wml_actions, wml.tag
 local progression = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
+
+-- Later ranks need a minimum hero level. Raise the level without buying other skills.
+local function unlock(unit, id)
+    for _, branch in ipairs(progression.catalog[unit.type].branches) do
+        if branch.id == id then
+            local step = assert(branch.ranks[progression.rank(unit, id) + 1], id .. " is already maxed")
+            unit.variables.cp_hero_rank = math.max(progression.hero_rank(unit), step.min_rank)
+        end
+    end
+end
 local auras = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/combat_auras.lua")
 local x, y = 16, 24
 
@@ -34,6 +44,7 @@ function actions.cp_capture_sweeping_spear(cfg)
     progression.initialize(hero, true)
     local function buy(branch, count)
         for _ = 1, count do
+            unlock(hero, branch)
             hero.experience = progression.cost(progression.hero_rank(hero))
             assert(progression.purchase(hero, branch), "Cannot purchase " .. branch)
         end
@@ -46,7 +57,6 @@ function actions.cp_capture_sweeping_spear(cfg)
         buy("sweeping_spear", 1)
     end
     assert(hero.variables.cp_hero_rework and progression.rank(hero, "sweeping_spear") == rank)
-    assert(progression.hero_rank(hero) == (rank == 5 and 11 or rank))
     -- Isolate one guaranteed hit without changing damage, resistance, or art.
     hero:add_modification("object", { id = "cp_capture_one_hit",
         tag.effect { apply_to = "attack", name = "spear", set_attacks = 1,

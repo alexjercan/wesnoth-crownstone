@@ -12,7 +12,7 @@ import time
 from record import FIXTURE, INPUTS, ROOT, SIZE, process, wait_for
 import clipframe
 
-REF = "cbe274aa83f16ed7ae176159af6fb3fe5ac00a9e"
+REF = "HEAD"
 CASES = {
     "critical-strike-rank-4": [("critical_strike", 4, "no-proc"), ("critical_strike", 4, "proc")],
     "ghost-step-rank-3-zoc": [("ghost_step", 2, "path"), ("ghost_step", 3, "path")],

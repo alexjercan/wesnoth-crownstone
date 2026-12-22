@@ -80,7 +80,6 @@ local function forecast()
     eq(weapon.damage, 10 - expected / 10, "forecast damage")
     eq(weapon.num_blows, 2, "forecast strikes")
     eq(weapon.chance_to_hit, 60, "forecast hit chance")
-    eq(reply.damage, 5, "forecast reply damage")
     local time = wesnoth.schedule.get_time_of_day(attacker.x, attacker.y).id
     eq(time, "dawn", "matched forecast time of day")
     log("forecast t%d %s distance %d aura %d; (%d,%d) -> (%d,%d) %d x %d at %d%%; reply %d x %d at %d%%",

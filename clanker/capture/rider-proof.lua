@@ -1,6 +1,16 @@
 -- Loaded only in the staged Rider proof scenario.
 local actions, units, tag = wesnoth.wml_actions, wesnoth.units, wml.tag
 local progression = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
+
+-- Later ranks need a minimum hero level. Raise the level without buying other skills.
+local function unlock(unit, id)
+    for _, branch in ipairs(progression.catalog[unit.type].branches) do
+        if branch.id == id then
+            local step = assert(branch.ranks[progression.rank(unit, id) + 1], id .. " is already maxed")
+            unit.variables.cp_hero_rank = math.max(progression.hero_rank(unit), step.min_rank)
+        end
+    end
+end
 local auras = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/combat_auras.lua")
 local cases = { momentum = "Momentum", recon = "Recon", trailblazer = "Trailblazer", second_wind = "Second Wind" }
 local case, rank, rider, enemy, day_vision, kills, steps, total
@@ -15,6 +25,7 @@ end
 
 local function buy(branch, count)
     for _ = 1, count do
+        unlock(rider, branch)
         rider.experience = progression.cost(progression.hero_rank(rider))
         assert(progression.purchase(rider, branch), "Cannot purchase " .. branch)
     end
@@ -50,7 +61,7 @@ function actions.cp_rider_proof_setup(cfg)
         buy("recon", 2)
     elseif case == "second_wind" then
         -- Stage unlocked Momentum without changing the board's movement or HP.
-        for _, spec in ipairs(progression.rework_catalog[rider.type].branches) do
+        for _, spec in ipairs(progression.catalog[rider.type].branches) do
             if spec.id == "momentum" then rider.variables.cp_hero_rank = spec.ranks[1].min_rank; break end
         end
         buy("momentum", 1)
@@ -82,14 +93,16 @@ function actions.cp_rider_proof_setup(cfg)
         end
         counter("baseline", case == "momentum" and 9 or 8, 1, case == "momentum" and 39 or 20)
     elseif case == "recon" then
-        day_vision = 8
-        enemy = witness(12, 4, "rider_vision_witness", false)
+        day_vision = rider.vision
+        -- The witness stands one hex past daylight vision.
+        enemy = witness(rider.x + day_vision + 1, 4, "rider_vision_witness", false)
         equal("daylight-edge distance", wesnoth.map.distance_between(rider.x, rider.y, enemy.x, enemy.y), day_vision + 1)
     elseif case == "trailblazer" then
-        local _, cost = wesnoth.paths.find_path(rider, 7, 5)
-        equal("corridor path cost", cost, rank == 4 and 3 or 8)
+        -- Forest then swamp: all 7 moves at rank 0.
+        local _, cost = wesnoth.paths.find_path(rider, 6, 5)
+        equal("corridor path cost", cost, rank == 4 and 2 or rider.max_moves)
         equal("wall impassable", rider:movement_on("Xv") > rider.max_moves, true)
-        log("path: (4,5) to (7,5), stock path cost=%d, starts at %d moves", cost, rider.moves)
+        log("path: (4,5) to (6,5), stock path cost=%d, starts at %d moves", cost, rider.moves)
     end
     actions.redraw { clear_shroud = true }
     log("READY")
@@ -134,14 +147,14 @@ function actions.cp_rider_proof_move()
     equal("route hex x", ctx.x1, 4 + steps)
     local terrain = wesnoth.current.map[{ ctx.x1, ctx.y1 }]
     local cost = rider:movement_on(terrain)
-    equal("entered hex cost", cost, rank == 4 and 1 or ({ 3, 4, 1 })[steps])
+    equal("entered hex cost", cost, rank == 4 and 1 or ({ 3, 4 })[steps])
     log("entered %d,%d (%s) with cost %d", ctx.x1, ctx.y1, terrain, cost)
 end
 
 function actions.cp_rider_proof_arrive()
-    if case ~= "trailblazer" or rider.x ~= 7 then return end
-    equal("route length", steps, 3)
-    counter("arrival", rank == 4 and 5 or 0, 1, 39)
+    if case ~= "trailblazer" or rider.x ~= 6 then return end
+    equal("route length", steps, 2)
+    counter("arrival", rank == 4 and rider.max_moves - 2 or 0, 1, rider.max_hitpoints)
     log("PASS Trailblazer R%d", rank)
 end
 

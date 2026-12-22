@@ -13,7 +13,7 @@ import time
 from fireburst import INPUTS, ROOT, SIZE, process, wait_for
 import clipframe
 
-REF = "cbe274aa83f16ed7ae176159af6fb3fe5ac00a9e"
+REF = "HEAD"
 CASES = (("cinderfield", 4), ("ember_brand", 4), ("backdraft", 0), ("backdraft", 4), ("spellshield", 4))
 
 

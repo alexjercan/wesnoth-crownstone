@@ -13,7 +13,7 @@ import clipframe
 FIXTURE = Path(__file__).resolve().parent
 ROOT = FIXTURE.parents[1]
 SIZE = "1280x800"
-REF = "6e2599e5e33c34eb782b2342726da71e361a2a19"
+REF = "HEAD"
 INPUTS = ("_main.cfg", "scenarios", "data", "eras", "gui", "images", "lua", "maps", "units")
 EVENTS = """
     [event]

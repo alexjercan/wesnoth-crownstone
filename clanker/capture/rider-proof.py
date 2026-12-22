@@ -13,7 +13,7 @@ from native_audio import add_options, game_audio, resolve_revision, start_record
 from record import FIXTURE, INPUTS, ROOT, process, wait_for
 import clipframe
 
-REF = "cbe274aa83f16ed7ae176159af6fb3fe5ac00a9e"
+REF = "HEAD"
 SECOND_WIND_R4_REF = "6eaca012cf55eab03e381f511b59af729f01964c"
 SIZE = "1024x768"
 CASES = {"momentum": (4, 5), "recon": (0, 1), "trailblazer": (0, 4), "second_wind": (0, 4)}
@@ -165,11 +165,11 @@ def combat(board, case, rank, check):
 
 def trailblazer(board, check):
     board.click(4, 5)
-    board.hover(7, 5)
+    board.hover(6, 5)
     time.sleep(2.2)
     board.input("click", 1)
     check("RIDER PASS", 8)
-    board.hover(7, 5)
+    board.hover(6, 5)
     time.sleep(2.0)
 
 

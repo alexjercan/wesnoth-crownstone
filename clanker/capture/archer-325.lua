@@ -1,6 +1,16 @@
 -- Private Archer proof stage. Loaded only by archer-325.py.
 local units, actions, ui = wesnoth.units, wesnoth.wml_actions, wesnoth.interface
 local progress = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
+
+-- Later ranks need a minimum hero level. Raise the level without buying other skills.
+local function unlock(unit, id)
+    for _, branch in ipairs(progress.catalog[unit.type].branches) do
+        if branch.id == id then
+            local step = assert(branch.ranks[progress.rank(unit, id) + 1], id .. " is already maxed")
+            unit.variables.cp_hero_rank = math.max(progress.hero_rank(unit), step.min_rank)
+        end
+    end
+end
 local x, y = 16, 24
 local archer, target, case, rank
 local strike, hp = 0, nil
@@ -64,10 +74,11 @@ function actions.cp_archer_setup(cfg)
         case == "steady_aim" and "Orcish Warrior" or wood and "Vanguard" or "Pyromancer",
         3 - archer_side, y - (wood and 2 or 1))
     for _ = 1, rank do
+        unlock(archer, case)
         archer.experience = progress.cost(progress.hero_rank(archer))
         assert(progress.purchase(archer, case))
     end
-    assert(progress.rank(archer, case) == rank and progress.hero_rank(archer) == rank)
+    assert(progress.rank(archer, case) == rank)
     assert(archer.__cfg.image == "units/elves-wood/marksman.png" and archer.attacks[1].name == "bow")
     archer.moves = archer.max_moves
     evidence("%s R%d; Archer %s, witness %s; turn %d", case, rank, map[archer], map[target], wesnoth.current.turn)

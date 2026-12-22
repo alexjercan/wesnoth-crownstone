@@ -13,7 +13,7 @@ import time
 from fireburst import INPUTS, ROOT, SIZE, process, wait_for
 import clipframe
 
-REF = "cbe274aa83f16ed7ae176159af6fb3fe5ac00a9e"
+REF = "HEAD"
 SEED = 1
 CASES = {"steady_aim": (4,), "woodcraft": (3, 4), "aimed_shot": (0, 4), "quiet_draw": (0, 4)}
 CENTER, NORTH, SCOUT = (550, 414), (550, 270), (550, 126)

@@ -1,6 +1,16 @@
 -- Private Pyromancer proof stage. Loaded only by pyromancer-325.py.
 local units, actions, tag = wesnoth.units, wesnoth.wml_actions, wml.tag
 local progression = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
+
+-- Later ranks need a minimum hero level. Raise the level without buying other skills.
+local function unlock(unit, id)
+    for _, branch in ipairs(progression.catalog[unit.type].branches) do
+        if branch.id == id then
+            local step = assert(branch.ranks[progression.rank(unit, id) + 1], id .. " is already maxed")
+            unit.variables.cp_hero_rank = math.max(progression.hero_rank(unit), step.min_rank)
+        end
+    end
+end
 local x, y = 16, 24
 local caster, target, first, second, witness
 local case
@@ -28,6 +38,7 @@ end
 
 local function buy(unit, branch, count)
     for _ = 1, count do
+        unlock(unit, branch)
         unit.experience = progression.cost(progression.hero_rank(unit))
         assert(progression.purchase(unit, branch))
     end

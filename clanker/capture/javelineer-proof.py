@@ -12,7 +12,7 @@ import time
 import record
 import clipframe
 
-PIN = "cbe274aa83f16ed7ae176159af6fb3fe5ac00a9e"
+PIN = "HEAD"
 CASES = ("kite", "set-javelin", "pinpoint-throw", "javelin-quiver")
 PREFIX = "JAVELINEER "
 

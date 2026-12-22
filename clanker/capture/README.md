@@ -2,7 +2,7 @@
 
 ## Published clip frame
 
-Every clip on the website and in the handbook uses one frame: a 1024 x 640 crop of the capture window at 1:1 scale, at 30 fps. [`clipframe.py`](clipframe.py) holds the frame size, the crop that centers the frame on each driver's action area, and a shared encoder for drivers without their own encode step. It also stages pinned revisions from before the `wesnoth_moba` folder rename.
+Every clip on the website and in the handbook uses one frame: a 1024 x 640 crop of the capture window at 1:1 scale, at 30 fps. [`clipframe.py`](clipframe.py) holds the frame size, the crop that centers the frame on each driver's action area, and a shared encoder for drivers without their own encode step. It also stages older revisions from before the `wesnoth_moba` folder rename.
 
 Re-record all published clips in one run. Use an FFmpeg build with `x11grab`:
 
@@ -12,7 +12,7 @@ set run (mktemp -d /tmp/crownstone-clips.XXXXXX)
 nix develop --command python3 -B clanker/capture/rerecord_published.py --ffmpeg $ff $run
 ```
 
-[`rerecord_published.py`](rerecord_published.py) runs each driver at its pinned revision and writes the finished MP4, WebM and WebP files to `$run/media`. Use `--only` with clip stems to repeat single clips. Review each clip before you copy it to `clanker/media/`. The crops and trims in the older sections below describe how the earlier clips were cut.
+All drivers record the committed `HEAD` by default, so the clips show the current rules. Commit gameplay changes before you record. Each fixture raises the hero level that a skill rank needs, without buying other skills, so the sidebar can show a higher hero level than the number of skills. [`rerecord_published.py`](rerecord_published.py) runs each driver and writes the finished MP4, WebM and WebP files to `$run/media`. Use `--only` with clip stems to repeat single clips. Review each clip before you copy it to `clanker/media/`. The crops and trims in the older sections below describe how the earlier clips were cut.
 
 
 Use Wesnoth 1.18.8, Python 3, Xvfb, Git, tar, and an FFmpeg build with `x11grab`, `libx264`, `libvpx-vp9`, and `libwebp`. Run from the repository root in Fish:

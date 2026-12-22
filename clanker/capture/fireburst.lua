@@ -1,6 +1,16 @@
 -- Only loaded by the private Fireburst capture scenario.
 local units, actions, tag = wesnoth.units, wesnoth.wml_actions, wml.tag
 local progression = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
+
+-- Later ranks need a minimum hero level. Raise the level without buying other skills.
+local function unlock(unit, id)
+    for _, branch in ipairs(progression.catalog[unit.type].branches) do
+        if branch.id == id then
+            local step = assert(branch.ranks[progression.rank(unit, id) + 1], id .. " is already maxed")
+            unit.variables.cp_hero_rank = math.max(progression.hero_rank(unit), step.min_rank)
+        end
+    end
+end
 local auras = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/combat_auras.lua")
 local x, y = 16, 24
 local red_mage = "units/human-magi/red-mage.png"
@@ -33,6 +43,7 @@ end
 
 local function buy(unit, branch, rank)
     for _ = 1, rank do
+        unlock(unit, branch)
         unit.experience = progression.cost(progression.hero_rank(unit))
         assert(progression.purchase(unit, branch), "Cannot purchase " .. branch)
     end
@@ -57,7 +68,6 @@ function actions.cp_capture_fireburst(cfg)
     buy(caster, "backdraft", 1)
     buy(caster, "cinderfield", 1)
     buy(caster, "fireburst", rank)
-    assert(progression.hero_rank(caster) == rank + 6)
     assert(caster.__cfg.image == red_mage, "Not using fixed Red Mage art")
 
     local target = spawn("NE_Creep_1", at("n"), 8)
