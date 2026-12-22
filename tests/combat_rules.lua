@@ -924,8 +924,9 @@ local function check_hold_ground_and_command()
 end
 
 -- Grand Rally ranks 0-5 give radius 1, 2, 3, 4, 5, 5 in the rule, the forecast and the overlay.
--- Heroes and creeps deal 25% of their weapon damage to structures, rounded down
--- per strike. Critical hits and vampirism do not work against structures.
+-- Heroes and creeps deal 25% of their weapon damage to towers, rounded down per
+-- strike. Barracks and the Crownstone take full damage. Critical hits and
+-- vampirism do not work against any structure.
 local function has_structure_special(unit)
     for special in wml.child_range(unit.attacks[1].specials, "damage") do
         if special.id == "cp_structure_damage" then return true end
@@ -936,7 +937,7 @@ end
 local function check_structure_damage()
     for _, case in ipairs {
         { "CP_Outer_Tower", 10, 2 }, { "CP_Inner_Tower", 11, 2 }, { "CP_Base_Tower", 7, 1 },
-        { "CP_Barracks", 12, 3 }, { "CP_Crownstone", 3, 0 },
+        { "CP_Barracks_Gate", 9, 2 }, { "CP_Barracks", 12, 12 }, { "CP_Crownstone", 3, 3 },
     } do
         local structure_type, damage, expected = table.unpack(case)
         local structure = spawn(structure_type, 7, at("s"), nil, "neutral")
@@ -967,13 +968,29 @@ local function check_structure_damage()
     clear()
     -- A strike that deals 0 leaves no damage marker, so the structure still recovers.
     hero = fighter("Duelist", 2, at())
+    tower = spawn("CP_Base_Tower", 7, at("s"), nil, "neutral")
+    resist(tower)
+    hp(tower, 1000)
+    weapon(hero, 3, 2)
+    log = attack(hero, tower)
+    same(list(log.attacker) .. "/" .. lost(tower), "0,0/0", "A quarter of 3 must deal 0")
+    assert(not tower.variables.cp_took_damage, "A 0 damage strike marked the tower as damaged")
+    clear()
+    -- Barracks and the Crownstone take the full weapon damage in real strikes too.
+    for _, structure_type in ipairs { "CP_Barracks", "CP_Crownstone" } do
+        hero = fighter("Duelist", 2, at())
+        local structure = spawn(structure_type, 7, at("s"), nil, "neutral")
+        resist(structure)
+        hp(structure, 1000)
+        weapon(hero, 7, 2)
+        log = attack(hero, structure)
+        same(list(log.attacker) .. "/" .. lost(structure), "7,7/14", "Full damage against " .. structure_type)
+        clear()
+    end
+    hero = fighter("Duelist", 2, at())
     local crownstone = spawn("CP_Crownstone", 7, at("s"), nil, "neutral")
     resist(crownstone)
     hp(crownstone, 1000)
-    weapon(hero, 3, 2)
-    log = attack(hero, crownstone)
-    same(list(log.attacker) .. "/" .. lost(crownstone), "0,0/0", "A quarter of 3 must deal 0")
-    assert(not crownstone.variables.cp_took_damage, "A 0 damage strike marked the Crownstone as damaged")
     -- A protected structure takes no damage.
     crownstone.status.invulnerable = true
     weapon(hero, 20, 2)
@@ -991,6 +1008,21 @@ local function check_structure_damage()
     with_roll(1, function() attack(hero, tower) end)
     same(1000 - tower.hitpoints, 10, "A critical hit applied against a structure")
     same(hero.hitpoints, 500, "Vampirism healed from a structure")
+    -- Barracks and the Crownstone take full damage, but still no critical hit or vampirism.
+    for _, structure_type in ipairs { "CP_Barracks", "CP_Crownstone" } do
+        local hero2 = fighter("Duelist", 2, at("n"))
+        local structure = spawn(structure_type, 7, at("n", "n"), nil, "neutral")
+        resist(structure)
+        hp(structure, 1000)
+        weapon(hero2, 20, 2)
+        equip(hero2, "keen-fang", "siphon-vial")
+        hero2.hitpoints = 500
+        with_roll(1, function() attack(hero2, structure) end)
+        same(1000 - structure.hitpoints, 40, "A critical hit applied against " .. structure_type)
+        same(hero2.hitpoints, 500, "Vampirism healed from " .. structure_type)
+        hero2:erase()
+        structure:erase()
+    end
     -- The same on a lethal hit.
     tower.hitpoints = 5
     with_roll(1, function() attack(hero, tower) end)

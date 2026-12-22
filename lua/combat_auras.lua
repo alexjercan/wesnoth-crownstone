@@ -31,6 +31,8 @@ local SNAPSHOT = "cp_combat_snapshot"
 local ACCURACY_CAP, ACCURACY_FLOOR = 90, 20
 -- The fountain cannot take damage, so it is not in this list.
 auras.STRUCTURE_TYPES = "CP_Outer_Tower,CP_Inner_Tower,CP_Barracks_Gate,CP_Base_Tower,CP_Barracks,CP_Crownstone"
+auras.TOWER_TYPES = "CP_Outer_Tower,CP_Inner_Tower,CP_Barracks_Gate,CP_Base_Tower"
+-- Weapons deal this part of their damage to towers. Barracks and the Crownstone take full damage.
 auras.STRUCTURE_DAMAGE = 0.25
 auras.OBJECT, auras.FIELDS = OBJECT, FIELDS
 
@@ -205,7 +207,7 @@ function auras.object(unit_type)
     end
     -- No name, so the special stays hidden in the sidebar.
     specials[#specials + 1] = tags.damage { id = "cp_structure_damage",
-        multiply = auras.STRUCTURE_DAMAGE, tags.filter_opponent { type = auras.STRUCTURE_TYPES } }
+        multiply = auras.STRUCTURE_DAMAGE, tags.filter_opponent { type = auras.TOWER_TYPES } }
     return { id = OBJECT,
         tags.effect { apply_to = "attack", tags.set_specials(specials) },
         tags.effect { apply_to = "new_ability", tags.abilities(resistances()) },

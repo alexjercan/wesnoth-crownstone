@@ -10,7 +10,7 @@ The native attack forecast, the sidebar resistances, and the real strikes use th
 | --- | --- | --- |
 | `cp_aura_damage_offense`, `cp_aura_damage_defense` | `[damage] add` | Creep-only item damage, Steady Aim, Shock, Woodland Marksman, Leadership, Lance Charge, Winter Dread. On offense against a hero: Intercept |
 | `cp_aura_accuracy_offense`, `cp_aura_accuracy_defense` | `[chance_to_hit] add` | Aimed Shot (offense only), Good Fortune, Guiding Light, Pinpoint Throw, Blinding Light |
-| `cp_structure_damage` | `[damage] multiply` | 25% damage against towers, barracks and the Crownstone |
+| `cp_structure_damage` | `[damage] multiply` | 25% damage against towers. Barracks and the Crownstone take full damage |
 | `cp_rework_physical`, `cp_rework_magical` | `[resistance]` abilities | Formation, Guard Aura, Rime Armor, Beacon, and the Searing Heat penalty |
 
 `traits.auras()` in `lua/hero_traits.lua` is the reference rule. The WFL formulas must give the same values. The smoke test compares them field by field.
