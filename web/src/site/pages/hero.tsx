@@ -243,51 +243,53 @@ function SkillPanel({ hero, branch }: { hero: Hero; branch: Branch }) {
                 )}
             </div>
             <div class="ability-card">
-                <header class="ability-head">
-                    <StockImage path={branch.icon} size={60} />
-                    <div>
-                        <h3>{branch.title}</h3>
-                        {branch.signature && <span class="signature">Signature</span>}
-                    </div>
-                </header>
-                <p class="ability-text">{branch.description}</p>
-                <h4 class="eyebrow">
-                    Ranks <span class="count">{branch.ranks.length}</span>
-                </h4>
-                <ul class="rank-lines" role="list">
-                    {rankLines(branch.ranks).map((line) => {
-                        const named = line.first === line.last && /^([A-Z][A-Za-z' ]+): (.+)$/.exec(line.text);
-                        return (
-                            <li>
-                                <span class="rank-tag">{rankLabel(line)}</span>
-                                <p>
-                                    {named ? <><strong>{named[1]}:</strong> {named[2]}</> : line.text}
-                                    {line.minLevel && <span class="rank-level">Level {line.minLevel}+</span>}
-                                </p>
-                            </li>
-                        );
-                    })}
-                </ul>
-                {buttons.length > 0 && (
-                    <div class="demo-bar">
-                        <span class="eyebrow">Watch</span>
-                        {buttons.map(({ id, label }) => (
-                            <button type="button" class="demo-button" data-demo={id} aria-pressed="false" hidden>
-                                {id.startsWith("demo-") && <span aria-hidden="true">{"\u25B6"} </span>}
-                                {label}
-                            </button>
-                        ))}
-                    </div>
-                )}
-                {demos.map(({ id, demo }) => (
-                    <p class="demo-caption" id={`${id}-caption`} data-demo={id}>
-                        <strong>{demo.title}</strong> {demo.summary}
-                    </p>
-                ))}
-                {branch.diagramCaption && (
-                    <p class="demo-caption" id={`diagram-${branch.id}-caption`} data-demo={`diagram-${branch.id}`}
-                        dangerouslySetInnerHTML={{ __html: branch.diagramCaption }} />
-                )}
+                <div class="ability-card-body">
+                    <header class="ability-head">
+                        <StockImage path={branch.icon} size={60} />
+                        <div>
+                            <h3>{branch.title}</h3>
+                            {branch.signature && <span class="signature">Signature</span>}
+                        </div>
+                    </header>
+                    <p class="ability-text">{branch.description}</p>
+                    <h4 class="eyebrow">
+                        Ranks <span class="count">{branch.ranks.length}</span>
+                    </h4>
+                    <ul class="rank-lines" role="list">
+                        {rankLines(branch.ranks).map((line) => {
+                            const named = line.first === line.last && /^([A-Z][A-Za-z' ]+): (.+)$/.exec(line.text);
+                            return (
+                                <li>
+                                    <span class="rank-tag">{rankLabel(line)}</span>
+                                    <p>
+                                        {named ? <><strong>{named[1]}:</strong> {named[2]}</> : line.text}
+                                        {line.minLevel && <span class="rank-level">Level {line.minLevel}+</span>}
+                                    </p>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                    {buttons.length > 0 && (
+                        <div class="demo-bar">
+                            <span class="eyebrow">Watch</span>
+                            {buttons.map(({ id, label }) => (
+                                <button type="button" class="demo-button" data-demo={id} aria-pressed="false" hidden>
+                                    {id.startsWith("demo-") && <span aria-hidden="true">{"\u25B6"} </span>}
+                                    {label}
+                                </button>
+                            ))}
+                        </div>
+                    )}
+                    {demos.map(({ id, demo }) => (
+                        <p class="demo-caption" id={`${id}-caption`} data-demo={id}>
+                            <strong>{demo.title}</strong> {demo.summary}
+                        </p>
+                    ))}
+                    {branch.diagramCaption && (
+                        <p class="demo-caption" id={`diagram-${branch.id}-caption`} data-demo={`diagram-${branch.id}`}
+                            dangerouslySetInnerHTML={{ __html: branch.diagramCaption }} />
+                    )}
+                </div>
             </div>
         </div>
     );

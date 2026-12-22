@@ -1400,7 +1400,7 @@ thead th {
 /* Ability details */
 
 .ability-details {
-    max-width: 66rem;
+    max-width: 80rem;
     margin: 0 auto;
     padding: 2rem 1.2rem 1rem;
 }
@@ -1654,14 +1654,27 @@ thead th {
    keeps one height on desktop, so switching skills or demos does not move
    the page. The video fills the left frame; long text scrolls in the card. */
 @media (min-width: 901px) {
+    /* Demo clips are 1024x640. The 16:10 media frame sets the panel height. */
     .is-tabbed .ability-panel {
-        height: 36rem;
-        grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
     }
 
     .is-tabbed .ability-media {
+        aspect-ratio: 16 / 10;
+        grid-template: minmax(0, 1fr) / minmax(0, 1fr);
         min-height: 0;
+        padding: 0;
         overflow: hidden;
+    }
+
+    .is-tabbed .ability-media > * {
+        grid-area: 1 / 1;
+        height: 100%;
+    }
+
+    .is-tabbed .ability-card {
+        position: relative;
+        padding: 0;
     }
 
     .is-tabbed .ability-media figure,
@@ -1672,7 +1685,7 @@ thead th {
     }
 
     .is-tabbed .ability-media figure.demo {
-        display: grid;
+        display: block;
     }
 
     .is-tabbed .ability-media figure[hidden] {
@@ -1691,8 +1704,11 @@ thead th {
         max-height: 100%;
     }
 
-    .is-tabbed .ability-card {
-        min-height: 0;
+    /* The card takes the media frame height and scrolls long text. */
+    .is-tabbed .ability-card > .ability-card-body {
+        position: absolute;
+        inset: 0;
+        padding: 1.2rem 1.4rem;
         overflow-y: auto;
     }
 }

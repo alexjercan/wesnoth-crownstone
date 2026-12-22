@@ -135,6 +135,34 @@ for (const [hero, terrain, value] of terrainExpect) {
     if (found !== value) errors.push(`/hero/${hero}/: ${terrain} defense is ${found}, expected ${value}`);
 }
 
+// Every skill demo clip uses one frame size, so the skill panel never resizes.
+function webpSize(file: string): [number, number] | undefined {
+    const b = fs.readFileSync(file);
+    const kind = b.toString("ascii", 12, 16);
+    if (kind === "VP8X") return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)];
+    if (kind === "VP8 ") return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+    if (kind === "VP8L") {
+        const bits = b.readUInt32LE(21);
+        return [1 + (bits & 0x3fff), 1 + ((bits >> 14) & 0x3fff)];
+    }
+    return undefined;
+}
+let clips = 0;
+for (const [route] of pages) {
+    if (!route.startsWith("/hero/")) continue;
+    const html = fs.readFileSync(path.join(DIST, route, "index.html"), "utf8");
+    for (const [video] of html.matchAll(/<video\b[^>]*>/g)) {
+        clips++;
+        const size = `${video.match(/width="(\d+)"/)?.[1]}x${video.match(/height="(\d+)"/)?.[1]}`;
+        if (size !== "1024x640") errors.push(`${route}: demo video is ${size}, expected 1024x640`);
+        const poster = video.match(/poster="([^"]+)"/)?.[1];
+        if (!poster) { errors.push(`${route}: demo video has no poster`); continue; }
+        const real = webpSize(resolve(poster));
+        if (real?.join("x") !== "1024x640") errors.push(`${route}: poster ${poster} is ${real?.join("x")}, expected 1024x640`);
+    }
+}
+if (clips < 26) errors.push(`only ${clips} demo videos on hero pages, expected 26`);
+
 for (const css of walk(path.join(DIST, "assets")).filter((name) => name.endsWith(".css"))) {
     for (const [, ref] of fs.readFileSync(css, "utf8").matchAll(/url\("?([^")]+)"?\)/g)) {
         if (ref.startsWith("data:")) continue;
