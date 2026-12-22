@@ -74,7 +74,7 @@ function health.elements(info)
         result[#result + 1] = tags.element {
             image = BUFFER_IMAGE,
             tooltip = tooltip(vformat(_ "Temporary HP: $hp", { hp = info.buffer }), {
-                _ "Damage uses these HP first. Does not stack: the strongest source applies.",
+                _ "Damage uses these HP first.",
             }),
         }
     end

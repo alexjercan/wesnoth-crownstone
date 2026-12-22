@@ -748,6 +748,39 @@ local function check_general()
     support.expire(1)
     same((small.variables.cp_temporary_hp or 0) .. "/" .. small.hitpoints, "0/1000", "Reserve Orders expiry took ordinary creep HP")
     clear()
+
+    -- Shield Lock and Reserve Orders add up. Damage drains Reserve Orders
+    -- first, and each pool expires on its own. Side 7 is allied with side 1.
+    local function pools(unit)
+        return (unit.variables.cp_reserve_hp or 0) .. "+" .. (unit.variables.cp_shield_lock_hp or 0)
+            .. "=" .. (unit.variables.cp_temporary_hp or 0) .. " " .. unit.hitpoints .. "/" .. unit.max_hitpoints
+    end
+    for _, case in ipairs { { expire = 7, left = "7+0=7 107/107" }, { expire = 1, left = "0+8=8 108/108" } } do
+        general = spawn("General", 1, at(), { reserve_orders = 4 })
+        hp(general, 100)
+        local tank = spawn("Shieldbearer", 7, at("n"), { shield_lock = 4 })
+        hp(tank, 100)
+        support.start(1)
+        same(support.shield_lock(tank), 8, "Shield Lock beside Reserve Orders")
+        same(pools(tank), "12+8=20 120/120", "Shield Lock and Reserve Orders add up")
+        tank.hitpoints = 115 -- 5 damage.
+        support.spend(tank, 5)
+        same(pools(tank), "7+8=15 115/115", "Damage did not drain Reserve Orders first")
+        support.expire(case.expire)
+        same(pools(tank), case.left, "Expiry of side " .. case.expire .. " changed the other pool")
+        clear()
+    end
+    general = spawn("General", 1, at(), { reserve_orders = 4 })
+    hp(general, 100)
+    local tank = spawn("Shieldbearer", 7, at("n"), { shield_lock = 4 })
+    hp(tank, 100)
+    support.start(1)
+    support.shield_lock(tank)
+    tank.hitpoints = 105 -- 15 damage: 12 from Reserve Orders, 3 from Shield Lock.
+    support.spend(tank, 15)
+    same(pools(tank), "0+5=5 105/105", "Damage did not overflow from Reserve Orders into Shield Lock")
+    same(support.ordinary_max(tank), 100, "Spent temporary HP changed ordinary HP")
+    clear()
 end
 
 local function check_suppression()

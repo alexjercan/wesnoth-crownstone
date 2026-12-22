@@ -2,9 +2,10 @@
 
 -- Temporary HP and Blessed March.
 --
--- Each temporary HP source keeps its own pool. The unit gets the largest pool,
--- not the sum, and damage reduces every pool. Unit HP and maximum HP include
--- that buffer, so losing it never changes ordinary HP.
+-- Each temporary HP source keeps its own pool and expires on its own. The unit
+-- gets the sum of the pools. Damage drains Reserve Orders first, then Shield
+-- Lock. Unit HP and maximum HP include that buffer, so losing it never changes
+-- ordinary HP.
 local _ = wesnoth.textdomain("wesnoth-crownstone-pass")
 local tags = wml.tag
 local traits = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_traits.lua")
@@ -23,7 +24,7 @@ end
 -- LOST is the damage that the unit's HP already includes.
 local function update(unit, lost)
     local vars, before = unit.variables, buffer(unit)
-    local after = math.max(vars[LOCK] or 0, vars[RESERVE] or 0)
+    local after = (vars[LOCK] or 0) + (vars[RESERVE] or 0)
     if after == before then return end
     local hp = unit.hitpoints + after - before + math.min(lost or 0, before)
     preserve(unit, function()
@@ -45,21 +46,22 @@ local function set_pool(unit, pool, amount)
     end
 end
 
--- The General whose temporary HP absorbs damage now.
-local function reserve_source(unit)
-    local reserve = unit.variables[RESERVE] or 0
-    if reserve > 0 and reserve >= (unit.variables[LOCK] or 0) then
-        return wesnoth.units.get(unit.variables.cp_reserve_source or "")
-    end
-end
-
--- Call after DAMAGE has reduced the unit's HP.
+-- Call after DAMAGE has reduced the unit's HP. Reserve Orders absorbs first,
+-- and its General gets support credit when it does.
 function support.spend(unit, damage)
     if unit.hitpoints <= 0 or damage <= 0 or buffer(unit) == 0 then return end
-    local source = reserve_source(unit)
-    if source then scoreboard.support(source, unit) end
-    for _, pool in ipairs { LOCK, RESERVE } do
-        if unit.variables[pool] then set_pool(unit, pool, unit.variables[pool] - damage) end
+    local left = damage
+    for _, pool in ipairs { RESERVE, LOCK } do
+        local amount = unit.variables[pool] or 0
+        if left > 0 and amount > 0 then
+            if pool == RESERVE then
+                local source = wesnoth.units.get(unit.variables.cp_reserve_source or "")
+                if source then scoreboard.support(source, unit) end
+            end
+            local used = math.min(amount, left)
+            set_pool(unit, pool, amount - used)
+            left = left - used
+        end
     end
     update(unit, damage)
 end
@@ -70,7 +72,7 @@ function support.clear(unit)
     update(unit)
 end
 
--- Return the new temporary HP, which can be 0 behind a larger source.
+-- Return the temporary HP gained.
 function support.shield_lock(unit)
     local rank = traits.rank(unit, "shield_lock")
     if rank == 0 or unit.hitpoints <= 0 then return 0 end

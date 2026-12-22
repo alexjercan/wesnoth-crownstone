@@ -1040,7 +1040,7 @@
         {
           "id": "reserve_orders",
           "title": "Reserve Orders",
-          "description": "At the start of your turn, give temporary HP to each adjacent allied hero and creep, based on your maximum HP. An ally loses the unused part if it is not adjacent to you after your turn or its own turn. Does not stack.",
+          "description": "At the start of your turn, give temporary HP to each adjacent allied hero and creep, based on your maximum HP. An ally loses the unused part if it is not adjacent to you after your turn or its own turn.",
           "icon": "icons/helmet_shiny.png",
           "ranks": [
             {

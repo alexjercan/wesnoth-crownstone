@@ -58,7 +58,7 @@ The main smoke test runs `tests/combat_forecast.lua`, `tests/combat_rules.lua`, 
 
 - Legacy hero mode is removed. Heroes from older saves get their XP back.
 - Mixed terrain such as forest on grass uses the best defense of its parts. A rank-0 Duelist gets 40% there.
-- Shield Lock and Reserve Orders each keep a pool. Damage uses the pools by the strongest-source rule.
+- Shield Lock and Reserve Orders each keep a pool. The pools add up. Damage uses Reserve Orders first, then Shield Lock.
 - The assist pool remainder goes to the lowest side numbers. A dead helper gets its XP on respawn. The test fixture has two heroes per team, so the three-way split has no test.
 - The economy playtest variant "main" keeps its 70/30 split and turns off the live pool.
 - The experiment scripts for Cinderfield, combat balance and economy balance tested removed rules and were removed. Their reports in `clanker/` are marked as historical.

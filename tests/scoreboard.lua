@@ -325,6 +325,24 @@ function actions.cp_test_scoreboard()
         -- The heal counts as support for an assist. Clear it, so that the assist checks below use only hits.
         assert(state["cp_scoreboard.support_1.slot_3"] == turn * 8 + side, "Allied healing did not count as support")
         state["cp_scoreboard.support_1.slot_3"] = nil
+        -- Reserve Orders gives the General support credit when it absorbs
+        -- damage. Shield Lock damage alone does not.
+        local rank = a.variables.cp_upgrade_shield_lock
+        a.variables.cp_reserve_hp, a.variables.cp_reserve_source, a.variables.cp_reserve_side = 2, hero(3).id, 3
+        a.variables.cp_upgrade_shield_lock = 4
+        assert(support.shield_lock(a) > 0, "Shield Lock fixture gave no temporary HP")
+        a.variables.cp_upgrade_shield_lock = rank
+        local buffered = a.variables.cp_temporary_hp
+        assert(buffered > 2, "Reserve Orders and Shield Lock did not add up")
+        a.hitpoints = a.hitpoints - 3
+        support.spend(a, 3)
+        assert(state["cp_scoreboard.support_1.slot_3"] == turn * 8 + side, "Reserve Orders absorption did not count as support")
+        assert(a.variables.cp_temporary_hp == buffered - 3 and not a.variables.cp_reserve_hp, "Damage did not drain Reserve Orders first")
+        state["cp_scoreboard.support_1.slot_3"] = nil
+        a.hitpoints = a.hitpoints - 1
+        support.spend(a, 1)
+        assert(not state["cp_scoreboard.support_1.slot_3"], "Shield Lock absorption counted as Reserve Orders support")
+        support.clear(a)
         state.cp_scoreboard_test_hero = d.id
         d.variables.cp_hero_rank = math.max(4, progression.hero_rank(d))
         d.experience = progression.cost(progression.hero_rank(d))
