@@ -72,7 +72,7 @@ To win, destroy the enemy **Crownstone**:
 
 The barracks and guards stand in the base, on a raised court above a cliff. A ramp climbs from each lane road to a gate on the court edge, and the barracks stands just behind the gate. A dirt track enters the court from the jungle. The two guards stand next to the Crownstone, deep in the corner. The fountain stands behind them in the corner. On Crownstone Lake, the rules are different. See [Crownstone Lake](#crownstone-lake).
 
-Fog of war is on, and teammates share sight. You can always see your own base. A tower sees 4 hexes around it, one hex past its aura. Scout the lanes between your towers, the fords, the forest, and the enemy base to see them.
+Fog of war is on, and teammates share sight. You can always see your own base and the standing enemy towers, barracks, and Crownstone, but not the hexes around them. A tower sees 4 hexes around it, one hex past its aura. Scout the lanes between your towers, the fords, the forest, and the enemy base to see them.
 
 The six-turn day/night cycle starts at dawn. Lightkeeper deals 25% more damage in the morning and afternoon and 25% less at night. Frostcaller has the opposite bonuses. Dawn and dusk give neither hero a bonus. Other heroes are neutral. During First and Second Watch, heroes, creeps, and towers lose 2 vision, to a minimum of 1. Allied base sight stays active. Dawn restores full vision, including upgrade bonuses. The different map tints do not change these rules.
 

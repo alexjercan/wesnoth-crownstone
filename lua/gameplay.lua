@@ -142,6 +142,24 @@ local function unlock(id)
     if unit then unit.status.invulnerable = false end
 end
 
+-- The enemy team always sees standing structures, but no hex around them.
+-- Lifting fog again on the same hex does nothing, so this also repairs old saves.
+local function reveal_structures()
+    for side, team in pairs(armies) do
+        for _, unit in ipairs(wesnoth.units.find_on_map { side = side, type = STRUCTURE_TYPES }) do
+            actions.lift_fog { x = unit.x, y = unit.y, multiturn = true,
+                tags.filter_side { team_name = opposing(team) } }
+        end
+    end
+end
+
+-- A destroyed structure must not leave a clear hex in the enemy view.
+local function hide_ruin(unit)
+    actions.reset_fog { x = unit.x, y = unit.y, reset_view = true,
+        tags.filter_side { team_name = opposing(armies[unit.side]) } }
+    actions.redraw { clear_shroud = true }
+end
+
 local function setup_fountain(side, team)
     structure(side, team .. "_fountain", "CP_Fountain")
     local fx, fy = location(team .. "_fountain")
@@ -336,6 +354,7 @@ function actions.cp_setup()
         end
         setup_fountain(side, team)
     end
+    reveal_structures()
 end
 
 local function draft_hero(side)
@@ -931,6 +950,7 @@ function actions.cp_before_refresh()
         unit.resting = false
         progression.clamp_xp(unit)
     end
+    reveal_structures()
     for _, unit in ipairs(wesnoth.units.find_on_map { side = "7,8" }) do
         creeps.restore_level(unit)
         creeps.remove_stock_special(unit)
@@ -1062,6 +1082,7 @@ function actions.cp_death()
         pay_assists(helpers, 20 + 2 * progression.hero_rank(victim), progression.kill_xp(progression.xp_level(victim)))
     end
     kill_feed.record(killer, victim, streak, paid)
+    if armies[victim.side] and victim:matches { type = STRUCTURE_TYPES } then hide_ruin(victim) end
     if victim.type == "CP_Outer_Tower" then
         unlock((victim.id:gsub("_outer_tower$", "_inner_tower")))
     elseif victim.type == "CP_Inner_Tower" and state.cp_barracks_gates then

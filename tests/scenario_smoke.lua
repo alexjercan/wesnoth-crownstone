@@ -122,7 +122,10 @@ local function kill_guards(killer)
     assert(not is_protected("ne_north_base_tower") and not is_protected("ne_south_base_tower"),
         "The first barracks must unlock both guards")
     assert(is_protected("ne_crownstone"), "A barracks unlocked the Crownstone before both guards fell")
+    local guard = units.get("ne_north_base_tower").loc
     kill_as("ne_north_base_tower", killer, 25)
+    -- No SW unit sees the ruin, so it is in fog again.
+    assert(wesnoth.sides.is_fogged(1, guard), "A destroyed guard left a clear hex in the enemy view")
     assert(is_protected("ne_crownstone"), "A single remaining guard must protect the Crownstone")
     kill_as("ne_south_base_tower", killer, 25)
     assert(not is_protected("ne_crownstone"), "Both fallen guards must expose the Crownstone")
@@ -1121,7 +1124,23 @@ function actions.cp_test_refresh()
             if side == 8 then x, y = 41 - x, 41 - y end
             assert(wesnoth.sides.is_fogged(player, x, y), "Home forest exposed without scouting at " .. x .. "," .. y)
         end
-        assert(wesnoth.sides.is_fogged(player, map.special_locations[enemy .. "_crownstone"]), "Enemy base exposed")
+        -- Standing enemy structures show through fog, but the hexes around them do not.
+        local structure_types = "CP_Outer_Tower,CP_Inner_Tower,CP_Barracks_Gate,CP_Base_Tower,CP_Barracks,CP_Crownstone"
+        local enemy_structures = units.find_on_map { side = 15 - side, type = structure_types }
+        assert(#enemy_structures >= 9, "Missing enemy structures")
+        for _, unit in ipairs(enemy_structures) do
+            assert(not wesnoth.sides.is_fogged(player, unit.loc), "An enemy structure is fogged: " .. unit.id)
+        end
+        local crown = map.special_locations[enemy .. "_crownstone"]
+        local around = 0
+        for _, hex in ipairs(wesnoth.map.find { x = crown.x, y = crown.y, radius = 1 }) do
+            local unit = units.get(hex.x, hex.y)
+            if not (unit and unit:matches { type = structure_types }) then
+                assert(wesnoth.sides.is_fogged(player, hex), "Fog lifted next to the enemy Crownstone")
+                around = around + 1
+            end
+        end
+        assert(around > 0, "No open hex next to the enemy Crownstone")
         local fountain = map.special_locations[team .. "_fountain"]
         check_outline(team .. "_fountain", 12, 2)
         local tint = team == "ne" and "~CS(41,-57,8)" or ""
