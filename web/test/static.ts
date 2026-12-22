@@ -186,6 +186,16 @@ for (const [heroId, entry] of Object.entries(guideData.heroes)) {
     const expected = entry.guides.map((guide) => `guide-${guide.id}`);
     if (cards.join(",") !== expected.join(",")) errors.push(`${route}: guide cards ${cards.join(",")}, expected ${expected.join(",")}`);
 }
+// Item pages list each hero once under In build guides.
+for (const file of walk(path.join(DIST, "item"))) {
+    if (!file.endsWith("index.html")) continue;
+    const doc = htmlParser.parse(fs.readFileSync(file, "utf8"));
+    const heroes = doc.querySelectorAll(".guide-use .guide-hero").map((link) => link.getAttribute("href"));
+    if (new Set(heroes).size !== heroes.length) errors.push(`${routeOf(file)}: a hero appears twice in the build guides`);
+    for (const card of doc.querySelectorAll(".guide-use")) {
+        if (card.querySelectorAll(".guide-name").length === 0) errors.push(`${routeOf(file)}: a hero card has no guide link`);
+    }
+}
 try {
     execFileSync("python3", [path.join(ROOT, "scripts/generate_hero_guides.py"), "--check"], { encoding: "utf8", stdio: "pipe" });
 } catch (error) {

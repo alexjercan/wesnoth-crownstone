@@ -1892,6 +1892,29 @@ thead th {
     font-size: 0.75rem;
 }
 
+/* One card per hero on an item page. The hero and each guide are links. */
+.link-list .guide-use {
+    justify-content: flex-start;
+    gap: 0.15rem;
+}
+
+.guide-use .guide-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    color: var(--text);
+    text-decoration: none;
+}
+
+.guide-use .guide-name {
+    text-decoration: none;
+}
+
+.guide-use .guide-hero:hover span,
+.guide-use .guide-name:hover {
+    text-decoration: underline;
+}
+
 /* Prev / all / next footers */
 
 .hero-footer,

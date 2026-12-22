@@ -70,9 +70,10 @@ export interface Hero {
     guidePick: PickRule[];
 }
 
+// One hero and the guides of that hero that buy the item.
 export interface GuideUse {
     hero: Hero;
-    guide: Guide<Item>;
+    guides: Guide<Item>[];
 }
 
 export interface Ingredient {
@@ -243,7 +244,11 @@ export class Site {
             hero.guides = entry.guides;
             hero.guidePick = entry.pick;
             for (const guide of entry.guides) {
-                for (const item of guide.items) item.guides.push({ hero, guide });
+                for (const item of guide.items) {
+                    const last = item.guides.at(-1);
+                    if (last?.hero === hero) last.guides.push(guide);
+                    else item.guides.push({ hero, guides: [guide] });
+                }
             }
         }
     }
