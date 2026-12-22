@@ -79,10 +79,18 @@ local function escape(text)
     return (tostring(text):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"))
 end
 
+-- The side color, mixed 40% toward white so dark colors stay readable on a dark box.
 local function side_color(side)
     local player = wesnoth.sides[side]
     local color = player and wesnoth.colors[player.color]
-    return color and color.pango_color or "#ffffff"
+    local hex = color and tostring(color.pango_color):match("^#(%x%x%x%x%x%x)$")
+    if not hex then return "#ffffff" end
+    local parts = {}
+    for index = 1, 5, 2 do
+        local value = tonumber(hex:sub(index, index + 1), 16)
+        parts[#parts + 1] = string.format("%02x", value + (255 - value) * 2 // 5)
+    end
+    return "#" .. table.concat(parts)
 end
 
 local function paint(text, side, markup)
@@ -95,12 +103,24 @@ local function note(text, markup)
     return "<span foreground='#ffcf6a'><b>" .. escape(text) .. "</b></span>"
 end
 
+-- Banner markup: the name in its side color, the title large and gold.
+local function banner_name(text, side)
+    return string.format("<span foreground='%s' weight='bold'>%s</span>", side_color(side), escape(text))
+end
+
+local function banner_title(text)
+    return "<span font_family='Oldania ADF Std' size='30000' weight='bold' foreground='#ffb347'>"
+        .. escape(text) .. "</span>"
+end
+
 -- The streak line: "<name> is on a Killing Spree" or "<name> is Dominating".
-function feed.streak_line(name, streak)
+-- NAME and TITLE_STYLE are optional markup helpers for the banner.
+function feed.streak_line(name, streak, title_style)
     local entry = STREAKS[math.min(streak, 10)]
     if not entry then return end
     local format = entry.on and _ "$name is on a $title" or _ "$name is $title"
-    return tostring(stringx.vformat(format, { name = name, title = entry.title }))
+    local title = title_style and title_style(entry.title) or entry.title
+    return tostring(stringx.vformat(format, { name = name, title = title }))
 end
 
 -- Text of one log entry. MARKUP adds side colors for the Match Log.
@@ -148,20 +168,21 @@ end
 
 local function chat_line(entry)
     local line = stringx.vformat(_ "T$turn $event", { turn = entry.turn, event = feed.describe(entry, false, true) })
-    -- Without a sender, the line is local to this client and has no add-on name.
-    wesnoth.interface.add_chat_message(tostring(line))
+    -- An empty sender shows the line without a name tag. It stays local to this client.
+    wesnoth.interface.add_chat_message("", tostring(line))
 end
 
 local banner = { valid = false }
 
-local function show_banner(lines)
+-- LINES hold markup. The banner fades by itself. It does not stop play.
+function feed.show_banner(lines)
     if #lines == 0 then return end
     if banner.valid then banner:remove() end
-    local text = escape(table.concat(lines, "\n"))
-    -- The banner fades by itself. It does not stop play.
-    local ok, handle = pcall(wesnoth.interface.add_overlay_text, "<b>" .. text .. "</b>", {
-        size = 20, color = { 255, 236, 200 }, bgcolor = { 12, 10, 8 }, bgalpha = 205,
-        duration = 2500, fade_time = 700, max_width = "70%",
+    local text = {}
+    for index, line in ipairs(lines) do text[index] = "  " .. line .. "  " end
+    local ok, handle = pcall(wesnoth.interface.add_overlay_text, table.concat(text, "\n"), {
+        size = 18, color = { 255, 236, 200 }, bgcolor = { 12, 10, 8 }, bgalpha = 215,
+        duration = 3000, fade_time = 800, max_width = "80%",
     })
     if ok and handle then banner = handle end
 end
@@ -216,20 +237,26 @@ function feed.record(killer, victim, streak, gold)
     state[LOG .. "[" .. count .. "]"] = entry
     chat_line(entry)
     if entry.kind ~= "kill" then return end
-    local name = owner_name(entry.killer_side, entry.killer_type)
+    feed.show_banner(feed.banner_lines(entry))
+end
+
+-- Banner lines with markup for one kill entry.
+function feed.banner_lines(entry)
+    local name = banner_name(owner_name(entry.killer_side, entry.killer_type), entry.killer_side)
     local lines = {}
     if entry.first_blood then
-        lines[#lines + 1] = tostring(stringx.vformat(_ "First Blood! $killer killed $victim", {
-            killer = name, victim = owner_name(entry.victim_side, entry.victim_type),
+        lines[#lines + 1] = tostring(stringx.vformat(_ "$title $killer killed $victim", {
+            title = banner_title(_ "First Blood!"), killer = name,
+            victim = banner_name(owner_name(entry.victim_side, entry.victim_type), entry.victim_side),
         }))
     end
     if entry.multi then
         lines[#lines + 1] = tostring(stringx.vformat(_ "$name got a $title", {
-            name = name, title = feed.multi_title(entry.multi),
+            name = name, title = banner_title(feed.multi_title(entry.multi)),
         }))
     end
-    if entry.streak then lines[#lines + 1] = feed.streak_line(name, entry.streak) end
-    show_banner(lines)
+    if entry.streak then lines[#lines + 1] = feed.streak_line(name, entry.streak, banner_title) end
+    return lines
 end
 
 -- Log entries, newest first.

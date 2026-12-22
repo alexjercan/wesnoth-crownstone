@@ -6,9 +6,9 @@ local add_overlay_text = wesnoth.interface.add_overlay_text
 
 -- Capture the exact payloads and still call the real engine APIs.
 wesnoth.interface.add_chat_message = function(header, message)
-    assert(message == nil, "Feed lines must not have a sender")
-    messages[#messages + 1] = tostring(header)
-    add_chat_message(header)
+    assert(header == "", "Feed lines must not have a sender")
+    messages[#messages + 1] = tostring(message)
+    add_chat_message(header, message)
 end
 wesnoth.interface.add_overlay_text = function(text, options)
     banners[#banners + 1] = tostring(text)
