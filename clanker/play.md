@@ -70,7 +70,7 @@ To win, destroy the enemy **Crownstone**:
 3. Destroy both Crownstone guard towers. The other lane is optional.
 4. Destroy the unarmed Crownstone.
 
-The barracks and guards stand in the base, on a raised court above a cliff. Each barracks stands on the court edge with its gate beside it, and a ramp climbs from the lane road to the gate. A dirt track enters the court from the jungle. The two guards stand one hex apart in front of the Crownstone, deep in the corner. The fountain sits in a cliff pocket behind them, and its only way out passes the Crownstone. On Crownstone Lake, the rules are different. See [Crownstone Lake](#crownstone-lake).
+The barracks and guards stand in the base, on a raised court above a cliff. A ramp climbs from each lane road to a gate on the court edge, and the barracks stands just behind the gate. A dirt track enters the court from the jungle. The two guards stand side by side in front of the Crownstone, deep in the corner. The fountain stands behind them in the corner. On Crownstone Lake, the rules are different. See [Crownstone Lake](#crownstone-lake).
 
 Fog of war is on, and teammates share sight. You can always see your own base. During the day your towers reveal most of the lanes, including the fords. Scout the forest, its crossing, and the enemy base to see them.
 

@@ -145,7 +145,7 @@ local heal_tests = {
     [2] = { 20, 20, 10 }, -- Hero strike resets recovery.
     [3] = { 8, 27, 11 }, -- First damage-free turn.
     [4] = { 4, 38, 20 }, -- Fountain boundary: +10 HP despite a hit.
-    [9] = { 4, 37, 11 }, -- Just outside the fountain after respawn.
+    [9] = { 5, 39, 11 }, -- Just outside the fountain after respawn.
     [10] = { 20, 20, 12 },
     [11] = { 20, 20, 12 }, -- Creep strike: 9 HP + 3 recovery.
     [12] = { 20, 20, 15 },
@@ -417,8 +417,8 @@ function actions.cp_test_before_refresh()
             type = "CP_Hero_Duelist", id = "guard_pulse_duelist", side = 1, random_traits = false,
         }
         duelist.variables.cp_hero = true
-        assert(not units.get(38, 5), "Duelist fixture hex is occupied")
-        units.to_map(duelist, 38, 5)
+        assert(not units.get(33, 3), "Duelist fixture hex is occupied")
+        units.to_map(duelist, 33, 3)
         assert(duelist.max_hitpoints == 28 and duelist.hitpoints == 28, "Duelist must start at full 28 HP")
         local nearby = units.find_on_map { side = 8, ability = "cp_tower_aura", tag.filter_location {
             x = duelist.x, y = duelist.y, radius = 3,

@@ -180,19 +180,29 @@ for p, tile in features.items():
     terrain[p] = terrain[mirror(p)] = tile
 
 # Each base has a raised rear court. Bluff paving draws its raised edge. It is
-# still flat road for movement. A cliff rim frames it. Each barracks stands on
-# the court edge with its gate beside it, and the lane road climbs a 3-hex
-# ramp just outside the gate. A dirt track at the court corner leads to the
-# jungle. The fountain sits deep in the corner pocket. Cliffs close the pocket
-# except for one mouth hex next to the Crownstone.
-CROWN, FOUNTAIN = (5, 38), (2, 39)
-FOUNTAIN_POCKET = {(1, 38), (2, 38), (3, 38), (1, 39), (2, 39), (3, 39), (4, 38)}
-FOUNTAIN_WALL = {(1, 37), (2, 37), (3, 37), (4, 39), (5, 39)}
-REAR_COURT = (({(x, y) for x in range(3, 10) for y in range(32, 39)} | {(10, y) for y in range(33, 38)}
-               | {(x, 39) for x in range(6, 10)}
-               | FOUNTAIN_POCKET) - FOUNTAIN_WALL)
+# still flat road for movement. A cliff rim frames it. Each lane enters
+# through a gate on the court edge, with its barracks just behind it. The lane
+# road climbs a 3-hex ramp just outside the gate. A dirt track at the court
+# corner leads to the jungle. The fountain sits in the corner. No cliff stands
+# within its 2-hex radius.
+CROWN, FOUNTAIN = (4, 37), (2, 39)
+
+def in_map(p):
+    return 1 <= p[0] <= SIZE and 1 <= p[1] <= SIZE
+
+def hex_distance(a, b):
+    def cube(p):
+        q = p[0] - 1
+        r = p[1] - 1 - (q - (q & 1)) // 2
+        return q, r, -q - r
+    return max(abs(i - j) for i, j in zip(cube(a), cube(b)))
+
+FOUNTAIN_AREA = {(x, y) for x in range(1, 6) for y in range(36, SIZE + 1)
+                 if hex_distance((x, y), FOUNTAIN) <= 2}
+REAR_COURT = ({(x, y) for x in range(3, 10) for y in range(32, 39)} | {(10, y) for y in range(33, 38)}
+              | {(x, 39) for x in range(5, 10)} | FOUNTAIN_AREA)
 RAMPS = {(5, 31), (6, 31), (7, 31), (11, 34), (11, 35), (11, 36)}
-JUNGLE_GATE = {(10, 31), (10, 32), (11, 33)}
+JUNGLE_GATE = {(8, 31), (9, 31), (10, 31), (10, 32), (11, 33)}
 
 def place(p, tile):
     terrain[p] = terrain[mirror(p)] = tile
@@ -214,11 +224,12 @@ for p in RAMPS:
     place(p, 'Rr')
 for p in JUNGLE_GATE:
     place(p, 'Re')
-for p in RIM | FOUNTAIN_WALL:
+for p in RIM:
     place(p, 'Mm^Xm')
 # Rock and pine frame the outer corner behind the court.
 for p, tile in {(8, 40): 'Mm', (9, 40): 'Hh^Fp', (10, 39): 'Mm', (11, 39): 'Hh^Fp', (11, 38): 'Hh',
-                (12, 38): 'Gg^Fp', (12, 37): 'Hh^Es', (2, 33): 'Hh^Fp', (1, 34): 'Mm', (2, 35): 'Hh'}.items():
+                (12, 38): 'Gg^Fp', (12, 37): 'Hh^Es', (2, 33): 'Hh^Fp', (1, 34): 'Mm', (2, 35): 'Hh',
+                (1, 36): 'Mm', (6, 40): 'Hh^Fp', (7, 40): 'Mm'}.items():
     if p not in RIM:
         place(p, tile)
 
@@ -226,17 +237,17 @@ markers = [
     (CROWN, 'sw_crownstone', 'ne_crownstone', 'Rrc'),
     (FOUNTAIN, 'sw_fountain', 'ne_fountain', 'Rrc'),
     ((1, 39), 'sw_fountain_spire_a', 'ne_fountain_spire_a', 'Rrc'),
-    ((3, 39), 'sw_fountain_spire_b', 'ne_fountain_spire_b', 'Rrc'),
-    ((1, 38), '1', '2', 'Rrc'),
-    ((2, 38), '3', '4', 'Rrc'),
-    ((3, 38), '5', '6', 'Rrc'),
-    # The two guards stand one hex apart, both next to the Crownstone. Their
-    # aura does not reach a barracks or the hexes around it.
-    ((5, 37), 'sw_north_base_tower', 'ne_south_base_tower', 'Rrc'),
-    ((6, 38), 'sw_south_base_tower', 'ne_north_base_tower', 'Rrc'),
-    # Each barracks stands on the court edge with its gate beside it.
-    ((7, 32), 'sw_north_barracks', 'ne_south_barracks', 'Rrc'),
-    ((10, 34), 'sw_south_barracks', 'ne_north_barracks', 'Rrc'),
+    ((2, 40), 'sw_fountain_spire_b', 'ne_fountain_spire_b', 'Rrc'),
+    ((2, 38), '1', '2', 'Rrc'),
+    ((3, 39), '3', '4', 'Rrc'),
+    ((3, 40), '5', '6', 'Rrc'),
+    # The two guards stand side by side in front of the Crownstone, toward
+    # the base. Their aura does not reach a gate or its ramp.
+    ((4, 36), 'sw_north_base_tower', 'ne_south_base_tower', 'Rrc'),
+    ((5, 37), 'sw_south_base_tower', 'ne_north_base_tower', 'Rrc'),
+    # Each barracks stands just behind its gate, so the lane must break the gate first.
+    ((6, 33), 'sw_north_barracks', 'ne_south_barracks', 'Rrc'),
+    ((9, 36), 'sw_south_barracks', 'ne_north_barracks', 'Rrc'),
     ((6, 32), 'sw_north_gate', 'ne_south_gate', 'Rrc'),
     ((10, 35), 'sw_south_gate', 'ne_north_gate', 'Rrc'),
     ((6, 26), 'sw_north_wave', 'ne_south_wave', 'Rr'),

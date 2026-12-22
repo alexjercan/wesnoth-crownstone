@@ -54,36 +54,42 @@ def check_geometry():
         fountain = locations[f"{team}_fountain"]
         sites = [locations[f"{team}_{lane}_{site}"] for lane in LANES for site in ("gate", "barracks")]
         assert all(p in court for p in guards + sites + [fountain]), team
-        # The two guards stand one hex apart, both next to the Crownstone.
-        assert distance(*guards) == 2 and all(distance(g, crown) == 1 for g in guards), team
+        # The two guards stand side by side in front of the Crownstone.
+        assert distance(*guards) == 1 and all(distance(g, crown) == 1 for g in guards), team
         ramps = {n for p in court for n in adjacent(p) if terrain[n] == "Rr"} - court
         assert len(ramps) == 6, (team, sorted(ramps))
         # A dirt track at the court corner leads into the jungle.
         track = {n for p in court for n in adjacent(p) if terrain[n] == "Re"} - court
-        assert len(track) == 3, (team, sorted(track))
+        assert len(track) == 5, (team, sorted(track))
         entrances = ramps | track
         # Without the ramps and the track, nothing outside reaches the rear court.
         enclosure = connected(crown, open_hexes - entrances)
         assert not any(locations[f"{team}_{lane}_wave"] in enclosure for lane in LANES), team
-        # Cliffs close the fountain pocket. It opens onto one exit hex, next to the Crownstone.
-        pocket = connected(fountain, {p for p in open_hexes if distance(p, fountain) <= 2})
-        assert all(locations[f"{team}_fountain_spire_{s}"] in pocket for s in "ab"), team
-        exits = {n for p in pocket for n in adjacent(p)
-                 if n in open_hexes and n not in pocket and n not in structures}
-        assert len(exits) == 1 and distance(next(iter(exits)), crown) == 1, (team, sorted(exits))
+        # No cliff stands within the 2-hex fountain radius. The spires and the
+        # player starts stand next to the fountain.
+        area = [p for p in court | {n for q in court for n in adjacent(q)} if distance(p, fountain) <= 2]
+        assert all(p in court for p in area if 1 <= p[0] <= 40 and 1 <= p[1] <= 40), (team, sorted(area))
+        starts = [locations[str(n)] for n in ((1, 3, 5) if team == "sw" else (2, 4, 6))]
+        spires = [locations[f"{team}_fountain_spire_{s}"] for s in "ab"]
+        assert all(distance(p, fountain) == 1 for p in starts + spires), team
+        # The starts face the base: none is farther from the Crownstone than the fountain is.
+        assert all(distance(p, crown) <= distance(fountain, crown) for p in starts), team
         for lane in LANES:
             prefix = f"{team}_{lane}"
             gate, barracks, wave = (locations[f"{prefix}_{site}"] for site in ("gate", "barracks", "wave"))
-            # The barracks stands on the court edge, so cliffs and its gate
-            # close some sides. The open hexes around it are its attack hexes.
+            # The open hexes around the barracks are its attack hexes.
             ring = [n for n in adjacent(barracks) if n in open_hexes and n not in structures]
             assert len(ring) >= 3, (prefix, ring)
-            assert distance(gate, barracks) == 1, prefix
             assert all(distance(n, gate) <= 3 for n in ring), prefix
-            # The gate stands on the court edge with its ramp just outside. No
-            # guard aura reaches the gate, the barracks or the hexes around it.
-            assert any(distance(gate, r) == 1 for r in ramps), prefix
-            assert all(distance(n, g) >= 4 for n in ring + [gate] for g in guards), prefix
+            # The gate stands on the court edge with its ramp just outside, and
+            # the barracks stands just behind it.
+            gate_ramps = [r for r in ramps if distance(gate, r) == 1]
+            assert gate_ramps and distance(gate, barracks) == 1, prefix
+            assert min(distance(barracks, r) for r in gate_ramps) == 2, prefix
+            # No guard aura reaches the gate or its ramp. Some hexes behind the
+            # barracks are in guard range, but at least two are not.
+            assert all(distance(n, g) >= 4 for n in gate_ramps + [gate] for g in guards), prefix
+            assert sum(all(distance(n, g) >= 4 for g in guards) for n in ring) >= 2, prefix
             # A wave spawns with room to spread and reaches its barracks and both guards.
             free = open_hexes - structures
             spawn = connected(wave, free)
@@ -97,7 +103,7 @@ def check_geometry():
         # The track joins the jungle without a lane road.
         jungle = connected(next(iter(track)), {p for p in open_hexes - court if terrain[p] not in ("Rr", "Rrc")})
         assert track <= jungle and len(jungle) >= 20, team
-    print(f"Crownstone Pass geometry passed: {len(locations)} markers, four tower lines per base, raised rear courts, fountain pockets, jungle entrances.")
+    print(f"Crownstone Pass geometry passed: {len(locations)} markers, four tower lines per base, raised rear courts, open fountains, jungle entrances.")
 
 
 def run(lane, public_addon):
