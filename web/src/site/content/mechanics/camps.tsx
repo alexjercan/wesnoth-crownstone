@@ -7,12 +7,12 @@ export function Camps() {
         <>
             <p>Crownstone Pass has 8 neutral camps in the forest, 4 on each side of the river. Each team has the same camps at the same places. Crownstone Lake has no camps.</p>
             <ul class="notes-list">
-                <li>All camps spawn on turn 5. Camp creeps do not move and have no zone of control.</li>
+                <li>All camps are on the map from match start. Camp creeps do not move and have no zone of control.</li>
                 <li>On their turn, camp creeps attack an enemy next to them, a hero first. They also retaliate.</li>
                 <li>Camp creeps deal full damage to heroes. Their damage stops <Ref to="health">safe recovery</Ref>.</li>
                 <li>Lane creeps do not fight camp creeps. No tower reaches a camp.</li>
                 <li>At the start of their turn, camp creeps recover to full HP if no enemy is within 2 hexes of the camp.</li>
-                <li>A cleared camp returns 10 turns after its last creep dies, when all its hexes are free.</li>
+                <li>Empty camps return on turns 10, 20, 30, and so on. A camp with a unit on one of its hexes waits for the next of these turns. A camp with creeps does not get more.</li>
                 <li>The hero that lands the killing blow gets the <Ref to="bounties">gold and XP</Ref>. There is no assist pool. A camp kill counts as a creep last hit. Bow damage against creeps, critical hits and creep gold from items work on camp creeps.</li>
             </ul>
             <div class="scroll" tabIndex={0} role="region" aria-labelledby="camp-caption">

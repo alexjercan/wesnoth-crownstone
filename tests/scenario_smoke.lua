@@ -1044,9 +1044,8 @@ end
 
 local function check_camps(turn)
     local layout = camps.layout()
-    if turn == 4 then
+    if turn == 1 then
         assert(#layout == 8, "Expected 8 camps, got " .. #layout)
-        assert(#units.find_on_map { side = camps.SIDE } == 0, "Camps spawned before turn 5")
         local count = 0
         for _, entry in ipairs(layout) do
             local mirror = camp((entry.id:gsub("_sw_", "_XX_"):gsub("_ne_", "_sw_"):gsub("_XX_", "_ne_")))
@@ -1086,7 +1085,7 @@ local function check_camps(turn)
         local line = tostring(kill_feed.describe({ kind = "denied", cause = "neutral", victim_type = "CP_Hero_Vanguard",
             victim_side = 1 }, false))
         assert(line:find("died to a neutral", 1, true), "Wrong neutral death line: " .. line)
-    elseif turn == 5 then
+        -- All camps are on the map from match start.
         for _, entry in ipairs(layout) do
             local found = camp_units(entry.id)
             assert(#found == #entry.hexes, "Camp did not spawn: " .. entry.id)
@@ -1104,7 +1103,7 @@ local function check_camps(turn)
         camp_fixture.goblin = goblin.id
         camp_dummy("camp_sw_goblins", 2, "camp_watcher")
         camp_dummy("camp_ne_bats", 1, "camp_bait")
-    elseif turn == 6 then
+    elseif turn == 2 then
         assert(units.get(camp_fixture.wolf).hitpoints == units.get(camp_fixture.wolf).max_hitpoints,
             "A camp with no enemy near did not reset")
         assert(units.get(camp_fixture.goblin).hitpoints == 3, "A camp reset with an enemy 2 hexes away")
@@ -1113,17 +1112,24 @@ local function check_camps(turn)
         for _, unit in ipairs(camp_units("camp_sw_bats")) do
             actions.kill { id = unit.id, fire_event = true }
         end
-        assert(wml.variables["cp_camp_due.camp_sw_bats"] == 16, "Wrong camp respawn turn")
-    elseif turn == 15 then
-        assert(#camp_units("camp_sw_bats") == 0, "A camp respawned early")
+        for _, unit in ipairs(camp_units("camp_ne_gryphons")) do
+            actions.kill { id = unit.id, fire_event = true }
+        end
+    elseif turn == 3 then
+        assert(#camp_units("camp_sw_bats") == 0, "A cleared camp respawned before turn 10")
+    elseif turn == 9 then
+        assert(#camp_units("camp_sw_bats") == 0, "A cleared camp respawned before turn 10")
         local hex = camp("camp_sw_bats").hexes[2]
         units.to_map(still_unit("camp_blocker"), hex[1], hex[2])
-    elseif turn == 16 then
+    elseif turn == 10 then
         assert(#camp_units("camp_sw_bats") == 0, "A camp respawned onto an occupied hex")
+        assert(#camp_units("camp_ne_gryphons") == 2, "An empty camp did not respawn on turn 10")
         units.get("camp_blocker"):erase()
-    elseif turn == 17 then
+    elseif turn == 11 then
+        assert(#camp_units("camp_sw_bats") == 0, "A blocked camp respawned before the next refill turn")
+    elseif turn == 20 then
         local bats = camp_units("camp_sw_bats")
-        assert(#bats == 3 and wml.variables["cp_camp_due.camp_sw_bats"] == nil, "A camp did not respawn")
+        assert(#bats == 3, "A camp did not respawn on turn 20")
         for _, entry in ipairs(layout) do
             assert(#camp_units(entry.id) <= #entry.hexes, "Camp creeps stacked: " .. entry.id)
         end
@@ -1133,7 +1139,7 @@ end
 
 -- Camp creeps attack an adjacent enemy and stay put otherwise.
 local function check_camp_attacks(turn)
-    if turn ~= 5 then return end
+    if turn ~= 1 then return end
     local bait = units.get("camp_bait")
     local attacked = false
     for x, y in wesnoth.map.iter_adjacent(wesnoth.current.map, bait.x, bait.y) do

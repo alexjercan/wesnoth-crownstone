@@ -5,8 +5,8 @@ local camps = {}
 local state = wml.variables
 
 camps.SIDE = 9
-local FIRST_TURN = 5
-local RESPAWN_DELAY = 10
+-- Empty camps refill at the start of side 9's turns 10, 20, 30, ...
+local RESPAWN_EVERY = 10
 local RESET_RADIUS = 2
 local KINDS = {
     goblins = { type = "CP_Camp_Goblin", gold = 2 },
@@ -40,24 +40,12 @@ local function active()
     return wesnoth.sides[camps.SIDE] ~= nil
 end
 
-local function due_key(camp)
-    return "cp_camp_due." .. camp.id
-end
-
 local function members(camp)
     return wesnoth.units.find_on_map { side = camps.SIDE, wml.tag.filter_wml { wml.tag.variables { cp_camp = camp.id } } }
 end
 
 function camps.layout()
     return layout()
-end
-
--- Schedule the first spawn. A loaded save keeps its own schedule.
-function camps.setup()
-    if not active() then return end
-    for _, camp in ipairs(layout()) do
-        if state[due_key(camp)] == nil then state[due_key(camp)] = FIRST_TURN end
-    end
 end
 
 local function spawn(camp)
@@ -84,6 +72,14 @@ local function free(camp)
     return true
 end
 
+-- Spawn every camp once, at match start. A loaded save keeps its camps,
+-- because the scenario setup does not run again.
+function camps.setup()
+    if not active() or state.cp_camps_started then return end
+    for _, camp in ipairs(layout()) do spawn(camp) end
+    state.cp_camps_started = true
+end
+
 local function threatened(camp)
     for _, hex in ipairs(camp.hexes) do
         for _, unit in ipairs(wesnoth.units.find_on_map {
@@ -97,18 +93,16 @@ local function threatened(camp)
     return false
 end
 
--- Start of side 9's turn: respawn due camps and reset camps with no enemy near.
+-- Start of side 9's turn. On turns 10, 20, 30, ... refill each empty camp
+-- whose hexes are free. A blocked camp waits for the next refill turn.
+-- Camps with creeps never stack. They reset when no enemy is near.
 function camps.turn()
     if not active() then return end
-    local turn = wesnoth.current.turn
+    local refill = wesnoth.current.turn % RESPAWN_EVERY == 0
     for _, camp in ipairs(layout()) do
         local living = members(camp)
         if #living == 0 then
-            local due = state[due_key(camp)]
-            if due and turn >= due and free(camp) then
-                spawn(camp)
-                state[due_key(camp)] = nil
-            end
+            if refill and free(camp) then spawn(camp) end
         elseif not threatened(camp) then
             for _, unit in ipairs(living) do unit.hitpoints = unit.max_hitpoints end
         end
@@ -117,16 +111,6 @@ end
 
 function camps.bounty(unit)
     return GOLD[unit.type]
-end
-
--- Call from the die event. The last camp creep to die starts the respawn timer.
-function camps.died(unit)
-    local id = unit.variables.cp_camp
-    if not id then return end
-    for _, other in ipairs(wesnoth.units.find_on_map { side = camps.SIDE }) do
-        if other.id ~= unit.id and other.hitpoints > 0 and other.variables.cp_camp == id then return end
-    end
-    state["cp_camp_due." .. id] = wesnoth.current.turn + RESPAWN_DELAY
 end
 
 return camps

@@ -208,13 +208,28 @@ end
 
 local fixture = { at = at, spawn = spawn, buy = buy, clear = clear, object = object, specials = specials, force = force, toughen = toughen, forecast = forecast, describe = describe, expect_same = expect_same, fingerprint = fingerprint, expect_clean = expect_clean, attack = attack, expect_strikes = expect_strikes, equip = equip }
 
+-- Neutral camps fill the forest from match start. Take their creeps off the
+-- map during the fixture, so a free test area exists, and put them back after.
+local parked = {}
+
 function fixture.start()
+    for _, unit in ipairs(units.find_on_map { side = 9 }) do
+        if unit.variables.cp_camp then
+            parked[#parked + 1] = { unit = unit, x = unit.x, y = unit.y }
+            unit:extract()
+        end
+    end
     center = free_center(6)
     record_events()
 end
 
 function fixture.finish()
     for _, id in ipairs(EVENTS) do wesnoth.game_events.remove(id) end
+    for _, entry in ipairs(parked) do
+        assert(not units.get(entry.x, entry.y), "A fixture unit stayed on a camp hex")
+        units.to_map(entry.unit, entry.x, entry.y)
+    end
+    parked = {}
 end
 
 -- Run ACTION with a fixed result for each scripted percentage roll. Native hit

@@ -83,9 +83,9 @@ The six-turn day/night cycle starts at dawn. Lightkeeper deals 25% more damage i
 - Each player starts with 30 gold and gets 1 gold at the start of their turn from turn 2.
 - A hero earns 5, 3, or 1 gold for an enemy creep kill at tier 0, 1, or 2. An enemy hero kill pays 20 gold plus 2 per level of the defeated hero. Any tower pays 25 gold, and a barracks pays 35. The Crownstone ends the match without paying gold. Kills by your army do not pay you.
 - A hero kill of an enemy hero also pays an assist pool to the allied heroes that helped: 40% of the kill gold and 50% of the kill XP, shared evenly. The killer keeps the full reward. Creep and structure kills pay only the killer.
-- Crownstone Pass has 8 neutral camps in the forest, 4 on each side of the river. Goblins, bats, and wolves are easy camps. Gryphons are the hard camp. All camps spawn on turn 5. Camp creeps do not move. They attack the enemies next to them on their turn. They deal full damage to heroes. Lane creeps and towers ignore them.
+- Crownstone Pass has 8 neutral camps in the forest, 4 on each side of the river. Goblins, bats, and wolves are easy camps. Gryphons are the hard camp. All camps are on the map from match start. Camp creeps do not move. They attack the enemies next to them on their turn. They deal full damage to heroes. Lane creeps and towers ignore them.
 - A hero kill of a camp creep pays 2 gold for a Goblin or Bat, 3 for a Wolf, and 8 for a Gryphon. It counts as a creep last hit. The killer gets all the gold and XP.
-- At the start of their turn, camp creeps recover to full HP if no enemy is within 2 hexes of the camp. A cleared camp returns 10 turns after its last creep dies, when all its hexes are free. Crownstone Lake has no camps.
+- At the start of their turn, camp creeps recover to full HP if no enemy is within 2 hexes of the camp. Empty camps return on turns 10, 20, 30, and so on. A camp with a unit on one of its hexes waits for the next of these turns. Crownstone Lake has no camps.
 - A fallen hero leaves a gray statue at their fountain spawn. The number shows how many turns remain. The hero returns with full health and keeps their experience. The delay grows with hero level, from 1 to 6 rounds.
 
 ## Team scoreboard

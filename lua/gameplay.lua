@@ -1098,7 +1098,6 @@ function actions.cp_death()
         pay_assists(helpers, 20 + 2 * progression.hero_rank(victim), progression.kill_xp(progression.xp_level(victim)))
     end
     kill_feed.record(killer, victim, streak, paid)
-    camps.died(victim)
     if armies[victim.side] and victim:matches { type = STRUCTURE_TYPES } then hide_ruin(victim) end
     if victim.type == "CP_Outer_Tower" then
         unlock((victim.id:gsub("_outer_tower$", "_inner_tower")))
