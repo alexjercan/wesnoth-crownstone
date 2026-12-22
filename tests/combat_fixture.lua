@@ -10,11 +10,21 @@ local damage_types = { "blade", "pierce", "impact", "fire", "cold", "arcane" }
 
 local placed, center = {}, nil
 
+-- No water or impassable terrain within 2 hexes of the center.
+local function open_ground(x, y)
+    for _, loc in ipairs(wesnoth.map.find { x = x, y = y, radius = 2 }) do
+        local code = wesnoth.current.map[loc]
+        if code:match("^[WXQ]") or code:match("%^X") or code:match("%^Qhux") then return false end
+    end
+    return true
+end
+
 local function free_center(radius)
     local map = wesnoth.current.map
     for x = radius + 2, map.playable_width - radius - 2 do
         for y = radius + 2, map.playable_height - radius - 2 do
-            if not units.find_on_map { tag.filter_location { x = x, y = y, radius = radius } }[1] then
+            if not units.find_on_map { tag.filter_location { x = x, y = y, radius = radius } }[1]
+                and open_ground(x, y) then
                 return { x = x, y = y }
             end
         end

@@ -110,7 +110,7 @@ end
 
 -- The outermost standing tower of a team in a lane, or nil.
 local function front_tower(team, lane)
-    for _, kind in ipairs { "outer_tower", "inner_tower", "base_tower" } do
+    for _, kind in ipairs { "outer_tower", "inner_tower", "gate", "base_tower" } do
         local unit = wesnoth.units.get(team .. "_" .. lane .. "_" .. kind)
         if unit then return unit end
     end
@@ -178,7 +178,7 @@ function state.lane_features(side, home, lane_of)
         if not wesnoth.units.get(foe .. "_" .. lane .. "_barracks") then
             f.enemy_barracks_lost = f.enemy_barracks_lost + 1
             local left = 0
-            for _, kind in ipairs { "outer_tower", "inner_tower", "base_tower" } do
+            for _, kind in ipairs { "outer_tower", "inner_tower", "gate", "base_tower" } do
                 if wesnoth.units.get(foe .. "_" .. lane .. "_" .. kind) then left = left + 1 end
             end
             if not best or left < best or (left == best and lane == home) then best, targets.push = left, lane end

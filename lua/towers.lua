@@ -4,6 +4,7 @@ local towers = {
     pulses = {
         CP_Outer_Tower = 8,
         CP_Inner_Tower = 16,
+        CP_Barracks_Gate = 16,
         CP_Base_Tower = 24,
     },
 }

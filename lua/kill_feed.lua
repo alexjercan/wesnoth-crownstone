@@ -44,11 +44,12 @@ local HERO_NAMES = {
 local STRUCTURES = {
     CP_Outer_Tower = _ "Outer Tower",
     CP_Inner_Tower = _ "Inner Tower",
+    CP_Barracks_Gate = _ "Barracks Gate",
     CP_Base_Tower = _ "Guard Tower",
     CP_Barracks = _ "Barracks",
 }
 local LANES = { north = _ "North", south = _ "South" }
-local TOWERS = { CP_Outer_Tower = true, CP_Inner_Tower = true, CP_Base_Tower = true }
+local TOWERS = { CP_Outer_Tower = true, CP_Inner_Tower = true, CP_Barracks_Gate = true, CP_Base_Tower = true }
 
 function feed.hero_name(unit_type)
     return HERO_NAMES[unit_type] or (wesnoth.unit_types[unit_type] and wesnoth.unit_types[unit_type].name) or unit_type

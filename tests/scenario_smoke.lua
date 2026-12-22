@@ -100,24 +100,34 @@ local function check_scenery(location, image)
     error("Missing fountain scenery: " .. image)
 end
 
+-- Destroy the outer tower, inner tower and barracks gate of a lane. This
+-- exposes the barracks, but not the guards.
 local function breach_lane(prefix, killer)
-    local outer, inner, barracks = prefix .. "_outer_tower", prefix .. "_inner_tower", prefix .. "_barracks"
-    assert(not is_protected(outer) and is_protected(inner) and is_protected(barracks))
+    local outer, inner, gate, barracks = prefix .. "_outer_tower", prefix .. "_inner_tower", prefix .. "_gate", prefix .. "_barracks"
+    assert(not is_protected(outer) and is_protected(inner) and is_protected(gate) and is_protected(barracks))
     kill_as(outer, killer, 25)
-    assert(not is_protected(inner) and is_protected(barracks), "Outer tower unlocked the wrong objectives")
+    assert(not is_protected(inner) and is_protected(gate) and is_protected(barracks), "Outer tower unlocked the wrong objectives")
     kill_as(inner, killer, 25)
-    assert(not is_protected(barracks), "Inner tower did not unlock its barracks")
+    assert(not is_protected(gate) and is_protected(barracks), "Inner tower did not unlock only its barracks gate")
+    kill_as(gate, killer, 25)
+    assert(not is_protected(barracks), "Barracks gate did not unlock its barracks")
+    if units.get("ne_north_barracks") and units.get("ne_south_barracks") then
+        assert(is_protected("ne_north_base_tower") and is_protected("ne_south_base_tower"),
+            "A barracks gate must not unlock the guards")
+    end
 end
 
+-- Run after the first barracks falls.
 local function kill_guards(killer)
     assert(not is_protected("ne_north_base_tower") and not is_protected("ne_south_base_tower"),
-        "Breaching either lane must unlock both guards")
-    assert(is_protected("ne_crownstone"), "Lane breach unlocked the Crownstone before both guards fell")
+        "The first barracks must unlock both guards")
+    assert(is_protected("ne_crownstone"), "A barracks unlocked the Crownstone before both guards fell")
     kill_as("ne_north_base_tower", killer, 25)
     assert(is_protected("ne_crownstone"), "A single remaining guard must protect the Crownstone")
     kill_as("ne_south_base_tower", killer, 25)
     assert(not is_protected("ne_crownstone"), "Both fallen guards must expose the Crownstone")
-    assert(units.get("ne_north_barracks") and units.get("ne_south_barracks"), "Barracks are optional")
+    assert(units.get("ne_south_barracks") and is_protected("ne_south_barracks"),
+        "The other barracks must stay protected until its gate falls")
 end
 
 local function has_respawn_statue(side)
@@ -1121,11 +1131,11 @@ function actions.cp_test_refresh()
         end
         for i = 3, 6 do assert(#units.find_on_map { side = i } == 0, "Empty slot received a hero") end
         local roster = units.find_on_map { side = side }
-        assert(#roster == 10, "Expected only ten structures before the first wave")
+        assert(#roster == 12, "Expected only twelve structures before the first wave")
         for _, unit in ipairs(roster) do
             check_sprite(unit)
             assert(unit:matches { ability = "cp_structure_recovery" } == (unit.type ~= "CP_Fountain"), "Wrong recovery tooltip: " .. unit.type)
-            if unit.type:match("_Tower$") then
+            if unit.type:match("_Tower$") or unit.type == "CP_Barracks_Gate" then
                 assert(unit.max_moves == 0 and #unit.attacks == 0, "Aura towers must not retaliate")
                 assert(unit:matches { ability = "cp_tower_aura" }, "Tower lacks its aura tooltip")
                 check_outline(unit.id, 0)
@@ -1180,8 +1190,6 @@ function actions.cp_test_refresh()
                 "aura_overlap_inner" } do
                 units.get(id):erase()
             end
-            local killer = hero(1)
-            kill_guards(killer)
         end
     elseif turn == 3 and side == 7 then
         assert(hero(1).hitpoints == 12, "An allied tower should not heal a hero")
@@ -1210,7 +1218,10 @@ function actions.cp_test_refresh()
                 starting_positions[unit.id] = { unit.x, unit.y }
             end
         end
-        if side == 7 then kill_as("ne_north_barracks", hero(1)) end
+        if side == 7 then
+            kill_as("ne_north_barracks", hero(1))
+            kill_guards(hero(1))
+        end
     elseif turn == 7 and side == 8 then
         assert(not units.get(aura_defeated_hero) and has_respawn_statue(1), "Lethal tower damage bypassed respawn")
     elseif turn == 10 and side == 7 then

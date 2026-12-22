@@ -22,10 +22,16 @@ local function target(side, lane)
     local foe = opponents[side]
     local own_lane = foe .. "_" .. lane
     local other_lane = foe .. (lane == "north" and "_south" or "_north")
-    for _, id in ipairs {
-        own_lane .. "_outer_tower", own_lane .. "_inner_tower",
-        own_lane .. "_base_tower", other_lane .. "_base_tower", foe .. "_crownstone",
-    } do
+    local order = { own_lane .. "_outer_tower", own_lane .. "_inner_tower" }
+    -- With barracks gates, the guards open only after a barracks falls.
+    if wml.variables.cp_barracks_gates then
+        order[#order + 1] = own_lane .. "_gate"
+        order[#order + 1] = own_lane .. "_barracks"
+    end
+    for _, id in ipairs { own_lane .. "_base_tower", other_lane .. "_base_tower", foe .. "_crownstone" } do
+        order[#order + 1] = id
+    end
+    for _, id in ipairs(order) do
         if wesnoth.units.get(id) then return id end
     end
 end
@@ -38,13 +44,13 @@ local function build_route(map, unit, side, lane, target_id)
     for _, name in ipairs {
         own .. "_wave", own .. "_inner_tower", own .. "_outer_tower",
         lane .. "_bend", foe .. "_outer_tower", foe .. "_inner_tower",
-        foe .. "_wave", foe .. "_barracks", opponents[side] .. "_crownstone",
+        foe .. "_wave", foe .. "_gate", foe .. "_barracks", opponents[side] .. "_crownstone",
     } do
         local loc = locations[name]
         if loc then
             local x, y = center(loc.x, loc.y)
             points[#points + 1] = { x, y }
-        elseif not (wml.variables.cp_no_outer_towers and name:match("_outer_tower$")) then
+        elseif not (wml.variables.cp_no_outer_towers and name:match("_outer_tower$") or name:match("_gate$")) then
             return {}
         end
     end

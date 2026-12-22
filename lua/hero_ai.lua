@@ -17,8 +17,8 @@ local ca = {}
 
 local towers = wesnoth.require("~add-ons/wesnoth-crownstone/lua/towers.lua")
 local TOWER_RADIUS = towers.RADIUS
-local STRUCTURES = { CP_Outer_Tower = true, CP_Inner_Tower = true, CP_Base_Tower = true,
-    CP_Barracks = true, CP_Crownstone = true }
+local STRUCTURES = { CP_Outer_Tower = true, CP_Inner_Tower = true, CP_Barracks_Gate = true,
+    CP_Base_Tower = true, CP_Barracks = true, CP_Crownstone = true }
 local FOUNTAIN_RADIUS = 2
 local RETREAT_HP, FOUNTAIN_HP, RESTED_HP, HEALED_HP = 0.4, 0.25, 0.8, 0.9
 local IDLE_HEAL_HP, CHASE_HP, FIGHT_HP, FLOOR_HP = 0.6, 0.4, 0.5, 0.3
@@ -47,10 +47,16 @@ end
 
 local function lane_order(team, lane)
     local other = lane == "north" and "south" or "north"
-    return {
-        team .. "_" .. lane .. "_outer_tower", team .. "_" .. lane .. "_inner_tower",
-        team .. "_" .. lane .. "_base_tower", team .. "_" .. other .. "_base_tower", team .. "_crownstone",
-    }
+    local order = { team .. "_" .. lane .. "_outer_tower", team .. "_" .. lane .. "_inner_tower" }
+    -- With barracks gates, the guards open only after a barracks falls.
+    if wml.variables.cp_barracks_gates then
+        order[#order + 1] = team .. "_" .. lane .. "_gate"
+        order[#order + 1] = team .. "_" .. lane .. "_barracks"
+    end
+    for _, id in ipairs { team .. "_" .. lane .. "_base_tower", team .. "_" .. other .. "_base_tower", team .. "_crownstone" } do
+        order[#order + 1] = id
+    end
+    return order
 end
 
 local function first_alive(ids)

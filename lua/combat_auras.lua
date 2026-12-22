@@ -30,7 +30,7 @@ local FIELDS = { "leadership", "fortune", "blind", "dread", "formation", "guard"
 local SNAPSHOT = "cp_combat_snapshot"
 local ACCURACY_CAP, ACCURACY_FLOOR = 90, 20
 -- The fountain cannot take damage, so it is not in this list.
-auras.STRUCTURE_TYPES = "CP_Outer_Tower,CP_Inner_Tower,CP_Base_Tower,CP_Barracks,CP_Crownstone"
+auras.STRUCTURE_TYPES = "CP_Outer_Tower,CP_Inner_Tower,CP_Barracks_Gate,CP_Base_Tower,CP_Barracks,CP_Crownstone"
 auras.STRUCTURE_DAMAGE = 0.25
 auras.OBJECT, auras.FIELDS = OBJECT, FIELDS
 

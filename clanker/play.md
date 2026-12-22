@@ -65,9 +65,12 @@ An orange glow and an **Ember Brand** icon mark units that will take Ember Brand
 
 To win, destroy the enemy **Crownstone**:
 
-1. Destroy the outer tower, then the inner tower, on either lane. This exposes both Crownstone guard towers and that lane's barracks.
-2. Destroy both Crownstone guard towers. The barracks and the other lane are optional.
-3. Destroy the unarmed Crownstone.
+1. On either lane, destroy the outer tower, then the inner tower, then the barracks gate. This exposes that lane's barracks.
+2. Destroy that barracks. The first barracks to fall exposes both Crownstone guard towers.
+3. Destroy both Crownstone guard towers. The other lane is optional.
+4. Destroy the unarmed Crownstone.
+
+The barracks and guards stand in the base. Each lane ends in a lower court with the barracks gate and the barracks. The Crownstone, the fountain and both guards are on a raised rear court above a cliff. A ramp climbs to it from each lane court. On Crownstone Lake, the rules are different. See [Crownstone Lake](#crownstone-lake).
 
 Fog of war is on, and teammates share sight. You can always see your own base. During the day your towers reveal most of the lanes, including the fords. Scout the forest, its crossing, and the enemy base to see them.
 

@@ -229,7 +229,7 @@ local function check_lane_features(side)
     local foe_side = team == "sw" and 8 or 7
     local creep_type = team == "sw" and "CP_NE_Creep_0" or "CP_SW_Creep_0"
     local tower
-    for _, kind in ipairs { "outer_tower", "inner_tower", "base_tower" } do
+    for _, kind in ipairs { "outer_tower", "inner_tower", "gate", "base_tower" } do
         tower = tower or wesnoth.units.get(team .. "_" .. other .. "_" .. kind)
     end
     assert(tower, "No front tower in the " .. other .. " lane")
@@ -311,14 +311,15 @@ function wesnoth.wml_actions.cp_test_hero_ai_end_turn()
     -- Siege progress for balance reviews. The match can end before this turn.
     -- Destroyed structures are gone, so the share uses the full starting HP.
     local full = 0
-    for type, count in pairs { CP_Outer_Tower = 2, CP_Inner_Tower = 2, CP_Base_Tower = 2, CP_Barracks = 2, CP_Crownstone = 1 } do
+    for type, count in pairs { CP_Outer_Tower = 2, CP_Inner_Tower = 2, CP_Barracks_Gate = 2, CP_Base_Tower = 2, CP_Barracks = 2,
+        CP_Crownstone = 1 } do
         full = full + count * wesnoth.unit_types[type].max_hitpoints
     end
     local share = {}
     for _, team in ipairs { "sw", "ne" } do
         local standing, hp = {}, 0
         for _, unit in ipairs(wesnoth.units.find_on_map { side = team == "sw" and 7 or 8,
-            type = "CP_Outer_Tower,CP_Inner_Tower,CP_Base_Tower,CP_Barracks,CP_Crownstone" }) do
+            type = "CP_Outer_Tower,CP_Inner_Tower,CP_Barracks_Gate,CP_Base_Tower,CP_Barracks,CP_Crownstone" }) do
             standing[#standing + 1] = string.format("%s %d/%d", unit.id, unit.hitpoints, unit.max_hitpoints)
             hp = hp + unit.hitpoints
         end

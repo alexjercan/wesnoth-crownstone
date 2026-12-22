@@ -34,7 +34,7 @@ local FOUNTAIN_RADIUS = 2
 local FOUNTAIN_HEAL = 10
 local TOWER_ABILITY = "cp_tower_aura"
 -- Match types, not the ability: older saves keep the former tower ability.
-local STRUCTURE_TYPES = "CP_Outer_Tower,CP_Inner_Tower,CP_Base_Tower,CP_Barracks,CP_Crownstone"
+local STRUCTURE_TYPES = "CP_Outer_Tower,CP_Inner_Tower,CP_Barracks_Gate,CP_Base_Tower,CP_Barracks,CP_Crownstone"
 local STRUCTURE_RECOVERY = 2
 local AURA_EDGES = "structures/aura-edges.png"
 local UNDEAD_FOUNTAIN_TINT = "~CS(41,-57,8)"
@@ -50,7 +50,9 @@ local HERO_ROSTER = {
 }
 local lanes = { "north", "south" }
 local armies = { [7] = "sw", [8] = "ne" }
-local structure_gold = { CP_Inner_Tower = 25, CP_Outer_Tower = 25, CP_Base_Tower = 25, CP_Barracks = 35 }
+local structure_gold = {
+    CP_Inner_Tower = 25, CP_Outer_Tower = 25, CP_Barracks_Gate = 25, CP_Base_Tower = 25, CP_Barracks = 35,
+}
 
 local function opposing(team)
     return team == "sw" and "ne" or "sw"
@@ -284,7 +286,8 @@ function actions.cp_setup()
     -- Make the public roster, structures, and creeps available in Help.
     for _, id in ipairs(HERO_ROSTER) do wesnoth.add_known_unit(id) end
     for _, id in ipairs {
-        "CP_Outer_Tower", "CP_Inner_Tower", "CP_Base_Tower", "CP_Barracks", "CP_Crownstone", "CP_Fountain",
+        "CP_Outer_Tower", "CP_Inner_Tower", "CP_Barracks_Gate", "CP_Base_Tower", "CP_Barracks", "CP_Crownstone",
+        "CP_Fountain",
     } do wesnoth.add_known_unit(id) end
     for _, team in ipairs { "SW", "NE" } do
         for _, role in ipairs { "Creep", "Ranged" } do
@@ -307,6 +310,15 @@ function actions.cp_setup()
             player.recruit = {}
         end
     end
+    -- Maps with a gate marker for every lane use the four-line siege:
+    -- outer tower, inner tower, barracks gate, then the guards.
+    local gates = true
+    for _, team in pairs(armies) do
+        for _, lane in ipairs(lanes) do
+            if not wesnoth.current.map.special_locations[team .. "_" .. lane .. "_gate"] then gates = false end
+        end
+    end
+    state.cp_barracks_gates = gates or nil
     for side = 7, 8 do
         local team = armies[side]
         structure(side, team .. "_crownstone", "CP_Crownstone")
@@ -318,6 +330,7 @@ function actions.cp_setup()
             else
                 structure(side, prefix .. "_outer_tower", "CP_Outer_Tower")
             end
+            if gates then structure(side, prefix .. "_gate", "CP_Barracks_Gate") end
             structure(side, prefix .. "_base_tower", "CP_Base_Tower")
             structure(side, prefix .. "_barracks", "CP_Barracks")
         end
@@ -1044,8 +1057,15 @@ function actions.cp_death()
     kill_feed.record(killer, victim, streak, paid)
     if victim.type == "CP_Outer_Tower" then
         unlock((victim.id:gsub("_outer_tower$", "_inner_tower")))
+    elseif victim.type == "CP_Inner_Tower" and state.cp_barracks_gates then
+        unlock((victim.id:gsub("_inner_tower$", "_gate")))
     elseif victim.type == "CP_Inner_Tower" then
         unlock((victim.id:gsub("_inner_tower$", "_barracks")))
+        local team = armies[victim.side]
+        for _, lane in ipairs(lanes) do unlock(team .. "_" .. lane .. "_base_tower") end
+    elseif victim.type == "CP_Barracks_Gate" then
+        unlock((victim.id:gsub("_gate$", "_barracks")))
+    elseif victim.type == "CP_Barracks" and state.cp_barracks_gates then
         local team = armies[victim.side]
         for _, lane in ipairs(lanes) do unlock(team .. "_" .. lane .. "_base_tower") end
     elseif victim.type == "CP_Base_Tower" then
