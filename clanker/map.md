@@ -11,7 +11,8 @@ Each base has four tower lines per lane: the outer tower, the inner tower, the b
 - Each lane keeps its narrow road, with the roadside washouts, camp and stones, up to the base. The wave spawns on the road.
 - The raised rear court holds the gates, both barracks, the two guards, the Crownstone and the fountain. Bluff paving draws its raised edge, but for movement and defense it is normal flat road. An impassable cliff rim frames it.
 - Each lane enters through a gate on the court edge. A 3-hex paved ramp climbs from the lane road to the gate, and the barracks stands just behind the gate. The gate radius covers the barracks and the open hexes around it.
-- Braziers by the gates and the Crownstone, a well, a cairn and rocks decorate each court. They are map items and do not block movement.
+- Dark flagstone walkways lead from each barracks to the Crownstone, pave the hexes around it and ring the fountain.
+- Animated braziers stand by the gates and the Crownstone, and animated team flags stand on the court corners. A market stall with crates, a chest, a barrel and a signpost stands by the west wall. Each barracks has supplies: an anvil and a crate, or straw bales, grain and a barrel. A well stands in the middle. These are map items and do not block movement.
 - The two guards stand one hex apart, both next to the Crownstone, deep in the corner. Their aura reaches no gate and no ramp.
 - The fountain stands in the corner, with no cliff in its 2-hex radius. The spires stand behind it, and the three player starts stand next to it on the side that faces the base.
 - A 5-hex dirt track at the north corner of the court leads from the jungle clearing into the court.

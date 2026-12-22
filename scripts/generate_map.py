@@ -226,6 +226,12 @@ for p in JUNGLE_GATE:
     place(p, 'Re')
 for p in RIM:
     place(p, 'Mm^Xm')
+# Dark flagstone walkways lead from each barracks to the Crownstone, pave the
+# hexes around it and ring the fountain.
+WALKWAYS = {(6, 34), (5, 35), (5, 36), (8, 36), (7, 37), (6, 36), (5, 37), (3, 37), (3, 38), (4, 38),
+            (1, 38), (2, 37), (4, 39), (4, 40)}
+for p in WALKWAYS:
+    place(p, 'Urb^Qhh')
 # Rock and pine frame the outer corner behind the court.
 for p, tile in {(8, 40): 'Mm', (9, 40): 'Hh^Fp', (10, 39): 'Mm', (11, 39): 'Hh^Fp', (11, 38): 'Hh',
                 (12, 38): 'Gg^Fp', (12, 37): 'Hh^Es', (2, 33): 'Hh^Fp', (1, 34): 'Mm', (2, 35): 'Hh',
