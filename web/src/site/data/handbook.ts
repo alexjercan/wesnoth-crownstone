@@ -1,5 +1,5 @@
 // Content taken from the offline handbook, clanker/game-design.html:
-// skill roles, diagrams, rank demos, build guides, item families and the
+// skill roles, diagrams, rank demos, item families and the
 // mechanics sections.
 import fs from "node:fs";
 import path from "node:path";
@@ -85,17 +85,6 @@ export class Handbook {
             title: required(card.querySelector(`#${video.getAttribute("aria-labelledby")}`), `${id} title`).text.trim(),
             summary: required(card.querySelector(`#${video.getAttribute("aria-describedby")}`), `${id} summary`).text.trim(),
         };
-    }
-
-    // Build guide body of one hero, without its heading and back link.
-    guide(heroSlug: string): string {
-        const article = required(this.doc.querySelector(`article.hero-builds#${heroSlug}-build-guides`), `${heroSlug} build guide`);
-        const copy = parse(article.innerHTML);
-        for (const heading of copy.querySelectorAll("h3")) heading.remove();
-        for (const link of copy.querySelectorAll('a[href^="#rework-"]')) {
-            if (link.text.startsWith("Back to")) link.parentNode?.remove();
-        }
-        return copy.toString().trim();
     }
 
     // Item slug -> family key, from the cards in each family section.

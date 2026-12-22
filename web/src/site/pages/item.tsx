@@ -70,11 +70,14 @@ export function ItemPage({ index }: { index: number }) {
                         <section class="panel" aria-labelledby="guides-title">
                             <h2 id="guides-title">In build guides</h2>
                             <ul class="link-list" role="list">
-                                {item.guides.map((hero) => (
+                                {item.guides.map(({ hero, guide }) => (
                                     <li>
-                                        <a class="item-link" href={site.heroUrl(hero, "#build")}>
+                                        <a class="item-link" href={site.heroUrl(hero, `#guide-${guide.id}`)}>
                                             <Sprite hero={hero} />
-                                            <span>{hero.name}</span>
+                                            <span>
+                                                {hero.name}
+                                                <span class="guide-name">{guide.name}</span>
+                                            </span>
                                         </a>
                                     </li>
                                 ))}

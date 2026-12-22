@@ -1745,6 +1745,153 @@ thead th {
     color: #4b3416;
 }
 
+.guide-intro {
+    max-width: 48rem;
+}
+
+.guide-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 1rem 0;
+}
+
+.guide-nav a {
+    padding: 0.35rem 0.9rem;
+    border: 1px solid var(--parchment-edge);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.45);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.guide-nav a:hover {
+    border-color: var(--gold-dark);
+}
+
+.guide-pick {
+    margin-bottom: 1rem;
+    font-size: 0.95rem;
+}
+
+.guide-pick summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: #4b3416;
+}
+
+/* One card per guide. The top border separates the guides. */
+.guide-card {
+    margin-top: 1.4rem;
+    padding-top: 1.2rem;
+    border-top: 1px solid var(--parchment-edge);
+    scroll-margin-top: 5rem;
+}
+
+.guide-card h3 {
+    margin: 0 0 0.4rem;
+    font-size: 1.5rem;
+}
+
+.guide-when {
+    max-width: 52rem;
+    margin: 0 0 0.8rem;
+}
+
+.guide-steps {
+    margin: 0;
+    padding-left: 1.6rem;
+}
+
+.guide-step {
+    margin: 0.25rem 0;
+}
+
+.guide-step > * {
+    vertical-align: middle;
+}
+
+.guide-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin-right: 0.5rem;
+    font-weight: 600;
+}
+
+.guide-item img {
+    image-rendering: pixelated;
+}
+
+.guide-step .gold {
+    color: #7a4d0c;
+    font-weight: 700;
+}
+
+/* The ingredients that a recipe uses, on their own line under the item name. */
+.guide-credit {
+    display: block;
+    margin: -0.35rem 0 0.2rem 2.45rem;
+    font-size: 0.85rem;
+    color: #6b5a3e;
+}
+
+/* An "if" step: both branches, in a framed box. */
+.guide-if {
+    margin: 0.5rem 0;
+    padding: 0.5rem 0.8rem;
+    border-left: 3px solid var(--gold);
+    background: rgba(255, 255, 255, 0.4);
+}
+
+.guide-branch {
+    margin: 0.3rem 0;
+}
+
+.guide-final {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.8rem;
+    font-size: 0.9rem;
+    color: #6b5a3e;
+}
+
+.guide-final img {
+    image-rendering: pixelated;
+}
+
+/* Picks 1-10 in the first column, 11-20 in the second. */
+.skill-order {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(10, auto);
+    grid-auto-flow: column;
+    gap: 0.2rem 2.2rem;
+    margin: 0;
+    padding-left: 2rem;
+    font-size: 0.92rem;
+}
+
+.skill-order a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    text-decoration: none;
+}
+
+.guide-tips {
+    margin: 1rem 0 0;
+    font-size: 0.95rem;
+}
+
+.guide-name {
+    display: block;
+    color: var(--gold-text);
+    font-size: 0.75rem;
+}
+
 /* Prev / all / next footers */
 
 .hero-footer,

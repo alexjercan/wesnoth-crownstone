@@ -5,6 +5,8 @@
 // - Every internal link, image, video, font, script and stylesheet resolves
 //   to a file, and every in-page anchor (#id) exists on its target page.
 // - Pages request nothing from other hosts.
+// - Each hero page shows its 2 or 3 build guides, and the generated guide
+//   files (lua/hero_guides.lua, the handbook Guides) match data/hero-guides.json.
 //
 // Run from web/ after `npm run build`: npm test
 import { execFileSync } from "node:child_process";
@@ -169,6 +171,25 @@ for (const css of walk(path.join(DIST, "assets")).filter((name) => name.endsWith
         const target = ref.startsWith("/") ? path.join(DIST, ref) : path.join(path.dirname(css), ref);
         if (!fs.existsSync(target)) errors.push(`${path.basename(css)}: broken url ${ref}`);
     }
+}
+
+// Build guides: one card per guide in data/hero-guides.json.
+const guideData = JSON.parse(fs.readFileSync(path.join(ROOT, "data/hero-guides.json"), "utf8")) as {
+    heroes: Record<string, { guides: { id: string }[] }>;
+};
+for (const [heroId, entry] of Object.entries(guideData.heroes)) {
+    const route = `/hero/${heroId.replace(/^CP_Hero_/, "").toLowerCase()}/`;
+    const file = path.join(DIST, route, "index.html");
+    if (!fs.existsSync(file)) continue;
+    const doc = htmlParser.parse(fs.readFileSync(file, "utf8"));
+    const cards = doc.querySelectorAll(".guide-card").map((card) => card.id);
+    const expected = entry.guides.map((guide) => `guide-${guide.id}`);
+    if (cards.join(",") !== expected.join(",")) errors.push(`${route}: guide cards ${cards.join(",")}, expected ${expected.join(",")}`);
+}
+try {
+    execFileSync("python3", [path.join(ROOT, "scripts/generate_hero_guides.py"), "--check"], { encoding: "utf8", stdio: "pipe" });
+} catch (error) {
+    errors.push(`generated guide files are stale: ${(error as { stderr?: string }).stderr?.trim()}`);
 }
 
 if (errors.length) {

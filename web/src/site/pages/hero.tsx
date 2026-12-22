@@ -1,10 +1,11 @@
-// "/hero/<slug>/": one hero with stats, skills, rank demos and the build guide.
+// "/hero/<slug>/": one hero with stats, skills, rank demos and the build guides.
 import { ALIGNMENT_ICONS, DAMAGE_TYPES, LANDSCAPES } from "../config.ts";
 import { useBuild } from "../context.ts";
 import type { Branch, Hero } from "../data/site.ts";
 import { TERRAINS } from "../data/units.ts";
 import { checkStats, joinValues } from "../skill-stats.ts";
-import { GridIcon, Portrait, Raw, RoleBadge, Sprite, StockImage } from "../components/common.tsx";
+import { GridIcon, Portrait, RoleBadge, Sprite, StockImage } from "../components/common.tsx";
+import { BuildGuides } from "../components/build-guides.tsx";
 import { FooterNav } from "../components/footer-nav.tsx";
 import { Layout } from "../components/layout.tsx";
 
@@ -119,11 +120,7 @@ export function HeroPage({ index }: { index: number }) {
                     ))}
                 </section>
 
-                <section class="build-guide parchment" id="build" aria-labelledby="build-title">
-                    <h2 id="build-title" class="title-engraved">Build guide</h2>
-                    <p class="meta">The Computer Player uses this skill order and item path.</p>
-                    <Raw class="guide-body" html={site.relink(hero.guide)} />
-                </section>
+                <BuildGuides hero={hero} />
 
                 <FooterNav
                     kind="hero"

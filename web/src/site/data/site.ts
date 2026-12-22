@@ -8,6 +8,7 @@ import {
     type DamageType, type Family, type Role,
 } from "../config.ts";
 import { CATALOG_PATH, loadCatalog } from "./catalog.ts";
+import { GUIDES_PATH, loadGuides, type Guide, type PickRule } from "./guides.ts";
 import { Handbook, type Demo } from "./handbook.ts";
 import { loadUnitStats, type UnitStats } from "./units.ts";
 
@@ -64,8 +65,14 @@ export interface Hero {
     stats: UnitStats;
     weakness: DamageType;
     branches: Branch[];
-    // Handbook HTML, still with handbook anchors.
-    guide: string;
+    // Build guides from data/hero-guides.json, and how the Computer Player picks one.
+    guides: Guide<Item>[];
+    guidePick: PickRule[];
+}
+
+export interface GuideUse {
+    hero: Hero;
+    guide: Guide<Item>;
 }
 
 export interface Ingredient {
@@ -86,7 +93,7 @@ export interface Item {
     family: Family;
     ingredients: Ingredient[];
     buildsInto: Item[];
-    guides: Hero[];
+    guides: GuideUse[];
 }
 
 export function heroSlug(unitId: string): string {
@@ -120,6 +127,7 @@ export class Site {
         this.heroes = this.loadHeroes();
         this.items = this.loadItems();
         this.itemBySlug = new Map(this.items.map((item) => [item.slug, item]));
+        this.attachGuides();
         this.links = this.linkTargets();
         if (this.heroes.length !== HERO_COUNT || this.items.length !== ITEM_COUNT) {
             throw new Error(`Expected ${HERO_COUNT} heroes and ${ITEM_COUNT} items, found ${this.heroes.length} and ${this.items.length}`);
@@ -128,7 +136,7 @@ export class Site {
 
     // Files the site reads, for rebuilds in watch mode.
     get inputs(): string[] {
-        return [this.handbook.path, ...[UNITS_PATH, REWORK_PATH, CATALOG_PATH].map((file) => path.join(this.root, file))];
+        return [this.handbook.path, ...[UNITS_PATH, REWORK_PATH, CATALOG_PATH, GUIDES_PATH].map((file) => path.join(this.root, file))];
     }
 
     url(target = ""): string {
@@ -183,7 +191,8 @@ export class Site {
                 stats: unit,
                 weakness,
                 branches,
-                guide: this.handbook.guide(slug),
+                guides: [],
+                guidePick: [],
             };
         });
     }
@@ -221,9 +230,22 @@ export class Site {
                 item.ingredients.push({ item: part, count });
                 part.buildsInto.push(item);
             }
-            item.guides = this.heroes.filter((hero) => hero.guide.includes(`href="#${item.slug}"`));
         });
         return items;
+    }
+
+    // Guides need the items, and items list the guides that buy them.
+    private attachGuides(): void {
+        const guides = loadGuides(this.root, this.itemBySlug);
+        for (const hero of this.heroes) {
+            const entry = guides.get(hero.unitId);
+            if (!entry) throw new Error(`${GUIDES_PATH} has no guides for ${hero.unitId}`);
+            hero.guides = entry.guides;
+            hero.guidePick = entry.pick;
+            for (const guide of entry.guides) {
+                for (const item of guide.items) item.guides.push({ hero, guide });
+            }
+        }
     }
 
     private linkTargets(): Map<string, string> {
@@ -237,6 +259,7 @@ export class Site {
         for (const hero of this.heroes) {
             links.set(`rework-${hero.slug}`, `hero/${hero.slug}/`);
             links.set(`${hero.slug}-build-guides`, `hero/${hero.slug}/#build`);
+            for (const guide of hero.guides) links.set(`${hero.slug}-guide-${guide.id}`, `hero/${hero.slug}/#guide-${guide.id}`);
             for (const branch of hero.branches) links.set(`${hero.slug}-${branch.id}`, `hero/${hero.slug}/#skill-${branch.id}`);
         }
         for (const item of this.items) links.set(item.slug, `item/${item.slug}/`);
