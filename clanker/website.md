@@ -48,6 +48,10 @@ nix develop --command npm --prefix web run build -- --env base=/crownstone/
 cp -rL web/dist /tmp/claude-1000/site
 ```
 
+## Publish
+
+The **Deploy website** workflow (`.github/workflows/pages.yml`) builds the site with the base path `/wesnoth-crownstone/` and deploys it to <https://alexjercan.github.io/wesnoth-crownstone/>. It runs on pushes to `master` that change the site, the handbook, the media or the game data. To deploy by hand, run it from the Actions tab.
+
 After you add a Wesnoth image, refresh the credits from the Wesnoth `copyrights.csv`:
 
 ```fish

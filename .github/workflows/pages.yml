@@ -1,11 +1,18 @@
-name: Deploy game design handbook
+name: Deploy website
 
 on:
   push:
     branches: [master]
     paths:
+      - 'web/**'
       - 'clanker/game-design.html'
       - 'clanker/media/**'
+      - 'data/**'
+      - 'lua/**'
+      - 'units/**'
+      - 'images/**'
+      - 'flake.nix'
+      - 'flake.lock'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -19,15 +26,21 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Prepare single-page handbook
+      - uses: cachix/install-nix-action@v31
+      - name: Build the web app
+        env:
+          BASE: /${{ github.event.repository.name }}/
         run: |
-          mkdir -p site
-          cp clanker/game-design.html site/index.html
-          cp -R clanker/media site/media
+          nix develop --command npm --prefix web ci
+          nix develop --command npm --prefix web run build -- --env "base=$BASE"
+      - name: Prepare the site
+        # web/dist/media is a symlink to clanker/media. Copy the files.
+        run: cp -RL web/dist site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
