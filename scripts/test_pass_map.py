@@ -54,8 +54,8 @@ def check_geometry():
         fountain = locations[f"{team}_fountain"]
         sites = [locations[f"{team}_{lane}_{site}"] for lane in LANES for site in ("gate", "barracks")]
         assert all(p in court for p in guards + sites + [fountain]), team
-        # The two guards stand side by side in front of the Crownstone.
-        assert distance(*guards) == 1 and all(distance(g, crown) == 1 for g in guards), team
+        # The two guards stand one hex apart, both next to the Crownstone.
+        assert distance(*guards) == 2 and all(distance(g, crown) == 1 for g in guards), team
         ramps = {n for p in court for n in adjacent(p) if terrain[n] == "Rr"} - court
         assert len(ramps) == 6, (team, sorted(ramps))
         # A dirt track at the court corner leads into the jungle.

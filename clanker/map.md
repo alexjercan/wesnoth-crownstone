@@ -12,7 +12,7 @@ Each base has four tower lines per lane: the outer tower, the inner tower, the b
 - The raised rear court holds the gates, both barracks, the two guards, the Crownstone and the fountain. Bluff paving draws its raised edge, but for movement and defense it is normal flat road. An impassable cliff rim frames it.
 - Each lane enters through a gate on the court edge. A 3-hex paved ramp climbs from the lane road to the gate, and the barracks stands just behind the gate. The gate radius covers the barracks and the open hexes around it.
 - Braziers by the gates and the Crownstone, a well, a cairn and rocks decorate each court. They are map items and do not block movement.
-- The two guards stand side by side in front of the Crownstone, deep in the corner. Their aura reaches no gate and no ramp.
+- The two guards stand one hex apart, both next to the Crownstone, deep in the corner. Their aura reaches no gate and no ramp.
 - The fountain stands in the corner, with no cliff in its 2-hex radius. The spires stand behind it, and the three player starts stand next to it on the side that faces the base.
 - A 5-hex dirt track at the north corner of the court leads from the jungle clearing into the court.
 - A dirt trail crosses the central ridge at (19-25, 27), mirrored at (16-22, 14).
@@ -24,10 +24,10 @@ Each base has four tower lines per lane: the outer tower, the inner tower, the b
 | Barracks gate | (6, 32) | (10, 35) |
 | Barracks | (6, 33) | (9, 36) |
 | Wave start | (6, 26) | (16, 35) |
-| Guard | (4, 36) | (5, 37) |
+| Guard | (4, 36) | (5, 38) |
 | Ramp | (5-7, 31) | (11, 34-36) |
 
-The jungle track is at (8-10, 31), (10, 32) and (11, 33). The Crownstone is at (4, 37), just behind the guards. The fountain is at (2, 39), the spires at (1, 39) and (2, 40), and the player starts at (2, 38), (3, 39) and (3, 40). The guard aura reaches some hexes behind each barracks, but not the gates or the ramps. The northeast base mirrors each site at (41 - x, 41 - y) and swaps the lane names.
+The jungle track is at (8-10, 31), (10, 32) and (11, 33). The Crownstone is at (4, 37), between the guards. The fountain is at (2, 39), the spires at (1, 39) and (2, 40), and the player starts at (2, 38), (3, 39) and (3, 40). The guard aura reaches some hexes behind each barracks, but not the gates or the ramps. The northeast base mirrors each site at (41 - x, 41 - y) and swaps the lane names.
 
 Southwest has green fields and leafy woods. Northeast has dark dirt, bare trees, cooler light, violet fountain stone, and dark lighthouses with green lanterns. The two sides keep mirrored terrain costs, defense, and vision. Northeast mountain ridges have a darker slate tint. This keeps both regular and impassable mountain terrain intact. The lighting does not change the combat modifier.
 

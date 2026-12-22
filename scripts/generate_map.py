@@ -241,10 +241,10 @@ markers = [
     ((2, 38), '1', '2', 'Rrc'),
     ((3, 39), '3', '4', 'Rrc'),
     ((3, 40), '5', '6', 'Rrc'),
-    # The two guards stand side by side in front of the Crownstone, toward
-    # the base. Their aura does not reach a gate or its ramp.
+    # The two guards stand one hex apart, both next to the Crownstone and
+    # toward the base. Their aura does not reach a gate or its ramp.
     ((4, 36), 'sw_north_base_tower', 'ne_south_base_tower', 'Rrc'),
-    ((5, 37), 'sw_south_base_tower', 'ne_north_base_tower', 'Rrc'),
+    ((5, 38), 'sw_south_base_tower', 'ne_north_base_tower', 'Rrc'),
     # Each barracks stands just behind its gate, so the lane must break the gate first.
     ((6, 33), 'sw_north_barracks', 'ne_south_barracks', 'Rrc'),
     ((9, 36), 'sw_south_barracks', 'ne_north_barracks', 'Rrc'),
