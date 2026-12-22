@@ -36,6 +36,7 @@ jobs:
         run: |
           nix develop --command python3 scripts/smoke_test.py --public-addon "$RUNNER_TEMP/crownstone/wesnoth-crownstone"
           nix develop --command python3 scripts/test_lake_map.py --public-addon "$RUNNER_TEMP/crownstone/wesnoth-crownstone"
+          nix develop --command python3 scripts/test_pass_map.py --public-addon "$RUNNER_TEMP/crownstone/wesnoth-crownstone"
       - uses: actions/upload-artifact@v4
         with:
           name: crownstone-addon

@@ -31,6 +31,12 @@ nix develop --command npm --prefix web run check
 
 After map changes, regenerate the map and check that Wesnoth loads it. Verify any affected paths and named locations.
 
+After changes to the Pass map, structures or creep routing, run the Pass base checks. They check the base geometry, then play three short matches: a siege through each lane into both bases, and a map without barracks gates that must keep the old unlock order:
+
+```fish
+nix develop --command python3 scripts/test_pass_map.py
+```
+
 ## Zombie archer sprite
 
 The [sprite recipe](../images/units/zombie-archer.py) overlays stock skeleton archer bow pixels on the stock walking corpse. To regenerate it, run `python3 images/units/zombie-archer.py CORE_IMAGES` with ImageMagick 7 on `PATH`. `CORE_IMAGES` is the Wesnoth 1.18.8 `data/core/images` directory.
