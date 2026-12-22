@@ -2,7 +2,27 @@
 
 The map is 40 x 40 playable hexes and uses stock Wesnoth terrain. The bases sit in opposite corners. The paved side lanes cross a diagonal river at the northwest and southeast fords. A separate forest footpath crosses a third ford near the center. Creeps do not use that shortcut.
 
-Each corner holds an enchanted fountain flanked by two decorative spires. The mint outline marks the healing and shop area, which contains all three player starts. The Crownstone sits ahead of the fountain on open paving. Two guard towers flank it, behind the lane barracks.
+Each corner holds an enchanted fountain flanked by two decorative spires. The mint outline marks the healing and shop area, which contains all three player starts.
+
+## Base layout
+
+Each base has four tower lines per lane: the outer tower, the inner tower, the barracks gate, and the two Crownstone guards. The guards are shared by both lanes.
+
+- Each lane ends in a lower paved court. The wave spawns at the front of the court. The barracks gate stands in the court, two hexes in front of the barracks. Its radius covers the barracks and all six hexes around it. The guards do not reach any of those hexes.
+- The raised rear court holds the Crownstone, the fountain, the player starts and the two guards. Bluff paving draws its raised edge, but for movement and defense it is normal flat road. An impassable cliff rim frames it.
+- Two paved ramps, each three hexes wide, climb from the lane courts to the rear court. A push from either lane can reach both guards.
+
+| Southwest site | North lane | South lane |
+| --- | --- | --- |
+| Outer tower | (6, 13) | (28, 36) |
+| Inner tower | (7, 20) | (22, 36) |
+| Barracks gate | (7, 27) | (15, 36) |
+| Barracks | (7, 29) | (13, 35) |
+| Wave start | (6, 26) | (16, 35) |
+| Guard | (5, 34) | (8, 36) |
+| Ramp | (5-7, 32) | (10, 34-36) |
+
+The Crownstone is at (6, 35) and the fountain at (4, 37). The northeast base mirrors each site at (41 - x, 41 - y) and swaps the lane names.
 
 Southwest has green fields and leafy woods. Northeast has dark dirt, bare trees, cooler light, violet fountain stone, and dark lighthouses with green lanterns. The two sides keep mirrored terrain costs, defense, and vision. Northeast mountain ridges have a darker slate tint. This keeps both regular and impassable mountain terrain intact. The lighting does not change the combat modifier.
 
@@ -24,6 +44,12 @@ nix develop --command python3 scripts/generate_map.py
 
 The script overwrites [`maps/Crownstone_Pass.map`](../maps/Crownstone_Pass.map). It uses the Python standard library and fixed seeds. Keep the script and the generated map in sync.
 
+Check the base geometry after a change. The check also fails if the map is not in sync with the script. Then it plays short engine matches through both lanes, see [Verification](conventions.md#verification). Add `--geometry-only` to skip the matches:
+
+```fish
+nix develop --command python3 scripts/test_pass_map.py
+```
+
 ## Placement markers
 
 The editor's Starting Positions tool shows the map's named locations. These are scenario hooks, not visible labels in a match. Keep the IDs stable when moving a marker.
@@ -34,8 +60,8 @@ The editor's Starting Positions tool shows the map's named locations. These are 
 | Crownstones | `sw_crownstone`, `ne_crownstone` |
 | Fountains | `sw_fountain`, `ne_fountain` |
 | Fountain spires | `<base>_fountain_spire_a`, `<base>_fountain_spire_b` |
-| Barracks and wave starts | `<base>_<lane>_barracks`, `<base>_<lane>_wave` |
-| Towers | `<base>_<lane>_inner_tower`, `<base>_<lane>_outer_tower`, `<base>_<lane>_base_tower` |
+| Barracks, barracks gates and wave starts | `<base>_<lane>_barracks`, `<base>_<lane>_gate`, `<base>_<lane>_wave` |
+| Towers and guards | `<base>_<lane>_outer_tower`, `<base>_<lane>_inner_tower`, `<base>_<lane>_base_tower` |
 | Lane bends | `north_bend`, `south_bend` |
 
 `<base>` is `sw` or `ne`. `<lane>` is `north` or `south`.

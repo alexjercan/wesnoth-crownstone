@@ -142,8 +142,7 @@ for y in range(SIZE + 2):
 features = {
     (2, 11): 'Xue', (2, 12): 'Xue', (1, 12): 'Xue', (2, 13): 'Hh',
     (13, 3): 'Qxe', (14, 2): 'Qxe', (13, 2): 'Qxe',
-    (8, 31): 'Re', (9, 32): 'Gg^Gvs', (10, 32): 'Gg^Gvs', (10, 33): 'Gg^Gvs',
-    (8, 32): 'Gg^Wm', (12, 32): 'Gg^Efm',
+    (12, 32): 'Gg^Efm',
     (10, 22): 'Re', (11, 22): 'Gs^Ecf', (11, 23): 'Gs^Es',
     # Keep the short trail-camp fence and its mirror.
     (12, 21): 'Gg^Eff', (13, 21): 'Gg^Eff',
@@ -151,31 +150,49 @@ features = {
     (31, 11): 'Gg^Eff', (32, 11): 'Gg^Eff', (33, 12): 'Gg^Eff',
     (11, 16): 'Gg^Fet', (10, 17): 'Gs^Ebn',
     (20, 30): 'Gs^Ecf', (21, 31): 'Gs^Es', (22, 31): 'Gg^Fet',
-    (7, 33): 'Rrc^Eb', (8, 34): 'Rrc^Eb',
-    # The long lane passes a roadside camp, then a wooded rock spur.
-    (13, 36): 'Rrc', (14, 36): 'Rrc', (15, 36): 'Rrc', (16, 36): 'Rrc',
-    (14, 37): 'Gg^Ecf', (15, 37): 'Gs^Fet', (16, 38): 'Gg^Fds',
+    # The long lane passes a wooded rock spur.
+    (16, 38): 'Gg^Fds',
     (21, 37): 'Hh', (22, 38): 'Mm',
     (24, 36): 'Rrc', (25, 36): 'Rrc', (26, 36): 'Rrc',
     (23, 37): 'Gg^Qhhf', (24, 37): 'Gg^Qhhf', (25, 37): 'Gs^Qhh',
     (26, 37): 'Re', (27, 38): 'Gs^Ebn', (25, 38): 'Gg^Fds',
     (22, 34): 'Gg^Fet', (23, 34): 'Gg^Efm',
     # Loose stones and broken patches sit on top of the original cobbles.
-    (6, 25): 'Rr^Es', (6, 19): 'Rr^Esd',
+    (6, 19): 'Rr^Esd',
     (4, 16): 'Rr^Es', (12, 5): 'Rr^Es',
-    (14, 35): 'Rr^Es', (18, 36): 'Rr^Es', (22, 35): 'Rr^Esd',
+    (18, 36): 'Rr^Es', (22, 35): 'Rr^Esd',
     (26, 35): 'Rr^Es', (32, 34): 'Rr^Es',
     # Runoff pools at the mountain foot and washes out only the road's outer edge.
     (3, 9): 'Ww^Ewl', (3, 10): 'Ww', (4, 10): 'Ww',
     (3, 11): 'Ss', (4, 11): 'Ss', (5, 10): 'Ss',
     (5, 9): 'Ds', (5, 11): 'Rr^Dr',
     # Smaller washouts along the vertical road, mirrored northeast.
-    (4, 27): 'Ww^Ewl', (4, 28): 'Ww', (4, 29): 'Ss',
-    (5, 27): 'Ds', (5, 28): 'Rr^Dr',
     (3, 18): 'Ww^Ewl', (3, 19): 'Ww', (4, 18): 'Ss', (4, 19): 'Rr^Dr',
 }
 for p, tile in features.items():
     terrain[p] = terrain[mirror(p)] = tile
+
+# Each base has two lower lane courts and a raised rear court. Bluff paving
+# draws the rear court's raised edge. It is still flat road for movement. A
+# cliff rim frames it, and two plain ramps climb from the courts.
+NORTH_COURT = {(x, y) for x in range(3, 10) for y in range(25, 32)}
+SOUTH_COURT = {(x, y) for x in range(11, 18) for y in range(34, 38)}
+REAR_COURT = {(x, y) for x in range(3, 10) for y in range(33, 39)} | {(2, 37), (3, 39), (4, 39), (5, 39)}
+RAMPS = {(5, 32), (6, 32), (7, 32), (10, 34), (10, 35), (10, 36)}
+RIM = {(2, 32), (3, 32), (4, 32), (8, 32), (9, 32), (10, 32),
+       (10, 33), (10, 37), (10, 38), (10, 39), (10, 40)}
+
+def place(p, tile):
+    terrain[p] = terrain[mirror(p)] = tile
+
+for p in NORTH_COURT | SOUTH_COURT:
+    place(p, 'Rr')
+for p in REAR_COURT:
+    place(p, 'Rrc^Qhh')
+for p in RAMPS:
+    place(p, 'Rr')
+for p in RIM:
+    place(p, 'Mm^Xm')
 
 markers = [
     (base, 'sw_crownstone', 'ne_crownstone', 'Rrc'),
@@ -187,17 +204,21 @@ markers = [
     ((5, 38), '5', '6', 'Rrc'),
     ((5, 34), 'sw_north_base_tower', 'ne_south_base_tower', 'Rrc'),
     ((8, 36), 'sw_south_base_tower', 'ne_north_base_tower', 'Rrc'),
-    ((6, 32), 'sw_north_barracks', 'ne_south_barracks', 'Rrc'),
-    ((9, 35), 'sw_south_barracks', 'ne_north_barracks', 'Rrc'),
-    ((6, 31), 'sw_north_wave', 'ne_south_wave', 'Rr'),
-    ((10, 35), 'sw_south_wave', 'ne_north_wave', 'Rr'),
-    ((8, 24), 'sw_north_inner_tower', 'ne_south_inner_tower', 'Gg'),
+    ((7, 29), 'sw_north_barracks', 'ne_south_barracks', 'Rrc'),
+    ((13, 35), 'sw_south_barracks', 'ne_north_barracks', 'Rrc'),
+    ((7, 27), 'sw_north_gate', 'ne_south_gate', 'Rrc'),
+    ((15, 36), 'sw_south_gate', 'ne_north_gate', 'Rrc'),
+    ((6, 26), 'sw_north_wave', 'ne_south_wave', 'Rr'),
+    ((16, 35), 'sw_south_wave', 'ne_north_wave', 'Rr'),
+    ((7, 20), 'sw_north_inner_tower', 'ne_south_inner_tower', 'Gg'),
     ((6, 13), 'sw_north_outer_tower', 'ne_south_outer_tower', 'Rr'),
-    ((18, 37), 'sw_south_inner_tower', 'ne_north_inner_tower', 'Gg'),
+    ((22, 36), 'sw_south_inner_tower', 'ne_north_inner_tower', 'Rr'),
     ((28, 36), 'sw_south_outer_tower', 'ne_north_outer_tower', 'Gg'),
     (ford_center, 'north_bend', 'south_bend', 'Wwf'),
 ]
 for p, name, opposite, tile in markers:
+    if p in REAR_COURT:
+        tile += '^Qhh'
     terrain[p] = f'{name} {tile}'
     terrain[mirror(p)] = f'{opposite} {tile}'
 
