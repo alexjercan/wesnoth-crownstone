@@ -28,7 +28,7 @@ With three heroes, the tank takes the south lane alone and the other two share t
 
 ## Guides
 
-Each hero has two or three guides in `data/hero-guides.json`. A guide has a skill order of 20 picks, an item path, and tips. The website shows the same guides on each hero page.
+Each hero has two or three guides in `data/hero-guides.json`. A guide has a skill order of 21 picks, an item path, and tips. The website shows the same guides on each hero page.
 
 ### Features
 

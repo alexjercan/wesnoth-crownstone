@@ -7,7 +7,7 @@ local upgrade_dialog = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_upgr
 local auras = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/combat_auras.lua")
 local ai_plan = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_ai_plan.lua")
 local preserve = wesnoth.require("~add-ons/wesnoth-crownstone/lua/unit_state.lua")
-local RANK_LIMIT = 20
+local RANK_LIMIT = 21
 local function load_catalog()
     local catalog = {}
     for hero in wml.child_range(wml.load("~add-ons/wesnoth-crownstone/lua/hero_rework.cfg"), "hero") do
@@ -178,7 +178,7 @@ function actions.cp_advance_hero()
     progression.advance(wesnoth.units.get(ctx.x1, ctx.y1))
 end
 
--- The level that sets XP rewards. Hero levels 0-9, 10-19, and 20 count as 1, 2,
+-- The level that sets XP rewards. Hero levels 0-9, 10-19, and 20-21 count as 1, 2,
 -- and 3. Other units use their native level.
 function progression.xp_level(unit)
     return unit.variables.cp_hero and 1 + progression.hero_rank(unit) // 10 or unit.level

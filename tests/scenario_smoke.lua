@@ -588,7 +588,7 @@ local function check_hero_combat()
         "Native advancement spent overflow or did not match the hero level")
     recruit.experience = 700
     recruit:advance(false, true)
-    assert(progression.hero_rank(recruit) == 20 and recruit.level == 20 and recruit.experience == 156,
+    assert(progression.hero_rank(recruit) == 21 and recruit.level == 21 and recruit.experience == 106,
         "Rank cap must keep overflow and prevent a native marker advancement")
     recruit:erase()
     rival:erase()

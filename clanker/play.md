@@ -34,7 +34,7 @@ Each use adds only the XP needed for one level and keeps any excess XP. The stan
 
 ## Hero pool
 
-Choose a hero in **Hero Selection** on turn 1. The preview shows the hero's role. Open **Unit Description** for the hero's profile, resistances, and upgrade ranks. A pick removes that hero from the pool for both teams. After picking, you can shop before ending your turn. Movement and combat start on turn 2. Each hero starts at level 0 with one weapon, zone of control, and no perk. Each hero has four branches with 4 ranks and one signature branch with 5 ranks. That is 21 ranks for 20 levels, so a level-20 hero leaves one rank unbought. Regular ranks 3 and 4 unlock on picks 4 and 6. The signature branch starts on pick 5, and its rank 5 unlocks on pick 11.
+Choose a hero in **Hero Selection** on turn 1. The preview shows the hero's role. Open **Unit Description** for the hero's profile, resistances, and upgrade ranks. A pick removes that hero from the pool for both teams. After picking, you can shop before ending your turn. Movement and combat start on turn 2. Each hero starts at level 0 with one weapon, zone of control, and no perk. Each hero has four branches with 4 ranks and one signature branch with 5 ranks. That is 21 ranks for 21 levels, so a level-21 hero has every rank. Regular ranks 3 and 4 unlock on picks 4 and 6. The signature branch starts on pick 5, and its rank 5 unlocks on pick 11.
 
 | Hero | Weapon | Watch out for |
 | --- | --- | --- |
@@ -55,7 +55,7 @@ All creeps are level 0. Killing one gives your hero 4 XP. Combat against a creep
 
 A blue `+XP` appears over your hero when they earn experience. When you have enough XP, **Choose a Level Upgrade** opens automatically. Choose an upgrade to continue. The right-hand unit panel shows your level and XP.
 
-The first upgrade costs 10 XP, the second 12, and each later upgrade costs 2 XP more. You keep leftover XP. Each choice adds one level, from 0 up to 20. A level gives one upgrade and nothing else. A hero kill pays 8 XP at levels 0-9, 16 XP at levels 10-19, and 24 XP at level 20. Each rank replaces the value of the previous rank. Upgrades appear as ranked traits and stay with the hero after respawn. You can start your signature ability on the pick that takes you to level 5. Its fifth point requires level 10 before the pick.
+The first upgrade costs 10 XP, the second 12, and each later upgrade costs 2 XP more. You keep leftover XP. Each choice adds one level, from 0 up to 21. A level gives one upgrade and nothing else. A hero kill pays 8 XP at levels 0-9, 16 XP at levels 10-19, and 24 XP at levels 20-21. Each rank replaces the value of the previous rank. Upgrades appear as ranked traits and stay with the hero after respawn. You can start your signature ability on the pick that takes you to level 5. Its fifth point requires level 10 before the pick.
 
 An orange glow and an **Ember Brand** icon mark units that will take Ember Brand damage. Hover over the icon to see the remaining ticks. A critical hit shows **Critical!** and the extra damage, and leaves a temporary stain on human targets. Sweeping Spear, Chain Arrow, and Javelin Fan show where their extra hits land.
 

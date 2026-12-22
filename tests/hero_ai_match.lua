@@ -50,7 +50,7 @@ local function item_paths(steps)
     return result
 end
 
--- Every hero has guides. Each skill order names real branches, takes 20 picks
+-- Every hero has guides. Each skill order names real branches, takes 21 picks
 -- and stays within each branch's ranks. Every item path names real items, finds
 -- a slot for each purchase, and ends with three finished items.
 local function check_guides()
@@ -60,7 +60,7 @@ local function check_guides()
         for _, branch in ipairs(hero.branches) do limits[branch.id] = #branch.ranks end
         for guide_id, guide in pairs(entry.guides) do
             local name, counts = id .. "/" .. guide_id, {}
-            assert(#guide.skills == 20, name .. " skill order must have 20 picks")
+            assert(#guide.skills == 21, name .. " skill order must have 21 picks")
             for _, branch in ipairs(guide.skills) do
                 counts[branch] = (counts[branch] or 0) + 1
                 assert(limits[branch] and counts[branch] <= limits[branch], name .. " has an invalid pick: " .. branch)

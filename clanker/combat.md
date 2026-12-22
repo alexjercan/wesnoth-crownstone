@@ -58,7 +58,7 @@ These effects change between strikes. The forecast shows only the next strike.
 - **Steady Aim**: when the Archer initiates combat, each hit adds 1 to the hit count. Each later strike deals the Steady Aim rank times the count as flat damage. A miss or the end of combat resets the count. Shock is a percentage, so it does not change between strikes.
 - **Critical hits**: hero and item critical chances add, up to 100%. Critical hits work only against heroes and creeps. Each landed strike rolls once, on offense and retaliation. A critical hit doubles the strike against the primary target only. Splash, Ember Brand, Cold Snap, and vampirism use the non-critical damage. Critical Strike gives 10% per rank, so rank 5 (Killing Frenzy) gives 50%. The forecast does not include critical hits.
 
-A kill by a critical hit pays the normal kill XP once. A hero kill pays 8 XP at levels 0-9, 16 XP at levels 10-19, and 24 XP at level 20. `unit.level` shows the hero level, so `progression.xp_level()` gives the XP level. At `attack end`, Lua replaces the native XP award with the award for that XP level.
+A kill by a critical hit pays the normal kill XP once. A hero kill pays 8 XP at levels 0-9, 16 XP at levels 10-19, and 24 XP at levels 20-21. `unit.level` shows the hero level, so `progression.xp_level()` gives the XP level. At `attack end`, Lua replaces the native XP award with the award for that XP level.
 
 ## Secondary damage
 

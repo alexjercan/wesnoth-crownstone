@@ -196,6 +196,7 @@
             "intercept",
             "intercept",
             "intercept",
+            "hold_ground",
             "hold_ground"
           ],
           "items": [
@@ -247,6 +248,7 @@
             "intercept",
             "anchor_stance",
             "anchor_stance",
+            "anchor_stance",
             "anchor_stance"
           ],
           "items": [
@@ -285,6 +287,7 @@
             "anchor_stance",
             "hold_ground",
             "hold_ground",
+            "intercept",
             "intercept",
             "intercept",
             "intercept"
@@ -359,6 +362,7 @@
             "woodcraft",
             "woodland_marksman",
             "woodland_marksman",
+            "woodland_marksman",
             "woodland_marksman"
           ],
           "items": [
@@ -408,6 +412,7 @@
             "woodland_marksman",
             "woodcraft",
             "woodcraft",
+            "woodcraft",
             "woodcraft"
           ],
           "items": [
@@ -455,6 +460,7 @@
             "steady_aim",
             "steady_aim",
             "steady_aim",
+            "woodland_marksman",
             "woodland_marksman",
             "woodland_marksman",
             "woodland_marksman"
@@ -526,6 +532,7 @@
             "searing_heat",
             "spellshield",
             "spellshield",
+            "spellshield",
             "spellshield"
           ],
           "items": [
@@ -576,6 +583,7 @@
             "searing_heat",
             "spellshield",
             "spellshield",
+            "spellshield",
             "spellshield"
           ],
           "items": [
@@ -621,6 +629,7 @@
             "flame_mastery",
             "flame_mastery",
             "flame_mastery",
+            "searing_heat",
             "searing_heat",
             "searing_heat",
             "searing_heat"
@@ -684,6 +693,7 @@
             "guard_aura",
             "guard_aura",
             "fortitude",
+            "fortitude",
             "fortitude"
           ],
           "items": [
@@ -724,6 +734,7 @@
             "shock",
             "guard_aura",
             "guard_aura",
+            "guard_aura",
             "guard_aura"
           ],
           "items": [
@@ -761,6 +772,7 @@
             "fortitude",
             "fortitude",
             "fortitude",
+            "guard_aura",
             "guard_aura",
             "guard_aura",
             "guard_aura"
@@ -832,6 +844,7 @@
             "parry",
             "ghost_step",
             "ghost_step",
+            "ghost_step",
             "ghost_step"
           ],
           "items": [
@@ -880,6 +893,7 @@
             "blade_mastery",
             "ghost_step",
             "ghost_step",
+            "ghost_step",
             "ghost_step"
           ],
           "items": [
@@ -920,6 +934,7 @@
             "blade_mastery",
             "blade_mastery",
             "ghost_step",
+            "parry",
             "parry",
             "parry",
             "parry"
@@ -983,6 +998,7 @@
             "second_wind",
             "second_wind",
             "second_wind",
+            "trailblazer",
             "trailblazer"
           ],
           "items": [
@@ -1030,6 +1046,7 @@
             "trailblazer",
             "trailblazer",
             "trailblazer",
+            "recon",
             "recon",
             "recon",
             "recon"
@@ -1080,6 +1097,7 @@
             "trailblazer",
             "trailblazer",
             "trailblazer",
+            "recon",
             "recon",
             "recon",
             "recon"
@@ -1145,6 +1163,7 @@
             "pinpoint_throw",
             "field_armor",
             "field_armor",
+            "field_armor",
             "field_armor"
           ],
           "items": [
@@ -1190,6 +1209,7 @@
             "kite",
             "kite",
             "kite",
+            "field_armor",
             "field_armor",
             "field_armor",
             "field_armor"
@@ -1240,6 +1260,7 @@
             "javelin_mastery",
             "javelin_mastery",
             "field_armor",
+            "pinpoint_throw",
             "pinpoint_throw",
             "pinpoint_throw",
             "pinpoint_throw"
@@ -1296,6 +1317,7 @@
             "good_fortune",
             "reserve_orders",
             "reserve_orders",
+            "reserve_orders",
             "reserve_orders"
           ],
           "items": [
@@ -1345,6 +1367,7 @@
             "good_fortune",
             "good_fortune",
             "good_fortune",
+            "reserve_orders",
             "reserve_orders",
             "reserve_orders",
             "reserve_orders"
@@ -1417,6 +1440,7 @@
             "rime_armor",
             "frozen_crossing",
             "frozen_crossing",
+            "frozen_crossing",
             "frozen_crossing"
           ],
           "items": [
@@ -1469,6 +1493,7 @@
             "cold_snap",
             "frozen_crossing",
             "frozen_crossing",
+            "frozen_crossing",
             "frozen_crossing"
           ],
           "items": [
@@ -1507,6 +1532,7 @@
             "rime_armor",
             "rime_armor",
             "rime_armor",
+            "frozen_crossing",
             "frozen_crossing",
             "frozen_crossing",
             "frozen_crossing"
@@ -1570,6 +1596,7 @@
             "blessed_march",
             "guiding_light",
             "guiding_light",
+            "guiding_light",
             "guiding_light"
           ],
           "items": [
@@ -1612,6 +1639,7 @@
             "blessed_march",
             "guiding_light",
             "guiding_light",
+            "guiding_light",
             "guiding_light"
           ],
           "items": [
@@ -1650,6 +1678,7 @@
             "beacon",
             "beacon",
             "beacon",
+            "guiding_light",
             "guiding_light",
             "guiding_light",
             "guiding_light"

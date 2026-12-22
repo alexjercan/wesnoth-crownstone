@@ -39,7 +39,7 @@ return function()
             end
             assert(progression.purchase(hero, pick == 3 and other[2] or other[1]))
         end
-        for target_rank = 5, 20 do
+        for target_rank = 5, 21 do
             local options = progression.options(hero)
             local choice
             if target_rank == 5 then
@@ -63,7 +63,7 @@ return function()
             assert(hero.experience == xp - progression.cost(target_rank - 1))
             assert(hero.level == target_rank)
             assert(hero.type == id and hero.__cfg.image == base_type.image, id .. " art or hero type changed on purchase")
-            if target_rank == 10 or target_rank == 20 then
+            if target_rank == 10 or target_rank == 21 then
                 local copy = wesnoth.units.create(hero.__cfg)
                 assert(copy.type == id and copy.level == hero.level and copy.__cfg.image == base_type.image,
                     "Hero type, art, or combat level did not survive serialization")

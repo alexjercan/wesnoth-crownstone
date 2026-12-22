@@ -23,7 +23,7 @@ LUA_OUT = ROOT / "lua/hero_guides.lua"
 HANDBOOK = ROOT / "clanker/game-design.html"
 PREFIX = "cp254-"
 SLOTS = 3
-PICKS = 20
+PICKS = 21
 OPS = {">=", "<=", ">", "<", "=="}
 LANE_ACTIONS = {"stay", "defend_base", "defend_other", "group_push"}
 
@@ -408,7 +408,7 @@ def generate_html(data, rework, items):
                       '          <div class="build-panel">',
                       "            <h5>Skill priority</h5>",
                       f"            <p><strong>Picks 1-10:</strong> {', '.join(skills[:10])}.</p>",
-                      f"            <p><strong>Picks 11-20:</strong> {', '.join(skills[10:])}.</p>",
+                      f"            <p><strong>Picks 11-21:</strong> {', '.join(skills[10:])}.</p>",
                       "          </div>",
                       '          <div class="build-panel">',
                       "            <h5>Item path</h5>",
