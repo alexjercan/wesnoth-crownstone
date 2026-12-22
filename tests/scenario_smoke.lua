@@ -1082,6 +1082,15 @@ local function check_camps(turn)
                 string.format("Wrong camp type %s: %d HP, defense %d, %s", id, unit.max_hitpoints,
                     unit:defense_on(wesnoth.current.map[{ 10, 10 }]), weapon_list))
         end
+        -- The Archer pays 1 move per forest hex from level 0. Other foot heroes pay 2.
+        for type_id, cost in pairs { CP_Hero_Archer = 1, CP_Hero_Pyromancer = 2 } do
+            local hero = units.create { type = type_id, side = 1, random_traits = false }
+            for _, forest in ipairs { "Gs^Fds", "Gg^Fet", "Gs^Fms" } do
+                assert(hero:movement_on(forest) == cost, string.format("%s pays %d moves on %s, expected %d",
+                    type_id, hero:movement_on(forest), forest, cost))
+            end
+            assert(hero:movement_on("Gg") == 1 and hero:movement_on("Hh") == 2, type_id .. " changed its other move costs")
+        end
         local line = tostring(kill_feed.describe({ kind = "denied", cause = "neutral", victim_type = "CP_Hero_Vanguard",
             victim_side = 1 }, false))
         assert(line:find("died to a neutral", 1, true), "Wrong neutral death line: " .. line)
@@ -1093,6 +1102,18 @@ local function check_camps(turn)
                 assert(unit.type == CAMP_TYPES[entry.kind] and unit.hitpoints == unit.max_hitpoints
                     and unit.max_moves == 0 and unit.variables.cp_lane == "camp" and on_camp(unit.x, unit.y),
                     "Wrong camp creep in " .. entry.id)
+                -- Camp creeps keep only the stock art: no stock traits or abilities.
+                -- The add-on's own hidden aura hooks have cp_ ids.
+                local cfg = unit.__cfg
+                local mods = wml.get_child(cfg, "modifications")
+                local traits = mods and wml.child_count(mods, "trait") or 0
+                local stock = {}
+                for _, ability in ipairs(wml.get_child(cfg, "abilities") or {}) do
+                    local ability_id = ability[2].id or ability[1]
+                    if not tostring(ability_id):find("^cp_") then stock[#stock + 1] = tostring(ability_id) end
+                end
+                assert(traits == 0 and #stock == 0, string.format("Camp creep %s has %d traits and stock abilities: %s",
+                    unit.type, traits, table.concat(stock, ",")))
             end
         end
         local wolf = camp_units("camp_sw_wolves")[1]
@@ -1305,6 +1326,27 @@ function actions.cp_test_refresh()
         for _, unit in ipairs(enemy_structures) do
             assert(not wesnoth.sides.is_fogged(player, unit.loc), "An enemy structure is fogged: " .. unit.id)
         end
+        -- The waiting team does not see this team's base structures, so an enemy
+        -- that walks over its own tower stays hidden.
+        local waiting = 3 - player
+        for _, unit in ipairs(units.find_on_map { side = side, type = "CP_Base_Tower,CP_Barracks,CP_Crownstone" }) do
+            assert(wesnoth.sides.is_fogged(waiting, unit.loc), "The waiting team sees a structure through fog: " .. unit.id)
+        end
+        -- A waiting unit next to a structure keeps seeing it, and an
+        -- unscouted structure stays in fog.
+        local seen = units.find_on_map { side = side, type = "CP_Inner_Tower" }[1]
+        local scout = units.create { type = "Peasant", side = waiting, random_traits = false }
+        local sx, sy = wesnoth.paths.find_vacant_hex(seen.x, seen.y, scout)
+        assert(sx and wesnoth.map.distance_between(sx, sy, seen.x, seen.y) <= 2, "No hex for the scout near " .. seen.id)
+        scout:to_map(sx, sy)
+        wesnoth.wml_actions.redraw { clear_shroud = true }
+        assert(not wesnoth.sides.is_fogged(waiting, seen.loc), "The scout does not see " .. seen.id)
+        wesnoth.wml_actions.cp_reveal_structures {}
+        assert(not wesnoth.sides.is_fogged(waiting, seen.loc), "A waiting unit lost sight of the structure next to it")
+        for _, unit in ipairs(units.find_on_map { side = side, type = "CP_Base_Tower,CP_Barracks,CP_Crownstone" }) do
+            assert(wesnoth.sides.is_fogged(waiting, unit.loc), "An unscouted structure is visible to the waiting team: " .. unit.id)
+        end
+        scout:erase()
         local crown = map.special_locations[enemy .. "_crownstone"]
         local around = 0
         for _, hex in ipairs(wesnoth.map.find { x = crown.x, y = crown.y, radius = 1 }) do

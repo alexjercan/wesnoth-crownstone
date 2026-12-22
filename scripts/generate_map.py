@@ -185,7 +185,7 @@ camp_ground = {
     (11, 21): 'Gd', (12, 21): 'Gll', (13, 21): 'Gll', (14, 21): 'Gll^Fp',
     (13, 30): 'Re', (14, 30): 'Rd^Ecf', (15, 30): 'Rd', (13, 31): 'Rd', (14, 31): 'Rd',
     (15, 31): 'Rd', (16, 31): 'Re', (14, 32): 'Gd', (15, 32): 'Rd',
-    (24, 30): 'Uh', (24, 31): 'Uu', (25, 31): 'Uu^Uf', (24, 32): 'Uh', (25, 32): 'Uu',
+    (24, 30): 'Uh', (24, 31): 'Uu', (25, 31): 'Tb^Tf', (24, 32): 'Uh', (25, 32): 'Uu',
 }
 for p, tile in camp_ground.items():
     terrain[p] = terrain[mirror(p)] = tile
@@ -274,8 +274,9 @@ markers = [
     ((9, 36), 'sw_south_barracks', 'ne_north_barracks', 'Rrc'),
     ((6, 32), 'sw_north_gate', 'ne_south_gate', 'Rrc'),
     ((10, 35), 'sw_south_gate', 'ne_north_gate', 'Rrc'),
-    ((6, 26), 'sw_north_wave', 'ne_south_wave', 'Rr'),
-    ((16, 35), 'sw_south_wave', 'ne_north_wave', 'Rr'),
+    # Each wave spawns in the court next to its barracks, on the gate side.
+    ((7, 33), 'sw_north_wave', 'ne_south_wave', 'Rrc'),
+    ((10, 36), 'sw_south_wave', 'ne_north_wave', 'Rrc'),
     ((4, 23), 'sw_north_inner_tower', 'ne_south_inner_tower', 'Rr'),
     ((6, 13), 'sw_north_outer_tower', 'ne_south_outer_tower', 'Rr'),
     ((19, 37), 'sw_south_inner_tower', 'ne_north_inner_tower', 'Rr'),

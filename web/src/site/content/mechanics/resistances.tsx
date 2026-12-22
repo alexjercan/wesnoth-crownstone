@@ -13,7 +13,7 @@ export function Resistances() {
                 <li>Resistance does not reduce tower auras.</li>
             </ul>
             <BaseStatsTable />
-            <p>Terrain defense: the Duelist has 40% defense on flat and 30% on all other terrain. The Rider uses the mounted movement type. The other heroes use smallfoot.</p>
+            <p>Terrain defense: the Duelist has 40% defense on flat and 30% on all other terrain. The Rider uses the mounted movement type. The other heroes use smallfoot. Forest costs the Archer 1 move per hex.</p>
         </>
     );
 }

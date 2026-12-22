@@ -1,4 +1,4 @@
-// The Crownstone Pass map: four views over Wesnoth terrain renders, with
+// The Crownstone Pass map: five views over Wesnoth terrain renders, with
 // markers from the map file. Without JavaScript all views show in a column.
 // With it, tabs show one view at a time.
 import type { ComponentChildren } from "preact";
@@ -23,7 +23,8 @@ interface Marker {
 
 const TABS: { id: ViewId; label: string }[] = [
     { id: "battlefield", label: "Battlefield" },
-    { id: "jungle", label: "Forest camps" },
+    { id: "southwest-forest", label: "Southwest forest" },
+    { id: "northeast-forest", label: "Northeast forest" },
     { id: "southwest", label: "Southwest base" },
     { id: "northeast", label: "Northeast base" },
 ];
@@ -119,7 +120,7 @@ function Battlefield() {
                     Creep waves take the roads through the outer (I) and inner (II) towers. See <Ref to="auras">towers</Ref>.
                 </Key>
                 <Key kind="wave" title="Wave spawns">
-                    Each army's <Ref to="waves">creep waves</Ref> enter their lane here. Lane creeps stay on their lane.
+                    Each army's <Ref to="waves">creep waves</Ref> start next to their barracks and walk down the ramp to their lane. Lane creeps stay on their lane.
                 </Key>
                 <Key kind="ford" title="Lane fords">Each lane crosses the river at its own ford.</Key>
                 <Key kind="forest" title="Forest ford">Heroes can cross between the lanes. The forest camps are on both banks.</Key>
@@ -130,10 +131,13 @@ function Battlefield() {
     );
 }
 
-function Jungle() {
+function Forest({ team }: { team: Team }) {
     const { site } = useBuild();
-    const { camps, campKinds } = site.passMap;
-    const view = site.passMap.views.get("jungle")!;
+    const { campKinds } = site.passMap;
+    const camps = site.passMap.camps.filter((camp) => camp.team === team);
+    const id: ViewId = team === "sw" ? "southwest-forest" : "northeast-forest";
+    const name = team === "sw" ? "Southwest" : "Northeast";
+    const view = site.passMap.views.get(id)!;
     const kindNumber = (key: string) => String(campKinds.findIndex((kind) => kind.key === key) + 1);
     const markers: Marker[] = [
         marker("forest_ford", { kind: "forest", label: "Forest ford" }),
@@ -141,23 +145,22 @@ function Jungle() {
     ];
     return (
         <Panel
-            id="jungle"
-            title="Neutral camps"
-            plate={<MapPlate view={view} markers={markers} alt="The forest between the two lanes, with the river through the middle and neutral camps on both banks." />}
+            id={id}
+            title={`${name} forest camps`}
+            plate={<MapPlate view={view} markers={markers} alt={`The ${name.toLowerCase()} bank of the forest between the lanes, with its neutral camps and the forest ford.`} />}
         >
             <p class="atlas-intro">Each number marks one camp. Camp creeps do not move. Lane creeps do not fight them.</p>
             <ol class="map-legend" role="list">
                 {campKinds.map((kind) => {
                     const list = camps.filter((camp) => camp.kind === kind.key);
-                    const sizes = new Set(list.map((camp) => camp.hexes.length));
-                    if (sizes.size !== 1) throw new Error(`Camps of kind ${kind.key} differ in size`);
+                    if (list.length !== 1) throw new Error(`The ${name.toLowerCase()} forest must have one ${kind.key} camp`);
                     return (
                         <Key kind="camp" text={kindNumber(kind.key)} title={kind.name}>
-                            {list.length} camps, {[...sizes][0]} creeps each.
+                            {list[0].hexes.length} creeps.
                         </Key>
                     );
                 })}
-                <Key kind="forest" title="Forest ford">The hero crossing between the camps.</Key>
+                <Key kind="forest" title="Forest ford">Heroes cross the river here to the other bank.</Key>
             </ol>
             <p class="atlas-more">See the <Ref to="camps">neutral camp rules</Ref> for respawn, rewards and stats.</p>
         </Panel>
@@ -206,7 +209,8 @@ export function PassAtlas() {
                 ))}
             </div>
             <Battlefield />
-            <Jungle />
+            <Forest team="sw" />
+            <Forest team="ne" />
             <Base team="sw" />
             <Base team="ne" />
         </div>

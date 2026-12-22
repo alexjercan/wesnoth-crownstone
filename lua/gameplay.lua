@@ -144,16 +144,32 @@ local function unlock(id)
     if unit then unit.status.invulnerable = false end
 end
 
--- The enemy team always sees standing structures, but no hex around them.
--- Lifting fog again on the same hex does nothing, so this also repairs old saves.
+-- The active team sees the standing enemy structures, but no hex around them.
+-- The waiting team does not: an enemy that walks over its own tower during
+-- its turn must stay hidden. Each side turn start sets both views again. Only
+-- hero sides get the lift. Old saves have lifts on the creep sides too, so
+-- remove them there.
+-- reset_view fogs the whole view of a side again, also the hexes its units
+-- see. The redraw with clear_shroud gives every side the view of its units
+-- back, so a structure that a waiting unit sees stays visible.
 local function reveal_structures()
+    local active = wesnoth.sides[wesnoth.current.side].team_name
+    local creep_sides = "7,8"
     for side, team in pairs(armies) do
+        local viewer = opposing(team)
         for _, unit in ipairs(wesnoth.units.find_on_map { side = side, type = STRUCTURE_TYPES }) do
-            actions.lift_fog { x = unit.x, y = unit.y, multiturn = true,
-                tags.filter_side { team_name = opposing(team) } }
+            local heroes = tags.filter_side { team_name = viewer, tags["not"] { side = creep_sides } }
+            if viewer == active then
+                actions.lift_fog { x = unit.x, y = unit.y, multiturn = true, heroes }
+            else
+                actions.reset_fog { x = unit.x, y = unit.y, reset_view = true, heroes }
+            end
+            actions.reset_fog { x = unit.x, y = unit.y, tags.filter_side { side = creep_sides } }
         end
     end
+    actions.redraw { clear_shroud = true }
 end
+actions.cp_reveal_structures = reveal_structures
 
 -- A destroyed structure must not leave a clear hex in the enemy view.
 local function hide_ruin(unit)

@@ -1,4 +1,4 @@
-// Crownstone Pass map views. Without JavaScript all four views show in a
+// Crownstone Pass map views. Without JavaScript all five views show in a
 // column. With it, the tabs show one view at a time.
 import { all, one } from "./dom.ts";
 

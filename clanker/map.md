@@ -8,9 +8,9 @@ Each corner holds an enchanted fountain flanked by two decorative spires. The mi
 
 Each base has four tower lines per lane: the outer tower, the inner tower, the barracks gate, and the two Crownstone guards. The guards are shared by both lanes.
 
-- Each lane keeps its narrow road, with the roadside washouts, camp and stones, up to the base. The wave spawns on the road.
+- Each lane keeps its narrow road, with the roadside washouts, camp and stones, up to the base.
 - The raised rear court holds the gates, both barracks, the two guards, the Crownstone and the fountain. Bluff paving draws its raised edge, but for movement and defense it is normal flat road. An impassable cliff rim frames it.
-- Each lane enters through a gate on the court edge. A 3-hex paved ramp climbs from the lane road to the gate, and the barracks stands just behind the gate. The gate radius covers the barracks and the open hexes around it.
+- Each lane enters through a gate on the court edge. A 3-hex paved ramp climbs from the lane road to the gate, and the barracks stands just behind the gate. Each wave spawns in the court next to its barracks, on the gate side, and walks down the ramp. The gate radius covers the barracks and the open hexes around it.
 - Dark flagstone walkways lead from each barracks to the Crownstone, pave the hexes around it and ring the fountain.
 - Animated braziers stand by the gates and the Crownstone, and animated team flags stand on the court corners. A market stall with crates, a chest, a barrel and a signpost stands by the west wall. Each barracks has supplies: an anvil and a crate, or straw bales, grain and a barrel. A well stands in the middle. These are map items and do not block movement.
 - The two guards stand one hex apart, both next to the Crownstone, deep in the corner. Their aura reaches no gate and no ramp.
@@ -24,7 +24,7 @@ Each base has four tower lines per lane: the outer tower, the inner tower, the b
 | Inner tower | (4, 23) | (19, 37) |
 | Barracks gate | (6, 32) | (10, 35) |
 | Barracks | (6, 33) | (9, 36) |
-| Wave start | (6, 26) | (16, 35) |
+| Wave start | (7, 33) | (10, 36) |
 | Guard | (4, 36) | (5, 38) |
 | Ramp | (5-7, 31) | (11, 34-36) |
 
@@ -69,7 +69,7 @@ Check the base geometry after a change. The check also fails if the map is not i
 nix develop --command python3 scripts/test_pass_map.py
 ```
 
-After a terrain change, render the website map views again. The script needs Xvfb and ImageMagick on PATH. It draws the map with Wesnoth in a private Xvfb display and writes WebP views and `views.json` to `web/src/site/content/pass-map/`. The website build fails while the images do not match the map terrain. Marker moves do not need a new render, because the site places the markers from the map file:
+After a terrain change, render the website map views again. The script needs Xvfb and ImageMagick on PATH. It draws the map with Wesnoth in a private Xvfb display and writes WebP views and `views.json` to `web/src/site/content/pass-map/`. The five views (battlefield, each forest bank, each base) have the aspect ratio of the full map, so they show at the same size on the page. The crops frame the camp and base markers. The website build fails while the images do not match the map terrain. The site places the markers from the map file, so a small marker move does not need a new render. Render again when a camp or base marker moves near the edge of its view:
 
 ```fish
 nix develop --command python3 scripts/render_pass_map.py

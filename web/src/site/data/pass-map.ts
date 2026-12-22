@@ -11,8 +11,8 @@ export const CAMP_UNITS_PATH = "units/camps.cfg";
 export const PASS_VIEWS_DIR = "web/src/site/content/pass-map";
 
 export type Team = "sw" | "ne";
-export type ViewId = "battlefield" | "jungle" | "southwest" | "northeast";
-export const VIEW_IDS: ViewId[] = ["battlefield", "jungle", "southwest", "northeast"];
+export type ViewId = "battlefield" | "southwest-forest" | "northeast-forest" | "southwest" | "northeast";
+export const VIEW_IDS: ViewId[] = ["battlefield", "southwest-forest", "northeast-forest", "southwest", "northeast"];
 
 export interface Hex {
     x: number;

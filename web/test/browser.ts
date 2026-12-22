@@ -587,9 +587,27 @@ async function passMap(tab: Tab, base: string): Promise<void> {
         check(marker.inside, `pass map ${marker.view}: marker ${marker.name} is outside the image`);
         check(marker.label, `pass map ${marker.view}: the label of ${marker.name} is cut off`);
     }
-    const camps = shown.filter((m) => m.view === "jungle" && m.name.startsWith("camp_")).map((m) => m.name);
+    const forests = ["southwest-forest", "northeast-forest"];
+    const camps = shown.filter((m) => forests.includes(m.view) && m.name.startsWith("camp_")).map((m) => m.name);
     check(camps.length === expected.camps.size && camps.every((name) => expected.camps.has(name)),
-        `forest view shows one marker per map camp: ${camps.join()} vs ${[...expected.camps].join()}`);
+        `forest views show one marker per map camp: ${camps.join()} vs ${[...expected.camps].join()}`);
+    for (const [view, team] of [["southwest-forest", "sw"], ["northeast-forest", "ne"]]) {
+        const names = shown.filter((m) => m.view === view).map((m) => m.name);
+        check(names.includes("forest_ford") && names.filter((n) => n !== "forest_ford").every((n) => n.startsWith(`camp_${team}_`)),
+            `${view} view shows only ${team} camps and the forest ford`);
+    }
+    // All views have the same aspect ratio, so the page does not jump when the tab changes.
+    const sizes = await tab.eval<{ view: string; width: number; height: number }[]>(`[...document.querySelectorAll('.atlas-view')].map(view => {
+        view.hidden = false;
+        const r = view.querySelector('.map-image').getBoundingClientRect();
+        view.hidden = view.dataset.view !== 'battlefield';
+        return { view: view.dataset.view, width: r.width, height: r.height };
+    })`);
+    check(sizes.length === 5, `pass map has 5 views (${sizes.length})`);
+    for (const size of sizes) {
+        check(Math.abs(size.width - sizes[0].width) <= 2 && Math.abs(size.height - sizes[0].height) <= 2,
+            `pass map ${size.view} shows at ${size.width}x${size.height}, like battlefield at ${sizes[0].width}x${sizes[0].height}`);
+    }
     const named = new Set(shown.filter((m) => !m.name.startsWith("camp_")).map((m) => m.name));
     for (const name of expected.named) check(named.has(name), `pass map shows the map marker ${name}`);
     for (const team of ["sw", "ne"]) {
@@ -597,16 +615,19 @@ async function passMap(tab: Tab, base: string): Promise<void> {
         const names = shown.filter((m) => m.view === view).map((m) => m.name);
         check(names.length === 8 && names.every((name) => name.startsWith(team + "_")), `${view} view shows the 8 ${team} base markers`);
     }
-    check(shown.filter((m) => m.view === "jungle" && m.name.includes("_wave")).length === 0
+    check(shown.filter((m) => forests.includes(m.view) && m.name.includes("_wave")).length === 0
         && shown.filter((m) => m.view === "battlefield" && m.name.includes("_wave")).length === 4,
         "wave spawns show on the Battlefield view, apart from the camps");
 
     // Mouse, keyboard and touch.
     if (shotDir) await shotTabs(tab, path.join(shotDir, "pass-battlefield.png"));
-    await tab.click("#pass-view-jungle-tab");
-    check((await tab.eval(visible)) === "jungle", "a click shows the forest camps view");
+    await tab.click("#pass-view-southwest-forest-tab");
+    check((await tab.eval(visible)) === "southwest-forest", "a click shows the southwest forest view");
     check((await tab.eval("location.hash")) === "#crownstone-pass", "map tabs keep the section link");
-    if (shotDir) await shotTabs(tab, path.join(shotDir, "pass-jungle.png"));
+    if (shotDir) await shotTabs(tab, path.join(shotDir, "pass-southwest-forest.png"));
+    await tab.key("ArrowRight");
+    check((await tab.eval(visible)) === "northeast-forest", "ArrowRight shows the northeast forest view");
+    if (shotDir) await shotTabs(tab, path.join(shotDir, "pass-northeast-forest.png"));
     await tab.key("ArrowRight");
     check((await tab.eval(selected)) === "pass-view-southwest-tab", "ArrowRight selects the next map view");
     check((await tab.eval("document.activeElement.id")) === "pass-view-southwest-tab", "ArrowRight moves focus to the map tab");
@@ -662,7 +683,7 @@ async function withoutScript(tab: Tab, base: string): Promise<void> {
         "no-JS hero page shows every skill");
     check((await tab.eval("document.querySelector('.ability-tabs').hidden")) === true, "no-JS hides the skill tabs");
     await tab.goto(base + "/mechanics/objectives/");
-    check((await tab.eval("[...document.querySelectorAll('.atlas-view')].filter(v => !v.hidden).length")) === 4, "no-JS shows every map view");
+    check((await tab.eval("[...document.querySelectorAll('.atlas-view')].filter(v => !v.hidden).length")) === 5, "no-JS shows every map view");
     check((await tab.eval("document.querySelector('.atlas-tabs').hidden")) === true, "no-JS hides the map tabs");
     check((await tab.eval("document.querySelector('.atlas-view .map-image img').getBoundingClientRect().top < innerHeight")) === true,
         "no-JS shows the battlefield map in the first view");

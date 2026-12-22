@@ -65,7 +65,7 @@ def check_geometry():
         entrances = ramps | track
         # Without the ramps and the track, nothing outside reaches the rear court.
         enclosure = connected(crown, open_hexes - entrances)
-        assert not any(locations[f"{team}_{lane}_wave"] in enclosure for lane in LANES), team
+        assert enclosure <= court, (team, sorted(enclosure - court))
         # No cliff stands within the 2-hex fountain radius. The spires and the
         # player starts stand next to the fountain.
         area = [p for p in court | {n for q in court for n in adjacent(q)} if distance(p, fountain) <= 2]
@@ -91,16 +91,19 @@ def check_geometry():
             # barracks are in guard range, but at least two are not.
             assert all(distance(n, g) >= 4 for n in gate_ramps + [gate] for g in guards), prefix
             assert sum(all(distance(n, g) >= 4 for g in guards) for n in ring) >= 2, prefix
-            # A wave spawns with room to spread and reaches its barracks and both guards.
+            # A wave spawns in the court next to its barracks, with room to
+            # spread, and reaches its barracks and both guards.
+            assert wave in court and distance(wave, barracks) == 1, prefix
+            assert wave not in structures, prefix
             free = open_hexes - structures
             spawn = connected(wave, free)
             assert sum(distance(wave, p) <= 2 for p in spawn) >= 12, prefix
             assert all(n in spawn for n in ring), prefix
             for g in guards:
                 assert any(n in spawn for n in adjacent(g)), (prefix, g)
-            # Each lane court reaches the rear court through its own ramp.
-            outside = free - court
-            assert any(r in connected(wave, outside) for r in ramps), prefix
+            # The wave walks down its own gate ramp to the lane road.
+            assert any(r in spawn for r in gate_ramps), prefix
+            assert all(distance(wave, r) <= 2 for r in gate_ramps), prefix
         # The track joins the jungle without a lane road.
         jungle = connected(next(iter(track)), {p for p in open_hexes - court if terrain[p] not in ("Rr", "Rrc")})
         assert track <= jungle and len(jungle) >= 20, team

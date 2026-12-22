@@ -6,10 +6,12 @@ display. The window must be the size of the map, so the script writes a
 temporary preferences file with that resolution. ImageMagick then writes:
 
 - battlefield.webp: the full map, scaled down.
-- jungle.webp: the forest between the lanes, around all neutral camps.
+- southwest-forest.webp and northeast-forest.webp: the neutral camps on each
+  bank of the forest, with the forest ford.
 - southwest.webp and northeast.webp: each raised court.
 
-The crops come from the map markers. views.json records each crop box and a
+The crops come from the map markers. Each crop has the aspect ratio of the
+full map, so all views show at the same size on the page. views.json records each crop box and a
 hash of the terrain, so the website build fails when the map terrain changes
 and the images are stale. Markers do not change the terrain hash.
 
@@ -36,8 +38,8 @@ OUT = ROOT / "web/src/site/content/pass-map"
 HEX_STEP_X = 54
 HEX_HEIGHT = 72
 ORIGIN_X = 9
-BATTLEFIELD_WIDTH = 1100
-CROP_WIDTH = 900
+# Largest output width. Smaller crops keep their render pixels.
+MAX_WIDTH = 1100
 PAD = 150
 SITES = ("gate", "barracks", "base_tower", "crownstone", "fountain", "fountain_spire_a", "fountain_spire_b")
 
@@ -66,12 +68,23 @@ def center(x, y):
 
 
 def crop(points, size):
-    """A box around the hex centers, PAD pixels wide on each side, inside the image."""
+    """A box around the hex centers, PAD pixels wide on each side.
+
+    The box grows around its middle to the aspect ratio of the full render,
+    then moves inside the render."""
     xs = [center(*p)[0] for p in points]
     ys = [center(*p)[1] for p in points]
-    left, top = max(0, min(xs) - PAD), max(0, min(ys) - PAD)
-    right, bottom = min(size[0], max(xs) + PAD), min(size[1], max(ys) + PAD)
-    return [left, top, right - left, bottom - top]
+    w, h = max(xs) - min(xs) + 2 * PAD, max(ys) - min(ys) + 2 * PAD
+    if w * size[1] > h * size[0]:
+        h = round(w * size[1] / size[0])
+    else:
+        w = round(h * size[0] / size[1])
+    w, h = min(w, size[0]), min(h, size[1])
+    left = (min(xs) + max(xs)) // 2 - w // 2
+    top = (min(ys) + max(ys)) // 2 - h // 2
+    left = min(max(0, left), size[0] - w)
+    top = min(max(0, top), size[1] - h)
+    return [left, top, w, h]
 
 
 def free_display():
@@ -122,10 +135,12 @@ def main():
             raise SystemExit(f"Missing {tool}. The script needs Xvfb and ImageMagick on PATH, and Wesnoth from nix develop.")
     # The render trims half a hex from the outer border on each axis.
     size = (len(rows[0]) * HEX_STEP_X - HEX_HEIGHT // 2, len(rows) * HEX_HEIGHT - HEX_HEIGHT // 2)
-    camps = [p for name, p in markers.items() if name.startswith("camp_")]
+    def forest(team):
+        return [p for name, p in markers.items() if name.startswith(f"camp_{team}_")] + [markers["forest_ford"]]
     boxes = {
         "battlefield": [0, 0, *size],
-        "jungle": crop(camps, size),
+        "southwest-forest": crop(forest("sw"), size),
+        "northeast-forest": crop(forest("ne"), size),
         "southwest": crop([markers[name] for name in markers if name.startswith("sw_") and name.endswith(SITES)], size),
         "northeast": crop([markers[name] for name in markers if name.startswith("ne_") and name.endswith(SITES)], size),
     }
@@ -140,10 +155,10 @@ def main():
         views = {}
         for name, (left, top, w, h) in boxes.items():
             target = OUT / f"{name}.webp"
-            scale = (BATTLEFIELD_WIDTH if name == "battlefield" else CROP_WIDTH) / w
-            out_w, out_h = (round(w * scale), round(h * scale)) if scale < 1 else (w, h)
+            out_w = min(w, MAX_WIDTH)
+            out_h = round(out_w * size[1] / size[0])
             subprocess.run(["magick", str(raw), "-crop", f"{w}x{h}+{left}+{top}", "+repage",
-                            "-resize", f"{out_w}x{out_h}!", "-strip", "-quality", "86", str(target)], check=True)
+                            "-resize", f"{out_w}x{out_h}!", "-strip", "-quality", "90", str(target)], check=True)
             views[name] = {"file": target.name, "box": [left, top, w, h], "width": out_w, "height": out_h}
     data = {
         "about": "Written by scripts/render_pass_map.py. Boxes are in render pixels of the full map.",
@@ -153,6 +168,10 @@ def main():
         "views": views,
     }
     (OUT / "views.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    for old in OUT.glob("*.webp"):
+        if old.name not in {view["file"] for view in views.values()}:
+            old.unlink()
+            print(f"removed {old.name}")
     for name, view in views.items():
         print(f"wrote {view['file']}: {view['width']}x{view['height']} from {view['box']}")
     return 0

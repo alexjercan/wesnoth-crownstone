@@ -177,7 +177,7 @@ function StatBar({ hero }: { hero: Hero }) {
                     <div><dt>Damage type</dt><dd>{capitalize(weapon.type)}</dd></div>
                     <div><dt>Max damage</dt><dd>{weapon.damage * weapon.strikes} per attack</dd></div>
                     <div><dt>Range</dt><dd>{capitalize(weapon.range)}</dd></div>
-                    <div><dt>Movement</dt><dd>{stats.movetype === "mounted" ? "Mounted" : "Foot"}</dd></div>
+                    <div><dt>Movement</dt><dd>{stats.movetype === "mounted" ? "Mounted" : "Foot"}{stats.moveCosts.forest === 1 ? ", forest 1 move" : ""}</dd></div>
                     <div><dt>Weak to</dt><dd>{capitalize(hero.weakness)}</dd></div>
                 </dl>
                 <p class="stat-label">Profile</p>

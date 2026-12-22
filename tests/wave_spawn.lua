@@ -1,4 +1,5 @@
 local actions = wesnoth.wml_actions
+local towers = wesnoth.require("~add-ons/wesnoth-crownstone/lua/towers.lua")
 local test
 
 local function evidence(format, ...)
@@ -64,8 +65,15 @@ function actions.cp_wave_test_snapshot()
     local expected = test.hero
     local hero = wesnoth.units.get(expected.x, expected.y)
     assert(hero and hero.id == expected.id, "Hero must survive refresh work before the wave")
-    assert(hero.hitpoints == expected.hp - 24, "Expected the base tower pulse before spawning")
-    evidence("before call: army=%d hero=%s HP=%d -> %d from the base tower pulse",
+    -- The army's towers in range pulse at the hero before the wave spawns.
+    local pulse = 0
+    for _, tower in ipairs(wesnoth.units.find_on_map { side = test.army }) do
+        pulse = pulse + towers.share(tower, { hero }, hero.id)
+    end
+    assert(pulse > 0, "The wave marker must be in tower range for this test")
+    assert(hero.hitpoints == expected.hp - pulse, string.format("Expected the %d tower pulse before spawning, got %d",
+        pulse, expected.hp - hero.hitpoints))
+    evidence("before call: army=%d hero=%s HP=%d -> %d from the tower pulse",
         test.army, hero.id, expected.hp, hero.hitpoints)
     test.hero = snapshot(hero)
 end

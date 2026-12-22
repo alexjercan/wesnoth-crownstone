@@ -18,6 +18,8 @@ export interface UnitStats {
     hp: number;
     moves: number;
     movetype: string;
+    // Move cost per terrain that the unit type sets over its movetype.
+    moveCosts: Partial<Record<Terrain, number>>;
     alignment: Alignment;
     weapon: Weapon;
     // Percent: +15 means 15% less damage taken.
@@ -35,6 +37,12 @@ export type Terrain = (typeof TERRAINS)[number];
 function defenseKeys(block: string): Map<string, number> {
     const section = block.match(/\[defense\]([\s\S]*?)\[\/defense\]/)?.[1] ?? "";
     return new Map([...section.matchAll(/^\s*(\w+)=(-?\d+)/gm)].map(([, key, value]) => [key, Number(value)]));
+}
+
+// The [movement_costs] keys of a WML block.
+function moveCostKeys(block: string): Map<string, number> {
+    const section = block.match(/\[movement_costs\]([\s\S]*?)\[\/movement_costs\]/)?.[1] ?? "";
+    return new Map([...section.matchAll(/^\s*(\w+)=(\d+)/gm)].map(([, key, value]) => [key, Number(value)]));
 }
 
 // Chance to be hit per terrain for each movement type in data/core/units.cfg.
@@ -83,6 +91,7 @@ export function loadUnitStats(root: string, dataDir: string): Map<string, UnitSt
             hp: Number(field(block, /^\s*hitpoints=(\d+)/m, unitId, "hitpoints")[1]),
             moves: Number(field(block, /^\s*movement=(\d+)/m, unitId, "movement")[1]),
             movetype,
+            moveCosts: Object.fromEntries([...moveCostKeys(block)].filter(([key]) => (TERRAINS as readonly string[]).includes(key))),
             alignment: (block.match(/^\s*alignment=(\S+)/m)?.[1] ?? "neutral") as Alignment,
             weapon: {
                 name: attack[2],
