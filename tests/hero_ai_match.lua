@@ -44,6 +44,37 @@ local function check_plans()
     end
 end
 
+-- Walk each shopping list with unlimited gold. A recipe uses held ingredients
+-- and takes the slot of the first one. Every purchase must find a slot, and no
+-- component may stay in the final three slots.
+local function check_plan_slots()
+    for id, list in pairs(plan.items) do
+        local slots = {}
+        for _, item_id in ipairs(list) do
+            local item, needed = shop.catalog.by_id[item_id], {}
+            for _, ingredient in ipairs(item.recipe and item.recipe.ingredients or {}) do
+                needed[ingredient.id] = (needed[ingredient.id] or 0) + ingredient.count
+            end
+            local destination
+            for i = 1, 3 do
+                local held = slots[i]
+                if held and (needed[held] or 0) > 0 then
+                    needed[held] = needed[held] - 1
+                    slots[i] = nil
+                    destination = destination or i
+                end
+            end
+            for i = 1, 3 do destination = destination or (not slots[i] and i or nil) end
+            assert(destination, id .. " has no free slot for " .. item_id)
+            slots[destination] = item_id
+        end
+        for i = 1, 3 do
+            local held = assert(slots[i], id .. " ends with an empty slot")
+            assert(shop.catalog.by_id[held].recipe, id .. " ends with a component: " .. held)
+        end
+    end
+end
+
 local function check_full_inventory_quote()
     local hero = wesnoth.units.create { type = "CP_Hero_Javelineer", side = 1, random_traits = false }
     hero.variables.cp_shop_inventory = {
@@ -150,6 +181,7 @@ function wesnoth.wml_actions.cp_test_hero_ai_end_turn()
     if turn == 1 then
         if side == 1 then
             check_plans()
+            check_plan_slots()
             check_full_inventory_quote()
             check_draft()
         end

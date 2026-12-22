@@ -93,12 +93,12 @@ plan.items = {
         "blade", "duelists-edge", "bulwark-shield"),
     CP_Hero_Javelineer = items("blade", "padded-vest", "breaker-blade", "blade", "twinfang-blade", "marching-boots",
         "ironclad-greaves"),
-    CP_Hero_General = items("wooden-shield", "field-dressing", "banner-buckler", "marching-boots", "ironclad-greaves",
-        "blade", "breaker-blade"),
-    CP_Hero_Frostcaller = items("oak-staff", "field-dressing", "menders-staff", "wooden-shield", "field-dressing",
-        "banner-buckler", "cloak", "spellguard-cloak"),
-    CP_Hero_Lightkeeper = items("oak-staff", "field-dressing", "menders-staff", "wooden-shield", "field-dressing",
-        "banner-buckler", "marching-boots", "ironclad-greaves"),
+    CP_Hero_General = items("wooden-shield", "field-dressing", "field-dressing", "healing-charm", "banner-buckler",
+        "marching-boots", "ironclad-greaves", "blade", "breaker-blade"),
+    CP_Hero_Frostcaller = items("oak-staff", "field-dressing", "field-dressing", "healing-charm", "menders-staff",
+        "wooden-shield", "healing-charm", "banner-buckler", "cloak", "spellguard-cloak"),
+    CP_Hero_Lightkeeper = items("oak-staff", "field-dressing", "field-dressing", "healing-charm", "menders-staff",
+        "wooden-shield", "healing-charm", "banner-buckler", "marching-boots", "ironclad-greaves"),
 }
 
 -- Draft roles, from the hero roles in clanker/game-design.html.
