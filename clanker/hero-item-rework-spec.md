@@ -17,7 +17,7 @@
 ### 1.1 Hero progression
 
 - Unique level-0 heroes, no duplicate drafts across the match. All have ZOC, no random traits or free starting perk; draft and shop on turn 1, no movement/attacks until turn 2.
-- Each level grants exactly one skill point, never automatic HP, damage, resistance, healing, or other stats. Max level 20 (580 cumulative XP). Next-level cost `10 + 2 * current_level`, carry over leftover XP.
+- Each level grants exactly one skill point, never automatic HP, damage, resistance, healing, or other stats. Max level 21 (630 cumulative XP). Next-level cost `10 + 2 * current_level`, carry over leftover XP.
 - Each hero has four 4-rank branches and one 5-rank signature branch (21 purchases total; 20 skill points). Each rank replaces the previous rank’s value; values below are cumulative totals unless stated otherwise.
 
 | Rank | Regular earliest pick | Signature earliest pick |

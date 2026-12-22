@@ -55,7 +55,7 @@ Historical build research for the ten reworked heroes at `bc715fe`, before signa
 
 ## Hero-by-hero builds
 
-All ten openings spend `<= 30g`. All ten skill orders spend exactly 20 picks (out of 21 branch ranks), satisfy `min_rank: 10` at Pick #11 (Hero Rank 10 → 11, 220 cumulative XP), and declare the 1 skipped rank. All item paths obey 3-slot capacity and direct-ingredient credit at every step.
+All ten openings spend `<= 30g`. All ten skill orders spend all 21 branch ranks and satisfy `min_rank: 10` at Pick #11 (Hero Rank 10 → 11, 220 cumulative XP). All item paths obey 3-slot capacity and direct-ingredient credit at every step.
 
 ### 1. Crownstone Vanguard (`CP_Hero_Vanguard` — Frontline tank)
 
