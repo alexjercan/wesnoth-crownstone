@@ -1,0 +1,59 @@
+{
+  "about": "Written by scripts/render_pass_map.py. Boxes are in render pixels of the full map.",
+  "terrain": "de0b6e3fcc2ae3d105e1f01ca77b2489b5939945a94bf48c5cc504608dfe3644",
+  "render": [
+    2232,
+    2988
+  ],
+  "hex": {
+    "stepX": 54,
+    "height": 72,
+    "originX": 9
+  },
+  "views": {
+    "battlefield": {
+      "file": "battlefield.webp",
+      "box": [
+        0,
+        0,
+        2232,
+        2988
+      ],
+      "width": 1100,
+      "height": 1473
+    },
+    "jungle": {
+      "file": "jungle.webp",
+      "box": [
+        507,
+        534,
+        1218,
+        1920
+      ],
+      "width": 900,
+      "height": 1419
+    },
+    "southwest": {
+      "file": "southwest.webp",
+      "box": [
+        0,
+        2190,
+        699,
+        798
+      ],
+      "width": 699,
+      "height": 798
+    },
+    "northeast": {
+      "file": "northeast.webp",
+      "box": [
+        1533,
+        0,
+        699,
+        798
+      ],
+      "width": 699,
+      "height": 798
+    }
+  }
+}

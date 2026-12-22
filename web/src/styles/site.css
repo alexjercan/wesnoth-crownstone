@@ -2447,6 +2447,250 @@ thead th {
     margin: 1rem 0;
 }
 
+/* Crownstone Pass map --------------------------------------------------- */
+
+.pass-atlas {
+    container-type: inline-size;
+    margin-top: 1rem;
+}
+
+.atlas-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin: 0 0 1rem;
+}
+
+.atlas-tabs[hidden] {
+    display: none;
+}
+
+.atlas-tabs button {
+    padding: 0.55rem 0.85rem;
+    border: 1px solid #bca171;
+    border-radius: 3px;
+    background: #efdfc0;
+    color: #473019;
+    font: 600 0.85rem/1.2 var(--body-font);
+    cursor: pointer;
+}
+
+.atlas-tabs button:hover {
+    background: #f7ead0;
+}
+
+.atlas-tabs button[aria-selected="true"] {
+    border-color: #96754b;
+    background: #34291f;
+    color: #fff3d4;
+}
+
+.atlas-tabs button:focus-visible,
+.atlas-view:focus-visible {
+    outline: 2px solid var(--link-dark);
+    outline-offset: 3px;
+}
+
+.atlas-view {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 1.2rem;
+}
+
+.atlas-view[hidden] {
+    display: none;
+}
+
+.pass-atlas:not(.is-tabbed) .atlas-view + .atlas-view {
+    margin-top: 1.6rem;
+}
+
+.topic-section .map-plate {
+    margin: 0;
+    padding: 5px;
+    border: 1px solid #9a7a4d;
+    background: #31271f;
+    box-shadow: 0 6px 13px rgba(50, 37, 19, 0.21);
+}
+
+/* Tall views fit in the window: the width follows the image aspect. */
+.map-image {
+    position: relative;
+    max-width: calc((100vh - var(--header-height) - 3rem) * var(--aspect));
+    margin: 0 auto;
+    overflow: hidden;
+}
+
+.map-image img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.map-marker {
+    position: absolute;
+    z-index: 1;
+    left: var(--x);
+    top: var(--y);
+    transform: translate(-50%, -50%);
+}
+
+.map-marker b,
+.map-key {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border: 1px solid var(--key-ink);
+    border-radius: 50%;
+    background: var(--key-bg);
+    color: var(--key-ink);
+    font: 700 12px/1 var(--body-font);
+    box-shadow: 0 0 0 1px #211a12, 0 2px 6px rgba(0, 0, 0, 0.7);
+}
+
+.map-marker > span {
+    position: absolute;
+    top: 50%;
+    left: calc(100% + 6px);
+    padding: 0.15rem 0.4rem;
+    border: 1px solid rgba(222, 192, 140, 0.45);
+    border-radius: 2px;
+    background: rgba(32, 27, 22, 0.91);
+    color: #fff4d8;
+    font-size: clamp(11px, 1.6cqw, 0.8rem);
+    font-weight: 700;
+    line-height: 1.3;
+    white-space: nowrap;
+    transform: translateY(-50%);
+}
+
+.map-marker.left > span {
+    left: auto;
+    right: calc(100% + 6px);
+}
+
+.map-marker.small b {
+    width: 17px;
+    height: 17px;
+    font-size: 9px;
+}
+
+.map-marker.small.home b,
+.map-marker.small.ford b,
+.map-marker.small.forest b {
+    width: 13px;
+    height: 13px;
+    border-width: 2px;
+}
+
+.map-marker.wave b,
+.map-key.wave {
+    border-radius: 2px;
+    transform: rotate(45deg);
+}
+
+.map-marker.small.wave b {
+    width: 11px;
+    height: 11px;
+}
+
+.pass-atlas .home, .pass-atlas .gate { --key-ink: #ffdf92; --key-bg: #785125; }
+.pass-atlas .home.east { --key-ink: #f4d1fe; --key-bg: #4c375c; }
+.pass-atlas .ford { --key-ink: #d3fbff; --key-bg: #3a7180; }
+.pass-atlas .forest { --key-ink: #cbeed1; --key-bg: #45644c; }
+.pass-atlas .tower, .pass-atlas .wave { --key-ink: #f6dfa5; --key-bg: #463922; }
+.pass-atlas .tower.east, .pass-atlas .wave.east { --key-ink: #ead6f8; --key-bg: #483650; }
+.pass-atlas .camp { --key-ink: #e9ffd9; --key-bg: #3d5a24; }
+.pass-atlas .barracks { --key-ink: #fff1ce; --key-bg: #836b50; }
+.pass-atlas .guard { --key-ink: #f5d6ff; --key-bg: #543956; }
+.pass-atlas .spring { --key-ink: #d2fdee; --key-bg: #31716b; }
+
+.atlas-notes {
+    padding: 1rem;
+    border: 1px solid #c8ae84;
+    background: #e8d7b8;
+}
+
+.topic-section .atlas-notes h3 {
+    margin: 0 0 0.45rem;
+    color: #49331e;
+    font-size: 1.3rem;
+}
+
+.atlas-intro,
+.atlas-more {
+    margin: 0.4rem 0;
+    font-size: 0.85rem;
+}
+
+.topic-section .map-legend {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.topic-section .map-legend li {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr);
+    align-items: start;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0.55rem 0;
+    border-bottom: 1px solid rgba(198, 173, 133, 0.45);
+}
+
+.topic-section .map-legend li:last-child {
+    border-bottom: 0;
+}
+
+.map-legend strong {
+    font-size: 0.9rem;
+}
+
+.map-legend p {
+    margin: 0.1rem 0 0;
+    font-size: 0.85rem;
+    line-height: 1.45;
+}
+
+.map-key {
+    width: 20px;
+    height: 20px;
+    margin-top: 2px;
+    box-shadow: none;
+}
+
+.map-key.wave {
+    width: 14px;
+    height: 14px;
+    margin: 5px 3px 0;
+}
+
+.atlas-large {
+    display: inline-block;
+    margin-top: 0.6rem;
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+@container (max-width: 560px) {
+    .atlas-tabs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .atlas-view {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.75rem;
+    }
+
+    .atlas-notes {
+        padding: 0.75rem;
+    }
+}
+
 /* Credits and 404 -------------------------------------------------------- */
 
 .credits-page,

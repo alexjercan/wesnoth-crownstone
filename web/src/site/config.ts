@@ -106,8 +106,8 @@ export const MECHANICS_PAGES: MechanicsPage[] = [
         title: "Objectives",
         navTitle: "Objectives",
         eyebrow: "Mechanics",
-        summary: "Towers, barracks, the Crownstone, the creep waves and the neutral camps.",
-        sections: ["auras", "waves", "camps"],
+        summary: "The Crownstone Pass map, towers, barracks, the Crownstone, the creep waves and the neutral camps.",
+        sections: ["crownstone-pass", "auras", "waves", "camps"],
     },
 ];
 

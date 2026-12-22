@@ -55,6 +55,14 @@ export class ImageRegistry {
         return this.base + target;
     }
 
+    // A project file, such as a map render: "web/src/site/content/pass-map/jungle.webp".
+    local(relative: string, target: string): string {
+        const source = path.join(this.root, relative);
+        if (!fs.existsSync(source)) throw new Error(`Missing image: ${relative}`);
+        this.copies.set(target, { source, stock: false });
+        return this.base + target;
+    }
+
     private find(relative: string): CopiedImage | null {
         const local = path.join(this.root, "images", relative);
         if (fs.existsSync(local)) return { source: local, stock: false };

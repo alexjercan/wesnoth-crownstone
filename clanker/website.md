@@ -18,9 +18,10 @@ The player website is a static site built from the TypeScript project in `web/`.
     - `mechanics/`: one TSX file for each mechanics section. `<Ref to="id">` links to a hero, skill, item, family or section by id.
     - `skills.ts`: the role of each hero, and the rank demos and hex diagrams of each skill
     - `item-icons/`: the 16x16 SVG source of each item icon. `scripts/generate_item_icons.py` renders them to `images/items/`.
+    - `pass-map/`: Wesnoth renders of Crownstone Pass for the map views on the objectives page, from `scripts/render_pass_map.py`. `data/pass-map.ts` places the markers from `maps/Crownstone_Pass.map` and groups the camp markers as `lua/camps.lua` does. See [regenerate the map](map.md#edit-or-regenerate).
     - Item families are in `FAMILIES` in `src/site/config.ts`.
 - `src/site/pages/` holds one TSX component for each page type. `src/site/components/` holds shared parts: the layout, images, the filter bar and the previous/next footer. Preact renders the components to static HTML at build time. The pages do not load Preact.
-- `src/client/` holds the browser script as small modules: menu, filters, item preview, skill tabs and demos, arrow keys, and the table of contents. Every page works without the script.
+- `src/client/` holds the browser script as small modules: menu, filters, item preview, skill tabs and demos, map views, arrow keys, and the table of contents. Every page works without the script.
 - `src/shared/text.ts` holds the search and effect text rules that the pages and the script share.
 - `dist/media` is a link to `clanker/media`, so the build does not copy the demo videos.
 

@@ -55,7 +55,7 @@ export function HomePage() {
             <section class="home-features" aria-labelledby="features-title">
                 <h2 id="features-title" class="visually-hidden">The game</h2>
                 <ul class="feature-grid" role="list">
-                    <Feature art={<StockImage path={ART.spearman} size={72} />} title="Lanes and waves" href={url("mechanics/objectives/")} link="Objectives">
+                    <Feature art={<StockImage path={ART.spearman} size={72} />} title="Lanes and waves" href={url("mechanics/objectives/#crownstone-pass")} link="Map">
                         Each army sends creep waves down two lanes. Defeat enemy creeps to earn gold and XP, and push your own
                         waves toward the enemy towers.
                     </Feature>

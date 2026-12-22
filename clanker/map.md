@@ -69,6 +69,12 @@ Check the base geometry after a change. The check also fails if the map is not i
 nix develop --command python3 scripts/test_pass_map.py
 ```
 
+After a terrain change, render the website map views again. The script needs Xvfb and ImageMagick on PATH. It draws the map with Wesnoth in a private Xvfb display and writes WebP views and `views.json` to `web/src/site/content/pass-map/`. The website build fails while the images do not match the map terrain. Marker moves do not need a new render, because the site places the markers from the map file:
+
+```fish
+nix develop --command python3 scripts/render_pass_map.py
+```
+
 ## Placement markers
 
 The editor's Starting Positions tool shows the map's named locations. These are scenario hooks, not visible labels in a match. Keep the IDs stable when moving a marker.
@@ -82,5 +88,6 @@ The editor's Starting Positions tool shows the map's named locations. These are 
 | Barracks, barracks gates and wave starts | `<base>_<lane>_barracks`, `<base>_<lane>_gate`, `<base>_<lane>_wave` |
 | Towers and guards | `<base>_<lane>_outer_tower`, `<base>_<lane>_inner_tower`, `<base>_<lane>_base_tower` |
 | Lane bends | `north_bend`, `south_bend` |
+| Hero ford between the lanes, for the website map | `forest_ford` |
 
 `<base>` is `sw` or `ne`. `<lane>` is `north` or `south`.

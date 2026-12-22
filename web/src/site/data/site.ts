@@ -9,6 +9,7 @@ import {
 import { CATALOG_PATH, loadCatalog } from "./catalog.ts";
 import { GUIDES_PATH, loadGuides, type Guide, type PickRule } from "./guides.ts";
 import { HERO_CONTENT, type Demo } from "../content/skills.ts";
+import { loadPassMap, type PassMap } from "./pass-map.ts";
 import { loadUnitStats, type UnitStats } from "./units.ts";
 
 export const REWORK_PATH = "data/hero-rework.json";
@@ -116,12 +117,14 @@ export class Site {
     readonly items: Item[];
     readonly itemBySlug: Map<string, Item>;
     // Link id -> site path ("hero/duelist/#skill-parry").
+    readonly passMap: PassMap;
     readonly links: Map<string, string>;
 
     constructor(root: string, base: string, dataDir: string) {
         this.root = root;
         this.dataDir = dataDir;
         this.base = base;
+        this.passMap = loadPassMap(root);
         this.heroes = this.loadHeroes();
         this.items = this.loadItems();
         this.itemBySlug = new Map(this.items.map((item) => [item.slug, item]));
@@ -134,7 +137,7 @@ export class Site {
 
     // Files the site reads, for rebuilds in watch mode.
     get inputs(): string[] {
-        return [UNITS_PATH, REWORK_PATH, CATALOG_PATH, GUIDES_PATH].map((file) => path.join(this.root, file));
+        return [UNITS_PATH, REWORK_PATH, CATALOG_PATH, GUIDES_PATH].map((file) => path.join(this.root, file)).concat(this.passMap.inputs);
     }
 
     url(target = ""): string {

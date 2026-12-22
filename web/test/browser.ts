@@ -3,10 +3,12 @@
 // Serves dist/ with a small static server and drives headless Chromium over
 // the DevTools Protocol. Checks every page on desktop and phone sizes
 // (console errors, failed requests, sideways overflow, fonts and images),
-// then keyboard use, filters and search, history, direct links, demos and
-// the pages without JavaScript. Uses only Node built-ins.
+// then keyboard use, filters and search, history, direct links, demos, the
+// Crownstone Pass map views and the pages without JavaScript. Uses only Node
+// built-ins.
 //
 // Run from web/ after `npm run build`: npm run test:browser
+// Set ONLY to a comma-separated list of step names to run only those steps.
 // Set CHROMIUM to the browser binary if `chromium` is not on PATH.
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -209,6 +211,35 @@ class Tab {
             await this.send("Input.dispatchMouseEvent", { type, x: box.x, y: box.y, button: "left", clickCount: 1 });
         }
         await sleep(150);
+    }
+
+    async tap(selector: string): Promise<void> {
+        const box = await this.eval<{ x: number; y: number }>(`(() => {
+            const el = document.querySelector(${JSON.stringify(selector)});
+            el.scrollIntoView({ block: "center" });
+            const r = el.getBoundingClientRect();
+            return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+        })()`);
+        await sleep(100);
+        // A tap must not stall the run when the browser drops the gesture.
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const late = new Promise<never>((_, reject) => {
+            timer = setTimeout(() => reject(new Error(`tap on ${selector} timed out`)), 5000);
+        });
+        try {
+            const point = { x: box.x, y: box.y };
+            await Promise.race([this.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point] }), late]);
+            await Promise.race([this.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }), late]);
+        } finally {
+            clearTimeout(timer);
+        }
+        await sleep(200);
+    }
+
+    async screenshot(file: string): Promise<void> {
+        const shot = await this.send("Page.captureScreenshot", { format: "png" });
+        fs.writeFileSync(file, Buffer.from(shot.data as string, "base64"));
+        console.log("Saved " + file);
     }
 
     takeProblems(): string[] {
@@ -508,6 +539,119 @@ async function mediaFeatures(tab: Tab, base: string): Promise<void> {
     tab.takeProblems();
 }
 
+// Markers the Crownstone Pass views must show, from maps/Crownstone_Pass.map:
+// named structures, fords and wave spawns, and one marker per camp.
+function passMarkers(): { named: Set<string>; camps: Set<string> } {
+    const text = fs.readFileSync(path.resolve(import.meta.dirname, "../../maps/Crownstone_Pass.map"), "utf8");
+    const names = [...text.matchAll(/(?:^|,)\s*([a-z][a-z0-9_]*) [A-Za-z^]/gm)].map((match) => match[1]);
+    const camps = new Set(names.filter((name) => name.startsWith("camp_")).map((name) => name.replace(/_\d+$/, "")));
+    const named = new Set(names.filter((name) => /^(sw|ne)_(crownstone|fountain|(north|south)_(outer_tower|inner_tower|wave|gate|barracks|base_tower))$|^(north_bend|south_bend|forest_ford)$/.test(name)));
+    return { named, camps };
+}
+
+// A review screenshot with the map tabs at the top of the window.
+async function shotTabs(tab: Tab, file: string): Promise<void> {
+    await tab.eval("window.scrollTo(0, document.querySelector('.atlas-tabs').getBoundingClientRect().top + scrollY - 70)");
+    await sleep(300);
+    await tab.screenshot(file);
+}
+
+async function passMap(tab: Tab, base: string): Promise<void> {
+    const route = "/mechanics/objectives/#crownstone-pass";
+    const selected = "document.querySelector('.atlas-tabs [aria-selected=true]').id";
+    const visible = "[...document.querySelectorAll('.atlas-view')].filter(v => !v.hidden).map(v => v.dataset.view).join()";
+    const shotDir = process.env.SHOT_DIR;
+    await viewport(tab, desktop);
+    await tab.goto(base + route);
+    check((await tab.eval("document.querySelector('.atlas-tabs').hidden")) === false, "map tabs show with JavaScript");
+    check((await tab.eval(visible)) === "battlefield", "the Battlefield view starts selected and alone");
+    check((await tab.eval("document.querySelector('#crownstone-pass').getBoundingClientRect().top < innerHeight")) === true,
+        "the map section is in the first view of its link");
+
+    // Every map marker appears once, in its view, inside the map image.
+    const expected = passMarkers();
+    const shown = await tab.eval<{ view: string; name: string; inside: boolean; label: boolean }[]>(`[...document.querySelectorAll('.atlas-view')].flatMap(view => {
+        view.hidden = false;
+        const box = view.querySelector('.map-image').getBoundingClientRect();
+        const list = [...view.querySelectorAll('.map-marker')].map(m => {
+            const r = m.querySelector('b').getBoundingClientRect();
+            const label = m.querySelector('span');
+            const l = label ? label.getBoundingClientRect() : r;
+            const inside = (a) => a.left >= box.left - 1 && a.right <= box.right + 1 && a.top >= box.top - 1 && a.bottom <= box.bottom + 1;
+            return { view: view.dataset.view, name: m.dataset.marker, inside: inside(r), label: inside(l) };
+        });
+        view.hidden = view.dataset.view !== 'battlefield';
+        return list;
+    })`);
+    for (const marker of shown) {
+        check(marker.inside, `pass map ${marker.view}: marker ${marker.name} is outside the image`);
+        check(marker.label, `pass map ${marker.view}: the label of ${marker.name} is cut off`);
+    }
+    const camps = shown.filter((m) => m.view === "jungle" && m.name.startsWith("camp_")).map((m) => m.name);
+    check(camps.length === expected.camps.size && camps.every((name) => expected.camps.has(name)),
+        `forest view shows one marker per map camp: ${camps.join()} vs ${[...expected.camps].join()}`);
+    const named = new Set(shown.filter((m) => !m.name.startsWith("camp_")).map((m) => m.name));
+    for (const name of expected.named) check(named.has(name), `pass map shows the map marker ${name}`);
+    for (const team of ["sw", "ne"]) {
+        const view = team === "sw" ? "southwest" : "northeast";
+        const names = shown.filter((m) => m.view === view).map((m) => m.name);
+        check(names.length === 8 && names.every((name) => name.startsWith(team + "_")), `${view} view shows the 8 ${team} base markers`);
+    }
+    check(shown.filter((m) => m.view === "jungle" && m.name.includes("_wave")).length === 0
+        && shown.filter((m) => m.view === "battlefield" && m.name.includes("_wave")).length === 4,
+        "wave spawns show on the Battlefield view, apart from the camps");
+
+    // Mouse, keyboard and touch.
+    if (shotDir) await shotTabs(tab, path.join(shotDir, "pass-battlefield.png"));
+    await tab.click("#pass-view-jungle-tab");
+    check((await tab.eval(visible)) === "jungle", "a click shows the forest camps view");
+    check((await tab.eval("location.hash")) === "#crownstone-pass", "map tabs keep the section link");
+    if (shotDir) await shotTabs(tab, path.join(shotDir, "pass-jungle.png"));
+    await tab.key("ArrowRight");
+    check((await tab.eval(selected)) === "pass-view-southwest-tab", "ArrowRight selects the next map view");
+    check((await tab.eval("document.activeElement.id")) === "pass-view-southwest-tab", "ArrowRight moves focus to the map tab");
+    check((await tab.eval("getComputedStyle(document.activeElement).outlineStyle")) !== "none", "the focused map tab has an outline");
+    if (shotDir) await shotTabs(tab, path.join(shotDir, "pass-southwest.png"));
+    await tab.key("End");
+    check((await tab.eval(visible)) === "northeast", "End shows the Northeast base view");
+    if (shotDir) await shotTabs(tab, path.join(shotDir, "pass-northeast.png"));
+    await tab.key("Home");
+    check((await tab.eval(visible)) === "battlefield", "Home shows the Battlefield view");
+    await tab.key("ArrowLeft");
+    check((await tab.eval(visible)) === "northeast", "ArrowLeft wraps to the last map view");
+
+    await viewport(tab, phone);
+    // A new query loads a new document. The same URL would only scroll to the hash.
+    await tab.goto(base + route.replace("#", "?phone#"));
+    await tab.tap("#pass-view-southwest-tab");
+    check((await tab.eval(visible)) === "southwest", "a tap shows the Southwest base view");
+    check((await tab.eval(`(() => { const v = document.querySelector('#pass-view-southwest');
+        return v.querySelector('.atlas-notes').getBoundingClientRect().top >= v.querySelector('.map-plate').getBoundingClientRect().bottom; })()`)) === true,
+        "on a phone the legend stacks below the map");
+    const small = await tab.eval<number>(`Math.min(...[...document.querySelectorAll('#pass-view-battlefield .map-marker > span')]
+        .map(s => parseFloat(getComputedStyle(s).fontSize)))`);
+    check(small >= 10, `map labels stay readable on a phone (${small}px)`);
+    if (shotDir) {
+        await tab.eval("document.querySelector('#pass-view-southwest').scrollIntoView({ block: 'start' })");
+        await sleep(300);
+        await tab.screenshot(path.join(shotDir, "pass-southwest-phone.png"));
+        await tab.tap("#pass-view-battlefield-tab");
+        await tab.eval("document.querySelector('.atlas-tabs').scrollIntoView({ block: 'start' })");
+        await sleep(300);
+        await tab.screenshot(path.join(shotDir, "pass-battlefield-phone.png"));
+    }
+    await viewport(tab, desktop);
+
+    // The rule links from other pages.
+    await tab.goto(base + "/");
+    check((await tab.eval("[...document.querySelectorAll('a')].some(a => a.pathname === '/mechanics/objectives/' && a.hash === '#crownstone-pass')")) === true,
+        "the home page links to the map");
+    await tab.goto(base + "/mechanics/");
+    check((await tab.eval("[...document.querySelectorAll('#match-flow a')].some(a => a.hash === '#crownstone-pass')")) === true,
+        "Match flow links to the map");
+    tab.takeProblems();
+}
+
 async function withoutScript(tab: Tab, base: string): Promise<void> {
     await tab.send("Emulation.setScriptExecutionDisabled", { value: true });
     await tab.goto(base + "/heroes/");
@@ -517,6 +661,11 @@ async function withoutScript(tab: Tab, base: string): Promise<void> {
     check((await tab.eval("[...document.querySelectorAll('.ability-panel')].filter(p => !p.hidden).length")) === 5,
         "no-JS hero page shows every skill");
     check((await tab.eval("document.querySelector('.ability-tabs').hidden")) === true, "no-JS hides the skill tabs");
+    await tab.goto(base + "/mechanics/objectives/");
+    check((await tab.eval("[...document.querySelectorAll('.atlas-view')].filter(v => !v.hidden).length")) === 4, "no-JS shows every map view");
+    check((await tab.eval("document.querySelector('.atlas-tabs').hidden")) === true, "no-JS hides the map tabs");
+    check((await tab.eval("document.querySelector('.atlas-view .map-image img').getBoundingClientRect().top < innerHeight")) === true,
+        "no-JS shows the battlefield map in the first view");
     await tab.send("Emulation.setScriptExecutionDisabled", { value: false });
     tab.takeProblems();
 }
@@ -558,7 +707,10 @@ async function main(): Promise<void> {
             tab.socket.close();
             return;
         }
-        for (const step of [everyPage, phoneMenu, directLinks, heroFilters, heroSkills, demos, items, keyboard, landing, mediaFeatures, withoutScript]) {
+        // ONLY="passMap,withoutScript" runs some steps, for quick checks.
+        const only = process.env.ONLY?.split(",");
+        for (const step of [everyPage, phoneMenu, directLinks, heroFilters, heroSkills, demos, items, keyboard, landing, mediaFeatures, passMap, withoutScript]) {
+            if (only && !only.includes(step.name)) continue;
             await step(tab, base);
         }
         tab.socket.close();

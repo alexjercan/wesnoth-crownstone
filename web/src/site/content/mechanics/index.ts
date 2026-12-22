@@ -19,6 +19,7 @@ import { title as reworkProgressionRulesTitle, ReworkProgressionRules } from "./
 import { title as aurasTitle, Auras } from "./auras.tsx";
 import { title as wavesTitle, Waves } from "./waves.tsx";
 import { title as campsTitle, Camps } from "./camps.tsx";
+import { title as crownstonePassTitle, CrownstonePass } from "./crownstone-pass.tsx";
 
 export interface MechanicsSection {
     title: string;
@@ -45,4 +46,5 @@ export const MECHANICS_SECTIONS: Record<string, MechanicsSection> = {
     "auras": { title: aurasTitle, Body: Auras },
     "waves": { title: wavesTitle, Body: Waves },
     "camps": { title: campsTitle, Body: Camps },
+    "crownstone-pass": { title: crownstonePassTitle, Body: CrownstonePass },
 };

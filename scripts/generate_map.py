@@ -287,6 +287,8 @@ for p, name, opposite, tile in markers:
         tile += '^Qhh'
     terrain[p] = f'{name} {tile}'
     terrain[mirror(p)] = f'{opposite} {tile}'
+# The website marks the hero ford between the lanes.
+terrain[forest_ford] = f'forest_ford {terrain[forest_ford]}'
 for kind, hexes in CAMPS.items():
     for index, p in enumerate(hexes, 1):
         terrain[p] = f'camp_sw_{kind}_{index} {terrain[p]}'

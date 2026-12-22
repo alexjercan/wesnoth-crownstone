@@ -23,7 +23,8 @@ export function CreditsPage({ credits }: { credits: Credit[] }) {
                 <h2>Battle for Wesnoth art</h2>
                 <p>
                     Portraits, unit sprites, icons and landscapes come from Battle for Wesnoth 1.18 under the GNU General
-                    Public License, version 2 or later. The source is at{" "}
+                    Public License, version 2 or later. The Crownstone Pass map images are Wesnoth renders of the map, with Wesnoth
+                    terrain art. The source is at{" "}
                     <a href="https://github.com/wesnoth/wesnoth">github.com/wesnoth/wesnoth</a>. Authors are from Wesnoth's{" "}
                     <code>copyrights.csv</code>.
                 </p>

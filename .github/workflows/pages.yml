@@ -9,6 +9,7 @@ on:
       - 'data/**'
       - 'lua/**'
       - 'units/**'
+      - 'maps/Crownstone_Pass.map'
       - 'images/**'
       - 'flake.nix'
       - 'flake.lock'
