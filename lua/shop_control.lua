@@ -1,7 +1,6 @@
 -- Timed control state lives on the unit so it survives saves and unit rebuilds.
 -- Turn numbers refer to the target's side, not the side that landed the hit.
--- Slow, Pin and Searing Heat last through the target's next turn. No effect
--- gives immunity.
+-- Slow, Pin and Searing Heat last through the target's next turn.
 local control = {}
 local status = wesnoth.require("~add-ons/wesnoth-crownstone/lua/shop_status.lua")
 

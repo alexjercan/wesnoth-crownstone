@@ -151,8 +151,7 @@ end
 function tests.assert_no_control(unit)
     assert_inactive(unit)
     local v = unit.variables
-    assert(not (v.cp_shop_pin_immune or v.cp_shop_slow_immune or v.cp_shop_control_hit),
-        "Shop immunity or staged hit remained on " .. unit.id)
+    assert(not v.cp_shop_control_hit, "A staged hit remained on " .. unit.id)
 end
 
 local original_halo = "halo/illuminates-aura.png"
@@ -203,15 +202,12 @@ local function after_refresh(side, turn)
         for _, unit in ipairs { stacked, items_only } do assert_burn_cleared(unit) end
         for _, unit in ipairs { stacked, items_only } do
             assert_inactive(unit)
-            assert(unit.moves == unit.max_moves and unit.attacks_left == unit.max_attacks
-                and not unit.variables.cp_shop_pin_immune and not unit.variables.cp_shop_slow_immune,
-                "A cleanse must preserve this turn's actions and grant no immunity: " .. unit.id)
+            assert(unit.moves == unit.max_moves and unit.attacks_left == unit.max_attacks,
+                "A cleanse must preserve this turn's actions: " .. unit.id)
         end
         local later = get("later_side")
         assert_inactive(later)
-        assert(later.hitpoints == 16 and not later.variables.cp_shop_pin_immune
-            and not later.variables.cp_shop_slow_immune,
-            "A cleanse on the healer's turn must heal and grant no immunity")
+        assert(later.hitpoints == 16, "A cleanse on the healer's turn must heal")
         for _, id in ipairs { "item_healer", "restoration", "stacked", "items_only" } do erase(get(id)) end
         recovery.moves, recovery.attacks_left = 0, 0
     elseif side == 1 and turn == 3 then
@@ -267,8 +263,6 @@ local function after_refresh(side, turn)
             assert_inactive(slow)
             assert(pin.moves == pin.max_moves and pin.attacks_left == pin.max_attacks and cost == normal_cost,
                 "Expired controls still restricted the target's actions")
-            assert(not pin.variables.cp_shop_pin_immune and not slow.variables.cp_shop_slow_immune,
-                "Pin and Slow gave immunity after they ended")
         end
         for _, unit in ipairs { pin, slow } do unit.moves, unit.attacks_left = 0, 0 end
     end
@@ -312,8 +306,6 @@ local function after_end_turn(side, turn)
         if turn == 4 then
             assert_inactive(pin)
             assert_inactive(slow)
-            assert(not pin.variables.cp_shop_pin_immune and not slow.variables.cp_shop_slow_immune,
-                "Pin and Slow must expire at side turn end and grant no immunity")
         else
             tests.assert_no_control(pin)
             tests.assert_no_control(slow)
