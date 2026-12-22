@@ -19,7 +19,7 @@ local combat_auras = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/combat_aura
 local inspect_ui = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/inspect_unit.lua")
 local scoreboard = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/scoreboard.lua")
 local scoreboard_ui = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/scoreboard_ui.lua")
-local kill_feed = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/kill_feed.lua")
+local kill_feed = wesnoth.require("~add-ons/wesnoth-crownstone/lua/kill_feed.lua")
 local hero_ai_plan = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_ai_plan.lua")
 
 local HERO_SLOTS = 6
@@ -543,6 +543,8 @@ local function local_report(viewer, full)
 end
 
 function sidebar.report_clock()
+    -- This report runs on every frame. It also starts queued kill callouts.
+    kill_feed.tick()
     if in_planned_map then
         in_planned_map = false
     else

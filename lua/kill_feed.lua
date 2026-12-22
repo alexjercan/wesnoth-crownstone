@@ -180,14 +180,15 @@ end
 local banner = { valid = false }
 
 -- LINES hold markup. The banner fades by itself. It does not stop play.
-function feed.show_banner(lines)
+-- A new banner replaces the previous one.
+function feed.show_banner(lines, duration)
     if #lines == 0 then return end
     if banner.valid then banner:remove() end
     local text = {}
     for index, line in ipairs(lines) do text[index] = "  " .. line .. "  " end
     local ok, handle = pcall(wesnoth.interface.add_overlay_text, table.concat(text, "\n"), {
         size = 18, color = { 255, 236, 200 }, bgcolor = { 12, 10, 8 }, bgalpha = 215,
-        duration = 3000, fade_time = 800, max_width = "80%",
+        duration = duration or 3000, fade_time = 500, max_width = "80%",
     })
     if ok and handle then banner = handle end
 end
@@ -242,54 +243,91 @@ function feed.record(killer, victim, streak, gold)
     state[LOG .. "[" .. count .. "]"] = entry
     chat_line(entry)
     if entry.kind ~= "kill" then return end
-    feed.show_banner(feed.banner_lines(entry))
-    feed.play_voice(entry)
+    feed.announce(feed.callouts(entry))
 end
 
--- Clip names for one kill entry, highest priority first: First Blood, then
--- the multi kill, then the streak.
+-- Callouts for one kill entry, in the order they play: First Blood, then the
+-- streak, then the multi kill. Each has a banner line with markup and a clip name.
+function feed.callouts(entry)
+    local name = banner_name(owner_name(entry.killer_side, entry.killer_type), entry.killer_side)
+    local list = {}
+    if entry.first_blood then
+        list[#list + 1] = { clip = "first_blood", line = tostring(stringx.vformat(_ "$title $killer killed $victim", {
+            title = banner_title(_ "First Blood!"), killer = name,
+            victim = banner_name(owner_name(entry.victim_side, entry.victim_type), entry.victim_side),
+        })) }
+    end
+    if entry.streak then
+        list[#list + 1] = { clip = STREAKS[math.min(entry.streak, 10)].clip,
+            line = feed.streak_line(name, entry.streak, banner_title) }
+    end
+    if entry.multi then
+        list[#list + 1] = { clip = MULTI_CLIPS[math.min(entry.multi, 3)], line = tostring(stringx.vformat(
+            _ "$name got a $title", { name = name, title = banner_title(feed.multi_title(entry.multi)) })) }
+    end
+    return list
+end
+
 function feed.voice_clips(entry)
     local clips = {}
-    if entry.first_blood then clips[#clips + 1] = "first_blood" end
-    if entry.multi then clips[#clips + 1] = MULTI_CLIPS[math.min(entry.multi, 3)] end
-    if entry.streak then clips[#clips + 1] = STREAKS[math.min(entry.streak, 10)].clip end
+    for index, callout in ipairs(feed.callouts(entry)) do clips[index] = callout.clip end
     return clips
 end
 
--- The first clip file that exists, as "name.ext", or nil. HAVE_FILE checks a
--- path; it defaults to filesystem.have_file.
-function feed.pick_voice(entry, have_file)
-    have_file = have_file or filesystem.have_file
-    for _, clip in ipairs(feed.voice_clips(entry)) do
-        for _, extension in ipairs(CLIP_EXTENSIONS) do
-            if have_file(CLIP_DIR .. clip .. extension) then return clip .. extension end
-        end
-    end
-end
-
--- Play at most one clip, so voices do not overlap. Missing clips are silent.
-function feed.play_voice(entry)
-    local file = feed.pick_voice(entry)
-    if file then pcall(wesnoth.audio.play, "announcer/" .. file) end
-end
-
--- Banner lines with markup for one kill entry.
 function feed.banner_lines(entry)
-    local name = banner_name(owner_name(entry.killer_side, entry.killer_type), entry.killer_side)
     local lines = {}
-    if entry.first_blood then
-        lines[#lines + 1] = tostring(stringx.vformat(_ "$title $killer killed $victim", {
-            title = banner_title(_ "First Blood!"), killer = name,
-            victim = banner_name(owner_name(entry.victim_side, entry.victim_type), entry.victim_side),
-        }))
-    end
-    if entry.multi then
-        lines[#lines + 1] = tostring(stringx.vformat(_ "$name got a $title", {
-            name = name, title = banner_title(feed.multi_title(entry.multi)),
-        }))
-    end
-    if entry.streak then lines[#lines + 1] = feed.streak_line(name, entry.streak, banner_title) end
+    for index, callout in ipairs(feed.callouts(entry)) do lines[index] = callout.line end
     return lines
+end
+
+-- The clip file as "name.ext", or nil if it is missing. HAVE_FILE checks a
+-- path; it defaults to filesystem.have_file.
+function feed.clip_file(clip, have_file)
+    have_file = have_file or filesystem.have_file
+    for _, extension in ipairs(CLIP_EXTENSIONS) do
+        if have_file(CLIP_DIR .. clip .. extension) then return clip .. extension end
+    end
+end
+
+-- Callouts play one at a time. Each shows its banner and plays its clip, if
+-- the clip exists. The next one starts STEP_MS later, or VOICE_STEP_MS later
+-- after a clip, so clips up to that length do not overlap. The queue is local
+-- to this client and does not touch the synced state. feed.tick runs on every
+-- frame from the sidebar clock report, so play never waits. Without a display
+-- the ticks stop; callouts that wait longer than STALE_MS are dropped.
+feed.STEP_MS, feed.VOICE_STEP_MS, feed.STALE_MS = 2200, 3500, 15000
+feed.now = function() return wesnoth.ms_since_init() end
+local queue, next_at = {}, nil
+
+-- Returns true if a clip file exists and was sent to the mixer.
+function feed.play_clip(clip)
+    local file = feed.clip_file(clip)
+    return file ~= nil and pcall(wesnoth.audio.play, "announcer/" .. file)
+end
+
+function feed.tick()
+    local now = feed.now()
+    if #queue == 0 or (next_at and now < next_at) then return end
+    while queue[1] and now - queue[1].queued > feed.STALE_MS do table.remove(queue, 1) end
+    local callout = table.remove(queue, 1)
+    if not callout then return end
+    local step = feed.clip_file(callout.clip) and feed.VOICE_STEP_MS or feed.STEP_MS
+    feed.show_banner({ callout.line }, step)
+    feed.play_clip(callout.clip)
+    next_at = now + step
+end
+
+function feed.announce(callouts)
+    local now = feed.now()
+    for _, callout in ipairs(callouts) do
+        callout.queued = now
+        queue[#queue + 1] = callout
+    end
+    feed.tick()
+end
+
+function feed.pending()
+    return #queue
 end
 
 -- Log entries, newest first.

@@ -1,5 +1,6 @@
 local _ = wesnoth.textdomain("wesnoth-crownstone-pass")
-local feed = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/kill_feed.lua")
+-- The same module instance as the game uses, so the test drives its queue.
+local feed = wesnoth.require("~add-ons/wesnoth-crownstone/lua/kill_feed.lua")
 local test, messages, banners = {}, {}, {}
 local add_chat_message = wesnoth.interface.add_chat_message
 local add_overlay_text = wesnoth.interface.add_overlay_text
@@ -15,12 +16,27 @@ wesnoth.interface.add_overlay_text = function(text, options)
     return add_overlay_text(text, options)
 end
 
+-- A test clock. It moves only when settle advances it, so the queue does not
+-- depend on how fast the engine runs.
+local clock = 0
+feed.now = function() return clock end
+
+-- Play every queued callout, one step at a time.
+local function settle()
+    while feed.pending() > 0 do
+        clock = clock + feed.VOICE_STEP_MS
+        feed.tick()
+    end
+    clock = clock + feed.VOICE_STEP_MS
+end
+
 function test.count(expected)
     assert(#messages == expected, "Expected " .. expected .. " feed lines, got " .. #messages)
     assert(#feed.entries() == expected, "Expected " .. expected .. " Match Log entries, got " .. #feed.entries())
 end
 
 function test.banners(expected)
+    settle()
     assert(#banners == expected, "Expected " .. expected .. " banners, got " .. #banners)
 end
 
@@ -33,6 +49,7 @@ function test.latest(...)
 end
 
 function test.latest_banner(...)
+    settle()
     local text = assert(banners[#banners])
     for _, part in ipairs { ... } do
         assert(text:find(tostring(part), 1, true), "Banner '" .. text .. "' lacks '" .. tostring(part) .. "'")
@@ -81,9 +98,12 @@ function test.check_log()
     assert(ok, err)
 end
 
--- Voice clip choice: one clip per kill, First Blood before the multi kill
--- before the streak, .ogg before .wav. Missing files play nothing.
+-- Callout order and the queue: First Blood, then the streak, then the multi
+-- kill. One banner and at most one clip per callout, STEP_MS apart, or
+-- VOICE_STEP_MS after a clip. Missing
+-- clips are silent, but their banners still show.
 function test.check_voice()
+    settle()
     local function same(got, want)
         assert(table.concat(got, ",") == table.concat(want, ","), "Clips: " .. table.concat(got, ","))
     end
@@ -92,23 +112,59 @@ function test.check_voice()
         for _, name in ipairs { ... } do files["~add-ons/wesnoth-crownstone/sounds/announcer/" .. name] = true end
         return function(path) return files[path] == true end
     end
-    local all = { first_blood = true, multi = 2, streak = 3 }
-    same(feed.voice_clips(all), { "first_blood", "double_kill", "killing_spree" })
-    same(feed.voice_clips { multi = 5, streak = 12 }, { "triple_kill", "beyond_godlike" })
+    local all = { first_blood = true, multi = 2, streak = 3, killer_type = "CP_Hero_Duelist", killer_side = 1,
+        victim_type = "CP_Hero_Archer", victim_side = 2 }
+    same(feed.voice_clips(all), { "first_blood", "killing_spree", "double_kill" })
+    same(feed.voice_clips { multi = 5, streak = 12, killer_type = "CP_Hero_Duelist", killer_side = 1 },
+        { "beyond_godlike", "triple_kill" })
+    local lines = feed.banner_lines(all)
+    assert(#lines == 3 and lines[1]:find("First Blood!", 1, true) and lines[2]:find("Killing Spree", 1, true)
+        and lines[3]:find("Double Kill", 1, true), "Wrong banner order")
     local names = { "first_blood", "double_kill", "triple_kill" }
-    for streak = 3, 10 do names[#names + 1] = feed.voice_clips({ streak = streak })[1] end
+    for streak = 3, 10 do names[#names + 1] = feed.voice_clips({ streak = streak, killer_side = 1, killer_type = "CP_Hero_Duelist" })[1] end
     same(names, { "first_blood", "double_kill", "triple_kill", "killing_spree", "dominating", "mega_kill",
         "unstoppable", "wicked_sick", "monster_kill", "godlike", "beyond_godlike" })
-    assert(feed.pick_voice(all, only("first_blood.wav", "first_blood.ogg")) == "first_blood.ogg")
-    assert(feed.pick_voice(all, only("killing_spree.ogg", "double_kill.wav")) == "double_kill.wav")
-    assert(feed.pick_voice(all, only("killing_spree.ogg")) == "killing_spree.ogg")
-    assert(feed.pick_voice(all, only()) == nil and feed.pick_voice({}, only("first_blood.ogg")) == nil)
+    assert(feed.clip_file("first_blood", only("first_blood.wav", "first_blood.ogg")) == "first_blood.ogg")
+    assert(feed.clip_file("double_kill", only("double_kill.wav")) == "double_kill.wav")
+    assert(feed.clip_file("double_kill", only("killing_spree.ogg")) == nil)
+
+    -- Queue: only killing_spree has a clip. All three banners show in order,
+    -- one per step, and only that clip plays, on the second step.
+    local clip_file, play = feed.clip_file, wesnoth.audio.play
+    local played = {}
+    feed.clip_file = function(clip) return clip_file(clip, only("killing_spree.ogg")) end
+    wesnoth.audio.play = function(file) played[#played + 1] = file end
+    local ok, err = pcall(function()
+        local before = #banners
+        feed.announce(feed.callouts(all))
+        assert(#banners == before + 1 and banners[#banners]:find("First Blood!", 1, true), "First callout did not start")
+        assert(#played == 0 and feed.pending() == 2, "Missing clip played or the queue is wrong")
+        clock = clock + feed.STEP_MS - 1
+        feed.tick()
+        assert(#banners == before + 1, "The next callout overlapped the first")
+        clock = clock + 1
+        feed.tick()
+        assert(banners[#banners]:find("Killing Spree", 1, true), "Streak is not second")
+        assert(#played == 1 and played[1] == "announcer/killing_spree.ogg", "Streak clip did not play")
+        -- After a clip, the next callout waits for the longer voice step.
+        clock = clock + feed.STEP_MS
+        feed.tick()
+        assert(#banners == before + 2, "The multi kill overlapped the streak clip")
+        clock = clock + feed.VOICE_STEP_MS - feed.STEP_MS
+        feed.tick()
+        assert(#banners == before + 3 and banners[#banners]:find("Double Kill", 1, true), "Multi kill is not third")
+        assert(#played == 1 and feed.pending() == 0, "Missing clip played")
+        -- Callouts that wait too long without a display are dropped.
+        feed.announce(feed.callouts(all))
+        clock = clock + feed.STALE_MS + 1
+        feed.tick()
+        assert(feed.pending() == 0 and #banners == before + 3, "Stale callouts were shown")
+    end)
+    feed.clip_file, wesnoth.audio.play = clip_file, play
+    assert(ok, err)
     -- The test profile has no clips: nothing plays and nothing fails.
-    local play, played = wesnoth.audio.play, 0
-    wesnoth.audio.play = function() played = played + 1 end
-    local ok, err = pcall(feed.play_voice, all)
-    wesnoth.audio.play = play
-    assert(ok and played == 0 and feed.pick_voice(all) == nil, "Missing clips must stay silent: " .. tostring(err))
+    assert(feed.clip_file("first_blood") == nil, "The test profile must not have clips")
+    settle()
 end
 
 return test

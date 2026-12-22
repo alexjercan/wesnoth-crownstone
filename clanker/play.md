@@ -97,7 +97,7 @@ A hero earns a kill or creep last hit only for dealing the lethal damage. Other 
 
 Each hero death and each destroyed tower or barracks adds one short chat line with the turn, the hero names, the gold paid to the killer, and any titles. For example: `T13 Duelist killed General +34 gold · Double Kill`. A hero that dies to a creep, a tower, the Crownstone, or a source-less effect gets a `Denied` line. A structure that creeps destroy says `destroyed by creeps`.
 
-A banner in the middle of the map shows the big moments. It fades after about 2.5 seconds and does not stop play:
+A banner in the middle of the map shows the big moments. It does not stop play:
 
 - **First Blood:** the first hero kill of the match.
 - **Double Kill** and **Triple Kill:** one hero kills enemy heroes in the same turn or in consecutive turns. A turn without a kill or the hero's death ends the chain.
@@ -105,7 +105,9 @@ A banner in the middle of the map shows the big moments. It fades after about 2.
 
 The banner names the player and the hero, for example `alex's Duelist is Dominating`. AI sides show only the hero.
 
-The banner can also play a voice clip. The add-on does not include any clips. To add your own, put them in `sounds/announcer/` inside the add-on directory. Use these names, as `.ogg` or `.wav`: `first_blood`, `double_kill`, `triple_kill`, `killing_spree`, `dominating`, `mega_kill`, `unstoppable`, `wicked_sick`, `monster_kill`, `godlike`, `beyond_godlike`. A kill plays at most one clip: First Blood first, then the multi kill, then the streak. If a clip is missing, the next one plays. If none exist, the banner is silent. Git ignores the folder, and releases do not include it.
+One kill can earn more than one title. Each title gets its own banner, one after the other, in this order: First Blood, then the streak, then the multi kill. For example: `Duelist is Unstoppable`, then `Duelist got a Double Kill`. A banner stays for about 2 seconds, or 3.5 seconds when its voice clip plays. Titles from kills that come close together wait in the same queue.
+
+The banner can also play a voice clip. The add-on does not include any clips. To add your own, put them in `sounds/announcer/` inside the add-on directory. Use these names, as `.ogg` or `.wav`: `first_blood`, `double_kill`, `triple_kill`, `killing_spree`, `dominating`, `mega_kill`, `unstoppable`, `wicked_sick`, `monster_kill`, `godlike`, `beyond_godlike`. Each banner plays its own clip when it appears, so clips do not overlap if they are shorter than 3.5 seconds. If a clip is missing, that banner is silent, and the other banners still play theirs. Git ignores the folder, and releases do not include it.
 
 Right-click the map and choose **Match Log** to see every event of the match, newest first, with the turn and the gold.
 
