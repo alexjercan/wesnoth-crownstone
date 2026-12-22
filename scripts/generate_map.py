@@ -258,9 +258,9 @@ markers = [
     ((10, 35), 'sw_south_gate', 'ne_north_gate', 'Rrc'),
     ((6, 26), 'sw_north_wave', 'ne_south_wave', 'Rr'),
     ((16, 35), 'sw_south_wave', 'ne_north_wave', 'Rr'),
-    ((7, 23), 'sw_north_inner_tower', 'ne_south_inner_tower', 'Rr'),
+    ((4, 23), 'sw_north_inner_tower', 'ne_south_inner_tower', 'Rr'),
     ((6, 13), 'sw_north_outer_tower', 'ne_south_outer_tower', 'Rr'),
-    ((19, 36), 'sw_south_inner_tower', 'ne_north_inner_tower', 'Rr'),
+    ((19, 37), 'sw_south_inner_tower', 'ne_north_inner_tower', 'Rr'),
     ((28, 36), 'sw_south_outer_tower', 'ne_north_outer_tower', 'Gg'),
     (ford_center, 'north_bend', 'south_bend', 'Wwf'),
 ]

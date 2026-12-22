@@ -369,7 +369,7 @@ function actions.cp_test_before_refresh()
     elseif side == 8 and turn == 7 then
         local unit = hero(1)
         aura_defeated_hero = unit.id
-        units.to_map(unit, 33, 19)
+        units.to_map(unit, 38, 18)
         unit.hitpoints = 1
     elseif side == 1 and turn == 8 then
         local spawn = wesnoth.current.map.special_locations["1"]
@@ -440,7 +440,7 @@ function actions.cp_test_before_refresh()
         assert(text:find("Tower aura: -8 HP", 1, true), "The HP warning must show the split share: " .. text)
         aura_creep("enemy_outer", 35, 29, 16)
         assert(is_protected("ne_south_inner_tower"), "Damage test requires a protected inner tower")
-        aura_creep("enemy_protected", 33, 19, 30)
+        aura_creep("enemy_protected", 38, 18, 30)
         -- The south Outer Tower splits 8 as 3/3/2: two targets at distance 1, one at 2.
         split_fixture({ { "split_near", 34, 27 }, { "split_far", 35, 30 } })
         assert(split_targets("ne_south_outer_tower") == 3, "Unexpected targets near the south Outer Tower")
@@ -520,7 +520,7 @@ local function check_day_night(turn)
     local map = wesnoth.current.map
     for player, team in ipairs { "sw", "ne" } do
         local tower = units.get(team .. "_south_outer_tower")
-        if tower then assert(tower.vision == (phase >= 5 and 6 or 8), "Wrong tower vision on turn " .. turn) end
+        if tower then assert(tower.vision == (phase >= 5 and 1 or 3), "Wrong tower vision on turn " .. turn) end
         local enemy = player == 1 and "ne" or "sw"
         if phase >= 5 then
             assert(wesnoth.sides.is_fogged(player, map.special_locations[enemy .. "_fountain"]),
@@ -1108,16 +1108,13 @@ function actions.cp_test_refresh()
         local team = side == 7 and "sw" or "ne"
         local enemy = side == 7 and "ne" or "sw"
         local map = wesnoth.current.map
+        -- A tower sees 4 hexes, one past its aura. The ford between the outer towers stays dark.
         for _, lane in ipairs { "north", "south" } do
             local outer = map.special_locations[team .. "_" .. lane .. "_outer_tower"]
-            local bend = map.special_locations[lane .. "_bend"]
-            assert(not wesnoth.sides.is_fogged(player, outer), "A player cannot see their own outer tower")
-            assert(not wesnoth.sides.is_fogged(player, bend), "A player cannot see the lane ford")
-        end
-        for _, p in ipairs { { 6, 20 }, { 22, 35 } } do
-            local x, y = table.unpack(p)
-            if side == 8 then x, y = 41 - x, 41 - y end
-            assert(not wesnoth.sides.is_fogged(player, x, y), "A gap in allied lane vision at " .. x .. "," .. y)
+            for _, hex in ipairs(wesnoth.map.find { x = outer.x, y = outer.y, radius = 4 }) do
+                assert(not wesnoth.sides.is_fogged(player, hex), "A tower cannot see " .. hex.x .. "," .. hex.y)
+            end
+            assert(wesnoth.sides.is_fogged(player, map.special_locations[lane .. "_bend"]), "A tower sees the lane ford")
         end
         for _, p in ipairs { { 16, 24 }, { 17, 23 }, { 20, 20 } } do
             local x, y = table.unpack(p)
