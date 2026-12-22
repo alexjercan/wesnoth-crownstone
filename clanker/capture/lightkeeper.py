@@ -12,6 +12,7 @@ import time
 
 from native_audio import add_options, game_audio, resolve_revision, start_recorder
 from record import process
+import clipframe
 
 FIXTURE = Path(__file__).resolve().parent
 ROOT = FIXTURE.parents[1]
@@ -73,7 +74,7 @@ def stage(out, case, seed, revision):
     addon.mkdir(parents=True)
     ref = resolve_revision(ROOT, revision or REF)
     archive = subprocess.check_output(["git", "archive", ref, *INPUTS], cwd=ROOT)
-    subprocess.run(["tar", "-xf", "-", "-C", str(addon)], input=archive, check=True)
+    clipframe.extract(archive, addon)
     (addon / "capture").mkdir()
     copyfile(FIXTURE / "lightkeeper.lua", addon / "capture/lightkeeper.lua")
     (out / "capture-inputs.txt").write_text(f"{ref}\n{case}\nseed={seed}\n", encoding="utf-8")

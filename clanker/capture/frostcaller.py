@@ -9,6 +9,7 @@ import subprocess
 import time
 
 from record import FIXTURE, INPUTS, ROOT, SIZE, process, wait_for
+import clipframe
 
 REVISION = "cbe274aa83f16ed7ae176159af6fb3fe5ac00a9e"
 RANKS = {"frozen-crossing": (0, 4), "cold-snap": (0, 4), "winter-dread": (4, 5),
@@ -29,7 +30,7 @@ def stage(out, case, rank, revision, lethal):
     addon.mkdir(parents=True)
     dev = ("dev",) if subprocess.run(["git", "cat-file", "-e", f"{revision}:dev"], cwd=ROOT).returncode == 0 else ()
     archive = subprocess.check_output(["git", "archive", revision, *INPUTS, *dev], cwd=ROOT)
-    subprocess.run(["tar", "-xf", "-", "-C", str(addon)], input=archive, check=True)
+    clipframe.extract(archive, addon)
     (addon / "capture").mkdir()
     (addon / "capture/frostcaller.lua").write_bytes((FIXTURE / "frostcaller.lua").read_bytes())
     path = addon / "scenarios/Crownstone_Pass_1v1.cfg"

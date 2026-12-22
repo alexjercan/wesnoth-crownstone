@@ -8,6 +8,7 @@ import select
 from shutil import copyfile
 import subprocess
 import time
+import clipframe
 
 FIXTURE = Path(__file__).resolve().parent
 ROOT = FIXTURE.parents[1]
@@ -38,7 +39,7 @@ def stage(out, rank):
     addon = out / "userdata/data/add-ons/wesnoth-crownstone"
     addon.mkdir(parents=True)
     archive = subprocess.check_output(["git", "archive", REF, *INPUTS], cwd=ROOT)
-    subprocess.run(["tar", "-xf", "-", "-C", str(addon)], input=archive, check=True)
+    clipframe.extract(archive, addon)
     (addon / "capture").mkdir()
     copyfile(FIXTURE / "fireburst.lua", addon / "capture/fireburst.lua")
     (out / "capture-inputs.txt").write_text(f"{REF}\nFireburst rank {rank}\n", encoding="utf-8")

@@ -11,6 +11,7 @@ import subprocess
 import time
 
 from fireburst import INPUTS, ROOT, SIZE, process, wait_for
+import clipframe
 
 REF = "cbe274aa83f16ed7ae176159af6fb3fe5ac00a9e"
 CASES = (("hold_ground", 0), ("hold_ground", 4), ("iron_constitution", 4),
@@ -23,7 +24,7 @@ def stage(out, case, rank, ref):
     addon = out / "userdata/data/add-ons/wesnoth-crownstone"
     (addon / "capture").mkdir(parents=True)
     archive = subprocess.check_output(["git", "archive", ref, *INPUTS], cwd=ROOT)
-    subprocess.run(["tar", "-xf", "-", "-C", str(addon)], input=archive, check=True)
+    clipframe.extract(archive, addon)
     copyfile(Path(__file__).with_suffix(".lua"), addon / "capture/vanguard-325.lua")
     path = addon / "scenarios/Crownstone_Pass.cfg"
     scenario = path.read_text().replace("    theme=CP_Equipment\n", "    suppress_end_turn_confirmation=yes\n")
@@ -195,7 +196,7 @@ def encode(out, ffmpeg, case, recordings):
     for i in range(len(recordings)):
         filters.append(f"[{i}:v]trim=start=0.25,setpts=PTS-STARTPTS[v{i}]")
     filters.append("".join(f"[v{i}]" for i in range(len(recordings)))
-                   + f"concat=n={len(recordings)}:v=1:a=0,fps=30[v]")
+                   + f"concat=n={len(recordings)}:v=1:a=0,{clipframe.crop()},fps={clipframe.FPS}[v]")
     common = [ffmpeg, "-v", "error", "-nostdin", *inputs, "-filter_complex", ";".join(filters),
               "-map", "[v]", "-an"]
     mp4, webm, poster = (stem.with_suffix(f".{ext}") for ext in ("mp4", "webm", "webp"))
@@ -204,7 +205,7 @@ def encode(out, ffmpeg, case, recordings):
     subprocess.run([*common, "-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "27", "-row-mt", "1",
                     "-cpu-used", "3", str(webm)], check=True)
     subprocess.run([ffmpeg, "-v", "error", "-nostdin", "-ss", POSTER_SEC[case], "-i", str(recordings[-1]),
-                    "-frames:v", "1", "-c:v", "libwebp", "-quality", "84", str(poster)], check=True)
+                    "-vf", clipframe.crop(), "-frames:v", "1", "-c:v", "libwebp", "-quality", "84", str(poster)], check=True)
 
 
 def main():

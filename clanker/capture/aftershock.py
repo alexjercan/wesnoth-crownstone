@@ -5,16 +5,17 @@ from pathlib import Path
 import subprocess
 
 from record import FIXTURE, PINNED_REF, capture, stage
+import clipframe
 
-CROP = "598:606:352:42"
+CROP = clipframe.crop("598:606:352:42")
 
 
 def encode(ffmpeg, out, stem):
     def run(*args):
         subprocess.run([ffmpeg, "-nostdin", "-loglevel", "error", *args], check=True)
 
-    # Keep one output frame for each captured frame, at 80% playback speed.
-    video_filter = f"crop={CROP},setpts=1.25*PTS,fps=24"
+    # 80% playback speed, in the shared clip frame.
+    video_filter = f"{CROP},setpts=1.25*PTS,fps={clipframe.FPS}"
     source = ("-ss", "0.4", "-i", str(out / "capture.mp4"), "-vf", video_filter, "-an")
     mp4, webm, poster = (str(out / f"{stem}.{ext}") for ext in ("mp4", "webm", "webp"))
     run(*source, "-c:v", "libx264", "-threads", "2", "-crf", "24", "-pix_fmt", "yuv420p",

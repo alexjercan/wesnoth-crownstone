@@ -1,5 +1,20 @@
 # In-engine ability captures
 
+## Published clip frame
+
+Every clip on the website and in the handbook uses one frame: a 1024 x 640 crop of the capture window at 1:1 scale, at 30 fps. [`clipframe.py`](clipframe.py) holds the frame size, the crop that centers the frame on each driver's action area, and a shared encoder for drivers without their own encode step. It also stages pinned revisions from before the `wesnoth_moba` folder rename.
+
+Re-record all published clips in one run. Use an FFmpeg build with `x11grab`:
+
+```fish
+set ff /nix/store/dk9609vd2g1nxq1sbyyc85723zvgbslk-ffmpeg-full-9.0.2-bin/bin/ffmpeg
+set run (mktemp -d /tmp/crownstone-clips.XXXXXX)
+nix develop --command python3 -B clanker/capture/rerecord_published.py --ffmpeg $ff $run
+```
+
+[`rerecord_published.py`](rerecord_published.py) runs each driver at its pinned revision and writes the finished MP4, WebM and WebP files to `$run/media`. Use `--only` with clip stems to repeat single clips. Review each clip before you copy it to `clanker/media/`. The crops and trims in the older sections below describe how the earlier clips were cut.
+
+
 Use Wesnoth 1.18.8, Python 3, Xvfb, Git, tar, and an FFmpeg build with `x11grab`, `libx264`, `libvpx-vp9`, and `libwebp`. Run from the repository root in Fish:
 
 ```fish

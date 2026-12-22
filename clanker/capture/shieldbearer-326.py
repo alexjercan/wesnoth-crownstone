@@ -11,6 +11,7 @@ import subprocess as sp
 import time
 
 from record import FIXTURE, INPUTS, ROOT, SIZE, process, wait_for
+import clipframe
 
 REF = "cbe274aa83f16ed7ae176159af6fb3fe5ac00a9e"
 CASES = ("shield-lock", "heavy-footing", "shock", "guard-aura")
@@ -48,7 +49,7 @@ def stage(out, case, rank):
     addon = out / "userdata/data/add-ons/wesnoth-crownstone"
     addon.mkdir(parents=True)
     archive = sp.check_output(["git", "archive", REF, *INPUTS], cwd=ROOT)
-    sp.run(["tar", "-xf", "-", "-C", addon], input=archive, check=True)
+    clipframe.extract(archive, addon)
     (addon / "capture").mkdir()
     copyfile(FIXTURE / "shieldbearer-326.lua", addon / "capture/shieldbearer-326.lua")
     path = addon / "scenarios/Crownstone_Pass.cfg"
@@ -147,7 +148,7 @@ def record(out, case, rank, ffmpeg):
 
 def export(case, control, result, out, ffmpeg):
     inputs, filters, parts = [], [], []
-    crop = {"guard-aura": "688:510:296:150", "shield-lock": "860:704:420:96"}.get(case, "388:400:354:226")
+    crop = clipframe.crop({"guard-aura": "688:510:296:150", "shield-lock": "860:704:420:96"}.get(case, "388:400:354:226"))
     for i, take in enumerate((control, result)):
         raw = take / "capture.mp4"
         duration = float(sp.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration",
@@ -168,9 +169,9 @@ def export(case, control, result, out, ffmpeg):
             sources = [source]
         for (start, end), source in zip(spans, sources):
             label = f"[s{len(parts)}]"
-            filters.append(f"{source}trim=start={start:.3f}:end={end:.3f},setpts=PTS-STARTPTS,crop={crop}{label}")
+            filters.append(f"{source}trim=start={start:.3f}:end={end:.3f},setpts=PTS-STARTPTS,{crop}{label}")
             parts.append(label)
-    filters.append("".join(parts) + f"concat=n={len(parts)}:v=1:a=0[v]")
+    filters.append("".join(parts) + f"concat=n={len(parts)}:v=1:a=0,fps={clipframe.FPS}[v]")
     stem = out / f"shieldbearer-{case}-rank-4"
     for ext, codec in (("mp4", ["-c:v", "libx264", "-crf", "20", "-movflags", "+faststart"]),
                        ("webm", ["-c:v", "libvpx-vp9", "-crf", "28", "-b:v", "0", "-row-mt", "1"])):

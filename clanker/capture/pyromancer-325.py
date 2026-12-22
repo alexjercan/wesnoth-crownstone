@@ -11,6 +11,7 @@ import subprocess
 import time
 
 from fireburst import INPUTS, ROOT, SIZE, process, wait_for
+import clipframe
 
 REF = "cbe274aa83f16ed7ae176159af6fb3fe5ac00a9e"
 CASES = (("cinderfield", 4), ("ember_brand", 4), ("backdraft", 0), ("backdraft", 4), ("spellshield", 4))
@@ -20,7 +21,7 @@ def stage(out, case, rank, revision):
     addon = out / "userdata/data/add-ons/wesnoth-crownstone"
     (addon / "capture").mkdir(parents=True)
     archive = subprocess.check_output(["git", "archive", revision, *INPUTS], cwd=ROOT)
-    subprocess.run(["tar", "-xf", "-", "-C", str(addon)], input=archive, check=True)
+    clipframe.extract(archive, addon)
     copyfile(Path(__file__).with_suffix(".lua"), addon / "capture/pyromancer-325.lua")
     path = addon / "scenarios/Crownstone_Pass.cfg"
     scenario = path.read_text().replace("    theme=CP_Equipment\n", "    suppress_end_turn_confirmation=yes\n")
@@ -181,7 +182,7 @@ def encode(out, ffmpeg, case, recordings, poster_at):
     for i in range(len(recordings)):
         filters.append(f"[{i}:v]trim=start=0.25,setpts=PTS-STARTPTS[v{i}]")
     filters.append("".join(f"[v{i}]" for i in range(len(recordings)))
-                   + f"concat=n={len(recordings)}:v=1:a=0,fps=30[v]")
+                   + f"concat=n={len(recordings)}:v=1:a=0,{clipframe.crop()},fps={clipframe.FPS}[v]")
     common = [ffmpeg, "-v", "error", "-nostdin", *inputs, "-filter_complex", ";".join(filters),
               "-map", "[v]", "-an"]
     mp4, webm, poster = (stem.with_suffix(f".{ext}") for ext in ("mp4", "webm", "webp"))

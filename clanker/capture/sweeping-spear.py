@@ -8,16 +8,17 @@ import sys
 
 sys.dont_write_bytecode = True
 from record import EVENTS, FIXTURE, INPUTS, ROOT, capture
+import clipframe
 
 PINNED_REF = "6e2599e5e33c34eb782b2342726da71e361a2a19"
 DEMO = "sweeping-spear"
-CROP = "448:624:328:32"
+CROP = clipframe.crop("448:624:328:32")
 
 
 def stage(out, rank, archive):
     addon = out / "userdata/data/add-ons/wesnoth-crownstone"
     addon.mkdir(parents=True)
-    subprocess.run(["tar", "-xf", "-", "-C", str(addon)], input=archive, check=True)
+    clipframe.extract(archive, addon)
     (addon / "capture").mkdir()
     copyfile(FIXTURE / f"{DEMO}.lua", addon / f"capture/{DEMO}.lua")
     scenario = addon / "scenarios/Crownstone_Pass.cfg"
@@ -37,8 +38,8 @@ def encode(ffmpeg, raw, stem):
     def ff(*args):
         subprocess.run([ffmpeg, "-nostdin", "-v", "error", *args], check=True)
 
-    # Keep every captured frame; show the native 30 fps sequence at 20 fps.
-    source = ("-ss", "0.4", "-i", raw, "-vf", f"crop={CROP},setpts=1.5*PTS,fps=20", "-an")
+    # Show the native 30 fps sequence at two-thirds speed, in the shared clip frame.
+    source = ("-ss", "0.4", "-i", raw, "-vf", f"{CROP},setpts=1.5*PTS,fps={clipframe.FPS}", "-an")
     for extension, options in (
         ("mp4", ("-c:v", "libx264", "-crf", "21", "-pix_fmt", "yuv420p", "-movflags", "+faststart")),
         ("webm", ("-c:v", "libvpx-vp9", "-crf", "25", "-b:v", "0", "-row-mt", "1")),

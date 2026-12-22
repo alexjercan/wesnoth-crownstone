@@ -11,6 +11,7 @@ import subprocess
 import time
 
 from fireburst import INPUTS, ROOT, SIZE, process, wait_for
+import clipframe
 
 REF = "cbe274aa83f16ed7ae176159af6fb3fe5ac00a9e"
 SEED = 1
@@ -36,7 +37,7 @@ def stage(out, case, rank, seed):
     addon = out / "userdata/data/add-ons/wesnoth-crownstone"
     (addon / "capture").mkdir(parents=True)
     archive = subprocess.check_output(["git", "archive", REF, *INPUTS], cwd=ROOT)
-    subprocess.run(["tar", "-xf", "-", "-C", str(addon)], input=archive, check=True)
+    clipframe.extract(archive, addon)
     copyfile(Path(__file__).with_suffix(".lua"), addon / "capture/archer-325.lua")
     path = addon / "scenarios/Crownstone_Pass.cfg"
     scenario = path.read_text().replace("    theme=CP_Equipment\n", "    turn_at=2\n    suppress_end_turn_confirmation=yes\n")
@@ -188,7 +189,7 @@ def encode(out, ffmpeg, case, recordings):
     inputs = [arg for path in recordings for arg in ("-i", str(path))]
     filters = [f"[{i}:v]trim=start=0.25,setpts=PTS-STARTPTS[v{i}]" for i in range(len(recordings))]
     filters.append("".join(f"[v{i}]" for i in range(len(recordings)))
-                   + f"concat=n={len(recordings)}:v=1:a=0,fps=30[v]")
+                   + f"concat=n={len(recordings)}:v=1:a=0,{clipframe.crop()},fps={clipframe.FPS}[v]")
     common = [ffmpeg, "-v", "error", "-nostdin", *inputs, "-filter_complex", ";".join(filters), "-map", "[v]", "-an"]
     subprocess.run([*common, "-c:v", "libx264", "-preset", "fast", "-crf", "21", "-pix_fmt", "yuv420p",
                     "-movflags", "+faststart", str(stem.with_suffix(".mp4"))], check=True)
@@ -196,7 +197,7 @@ def encode(out, ffmpeg, case, recordings):
                     str(stem.with_suffix(".webm"))], check=True)
     seek = ["-ss", "3.0"] if case in ("aimed_shot", "quiet_draw") else ["-sseof", "-1"]
     subprocess.run([ffmpeg, "-v", "error", "-nostdin", *seek, "-i", str(recordings[-1]),
-                    "-frames:v", "1", "-c:v", "libwebp", "-quality", "84", str(stem.with_suffix(".webp"))], check=True)
+                    "-vf", clipframe.crop(), "-frames:v", "1", "-c:v", "libwebp", "-quality", "84", str(stem.with_suffix(".webp"))], check=True)
 
 
 def main():

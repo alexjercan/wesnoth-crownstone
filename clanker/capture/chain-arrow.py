@@ -6,6 +6,7 @@ from shutil import copyfile
 import subprocess
 
 import record
+import clipframe
 
 PINNED_REF = "6e2599e5e33c34eb782b2342726da71e361a2a19"
 
@@ -16,7 +17,7 @@ def stage(out, rank):
     archive = subprocess.check_output(
         ["git", "archive", PINNED_REF, *record.INPUTS], cwd=record.ROOT,
     )
-    subprocess.run(["tar", "-xf", "-", "-C", str(addon)], input=archive, check=True)
+    clipframe.extract(archive, addon)
     (addon / "capture").mkdir()
     copyfile(record.FIXTURE / "chain-arrow.lua", addon / "capture/chain-arrow.lua")
     scenario = addon / "scenarios/Crownstone_Pass.cfg"
@@ -34,16 +35,8 @@ def stage(out, rank):
 
 
 def encode(out, ffmpeg, rank):
-    if rank == 5:
-        title = "Tenfold Volley  |  Rank 5  |  10 bounces"
-    else:
-        count = "1 bounce" if rank == 1 else f"{rank} bounces"
-        title = f"Chain Arrow Rank {rank}  |  {count}"
-    filters = (
-        "crop=502:462:245:28,pad=502:510:0:48:0x171b19,"
-        f"drawtext=font=DejaVu Sans:text='{title}':fontsize=21:fontcolor=0xf4ebcf:x=(w-tw)/2:y=13,"
-        "setpts=1.25*PTS,fps=24"
-    )
+    # The shared clip frame at 80% speed. The page caption names the rank.
+    filters = f"{clipframe.crop('502:462:245:28')},setpts=1.25*PTS,fps={clipframe.FPS}"
     common = [ffmpeg, "-v", "error", "-ss", "0.6", "-i", str(out / "capture.mp4"), "-vf", filters, "-an"]
     stem = out / f"chain-arrow-rank-{rank}"
     mp4 = str(stem.with_suffix(".mp4"))

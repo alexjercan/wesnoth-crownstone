@@ -10,6 +10,7 @@ import subprocess as sp
 import time
 
 import record
+import clipframe
 
 PIN = "cbe274aa83f16ed7ae176159af6fb3fe5ac00a9e"
 CASES = ("kite", "set-javelin", "pinpoint-throw", "javelin-quiver")
@@ -24,7 +25,7 @@ def stage(out, case, take, ref):
     addon = out / "userdata/data/add-ons/wesnoth-crownstone"
     addon.mkdir(parents=True)
     archive = sp.check_output(["git", "archive", ref, *record.INPUTS], cwd=record.ROOT)
-    sp.run(["tar", "-xf", "-", "-C", str(addon)], input=archive, check=True)
+    clipframe.extract(archive, addon)
     (addon / "capture").mkdir()
     copyfile(record.FIXTURE / "javelineer-proof.lua", addon / "capture/javelineer-proof.lua")
     scenario = addon / "scenarios/Crownstone_Pass.cfg"
@@ -194,8 +195,9 @@ def encode(out, ff, case):
     concat = out / "inputs.txt"
     concat.write_text("file 'control/raw.mp4'\nfile 'result/raw.mp4'\n", encoding="utf-8")
     mp4, webm, webp = [str(stem.with_suffix(ext)) for ext in (".mp4", ".webm", ".webp")]
-    crop = "crop=1080:800:200:0"  # Keep the turn, grid, dialog and unit sidebar.
-    common = [ff, "-v", "error", "-f", "concat", "-safe", "1", "-i", str(concat), "-vf", crop, "-an"]
+    # The shared clip frame at the top right keeps the turn, dialog and unit sidebar.
+    crop = clipframe.crop("1024:640:256:0")
+    common = [ff, "-v", "error", "-f", "concat", "-safe", "1", "-i", str(concat), "-vf", f"{crop},fps={clipframe.FPS}", "-an"]
     sp.run(common + ["-c:v", "libx264", "-threads", "4", "-crf", "18", "-pix_fmt", "yuv420p",
                      "-movflags", "+faststart", mp4], check=True)
     sp.run(common + ["-c:v", "libvpx-vp9", "-threads", "4", "-b:v", "0", "-crf", "25", "-row-mt", "1",

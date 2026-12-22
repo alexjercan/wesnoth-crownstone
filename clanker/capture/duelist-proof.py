@@ -10,6 +10,7 @@ import subprocess
 import time
 
 from record import FIXTURE, INPUTS, ROOT, SIZE, process, wait_for
+import clipframe
 
 REF = "cbe274aa83f16ed7ae176159af6fb3fe5ac00a9e"
 CASES = {
@@ -44,7 +45,7 @@ def stage(out, branch, rank, take, ref):
     has_compact = subprocess.check_output(["git", "ls-tree", ref, compact], cwd=ROOT)
     inputs = (*INPUTS, "dev") if has_compact else INPUTS
     archive = subprocess.check_output(["git", "archive", ref, *inputs], cwd=ROOT)
-    subprocess.run(["tar", "-xf", "-", "-C", str(addon)], input=archive, check=True)
+    clipframe.extract(archive, addon)
     (addon / "capture").mkdir()
     copyfile(FIXTURE / "duelist-proof.lua", addon / "capture/duelist-proof.lua")
     (out / "capture-inputs.txt").write_text(f"{ref}\n{branch} R{rank} {take}\n", encoding="utf-8")
@@ -202,7 +203,8 @@ def capture(out, ffmpeg, branch, rank, take):
 
 
 def encode(ffmpeg, control, result, destination, case):
-    timing = ",setpts=1.25*PTS,fps=24" if case in ("riposte-rank-4", "critical-strike-rank-4") else ",fps=30"
+    slow = ",setpts=1.25*PTS" if case in ("riposte-rank-4", "critical-strike-rank-4") else ""
+    timing = f",{clipframe.crop()}{slow},fps={clipframe.FPS}"
     common = [ffmpeg, "-v", "error", "-nostdin", "-ss", "0.4", "-i", str(control),
               "-ss", "0.4", "-i", str(result), "-filter_complex",
               f"[0:v]setpts=PTS-STARTPTS[a];[1:v]setpts=PTS-STARTPTS[b];[a][b]concat=n=2:v=1:a=0{timing}[v]",

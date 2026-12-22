@@ -10,6 +10,7 @@ import subprocess
 import time
 
 from native_audio import add_options, game_audio, resolve_revision, start_recorder
+import clipframe
 
 FIXTURE = Path(__file__).resolve().parent
 ROOT = FIXTURE.parents[1]
@@ -48,7 +49,7 @@ def stage(out, demo, rank, revision=None):
     # Archive committed inputs, never link into the work tree being verified in parallel.
     ref = resolve_revision(ROOT, revision or PINNED_REF)
     archive = subprocess.check_output(["git", "archive", ref, *INPUTS], cwd=ROOT)
-    subprocess.run(["tar", "-xf", "-", "-C", str(addon)], input=archive, check=True)
+    clipframe.extract(archive, addon)
     (addon / "capture").mkdir()
     copyfile(FIXTURE / f"{fixture}.lua", addon / f"capture/{fixture}.lua")
     description = f"{demo} rank {rank}" if is_fan else demo

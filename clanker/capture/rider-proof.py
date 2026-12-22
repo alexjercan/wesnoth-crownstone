@@ -11,6 +11,7 @@ import time
 
 from native_audio import add_options, game_audio, resolve_revision, start_recorder
 from record import FIXTURE, INPUTS, ROOT, process, wait_for
+import clipframe
 
 REF = "cbe274aa83f16ed7ae176159af6fb3fe5ac00a9e"
 SECOND_WIND_R4_REF = "6eaca012cf55eab03e381f511b59af729f01964c"
@@ -93,7 +94,7 @@ def stage(out, case, rank, revision):
     addon.mkdir(parents=True)
     ref = resolve_revision(ROOT, revision or (SECOND_WIND_R4_REF if (case, rank) == ("second_wind", 4) else REF))
     archive = subprocess.check_output(["git", "archive", ref, *INPUTS], cwd=ROOT)
-    subprocess.run(["tar", "-xf", "-", "-C", str(addon)], input=archive, check=True)
+    clipframe.extract(archive, addon)
     (addon / "capture").mkdir()
     shutil.copyfile(FIXTURE / "rider-proof.lua", addon / "capture/rider-proof.lua")
 

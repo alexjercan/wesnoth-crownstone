@@ -10,6 +10,7 @@ import subprocess as sp
 import time
 
 import record
+import clipframe
 
 CASES = {
     "grand-rally-rank-4": ("grand-rally", 4),
@@ -55,7 +56,7 @@ def stage(out, stem, revision):
     addon = out / "userdata/data/add-ons/wesnoth-crownstone"
     addon.mkdir(parents=True)
     archive = sp.check_output(["git", "archive", revision, *record.INPUTS], cwd=record.ROOT)
-    sp.run(["tar", "-xf", "-", "-C", str(addon)], input=archive, check=True)
+    clipframe.extract(archive, addon)
     (addon / "capture").mkdir()
     copyfile(record.FIXTURE / "general-327.lua", addon / "capture/general-327.lua")
     scenario = addon / "scenarios/Crownstone_Pass.cfg"
@@ -231,7 +232,8 @@ def capture(out, ffmpeg, stem):
 
 def encode(out, ffmpeg, stem):
     mp4, webm, webp = [str(out / f"{stem}.{ext}") for ext in ("mp4", "webm", "webp")]
-    common = [ffmpeg, "-v", "error", "-i", str(out / "capture.mp4"), "-an", "-pix_fmt", "yuv420p"]
+    common = [ffmpeg, "-v", "error", "-i", str(out / "capture.mp4"), "-vf", f"{clipframe.crop()},fps={clipframe.FPS}",
+              "-an", "-pix_fmt", "yuv420p"]
     sp.run(common + ["-c:v", "libx264", "-threads", "2", "-crf", "20", "-movflags", "+faststart", mp4],
            check=True)
     sp.run(common + ["-c:v", "libvpx-vp9", "-threads", "2", "-crf", "24", "-b:v", "0", "-row-mt", "1",
@@ -239,7 +241,7 @@ def encode(out, ffmpeg, stem):
     case, _ = CASES[stem]
     poster = "01-five-before" if case == "grand-rally" else (
         "04-shield-after" if case == "reserve-orders" else "02-aura-recipient")
-    sp.run([ffmpeg, "-v", "error", "-i", str(out / f"{poster}.jpg"), "-frames:v", "1", "-c:v", "libwebp",
+    sp.run([ffmpeg, "-v", "error", "-i", str(out / f"{poster}.jpg"), "-vf", clipframe.crop(), "-frames:v", "1", "-c:v", "libwebp",
             "-quality", "86", webp], check=True)
     for media in (mp4, webm, webp):
         sp.run([ffmpeg, "-v", "error", "-xerror", "-i", media, "-f", "null", "-"], check=True)
