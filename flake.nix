@@ -35,7 +35,7 @@
         };
 
         devShells.default = pkgs.mkShell {
-          packages = [pkgs.python3 pkgs.wesnoth];
+          packages = [pkgs.python3 pkgs.wesnoth pkgs.lua5_4 pkgs.nodejs_24];
         };
 
         apps.dev.program = pkgs.writeShellApplication {

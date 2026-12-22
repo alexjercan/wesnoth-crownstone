@@ -23,6 +23,12 @@ After changes to the [hero AI](hero-ai.md), shop, or progression, also run the A
 nix develop --command python3 scripts/smoke_test.py --hero-ai
 ```
 
+After changes to the handbook, heroes, items or the [player website](website.md), rebuild the site and run its checks:
+
+```fish
+nix develop --command npm --prefix web run check
+```
+
 After map changes, regenerate the map and check that Wesnoth loads it. Verify any affected paths and named locations.
 
 ## Zombie archer sprite

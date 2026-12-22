@@ -1,0 +1,150 @@
+// Check the built website in web/dist/ without a browser.
+//
+// - Every required route exists, with one page for each hero and item.
+// - Each page has one h1, unique ids and alt text on every image.
+// - Every internal link, image, video, font, script and stylesheet resolves
+//   to a file, and every in-page anchor (#id) exists on its target page.
+// - Pages request nothing from other hosts.
+//
+// Run from web/ after `npm run build`: npm test
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import htmlParser from "node-html-parser";
+
+const WEB = path.resolve(import.meta.dirname, "..");
+const ROOT = path.resolve(WEB, "..");
+const DIST = path.join(WEB, "dist");
+const REQUIRED = [
+    "/", "/heroes/", "/hero/duelist/", "/hero/pyromancer/", "/items/", "/item/bloodfang-blade/",
+    "/mechanics/", "/mechanics/combat/", "/mechanics/economy/", "/mechanics/objectives/", "/credits/", "/404.html",
+];
+
+interface Page {
+    ids: Set<string>;
+    refs: { tag: string; name: string; value: string }[];
+}
+
+const errors: string[] = [];
+
+function walk(dir: string): string[] {
+    return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+        const file = path.join(dir, entry.name);
+        if (entry.isSymbolicLink()) return [];
+        return entry.isDirectory() ? walk(file) : [file];
+    });
+}
+
+// Map a site path to a file, as a static server does.
+function resolve(urlPath: string): string {
+    const file = path.join(DIST, decodeURIComponent(urlPath));
+    if (urlPath.endsWith("/") || (fs.existsSync(file) && fs.statSync(file).isDirectory())) return path.join(file, "index.html");
+    return file;
+}
+
+function routeOf(file: string): string {
+    return "/" + path.relative(DIST, file).replace(/index\.html$/, "");
+}
+
+function readPage(file: string, route: string): Page {
+    const doc = htmlParser.parse(fs.readFileSync(file, "utf8"));
+    const page: Page = { ids: new Set(), refs: [] };
+    for (const node of doc.querySelectorAll("[id]")) {
+        if (page.ids.has(node.id)) errors.push(`${route}: duplicate id ${node.id}`);
+        page.ids.add(node.id);
+    }
+    const headings = doc.querySelectorAll("h1").length;
+    if (headings !== 1) errors.push(`${route}: expected one h1, found ${headings}`);
+    for (const image of doc.querySelectorAll("img")) {
+        if (!image.hasAttribute("alt")) errors.push(`${route}: img without alt: ${image.getAttribute("src")}`);
+    }
+    for (const node of doc.querySelectorAll("[href], [src], [poster]")) {
+        for (const name of ["href", "src", "poster"]) {
+            const value = node.getAttribute(name);
+            // SVG <use href="#part"> points inside the same figure.
+            if (value && !(node.tagName === "USE" && value.startsWith("#"))) page.refs.push({ tag: node.tagName.toLowerCase(), name, value });
+        }
+    }
+    return page;
+}
+
+if (!fs.existsSync(path.join(DIST, "index.html"))) {
+    console.error("web/dist has no site. Run npm run build first.");
+    process.exit(1);
+}
+
+const pages = new Map<string, Page>();
+for (const file of walk(DIST).filter((name) => name.endsWith(".html")).sort()) {
+    const route = routeOf(file);
+    pages.set(route, readPage(file, route));
+}
+
+const heroes = (JSON.parse(fs.readFileSync(path.join(ROOT, "data/hero-rework.json"), "utf8")) as { heroes: { id: string }[] }).heroes;
+const items = JSON.parse(
+    execFileSync("lua", [path.join(WEB, "scripts/catalog.lua"), path.join(ROOT, "lua/shop_catalog.lua")], { encoding: "utf8" }),
+) as { id: string }[];
+const required = [
+    ...REQUIRED,
+    ...heroes.map((hero) => `/hero/${hero.id.replace(/^CP_Hero_/, "").toLowerCase()}/`),
+    ...items.map((item) => `/item/${item.id.replace(/^cp254-/, "")}/`),
+];
+for (const route of required) {
+    if (!pages.has(route)) errors.push(`missing route ${route}`);
+}
+const heroPages = [...pages.keys()].filter((route) => route.startsWith("/hero/")).length;
+const itemPages = [...pages.keys()].filter((route) => route.startsWith("/item/")).length;
+if (heroPages !== heroes.length || itemPages !== items.length) {
+    errors.push(`expected ${heroes.length} hero and ${items.length} item pages, found ${heroPages} and ${itemPages}`);
+}
+if (!fs.lstatSync(path.join(DIST, "media"), { throwIfNoEntry: false })?.isSymbolicLink()) {
+    errors.push("dist/media is not a link to clanker/media");
+}
+
+let checked = 0;
+for (const [route, page] of pages) {
+    for (const { tag, name, value } of page.refs) {
+        const url = new URL(value, "http://site" + route);
+        if (url.protocol === "mailto:") continue;
+        if (url.host !== "site") {
+            if (tag !== "a") errors.push(`${route}: external ${tag} ${name}: ${value}`);
+            continue;
+        }
+        checked += 1;
+        const target = resolve(url.pathname);
+        if (!fs.existsSync(target)) {
+            errors.push(`${route}: broken ${tag} ${name}: ${value}`);
+            continue;
+        }
+        if (url.hash && target.endsWith(".html")) {
+            const targetPage = pages.get(routeOf(target));
+            if (targetPage && !targetPage.ids.has(decodeURIComponent(url.hash.slice(1)))) errors.push(`${route}: missing anchor ${value}`);
+        }
+    }
+}
+
+// Terrain defense from the Wesnoth movetypes, with the Duelist's own
+// [defense] override. A negative movetype value is a cap of the same size.
+const terrainExpect: [string, string, string][] = [
+    ["vanguard", "Flat", "40%"], ["vanguard", "Mountains", "60%"],
+    ["duelist", "Flat", "40%"], ["duelist", "Forest", "30%"], ["duelist", "Castle", "30%"],
+    ["rider", "Forest", "30%"], ["rider", "Mountains", "Impassable"],
+];
+for (const [hero, terrain, value] of terrainExpect) {
+    const html = fs.readFileSync(path.join(DIST, "hero", hero, "index.html"), "utf8");
+    const found = html.match(new RegExp(`resist-name">${terrain}</span>[\\s\\S]*?resist-value">([^<]*)<`))?.[1];
+    if (found !== value) errors.push(`/hero/${hero}/: ${terrain} defense is ${found}, expected ${value}`);
+}
+
+for (const css of walk(path.join(DIST, "assets")).filter((name) => name.endsWith(".css"))) {
+    for (const [, ref] of fs.readFileSync(css, "utf8").matchAll(/url\("?([^")]+)"?\)/g)) {
+        if (ref.startsWith("data:")) continue;
+        const target = ref.startsWith("/") ? path.join(DIST, ref) : path.join(path.dirname(css), ref);
+        if (!fs.existsSync(target)) errors.push(`${path.basename(css)}: broken url ${ref}`);
+    }
+}
+
+if (errors.length) {
+    console.error(errors.join("\n"));
+    process.exit(1);
+}
+console.log(`Web check passed: ${pages.size} pages, ${checked} internal references.`);

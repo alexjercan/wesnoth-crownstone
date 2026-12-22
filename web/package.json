@@ -1,0 +1,31 @@
+{
+    "name": "crownstone-web",
+    "private": true,
+    "type": "module",
+    "description": "Crownstone player website",
+    "license": "MIT",
+    "devDependencies": {
+        "@types/node": "^26.6.12",
+        "css-loader": "^7.1.5",
+        "mini-css-extract-plugin": "^2.10.2",
+        "node-html-parser": "^9.0.22",
+        "preact": "^11.3.0",
+        "preact-render-to-string": "^6.8.4",
+        "ts-loader": "^10.0.0",
+        "typescript": "^7.1.2",
+        "webpack": "^5.114.2",
+        "webpack-cli": "^7.3.3",
+        "webpack-dev-server": "^6.4.1"
+    },
+    "scripts": {
+        "build": "webpack --mode production",
+        "dev": "webpack serve --mode development",
+        "typecheck": "tsc",
+        "test": "node test/static.ts",
+        "test:browser": "node test/browser.ts",
+        "check": "npm run typecheck && npm run build && npm test && npm run test:browser"
+    },
+    "engines": {
+        "node": ">=24"
+    }
+}
