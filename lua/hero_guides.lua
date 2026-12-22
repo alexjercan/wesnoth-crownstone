@@ -49,7 +49,7 @@ return {
             guides = {
                 frontline = {
                     name = "Physical front line",
-                    skills = { "iron_constitution", "hold_ground", "anchor_stance", "iron_constitution", "sweeping_spear", "sweeping_spear", "hold_ground", "sweeping_spear", "intercept", "sweeping_spear", "sweeping_spear", "iron_constitution", "iron_constitution", "anchor_stance", "anchor_stance", "anchor_stance", "intercept", "intercept", "intercept", "hold_ground", "hold_ground" },
+                    skills = { "iron_constitution", "hold_ground", "anchor_stance", "iron_constitution", "sweeping_spear", "hold_ground", "sweeping_spear", "intercept", "sweeping_spear", "iron_constitution", "sweeping_spear", "iron_constitution", "sweeping_spear", "anchor_stance", "anchor_stance", "anchor_stance", "intercept", "intercept", "intercept", "hold_ground", "hold_ground" },
                     items = {
                         "cp254-wooden-shield",
                         "cp254-iron-rivet",
@@ -68,12 +68,12 @@ return {
                 },
                 spellward = {
                     name = "Spell ward",
-                    skills = { "iron_constitution", "hold_ground", "iron_constitution", "hold_ground", "sweeping_spear", "sweeping_spear", "iron_constitution", "sweeping_spear", "sweeping_spear", "iron_constitution", "sweeping_spear", "hold_ground", "hold_ground", "intercept", "intercept", "intercept", "intercept", "anchor_stance", "anchor_stance", "anchor_stance", "anchor_stance" },
+                    skills = { "iron_constitution", "hold_ground", "iron_constitution", "hold_ground", "sweeping_spear", "iron_constitution", "sweeping_spear", "iron_constitution", "sweeping_spear", "hold_ground", "sweeping_spear", "hold_ground", "sweeping_spear", "intercept", "intercept", "intercept", "intercept", "anchor_stance", "anchor_stance", "anchor_stance", "anchor_stance" },
                     items = { "cp254-cloak", "cp254-iron-rivet", "cp254-spellguard-cloak", "cp254-marching-boots", "cp254-wardwalker-boots", "cp254-blade", "cp254-breaker-blade" },
                 },
                 wavebreaker = {
                     name = "Wave breaker",
-                    skills = { "anchor_stance", "hold_ground", "iron_constitution", "hold_ground", "sweeping_spear", "sweeping_spear", "sweeping_spear", "sweeping_spear", "iron_constitution", "anchor_stance", "sweeping_spear", "iron_constitution", "iron_constitution", "anchor_stance", "anchor_stance", "hold_ground", "hold_ground", "intercept", "intercept", "intercept", "intercept" },
+                    skills = { "anchor_stance", "hold_ground", "iron_constitution", "hold_ground", "sweeping_spear", "iron_constitution", "sweeping_spear", "anchor_stance", "sweeping_spear", "iron_constitution", "sweeping_spear", "iron_constitution", "sweeping_spear", "anchor_stance", "anchor_stance", "hold_ground", "hold_ground", "intercept", "intercept", "intercept", "intercept" },
                     items = {
                         "cp254-hunters-bow",
                         "cp254-iron-rivet",
@@ -120,7 +120,7 @@ return {
             guides = {
                 hunter = {
                     name = "Hero hunter",
-                    skills = { "aimed_shot", "steady_aim", "aimed_shot", "steady_aim", "chain_arrow", "chain_arrow", "chain_arrow", "chain_arrow", "aimed_shot", "woodcraft", "chain_arrow", "aimed_shot", "steady_aim", "steady_aim", "woodcraft", "woodcraft", "woodcraft", "woodland_marksman", "woodland_marksman", "woodland_marksman", "woodland_marksman" },
+                    skills = { "aimed_shot", "steady_aim", "aimed_shot", "steady_aim", "chain_arrow", "aimed_shot", "chain_arrow", "woodcraft", "chain_arrow", "aimed_shot", "chain_arrow", "steady_aim", "chain_arrow", "steady_aim", "woodcraft", "woodcraft", "woodcraft", "woodland_marksman", "woodland_marksman", "woodland_marksman", "woodland_marksman" },
                     items = {
                         "cp254-blade",
                         "cp254-twinfang-blade",
@@ -138,7 +138,7 @@ return {
                 },
                 farmer = {
                     name = "Bounty farmer",
-                    skills = { "aimed_shot", "aimed_shot", "steady_aim", "aimed_shot", "chain_arrow", "chain_arrow", "chain_arrow", "chain_arrow", "steady_aim", "aimed_shot", "chain_arrow", "steady_aim", "steady_aim", "woodland_marksman", "woodland_marksman", "woodland_marksman", "woodland_marksman", "woodcraft", "woodcraft", "woodcraft", "woodcraft" },
+                    skills = { "aimed_shot", "steady_aim", "aimed_shot", "steady_aim", "aimed_shot", "chain_arrow", "chain_arrow", "aimed_shot", "chain_arrow", "steady_aim", "chain_arrow", "steady_aim", "chain_arrow", "woodland_marksman", "woodland_marksman", "woodland_marksman", "woodland_marksman", "woodcraft", "woodcraft", "woodcraft", "woodcraft" },
                     items = {
                         "cp254-hunters-bow",
                         "cp254-bounty-bow",
@@ -156,7 +156,7 @@ return {
                 },
                 forester = {
                     name = "Forest guard",
-                    skills = { "woodcraft", "aimed_shot", "woodcraft", "woodcraft", "chain_arrow", "chain_arrow", "woodcraft", "chain_arrow", "chain_arrow", "aimed_shot", "chain_arrow", "aimed_shot", "aimed_shot", "steady_aim", "steady_aim", "steady_aim", "steady_aim", "woodland_marksman", "woodland_marksman", "woodland_marksman", "woodland_marksman" },
+                    skills = { "woodcraft", "aimed_shot", "woodcraft", "aimed_shot", "woodcraft", "chain_arrow", "chain_arrow", "woodcraft", "chain_arrow", "aimed_shot", "chain_arrow", "aimed_shot", "chain_arrow", "steady_aim", "steady_aim", "steady_aim", "steady_aim", "woodland_marksman", "woodland_marksman", "woodland_marksman", "woodland_marksman" },
                     items = {
                         "cp254-blade",
                         "cp254-iron-rivet",
@@ -197,7 +197,7 @@ return {
             guides = {
                 inferno = {
                     name = "Inferno burst",
-                    skills = { "ember_brand", "ember_brand", "flame_mastery", "ember_brand", "fireburst", "fireburst", "fireburst", "fireburst", "searing_heat", "ember_brand", "fireburst", "flame_mastery", "flame_mastery", "flame_mastery", "searing_heat", "searing_heat", "searing_heat", "spellshield", "spellshield", "spellshield", "spellshield" },
+                    skills = { "ember_brand", "flame_mastery", "ember_brand", "searing_heat", "ember_brand", "fireburst", "fireburst", "ember_brand", "fireburst", "flame_mastery", "fireburst", "flame_mastery", "fireburst", "flame_mastery", "searing_heat", "searing_heat", "searing_heat", "spellshield", "spellshield", "spellshield", "spellshield" },
                     items = {
                         "cp254-oak-staff",
                         "cp254-iron-rivet",
@@ -215,7 +215,7 @@ return {
                 },
                 frostbite = {
                     name = "Frostbite kiter",
-                    skills = { "flame_mastery", "ember_brand", "flame_mastery", "flame_mastery", "fireburst", "fireburst", "fireburst", "fireburst", "flame_mastery", "ember_brand", "fireburst", "ember_brand", "ember_brand", "searing_heat", "searing_heat", "searing_heat", "searing_heat", "spellshield", "spellshield", "spellshield", "spellshield" },
+                    skills = { "flame_mastery", "ember_brand", "flame_mastery", "ember_brand", "flame_mastery", "fireburst", "fireburst", "flame_mastery", "fireburst", "ember_brand", "fireburst", "ember_brand", "fireburst", "searing_heat", "searing_heat", "searing_heat", "searing_heat", "spellshield", "spellshield", "spellshield", "spellshield" },
                     items = {
                         "cp254-oak-staff",
                         "cp254-cloak",
@@ -227,7 +227,7 @@ return {
                 },
                 spellshield = {
                     name = "Spellshield duelist",
-                    skills = { "ember_brand", "spellshield", "ember_brand", "spellshield", "fireburst", "fireburst", "fireburst", "fireburst", "ember_brand", "spellshield", "fireburst", "ember_brand", "spellshield", "flame_mastery", "flame_mastery", "flame_mastery", "flame_mastery", "searing_heat", "searing_heat", "searing_heat", "searing_heat" },
+                    skills = { "ember_brand", "spellshield", "ember_brand", "spellshield", "fireburst", "ember_brand", "fireburst", "spellshield", "fireburst", "ember_brand", "fireburst", "spellshield", "fireburst", "flame_mastery", "flame_mastery", "flame_mastery", "flame_mastery", "searing_heat", "searing_heat", "searing_heat", "searing_heat" },
                     items = { "cp254-oak-staff", "cp254-cloak", "cp254-snare-staff", "cp254-iron-rivet", "cp254-spellguard-cloak", "cp254-starshard-staff" },
                 },
             },
@@ -261,17 +261,17 @@ return {
             guides = {
                 anchor = {
                     name = "Guard anchor",
-                    skills = { "shield_lock", "shock", "guard_aura", "shield_lock", "aftershock", "aftershock", "aftershock", "aftershock", "shock", "fortitude", "aftershock", "shock", "shock", "shield_lock", "shield_lock", "guard_aura", "guard_aura", "guard_aura", "fortitude", "fortitude", "fortitude" },
+                    skills = { "shield_lock", "shock", "guard_aura", "shield_lock", "aftershock", "shock", "aftershock", "fortitude", "aftershock", "shock", "aftershock", "shock", "aftershock", "shield_lock", "shield_lock", "guard_aura", "guard_aura", "guard_aura", "fortitude", "fortitude", "fortitude" },
                     items = { "cp254-marching-boots", "cp254-iron-rivet", "cp254-ironclad-greaves", "cp254-wooden-shield", "cp254-bulwark-shield", "cp254-blade", "cp254-breaker-blade" },
                 },
                 spellwall = {
                     name = "Spell wall",
-                    skills = { "fortitude", "shield_lock", "fortitude", "shield_lock", "aftershock", "aftershock", "fortitude", "aftershock", "aftershock", "fortitude", "aftershock", "shield_lock", "shield_lock", "shock", "shock", "shock", "shock", "guard_aura", "guard_aura", "guard_aura", "guard_aura" },
+                    skills = { "fortitude", "shield_lock", "fortitude", "shield_lock", "aftershock", "fortitude", "aftershock", "fortitude", "aftershock", "shield_lock", "aftershock", "shield_lock", "aftershock", "shock", "shock", "shock", "shock", "guard_aura", "guard_aura", "guard_aura", "guard_aura" },
                     items = { "cp254-cloak", "cp254-iron-rivet", "cp254-spellguard-cloak", "cp254-marching-boots", "cp254-wardwalker-boots", "cp254-blade", "cp254-breaker-blade" },
                 },
                 breaker = {
                     name = "Aftershock breaker",
-                    skills = { "shock", "shield_lock", "shock", "shock", "aftershock", "aftershock", "aftershock", "aftershock", "shock", "shield_lock", "aftershock", "shield_lock", "shield_lock", "fortitude", "fortitude", "fortitude", "fortitude", "guard_aura", "guard_aura", "guard_aura", "guard_aura" },
+                    skills = { "shock", "shield_lock", "shock", "shield_lock", "shock", "aftershock", "aftershock", "shock", "aftershock", "shield_lock", "aftershock", "shield_lock", "aftershock", "fortitude", "fortitude", "fortitude", "fortitude", "guard_aura", "guard_aura", "guard_aura", "guard_aura" },
                     items = {
                         "cp254-blade",
                         "cp254-iron-rivet",
@@ -316,7 +316,7 @@ return {
             guides = {
                 assassin = {
                     name = "Critical assassin",
-                    skills = { "blade_mastery", "blade_mastery", "evasion", "parry", "critical_strike", "evasion", "critical_strike", "critical_strike", "critical_strike", "blade_mastery", "critical_strike", "blade_mastery", "evasion", "evasion", "parry", "parry", "parry", "ghost_step", "ghost_step", "ghost_step", "ghost_step" },
+                    skills = { "blade_mastery", "evasion", "blade_mastery", "parry", "critical_strike", "evasion", "critical_strike", "blade_mastery", "critical_strike", "blade_mastery", "critical_strike", "evasion", "critical_strike", "evasion", "parry", "parry", "parry", "ghost_step", "ghost_step", "ghost_step", "ghost_step" },
                     items = {
                         "cp254-blade",
                         "cp254-twinfang-blade",
@@ -338,7 +338,7 @@ return {
                 },
                 skirmisher = {
                     name = "Backline diver",
-                    skills = { "ghost_step", "blade_mastery", "evasion", "ghost_step", "critical_strike", "evasion", "critical_strike", "critical_strike", "critical_strike", "ghost_step", "critical_strike", "blade_mastery", "evasion", "evasion", "blade_mastery", "blade_mastery", "ghost_step", "parry", "parry", "parry", "parry" },
+                    skills = { "ghost_step", "blade_mastery", "evasion", "ghost_step", "critical_strike", "evasion", "critical_strike", "ghost_step", "critical_strike", "blade_mastery", "critical_strike", "evasion", "critical_strike", "evasion", "blade_mastery", "blade_mastery", "ghost_step", "parry", "parry", "parry", "parry" },
                     items = { "cp254-blade", "cp254-cloak", "cp254-duelists-edge", "cp254-spellguard-cloak", "cp254-marching-boots", "cp254-fleetstep-boots" },
                 },
             },
@@ -372,7 +372,7 @@ return {
             guides = {
                 finisher = {
                     name = "Momentum finisher",
-                    skills = { "lance_charge", "trailblazer", "lance_charge", "second_wind", "momentum", "momentum", "lance_charge", "momentum", "lance_charge", "momentum", "momentum", "trailblazer", "recon", "recon", "recon", "recon", "second_wind", "second_wind", "second_wind", "trailblazer", "trailblazer" },
+                    skills = { "lance_charge", "trailblazer", "lance_charge", "second_wind", "momentum", "lance_charge", "momentum", "lance_charge", "momentum", "trailblazer", "momentum", "recon", "momentum", "recon", "recon", "recon", "second_wind", "second_wind", "second_wind", "trailblazer", "trailblazer" },
                     items = {
                         "cp254-blade",
                         "cp254-iron-rivet",
@@ -390,7 +390,7 @@ return {
                 },
                 sweeper = {
                     name = "Creep sweeper",
-                    skills = { "lance_charge", "second_wind", "lance_charge", "second_wind", "momentum", "momentum", "momentum", "momentum", "lance_charge", "lance_charge", "momentum", "second_wind", "second_wind", "trailblazer", "trailblazer", "trailblazer", "trailblazer", "recon", "recon", "recon", "recon" },
+                    skills = { "lance_charge", "second_wind", "lance_charge", "second_wind", "momentum", "lance_charge", "momentum", "lance_charge", "momentum", "second_wind", "momentum", "second_wind", "momentum", "trailblazer", "trailblazer", "trailblazer", "trailblazer", "recon", "recon", "recon", "recon" },
                     items = {
                         "cp254-hunters-bow",
                         "cp254-iron-rivet",
@@ -409,7 +409,7 @@ return {
                 },
                 guarded = {
                     name = "Pierce guard",
-                    skills = { "second_wind", "lance_charge", "second_wind", "lance_charge", "momentum", "momentum", "second_wind", "momentum", "lance_charge", "momentum", "momentum", "lance_charge", "second_wind", "trailblazer", "trailblazer", "trailblazer", "trailblazer", "recon", "recon", "recon", "recon" },
+                    skills = { "second_wind", "lance_charge", "second_wind", "lance_charge", "momentum", "second_wind", "momentum", "lance_charge", "momentum", "lance_charge", "momentum", "second_wind", "momentum", "trailblazer", "trailblazer", "trailblazer", "trailblazer", "recon", "recon", "recon", "recon" },
                     items = { "cp254-wooden-shield", "cp254-iron-rivet", "cp254-bulwark-shield", "cp254-padded-vest", "cp254-bastion-shield", "cp254-blade", "cp254-crimson-blade", "cp254-marching-boots", "cp254-ironclad-greaves" },
                 },
             },
@@ -443,7 +443,7 @@ return {
             guides = {
                 skirmisher = {
                     name = "Front-line skirmisher",
-                    skills = { "javelin_mastery", "kite", "javelin_mastery", "kite", "javelin_fan", "javelin_fan", "javelin_mastery", "javelin_fan", "javelin_fan", "javelin_mastery", "javelin_fan", "kite", "kite", "pinpoint_throw", "pinpoint_throw", "pinpoint_throw", "pinpoint_throw", "field_armor", "field_armor", "field_armor", "field_armor" },
+                    skills = { "javelin_mastery", "kite", "javelin_mastery", "kite", "javelin_fan", "javelin_mastery", "javelin_fan", "javelin_mastery", "javelin_fan", "kite", "javelin_fan", "kite", "javelin_fan", "pinpoint_throw", "pinpoint_throw", "pinpoint_throw", "pinpoint_throw", "field_armor", "field_armor", "field_armor", "field_armor" },
                     items = {
                         "cp254-blade",
                         "cp254-padded-vest",
@@ -459,7 +459,7 @@ return {
                 },
                 clearer = {
                     name = "Wave clearer",
-                    skills = { "javelin_mastery", "pinpoint_throw", "javelin_mastery", "pinpoint_throw", "javelin_fan", "javelin_fan", "javelin_fan", "javelin_fan", "javelin_mastery", "javelin_mastery", "javelin_fan", "pinpoint_throw", "pinpoint_throw", "kite", "kite", "kite", "kite", "field_armor", "field_armor", "field_armor", "field_armor" },
+                    skills = { "javelin_mastery", "pinpoint_throw", "javelin_mastery", "pinpoint_throw", "javelin_fan", "javelin_mastery", "javelin_fan", "javelin_mastery", "javelin_fan", "pinpoint_throw", "javelin_fan", "pinpoint_throw", "javelin_fan", "kite", "kite", "kite", "kite", "field_armor", "field_armor", "field_armor", "field_armor" },
                     items = {
                         "cp254-hunters-bow",
                         "cp254-iron-rivet",
@@ -478,7 +478,7 @@ return {
                 },
                 kiter = {
                     name = "Kiter",
-                    skills = { "kite", "javelin_mastery", "kite", "kite", "javelin_fan", "javelin_fan", "kite", "javelin_fan", "javelin_fan", "field_armor", "javelin_fan", "field_armor", "field_armor", "javelin_mastery", "javelin_mastery", "javelin_mastery", "field_armor", "pinpoint_throw", "pinpoint_throw", "pinpoint_throw", "pinpoint_throw" },
+                    skills = { "kite", "javelin_mastery", "kite", "field_armor", "kite", "javelin_fan", "javelin_fan", "kite", "javelin_fan", "field_armor", "javelin_fan", "field_armor", "javelin_fan", "javelin_mastery", "javelin_mastery", "javelin_mastery", "field_armor", "pinpoint_throw", "pinpoint_throw", "pinpoint_throw", "pinpoint_throw" },
                     items = { "cp254-blade", "cp254-iron-rivet", "cp254-breaker-blade", "cp254-marching-boots", "cp254-fleetstep-boots", "cp254-wooden-shield", "cp254-bulwark-shield" },
                 },
             },
@@ -503,7 +503,7 @@ return {
             guides = {
                 banner = {
                     name = "Banner rush",
-                    skills = { "leadership", "formation", "good_fortune", "leadership", "grand_rally", "grand_rally", "formation", "grand_rally", "good_fortune", "grand_rally", "grand_rally", "leadership", "leadership", "formation", "formation", "good_fortune", "good_fortune", "reserve_orders", "reserve_orders", "reserve_orders", "reserve_orders" },
+                    skills = { "leadership", "formation", "good_fortune", "leadership", "grand_rally", "formation", "grand_rally", "good_fortune", "grand_rally", "leadership", "grand_rally", "leadership", "grand_rally", "formation", "formation", "good_fortune", "good_fortune", "reserve_orders", "reserve_orders", "reserve_orders", "reserve_orders" },
                     items = {
                         "cp254-wooden-shield",
                         "cp254-field-dressing",
@@ -522,7 +522,7 @@ return {
                 },
                 spellbanner = {
                     name = "Spell banner",
-                    skills = { "formation", "leadership", "formation", "good_fortune", "grand_rally", "formation", "grand_rally", "grand_rally", "formation", "grand_rally", "grand_rally", "leadership", "leadership", "leadership", "good_fortune", "good_fortune", "good_fortune", "reserve_orders", "reserve_orders", "reserve_orders", "reserve_orders" },
+                    skills = { "formation", "leadership", "formation", "good_fortune", "grand_rally", "formation", "grand_rally", "formation", "grand_rally", "leadership", "grand_rally", "leadership", "grand_rally", "leadership", "good_fortune", "good_fortune", "good_fortune", "reserve_orders", "reserve_orders", "reserve_orders", "reserve_orders" },
                     items = { "cp254-cloak", "cp254-field-dressing", "cp254-field-dressing", "cp254-healing-charm", "cp254-banner-buckler", "cp254-iron-rivet", "cp254-spellguard-cloak", "cp254-marching-boots", "cp254-wardwalker-boots" },
                 },
             },
@@ -565,7 +565,7 @@ return {
             guides = {
                 mender = {
                     name = "Mender rush",
-                    skills = { "frost_mend", "cold_snap", "frost_mend", "frost_mend", "winter_dread", "frost_mend", "winter_dread", "winter_dread", "winter_dread", "rime_armor", "winter_dread", "cold_snap", "cold_snap", "cold_snap", "rime_armor", "rime_armor", "rime_armor", "frozen_crossing", "frozen_crossing", "frozen_crossing", "frozen_crossing" },
+                    skills = { "frost_mend", "cold_snap", "frost_mend", "rime_armor", "frost_mend", "winter_dread", "frost_mend", "winter_dread", "winter_dread", "cold_snap", "winter_dread", "cold_snap", "winter_dread", "cold_snap", "rime_armor", "rime_armor", "rime_armor", "frozen_crossing", "frozen_crossing", "frozen_crossing", "frozen_crossing" },
                     items = {
                         "cp254-oak-staff",
                         "cp254-field-dressing",
@@ -585,12 +585,12 @@ return {
                 },
                 frostlock = {
                     name = "Frost lock",
-                    skills = { "frost_mend", "rime_armor", "frost_mend", "rime_armor", "winter_dread", "winter_dread", "winter_dread", "winter_dread", "frost_mend", "rime_armor", "winter_dread", "frost_mend", "rime_armor", "cold_snap", "cold_snap", "cold_snap", "cold_snap", "frozen_crossing", "frozen_crossing", "frozen_crossing", "frozen_crossing" },
+                    skills = { "frost_mend", "rime_armor", "frost_mend", "rime_armor", "winter_dread", "frost_mend", "winter_dread", "rime_armor", "winter_dread", "frost_mend", "winter_dread", "rime_armor", "winter_dread", "cold_snap", "cold_snap", "cold_snap", "cold_snap", "frozen_crossing", "frozen_crossing", "frozen_crossing", "frozen_crossing" },
                     items = { "cp254-oak-staff", "cp254-cloak", "cp254-frostbite-staff", "cp254-wooden-shield", "cp254-bulwark-shield", "cp254-healing-charm", "cp254-menders-staff" },
                 },
                 rime = {
                     name = "Spell ward healer",
-                    skills = { "frost_mend", "cold_snap", "frost_mend", "frost_mend", "winter_dread", "winter_dread", "winter_dread", "winter_dread", "frost_mend", "cold_snap", "winter_dread", "cold_snap", "cold_snap", "rime_armor", "rime_armor", "rime_armor", "rime_armor", "frozen_crossing", "frozen_crossing", "frozen_crossing", "frozen_crossing" },
+                    skills = { "frost_mend", "cold_snap", "frost_mend", "cold_snap", "frost_mend", "winter_dread", "winter_dread", "frost_mend", "winter_dread", "cold_snap", "winter_dread", "cold_snap", "winter_dread", "rime_armor", "rime_armor", "rime_armor", "rime_armor", "frozen_crossing", "frozen_crossing", "frozen_crossing", "frozen_crossing" },
                     items = { "cp254-oak-staff", "cp254-cloak", "cp254-snare-staff", "cp254-iron-rivet", "cp254-spellguard-cloak", "cp254-healing-charm", "cp254-banner-buckler" },
                 },
             },
@@ -624,17 +624,17 @@ return {
             guides = {
                 mender = {
                     name = "Radiant mender",
-                    skills = { "radiant_mend", "radiant_mend", "beacon", "radiant_mend", "blinding_light", "radiant_mend", "blinding_light", "blinding_light", "blinding_light", "blessed_march", "blinding_light", "beacon", "beacon", "beacon", "blessed_march", "blessed_march", "blessed_march", "guiding_light", "guiding_light", "guiding_light", "guiding_light" },
+                    skills = { "radiant_mend", "beacon", "radiant_mend", "blessed_march", "radiant_mend", "blinding_light", "radiant_mend", "blinding_light", "blinding_light", "beacon", "blinding_light", "beacon", "blinding_light", "beacon", "blessed_march", "blessed_march", "blessed_march", "guiding_light", "guiding_light", "guiding_light", "guiding_light" },
                     items = { "cp254-oak-staff", "cp254-field-dressing", "cp254-field-dressing", "cp254-healing-charm", "cp254-menders-staff", "cp254-wooden-shield", "cp254-healing-charm", "cp254-banner-buckler", "cp254-marching-boots", "cp254-ironclad-greaves" },
                 },
                 beacon = {
                     name = "Beacon ward",
-                    skills = { "beacon", "radiant_mend", "beacon", "beacon", "blinding_light", "beacon", "radiant_mend", "radiant_mend", "blinding_light", "radiant_mend", "blinding_light", "blinding_light", "blinding_light", "blessed_march", "blessed_march", "blessed_march", "blessed_march", "guiding_light", "guiding_light", "guiding_light", "guiding_light" },
+                    skills = { "beacon", "radiant_mend", "beacon", "radiant_mend", "beacon", "blinding_light", "beacon", "radiant_mend", "blinding_light", "radiant_mend", "blinding_light", "blinding_light", "blinding_light", "blessed_march", "blessed_march", "blessed_march", "blessed_march", "guiding_light", "guiding_light", "guiding_light", "guiding_light" },
                     items = { "cp254-oak-staff", "cp254-cloak", "cp254-healing-charm", "cp254-menders-staff", "cp254-iron-rivet", "cp254-spellguard-cloak", "cp254-marching-boots", "cp254-wardwalker-boots" },
                 },
                 blinding = {
                     name = "Blinding guard",
-                    skills = { "radiant_mend", "radiant_mend", "blessed_march", "radiant_mend", "blinding_light", "blinding_light", "blinding_light", "blinding_light", "radiant_mend", "blessed_march", "blinding_light", "blessed_march", "blessed_march", "beacon", "beacon", "beacon", "beacon", "guiding_light", "guiding_light", "guiding_light", "guiding_light" },
+                    skills = { "radiant_mend", "blessed_march", "radiant_mend", "blessed_march", "radiant_mend", "blinding_light", "blinding_light", "radiant_mend", "blinding_light", "blessed_march", "blinding_light", "blessed_march", "blinding_light", "beacon", "beacon", "beacon", "beacon", "guiding_light", "guiding_light", "guiding_light", "guiding_light" },
                     items = { "cp254-wooden-shield", "cp254-field-dressing", "cp254-field-dressing", "cp254-healing-charm", "cp254-banner-buckler", "cp254-iron-rivet", "cp254-bulwark-shield", "cp254-oak-staff", "cp254-menders-staff" },
                 },
             },

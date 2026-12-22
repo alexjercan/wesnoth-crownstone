@@ -25,38 +25,26 @@ return function()
         end
         assert(not description:find("Inherited", 1, true), id .. " Help includes a legacy perk")
         hero.experience = 1000
-        local signature, other = nil, {}
-        for _, branch in ipairs(spec.branches) do
-            if #branch.ranks == 5 then signature = branch.id else other[#other + 1] = branch.id end
-        end
-        for pick = 1, 4 do
-            assert(not offer(hero, signature), id .. " unlocked signature early")
-            local xp = hero.experience
-            assert(not progression.purchase(hero, signature) and hero.experience == xp)
-            if pick == 3 then
-                assert(not offer(hero, other[1]) and not progression.purchase(hero, other[1])
-                    and hero.experience == xp, id .. " allowed a third point before hero rank 4")
-            end
-            assert(progression.purchase(hero, pick == 3 and other[2] or other[1]))
-        end
-        for target_rank = 5, 21 do
-            local options = progression.options(hero)
-            local choice
-            if target_rank == 5 then
-                assert(not offer(hero, other[1]) and not progression.purchase(hero, other[1]),
-                    id .. " allowed a fourth point before hero rank 6")
-            elseif target_rank == 6 then
-                assert(offer(hero, other[1]).rank == 4, id .. " did not unlock the fourth point at hero rank 6")
-            end
-            if target_rank <= 8 or target_rank == 11 then
-                choice = assert(offer(hero, signature), id .. " missing signature upgrade at pick " .. target_rank)
-                assert(choice.rank == (target_rank == 11 and 5 or target_rank - 4) and choice.icon)
-            else
-                if target_rank < 11 then
-                    assert(not offer(hero, signature), id .. " unlocked the capstone early")
+        -- Hero rank before the pick: regular ranks at levels 1/3/5/7, signature at 5/7/9/11/13.
+        local gates = { [4] = { 0, 2, 4, 6 }, [5] = { 4, 6, 8, 10, 12 } }
+        for target_rank = 1, 21 do
+            local before = target_rank - 1
+            local signature_choice
+            for _, branch in ipairs(spec.branches) do
+                local next_rank = progression.rank(hero, branch.id) + 1
+                local gate = gates[#branch.ranks][next_rank]
+                local open = gate ~= nil and before >= gate
+                local choice = offer(hero, branch.id)
+                assert((choice ~= nil) == open, string.format("%s %s rank %d: offered=%s at hero rank %d",
+                    id, branch.id, next_rank, tostring(choice ~= nil), before))
+                if not open then
+                    local xp = hero.experience
+                    assert(not progression.purchase(hero, branch.id) and hero.experience == xp)
                 end
-                choice = assert(options[1])
+                if choice and #branch.ranks == 5 then signature_choice = choice end
             end
+            local choice = signature_choice or assert(progression.options(hero)[1])
+            assert(choice.rank and choice.icon)
             local xp = hero.experience
             assert(progression.purchase(hero, choice.id))
             assert(progression.hero_rank(hero) == target_rank)

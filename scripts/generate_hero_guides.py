@@ -109,10 +109,8 @@ def check_skills(hero_id, guide_id, skills, branches):
         rank = counts.get(branch_id, 0)
         if rank >= len(branch["ranks"]):
             fail(f"{where}: too many picks of {branch_id}")
-        signature = len(branch["ranks"]) == 5
-        # Match scripts/generate_hero_rework.py: requirements use the hero rank before the pick.
-        minimum = 10 if rank == 4 else 4 if signature and rank == 0 else 0
-        minimum = max(minimum, (0, 0, 3, 5, 0)[rank])
+        # Requirements use the hero rank before the pick.
+        minimum = branch["ranks"][rank]["min_rank"]
         if pick < minimum:
             fail(f"{where}: pick {pick + 1} takes {branch_id} {rank + 1}, which needs {minimum} earlier picks")
         counts[branch_id] = rank + 1
@@ -381,8 +379,8 @@ def generate_html(data, rework, items):
              '    <h2 id="guides-title">Guides</h2>',
              "    <p>Each hero has two or three guides for different matchups. The Computer Player uses the same guides "
              "(<code>data/hero-guides.json</code>, <code>lua/hero_guides.lua</code>). It picks a guide when all heroes are drafted, "
-             "and it decides each <q>if</q> step when it reaches that step. Regular ranks 3 and 4 unlock on picks 4 and 6. "
-             "The signature branch starts on pick 5, and its rank 5 unlocks on pick 11. "
+             "and it decides each <q>if</q> step when it reaches that step. Regular ranks unlock on picks 1, 3, 5 and 7. "
+             "Signature ranks unlock on picks 5, 7, 9, 11 and 13. "
              "Item costs subtract the direct ingredients that you hold.</p>",
              '    <nav aria-label="Hero build guides">']
     for hero_id in data["heroes"]:

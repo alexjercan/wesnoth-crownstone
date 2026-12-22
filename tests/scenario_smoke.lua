@@ -978,12 +978,13 @@ function actions.cp_test_refresh()
             unit.experience = 28
             assert(progression.purchase(unit, branch) and unit.vision == (rework and 3 or 4),
                 "First night upgrade changed sight incorrectly")
-            assert(progression.purchase(unit, branch) and unit.vision == (rework and 3 or 5),
+            -- Regular rank 2 needs level 3, so the rework hero takes a second branch.
+            assert(progression.purchase(unit, rework and "steady_aim" or branch) and unit.vision == (rework and 3 or 5),
                 "Second night upgrade changed sight incorrectly")
         elseif side == 2 and turn == 6 then
             local progression = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
-            assert(unit.id == defeated_hero and progression.rank(unit, branch) == 2
-                and unit.experience == 6 and unit.max_experience == 14, "Night respawn did not preserve the upgraded hero")
+            assert(unit.id == defeated_hero and progression.hero_rank(unit) == 2
+                and progression.rank(unit, branch) == (rework and 1 or 2) and unit.experience == 6 and unit.max_experience == 14, "Night respawn did not preserve the upgraded hero")
             assert(unit.__cfg.image == wesnoth.unit_types[unit.type].image, "Respawn changed the hero sprite")
             check_inventory(unit, { "cp254-bastion-shield", "cp254-bulwark-shield" })
             check_no_item_overlay(unit)

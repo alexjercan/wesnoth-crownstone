@@ -18,20 +18,20 @@
             },
             {
               "description": "50% front cleave",
-              "min_rank": 0
+              "min_rank": 6
             },
             {
               "description": "75% front cleave",
-              "min_rank": 0
+              "min_rank": 8
             },
             {
               "description": "100% front cleave",
-              "min_rank": 0
+              "min_rank": 10
             },
             {
               "description": "Whirlwind: 100% front cleave, and 50% damage to the other three adjacent hexes.",
               "effect": "Whirlwind\n100% front cleave\n50% damage to the other three adjacent hexes",
-              "min_rank": 10
+              "min_rank": 12
             }
           ]
         },
@@ -47,15 +47,15 @@
             },
             {
               "description": "+20% maximum HP",
-              "min_rank": 0
+              "min_rank": 2
             },
             {
               "description": "+30% maximum HP",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "+40% maximum HP",
-              "min_rank": 0
+              "min_rank": 6
             }
           ]
         },
@@ -71,15 +71,15 @@
             },
             {
               "description": "+10% physical resistance",
-              "min_rank": 0
+              "min_rank": 2
             },
             {
               "description": "+15% physical resistance",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "+20% physical resistance",
-              "min_rank": 0
+              "min_rank": 6
             }
           ]
         },
@@ -95,15 +95,15 @@
             },
             {
               "description": "Take 20% of the damage",
-              "min_rank": 0
+              "min_rank": 2
             },
             {
               "description": "Take 30% of the damage",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "Take 40% of the damage",
-              "min_rank": 0
+              "min_rank": 6
             }
           ]
         },
@@ -119,15 +119,15 @@
             },
             {
               "description": "Recover 20% of missing HP",
-              "min_rank": 0
+              "min_rank": 2
             },
             {
               "description": "Recover 30% of missing HP",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "Recover 40% of missing HP",
-              "min_rank": 0
+              "min_rank": 6
             }
           ]
         }
@@ -151,19 +151,19 @@
             },
             {
               "description": "2 bounces",
-              "min_rank": 0
+              "min_rank": 6
             },
             {
               "description": "3 bounces",
-              "min_rank": 0
+              "min_rank": 8
             },
             {
               "description": "4 bounces",
-              "min_rank": 0
+              "min_rank": 10
             },
             {
               "description": "Tenfold Volley: 10 bounces.",
-              "min_rank": 10
+              "min_rank": 12
             }
           ]
         },
@@ -179,15 +179,15 @@
             },
             {
               "description": "+20% hit chance",
-              "min_rank": 0
+              "min_rank": 2
             },
             {
               "description": "+30% hit chance",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "+40% hit chance",
-              "min_rank": 0
+              "min_rank": 6
             }
           ]
         },
@@ -203,15 +203,15 @@
             },
             {
               "description": "At least 60% forest defense, +2 vision",
-              "min_rank": 0
+              "min_rank": 2
             },
             {
               "description": "At least 70% forest defense, +3 vision",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "At least 80% forest defense, +3 vision and Ambush: hidden in forest unless an enemy is adjacent.",
-              "min_rank": 0
+              "min_rank": 6
             }
           ]
         },
@@ -227,15 +227,15 @@
             },
             {
               "description": "+2 damage per consecutive hit",
-              "min_rank": 0
+              "min_rank": 2
             },
             {
               "description": "+3 damage per consecutive hit",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "+4 damage per consecutive hit",
-              "min_rank": 0
+              "min_rank": 6
             }
           ]
         },
@@ -251,15 +251,15 @@
             },
             {
               "description": "+10% weapon damage",
-              "min_rank": 0
+              "min_rank": 2
             },
             {
               "description": "+15% weapon damage",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "+20% weapon damage",
-              "min_rank": 0
+              "min_rank": 6
             }
           ]
         }
@@ -283,19 +283,19 @@
             },
             {
               "description": "45% splash",
-              "min_rank": 0
+              "min_rank": 6
             },
             {
               "description": "60% splash",
-              "min_rank": 0
+              "min_rank": 8
             },
             {
               "description": "80% splash",
-              "min_rank": 0
+              "min_rank": 10
             },
             {
               "description": "Inferno: 100% splash.",
-              "min_rank": 10
+              "min_rank": 12
             }
           ]
         },
@@ -311,15 +311,15 @@
             },
             {
               "description": "35% of the hit per turn, 2 turns",
-              "min_rank": 0
+              "min_rank": 2
             },
             {
               "description": "45% of the hit per turn, 2 turns",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "60% of the hit per turn, 2 turns",
-              "min_rank": 0
+              "min_rank": 6
             }
           ]
         },
@@ -335,15 +335,15 @@
             },
             {
               "description": "+2 damage per strike",
-              "min_rank": 0
+              "min_rank": 2
             },
             {
               "description": "+3 damage per strike",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "+4 damage per strike",
-              "min_rank": 0
+              "min_rank": 6
             }
           ]
         },
@@ -359,15 +359,15 @@
             },
             {
               "description": "-10% magical resistance",
-              "min_rank": 0
+              "min_rank": 2
             },
             {
               "description": "-15% magical resistance",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "-20% magical resistance",
-              "min_rank": 0
+              "min_rank": 6
             }
           ]
         },
@@ -383,15 +383,15 @@
             },
             {
               "description": "+10% magical resistance",
-              "min_rank": 0
+              "min_rank": 2
             },
             {
               "description": "+15% magical resistance",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "+20% magical resistance",
-              "min_rank": 0
+              "min_rank": 6
             }
           ]
         }
@@ -417,22 +417,22 @@
             {
               "description": "Ring 1: 50%",
               "effect": "Ring 1: 50% damage",
-              "min_rank": 0
+              "min_rank": 6
             },
             {
               "description": "Rings 1-2: 50% / 25%",
               "effect": "Ring 1: 50% damage\nRing 2: 25% damage",
-              "min_rank": 0
+              "min_rank": 8
             },
             {
               "description": "Rings 1-3: 50% / 25% / 12.5%",
               "effect": "Ring 1: 50% damage\nRing 2: 25% damage\nRing 3: 12.5% damage",
-              "min_rank": 0
+              "min_rank": 10
             },
             {
               "description": "Earthshatter: 100% / 50% / 25% across the three rings.",
               "effect": "Earthshatter\nRing 1: 100% damage\nRing 2: 50% damage\nRing 3: 25% damage",
-              "min_rank": 10
+              "min_rank": 12
             }
           ]
         },
@@ -448,15 +448,15 @@
             },
             {
               "description": "+10% physical resistance",
-              "min_rank": 0
+              "min_rank": 2
             },
             {
               "description": "+15% physical resistance",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "+20% physical resistance",
-              "min_rank": 0
+              "min_rank": 6
             }
           ]
         },
@@ -472,15 +472,15 @@
             },
             {
               "description": "+10% weapon damage",
-              "min_rank": 0
+              "min_rank": 2
             },
             {
               "description": "+15% weapon damage",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "+20% weapon damage",
-              "min_rank": 0
+              "min_rank": 6
             }
           ]
         },
@@ -496,15 +496,15 @@
             },
             {
               "description": "4% of maximum HP per attack",
-              "min_rank": 0
+              "min_rank": 2
             },
             {
               "description": "6% of maximum HP per attack",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "8% of maximum HP per attack",
-              "min_rank": 0
+              "min_rank": 6
             }
           ]
         },
@@ -520,15 +520,15 @@
             },
             {
               "description": "+16% maximum HP",
-              "min_rank": 0
+              "min_rank": 2
             },
             {
               "description": "+24% maximum HP",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "+32% maximum HP",
-              "min_rank": 0
+              "min_rank": 6
             }
           ]
         }
@@ -552,19 +552,19 @@
             },
             {
               "description": "20% critical hit chance",
-              "min_rank": 0
+              "min_rank": 6
             },
             {
               "description": "30% critical hit chance",
-              "min_rank": 0
+              "min_rank": 8
             },
             {
               "description": "40% critical hit chance",
-              "min_rank": 0
+              "min_rank": 10
             },
             {
               "description": "Killing Frenzy: 50% critical hit chance.",
-              "min_rank": 10
+              "min_rank": 12
             }
           ]
         },
@@ -580,15 +580,15 @@
             },
             {
               "description": "+2 damage per strike",
-              "min_rank": 0
+              "min_rank": 2
             },
             {
               "description": "+3 damage per strike",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "+4 damage per strike",
-              "min_rank": 0
+              "min_rank": 6
             }
           ]
         },
@@ -604,15 +604,15 @@
             },
             {
               "description": "+2 maximum movement and vision",
-              "min_rank": 0
+              "min_rank": 2
             },
             {
               "description": "+3 maximum movement and vision",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "+3 maximum movement and vision, and Skirmisher: ignore enemy zones of control.",
-              "min_rank": 0
+              "min_rank": 6
             }
           ]
         },
@@ -628,15 +628,15 @@
             },
             {
               "description": "At least 50% defense",
-              "min_rank": 0
+              "min_rank": 2
             },
             {
               "description": "At least 60% defense",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "At least 70% defense",
-              "min_rank": 0
+              "min_rank": 6
             }
           ]
         },
@@ -652,15 +652,15 @@
             },
             {
               "description": "30% chance of an extra strike",
-              "min_rank": 0
+              "min_rank": 2
             },
             {
               "description": "45% chance of an extra strike",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "60% chance of an extra strike",
-              "min_rank": 0
+              "min_rank": 6
             }
           ]
         }
@@ -684,19 +684,19 @@
             },
             {
               "description": "2 follow-ups per turn",
-              "min_rank": 0
+              "min_rank": 6
             },
             {
               "description": "3 follow-ups per turn",
-              "min_rank": 0
+              "min_rank": 8
             },
             {
               "description": "4 follow-ups per turn",
-              "min_rank": 0
+              "min_rank": 10
             },
             {
               "description": "Unbroken Charge: 5 follow-ups per turn.",
-              "min_rank": 10
+              "min_rank": 12
             }
           ]
         },
@@ -712,15 +712,15 @@
             },
             {
               "description": "Ignore the night vision penalty, +1 maximum movement and vision",
-              "min_rank": 0
+              "min_rank": 2
             },
             {
               "description": "Ignore the night vision penalty, +2 maximum movement and vision",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "Ignore the night vision penalty, +3 maximum movement and vision",
-              "min_rank": 0
+              "min_rank": 6
             }
           ]
         },
@@ -736,15 +736,15 @@
             },
             {
               "description": "Both sides deal 1.5x damage",
-              "min_rank": 0
+              "min_rank": 2
             },
             {
               "description": "Both sides deal 1.75x damage",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "Both sides deal 2x damage",
-              "min_rank": 0
+              "min_rank": 6
             }
           ]
         },
@@ -760,15 +760,15 @@
             },
             {
               "description": "Sand, hills, frozen, forest, reef: 1. Shallows, swamp, cave, fungus: 3.",
-              "min_rank": 0
+              "min_rank": 2
             },
             {
               "description": "Sand, hills, frozen, forest, reef: 1. Shallows, swamp, cave, fungus: 2.",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "All passable terrain costs 1.",
-              "min_rank": 0
+              "min_rank": 6
             }
           ]
         },
@@ -784,15 +784,15 @@
             },
             {
               "description": "Recover 10% of missing HP",
-              "min_rank": 0
+              "min_rank": 2
             },
             {
               "description": "Recover 15% of missing HP",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "Recover 20% of missing HP",
-              "min_rank": 0
+              "min_rank": 6
             }
           ]
         }
@@ -816,19 +816,19 @@
             },
             {
               "description": "50% damage to both front flanks",
-              "min_rank": 0
+              "min_rank": 6
             },
             {
               "description": "75% damage to both front flanks",
-              "min_rank": 0
+              "min_rank": 8
             },
             {
               "description": "100% damage to both front flanks",
-              "min_rank": 0
+              "min_rank": 10
             },
             {
               "description": "Javelin Barrage: 100% damage to both front flanks, and 50% damage to the five hexes behind them.",
-              "min_rank": 10
+              "min_rank": 12
             }
           ]
         },
@@ -844,15 +844,15 @@
             },
             {
               "description": "+2 movement",
-              "min_rank": 0
+              "min_rank": 2
             },
             {
               "description": "+3 movement",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "+4 movement",
-              "min_rank": 0
+              "min_rank": 6
             }
           ]
         },
@@ -868,15 +868,15 @@
             },
             {
               "description": "+2 damage per strike",
-              "min_rank": 0
+              "min_rank": 2
             },
             {
               "description": "+3 damage per strike",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "+4 damage per strike",
-              "min_rank": 0
+              "min_rank": 6
             }
           ]
         },
@@ -892,15 +892,15 @@
             },
             {
               "description": "+10% physical resistance",
-              "min_rank": 0
+              "min_rank": 2
             },
             {
               "description": "+15% physical resistance",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "+20% physical resistance",
-              "min_rank": 0
+              "min_rank": 6
             }
           ]
         },
@@ -916,15 +916,15 @@
             },
             {
               "description": "+10% hit chance",
-              "min_rank": 0
+              "min_rank": 2
             },
             {
               "description": "+15% hit chance",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "+20% hit chance",
-              "min_rank": 0
+              "min_rank": 6
             }
           ]
         }
@@ -948,15 +948,15 @@
             },
             {
               "description": "+10% weapon damage",
-              "min_rank": 0
+              "min_rank": 2
             },
             {
               "description": "+15% weapon damage",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "+20% weapon damage",
-              "min_rank": 0
+              "min_rank": 6
             }
           ]
         },
@@ -972,15 +972,15 @@
             },
             {
               "description": "+10% resistance",
-              "min_rank": 0
+              "min_rank": 2
             },
             {
               "description": "+15% resistance",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "+20% resistance",
-              "min_rank": 0
+              "min_rank": 6
             }
           ]
         },
@@ -996,15 +996,15 @@
             },
             {
               "description": "+10% hit chance",
-              "min_rank": 0
+              "min_rank": 2
             },
             {
               "description": "+15% hit chance",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "+20% hit chance",
-              "min_rank": 0
+              "min_rank": 6
             }
           ]
         },
@@ -1020,20 +1020,20 @@
             },
             {
               "description": "Radius 3",
-              "min_rank": 0
+              "min_rank": 6
             },
             {
               "description": "Radius 4",
-              "min_rank": 0
+              "min_rank": 8
             },
             {
               "description": "Radius 5",
-              "min_rank": 0
+              "min_rank": 10
             },
             {
               "description": "Field Command: radius 5. Leadership, Formation and Good Fortune are 25% stronger.",
               "effect": "Field Command\nRadius 5\nLeadership, Formation and Good Fortune are 25% stronger",
-              "min_rank": 10
+              "min_rank": 12
             }
           ]
         },
@@ -1049,15 +1049,15 @@
             },
             {
               "description": "6% of your maximum HP",
-              "min_rank": 0
+              "min_rank": 2
             },
             {
               "description": "9% of your maximum HP",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "12% of your maximum HP",
-              "min_rank": 0
+              "min_rank": 6
             }
           ]
         }
@@ -1081,19 +1081,19 @@
             },
             {
               "description": "-10% weapon damage",
-              "min_rank": 0
+              "min_rank": 6
             },
             {
               "description": "-15% weapon damage",
-              "min_rank": 0
+              "min_rank": 8
             },
             {
               "description": "-20% weapon damage",
-              "min_rank": 0
+              "min_rank": 10
             },
             {
               "description": "Whiteout: -30% weapon damage.",
-              "min_rank": 10
+              "min_rank": 12
             }
           ]
         },
@@ -1109,15 +1109,15 @@
             },
             {
               "description": "Heal 4 HP",
-              "min_rank": 0
+              "min_rank": 2
             },
             {
               "description": "Heal 6 HP",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "Heal 8 HP and cleanse",
-              "min_rank": 0
+              "min_rank": 6
             }
           ]
         },
@@ -1133,15 +1133,15 @@
             },
             {
               "description": "+10% physical resistance",
-              "min_rank": 0
+              "min_rank": 2
             },
             {
               "description": "+15% physical resistance",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "+20% physical resistance",
-              "min_rank": 0
+              "min_rank": 6
             }
           ]
         },
@@ -1157,15 +1157,15 @@
             },
             {
               "description": "-2 movement",
-              "min_rank": 0
+              "min_rank": 2
             },
             {
               "description": "-3 movement",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "-4 movement",
-              "min_rank": 0
+              "min_rank": 6
             }
           ]
         },
@@ -1181,15 +1181,15 @@
             },
             {
               "description": "20% extra cold damage",
-              "min_rank": 0
+              "min_rank": 2
             },
             {
               "description": "30% extra cold damage",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "40% extra cold damage",
-              "min_rank": 0
+              "min_rank": 6
             }
           ]
         }
@@ -1213,19 +1213,19 @@
             },
             {
               "description": "-10% hit chance",
-              "min_rank": 0
+              "min_rank": 6
             },
             {
               "description": "-15% hit chance",
-              "min_rank": 0
+              "min_rank": 8
             },
             {
               "description": "-20% hit chance",
-              "min_rank": 0
+              "min_rank": 10
             },
             {
               "description": "Daybreak: -30% hit chance.",
-              "min_rank": 10
+              "min_rank": 12
             }
           ]
         },
@@ -1241,15 +1241,15 @@
             },
             {
               "description": "Heal 4 HP",
-              "min_rank": 0
+              "min_rank": 2
             },
             {
               "description": "Heal 6 HP",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "Heal 8 HP and cleanse",
-              "min_rank": 0
+              "min_rank": 6
             }
           ]
         },
@@ -1265,15 +1265,15 @@
             },
             {
               "description": "+10% hit chance",
-              "min_rank": 0
+              "min_rank": 2
             },
             {
               "description": "+15% hit chance",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "+20% hit chance",
-              "min_rank": 0
+              "min_rank": 6
             }
           ]
         },
@@ -1289,15 +1289,15 @@
             },
             {
               "description": "+10% magical resistance",
-              "min_rank": 0
+              "min_rank": 2
             },
             {
               "description": "+15% magical resistance",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "+20% magical resistance",
-              "min_rank": 0
+              "min_rank": 6
             }
           ]
         },
@@ -1313,15 +1313,15 @@
             },
             {
               "description": "+2 movement",
-              "min_rank": 0
+              "min_rank": 2
             },
             {
               "description": "+3 movement",
-              "min_rank": 0
+              "min_rank": 4
             },
             {
               "description": "+4 movement",
-              "min_rank": 0
+              "min_rank": 6
             }
           ]
         }

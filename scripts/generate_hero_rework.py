@@ -10,6 +10,10 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "data/hero-rework.json"
 OUTPUT = ROOT / "lua/hero_rework.cfg"
 PROFILES = ROOT / "units/01_hero_profiles.cfg"
+# Hero rank (points spent) needed before each rank. Hero level N spends
+# with hero rank N - 1: regular ranks at levels 1/3/5/7, signature ranks
+# at levels 5/7/9/11/13.
+RANK_GATES = {4: (0, 2, 4, 6), 5: (4, 6, 8, 10, 12)}
 
 
 def string(value):
@@ -36,14 +40,12 @@ def generate(data):
                     f"        title=_ {string(branch['title'])}",
                     f"        description=_ {string(branch['description'])}",
                     f"        icon={string(branch['icon'])}"]
-            for i, rank in enumerate(branch["ranks"]):
-                # Requirements use the hero rank before spending the point.
-                signature = len(branch["ranks"]) == 5
-                minimum = 10 if i == 4 else 4 if signature and i == 0 else 0
+            gates = RANK_GATES.get(len(branch["ranks"]))
+            if gates is None:
+                raise ValueError(f"{branch['id']}: needs 4 or 5 ranks")
+            for rank, minimum in zip(branch["ranks"], gates):
                 if rank["min_rank"] != minimum:
-                    raise ValueError(f"{branch['id']}: incorrect signature rank requirement")
-                # Skill levels 3 and 4 need at least one and two points outside the skill, respectively.
-                minimum = max(minimum, (0, 0, 3, 5, 0)[i])
+                    raise ValueError(f"{branch['id']}: rank requirements must be {gates}")
                 wml += ["        [rank]", f"            min_rank={minimum}",
                         f"            description=_ {string(rank['description'])}"]
                 if "effect" in rank:
