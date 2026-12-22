@@ -1,105 +1,23 @@
--- Build orders and shopping lists for AI-controlled hero sides.
--- Upgrade orders and item routes follow the Guides in clanker/game-design.html.
+-- Draft, lanes, guides and shopping for AI-controlled hero sides.
+-- Guides come from data/hero-guides.json (see clanker/hero-ai.md).
 -- shop() and upgrade_index() run in synced events, so every client agrees.
 local shop = wesnoth.require("~add-ons/wesnoth-crownstone/lua/shop.lua")
 local shop_effects = wesnoth.require("~add-ons/wesnoth-crownstone/lua/shop_effects.lua")
+local guides = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_guides.lua")
+local ai_state = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_ai_state.lua")
 local plan = {}
 local FOUNTAIN_RADIUS = 2 -- Match gameplay.lua.
 local HEALED_HP, RESTED_HP = 0.9, 0.8 -- Match hero_ai.lua.
 
--- Twenty picks per hero, in order. Repeating a branch asks for its next rank.
-plan.upgrades = {
-    CP_Hero_Vanguard = {
-        "iron_constitution", "hold_ground", "anchor_stance", "iron_constitution", "sweeping_spear",
-        "sweeping_spear", "hold_ground", "sweeping_spear", "intercept", "sweeping_spear",
-        "sweeping_spear", "iron_constitution", "iron_constitution", "anchor_stance", "anchor_stance",
-        "anchor_stance", "intercept", "intercept", "intercept", "hold_ground",
-    },
-    CP_Hero_Archer = {
-        "aimed_shot", "steady_aim", "aimed_shot", "steady_aim", "chain_arrow",
-        "chain_arrow", "chain_arrow", "chain_arrow", "aimed_shot", "woodcraft",
-        "chain_arrow", "aimed_shot", "steady_aim", "steady_aim", "woodcraft",
-        "woodcraft", "woodcraft", "woodland_marksman", "woodland_marksman", "woodland_marksman",
-    },
-    CP_Hero_Pyromancer = {
-        "ember_brand", "ember_brand", "flame_mastery", "ember_brand", "fireburst",
-        "fireburst", "fireburst", "fireburst", "searing_heat", "ember_brand",
-        "fireburst", "flame_mastery", "flame_mastery", "flame_mastery", "searing_heat",
-        "searing_heat", "searing_heat", "spellshield", "spellshield", "spellshield",
-    },
-    CP_Hero_Shieldbearer = {
-        "shield_lock", "shock", "guard_aura", "shield_lock", "aftershock",
-        "aftershock", "aftershock", "aftershock", "shock", "fortitude",
-        "aftershock", "shock", "shock", "shield_lock", "shield_lock",
-        "guard_aura", "guard_aura", "guard_aura", "fortitude", "fortitude",
-    },
-    CP_Hero_Duelist = {
-        "blade_mastery", "blade_mastery", "evasion", "parry", "critical_strike",
-        "evasion", "critical_strike", "critical_strike", "critical_strike", "blade_mastery",
-        "critical_strike", "blade_mastery", "evasion", "evasion", "parry",
-        "parry", "parry", "ghost_step", "ghost_step", "ghost_step",
-    },
-    CP_Hero_Rider = {
-        "lance_charge", "trailblazer", "lance_charge", "second_wind", "momentum",
-        "momentum", "lance_charge", "momentum", "lance_charge", "momentum",
-        "momentum", "trailblazer", "recon", "recon", "recon",
-        "recon", "second_wind", "second_wind", "second_wind", "trailblazer",
-    },
-    CP_Hero_Javelineer = {
-        "javelin_mastery", "kite", "javelin_mastery", "kite", "javelin_fan",
-        "javelin_fan", "javelin_mastery", "javelin_fan", "javelin_fan", "javelin_mastery",
-        "javelin_fan", "kite", "kite", "pinpoint_throw", "pinpoint_throw",
-        "pinpoint_throw", "pinpoint_throw", "field_armor", "field_armor", "field_armor",
-    },
-    CP_Hero_General = {
-        "leadership", "formation", "good_fortune", "leadership", "grand_rally",
-        "grand_rally", "formation", "grand_rally", "good_fortune", "grand_rally",
-        "grand_rally", "leadership", "leadership", "formation", "formation",
-        "good_fortune", "good_fortune", "reserve_orders", "reserve_orders", "reserve_orders",
-    },
-    CP_Hero_Frostcaller = {
-        "frost_mend", "cold_snap", "frost_mend", "frost_mend", "winter_dread",
-        "frost_mend", "winter_dread", "winter_dread", "winter_dread", "rime_armor",
-        "winter_dread", "cold_snap", "cold_snap", "cold_snap", "rime_armor",
-        "rime_armor", "rime_armor", "frozen_crossing", "frozen_crossing", "frozen_crossing",
-    },
-    CP_Hero_Lightkeeper = {
-        "radiant_mend", "radiant_mend", "beacon", "radiant_mend", "blinding_light",
-        "radiant_mend", "blinding_light", "blinding_light", "blinding_light", "blessed_march",
-        "blinding_light", "beacon", "beacon", "beacon", "blessed_march",
-        "blessed_march", "blessed_march", "guiding_light", "guiding_light", "guiding_light",
-    },
-}
+-- Guides, skill orders and item steps come from data/hero-guides.json through
+-- the generated lua/hero_guides.lua. Each hero picks one guide per match.
+plan.guides = guides
 
--- Purchases in order. A recipe consumes the ingredients that the hero holds.
-local function items(...)
-    local list = {}
-    for i, id in ipairs { ... } do list[i] = "cp254-" .. id end
-    return list
+-- Conditions in a decision tree read these features. lane_of keeps
+-- lane_allies in step with the lane split below.
+function plan.features(side)
+    return ai_state.features(side, function(other) return plan.lane(other) end)
 end
-
-plan.items = {
-    CP_Hero_Vanguard = items("wooden-shield", "iron-rivet", "bulwark-shield", "padded-vest", "bastion-shield",
-        "blade", "breaker-blade", "marching-boots", "ironclad-greaves"),
-    CP_Hero_Archer = items("blade", "blade", "twinfang-blade", "hunters-bow", "duelists-edge", "stormfang-blade",
-        "slayer-bow", "crimson-blade"),
-    CP_Hero_Pyromancer = items("oak-staff", "iron-rivet", "starshard-staff", "oak-staff", "soulleech-staff",
-        "eclipse-staff", "cloak", "spellguard-cloak", "ironclad-greaves"),
-    CP_Hero_Shieldbearer = items("marching-boots", "iron-rivet", "ironclad-greaves", "cloak", "spellguard-cloak",
-        "blade", "breaker-blade"),
-    CP_Hero_Duelist = items("blade", "blade", "twinfang-blade", "blade", "duelists-edge", "stormfang-blade",
-        "blade", "crimson-blade", "ironclad-greaves"),
-    CP_Hero_Rider = items("blade", "iron-rivet", "crimson-blade", "blade", "twinfang-blade", "crimson-reaver",
-        "blade", "duelists-edge", "bulwark-shield"),
-    CP_Hero_Javelineer = items("blade", "padded-vest", "breaker-blade", "blade", "twinfang-blade", "marching-boots",
-        "ironclad-greaves"),
-    CP_Hero_General = items("wooden-shield", "field-dressing", "field-dressing", "healing-charm", "banner-buckler",
-        "marching-boots", "ironclad-greaves", "blade", "breaker-blade"),
-    CP_Hero_Frostcaller = items("oak-staff", "field-dressing", "field-dressing", "healing-charm", "menders-staff",
-        "wooden-shield", "healing-charm", "banner-buckler", "cloak", "spellguard-cloak"),
-    CP_Hero_Lightkeeper = items("oak-staff", "field-dressing", "field-dressing", "healing-charm", "menders-staff",
-        "wooden-shield", "healing-charm", "banner-buckler", "marching-boots", "ironclad-greaves"),
-}
 
 -- Draft roles, from the hero roles in clanker/game-design.html.
 local ROSTER = {
@@ -238,8 +156,17 @@ function plan.lane_in(slots, side)
     return solo == side and "south" or "north"
 end
 
-function plan.lane(side)
+-- The lane from the team split, before any lane decision.
+function plan.home_lane(side)
     return plan.lane_in(team_slots(side), side)
+end
+
+-- The lane that the hero plays now: a stored lane decision, else the home lane.
+function plan.lane(side)
+    local hero = wesnoth.sides[side] and wesnoth.units.find_on_map { side = side, canrecruit = true }[1]
+    local chosen = hero and hero.variables.cp_ai_lane
+    if chosen and chosen ~= "" then return chosen end
+    return plan.home_lane(side)
 end
 
 -- Tests set cp_hero_ai_off to keep scripted heroes still.
@@ -263,6 +190,7 @@ function plan.prepare(side)
             hero.variables.cp_ai_return = nil
         end
     end
+    if hero and hero.variables.cp_hero then plan.decide_lane(side, hero) end
     for ai_cfg in wml.child_range(wesnoth.sides[side].__cfg, "ai") do
         for stage in wml.child_range(ai_cfg, "stage") do
             if stage.id == "main_loop" then
@@ -283,10 +211,116 @@ function wesnoth.custom_synced_commands.cp_hero_ai_return(cfg)
     if hero and hero.variables.cp_hero then hero.variables.cp_ai_return = cfg.mode end
 end
 
--- The next item on the list, or nil when the list is done.
-function plan.next_item(hero)
-    local list = plan.items[hero.type]
-    return list and list[(hero.variables.cp_ai_shop_step or 0) + 1]
+local function log(text)
+    wesnoth.log("warn", "Hero AI " .. text)
+end
+
+-- Walk a pick tree to its weighted leaf.
+local function leaf(tree, features)
+    while tree.cond do
+        tree = ai_state.test(guides.conditions, tree.cond, features) and tree.yes or tree.no
+    end
+    return tree.weights
+end
+
+-- The lane tree's action for these features. Lane leaves have one choice, so
+-- this does not use the random generator.
+function plan.lane_action(features)
+    return weighted(leaf(guides.lanes, features)).choice
+end
+
+-- Lane decision at the start of each AI turn (synced). Stores the lane in
+-- cp_ai_lane and a base structure to defend in cp_ai_defend.
+function plan.decide_lane(side, hero)
+    local home = plan.home_lane(side)
+    local features, targets = ai_state.lane_features(side, home, function(other) return plan.lane(other) end)
+    local general = plan.features(side)
+    for name, value in pairs(general) do features[name] = features[name] or value end
+    local action = plan.lane_action(features)
+    -- Hold: a hero that defends the other lane stays there while enemies are
+    -- still near its tower and the home lane is calm. This stops lane flips
+    -- when one creep dies or leaves vision.
+    if action == "stay" and (hero.variables.cp_ai_lane_key or ""):match("^defend_other:")
+        and features.other_pressure >= 2 and features.lane_pressure <= 1 then
+        action = "defend_other"
+    end
+    local lane, defend = home, nil
+    if action == "defend_other" then lane = home == "north" and "south" or "north"
+    elseif action == "defend_base" and targets.defend then
+        defend = targets.defend
+        lane = defend:match("_(north)_") or defend:match("_(south)_") or home
+    elseif action == "group_push" and targets.push then lane = targets.push end
+    local key = action .. ":" .. lane .. ":" .. (defend or "")
+    if key ~= (hero.variables.cp_ai_lane_key or "stay:" .. home .. ":") then
+        log(string.format("side %d %s lane %s %s%s: %s", side, hero.type, action, lane,
+            defend and (" " .. defend) or "", ai_state.describe(features)))
+    end
+    hero.variables.cp_ai_lane_key = key
+    hero.variables.cp_ai_lane = lane ~= home and lane or nil
+    hero.variables.cp_ai_defend = defend
+end
+
+-- The guide that the hero follows, or nil before the pick.
+function plan.guide(hero)
+    local hero_guides = guides.heroes[hero.type]
+    local id = hero.variables.cp_ai_guide
+    return hero_guides and id and hero_guides.guides[id]
+end
+
+-- Pick a guide once every hero is drafted. The first purchase waits for it, so
+-- the opener already fits the matchup. Uses the synced random generator.
+function plan.choose_guide(side, hero)
+    if hero.variables.cp_ai_guide then return plan.guide(hero) end
+    local hero_guides = guides.heroes[hero.type]
+    if not hero_guides or not ai_state.draft_done(side) then return end
+    local features = plan.features(side)
+    local choice = weighted(leaf(hero_guides.pick, features))
+    hero.variables.cp_ai_guide = choice.choice
+    log(string.format("side %d %s guide %s: %s", side, hero.type, choice.choice, ai_state.describe(features)))
+    return hero_guides.guides[choice.choice]
+end
+
+local function decisions(hero)
+    local stored, map = hero.variables.cp_ai_choices or "", {}
+    for node, branch in stored:gmatch("(%d+)=(%a+)") do map[tonumber(node)] = branch end
+    return map
+end
+
+-- The item list with the stored if decisions. The list stops at the first
+-- undecided if node. With decide (synced only), an undecided node that holds
+-- the next purchase is decided from the current features and stored, so each
+-- decision uses the game state at the time the hero reaches it.
+function plan.items(hero, decide)
+    local guide = plan.guide(hero)
+    if not guide then return {} end
+    local map, list, features = decisions(hero), {}, nil
+    local next_step = (hero.variables.cp_ai_shop_step or 0) + 1
+    local function walk(steps)
+        for _, step in ipairs(steps) do
+            if type(step) == "string" then
+                list[#list + 1] = step
+            else
+                local branch = map[step.node]
+                if not branch then
+                    if not decide or #list >= next_step then return false end
+                    features = features or plan.features(hero.side)
+                    branch = ai_state.test(guides.conditions, step.cond, features) and "yes" or "no"
+                    map[step.node] = branch
+                    hero.variables.cp_ai_choices = (hero.variables.cp_ai_choices or "") .. step.node .. "=" .. branch .. ";"
+                    log(string.format("side %d %s step %d %s=%s: %s", hero.side, hero.type, step.node, step.cond,
+                        branch == "yes" and "true" or "false", ai_state.describe(features)))
+                end
+                if walk(step[branch]) == false then return false end
+            end
+        end
+    end
+    walk(guide.items)
+    return list
+end
+
+-- The next item on the list, or nil when the list is done or waits for a decision.
+function plan.next_item(hero, decide)
+    return plan.items(hero, decide)[(hero.variables.cp_ai_shop_step or 0) + 1]
 end
 
 -- Net price of the next item, after credit for held ingredients.
@@ -298,30 +332,57 @@ function plan.next_price(hero)
     return quote.net_price
 end
 
--- Buy list items in order while the hero stands at its fountain. Skip an item
--- that has no free slot. Stop at the first item that the side cannot afford.
+-- Make room for item_id: sell the cheapest held item that is not one of its
+-- direct ingredients and not on the rest of the list. Returns true if sold.
+local function make_room(hero, item_id, rest)
+    local item, keep = shop.catalog.by_id[item_id], {}
+    for _, ingredient in ipairs(item.recipe and item.recipe.ingredients or {}) do keep[ingredient.id] = true end
+    for _, later in ipairs(rest) do keep[later] = true end
+    local slots, best, best_price = shop.inventory(hero), nil, nil
+    for i = 1, shop.capacity do
+        local held = slots[i] and shop.catalog.by_id[slots[i]]
+        if held and not keep[held.id] then
+            local price = held.purchase_gold or held.recipe.total_gold
+            if not best_price or price < best_price then best, best_price = i, price end
+        end
+    end
+    if not best then return false end
+    local sold = slots[best]
+    local ok = shop.sell(hero.id, best, sold)
+    if ok then log(string.format("side %d %s sold %s for %s", hero.side, hero.type, sold, item_id)) end
+    return ok
+end
+
+-- Buy list items in order while the hero stands at its fountain. Sell an
+-- off-list item when no slot is free. Stop at the first item that the side
+-- cannot afford.
 function plan.shop(side)
     if not plan.active(side) then return end
     local hero = wesnoth.units.find_on_map { side = side, canrecruit = true }[1]
-    if not hero or not hero.variables.cp_hero then return end
+    if not hero or not hero.variables.cp_hero or not plan.choose_guide(side, hero) then return end
     local bought = false
     while true do
-        local id = plan.next_item(hero)
+        local list = plan.items(hero, true)
+        local step = (hero.variables.cp_ai_shop_step or 0) + 1
+        local id = list[step]
         if not id then break end
         local ok, reason = shop.apply(hero.id, id)
+        if not ok and reason == "inventory_full" and make_room(hero, id, { table.unpack(list, step + 1) }) then
+            ok, reason = shop.apply(hero.id, id)
+        end
         if ok then bought = true end
         if not ok and reason ~= "inventory_full" and reason ~= "unknown_item" then break end
-        hero.variables.cp_ai_shop_step = (hero.variables.cp_ai_shop_step or 0) + 1
+        hero.variables.cp_ai_shop_step = step
     end
     if bought then shop_effects.refresh(hero) end
 end
 
--- Choose the earliest unbought pick in the build order. Fall back to the first option.
+-- Choose the earliest unbought pick in the guide's skill order. Fall back to the first option.
 function plan.upgrade_index(unit, options)
-    local order = plan.upgrades[unit.type]
-    if not order or not plan.active(unit.side) then return 1 end
+    local guide = plan.active(unit.side) and (plan.guide(unit) or plan.choose_guide(unit.side, unit))
+    if not guide then return 1 end
     local counts = {}
-    for _, branch in ipairs(order) do
+    for _, branch in ipairs(guide.skills) do
         counts[branch] = (counts[branch] or 0) + 1
         for i, option in ipairs(options) do
             if option.id == branch and option.rank == counts[branch] then return i end

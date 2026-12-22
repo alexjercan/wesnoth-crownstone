@@ -1,0 +1,1675 @@
+{
+  "about": "Build guides for players and the Computer Player. scripts/generate_hero_guides.py checks this file and writes lua/hero_guides.lua and the Guides section of clanker/game-design.html.",
+  "features": {
+    "enemy_magic": "Share of enemy heroes with a magical weapon (fire, cold or arcane).",
+    "enemy_pierce": "Share of enemy heroes with a pierce weapon.",
+    "enemy_ranged": "Share of enemy heroes with a ranged weapon.",
+    "enemy_divers": "Enemy Duelists and Riders.",
+    "enemy_control": "Enemy Pyromancers, plus enemy items with Daze, Slow or Pin.",
+    "gold_lead": "Gold that your team earned minus gold that the enemy team earned, per hero.",
+    "death_lead": "Your deaths minus your kills.",
+    "lane_allies": "Other allied heroes in your lane.",
+    "turn": "The current turn.",
+    "lane_pressure": "Threat at the front structure of your lane: 3 per visible enemy hero and 1 per visible enemy creep within 4 hexes.",
+    "other_pressure": "The same threat in the other lane.",
+    "other_allies": "Allied heroes in the other lane.",
+    "base_pressure": "Threat within 4 hexes of your base towers or Crownstone.",
+    "enemy_barracks_lost": "Enemy barracks that your team destroyed.",
+    "other_need": "Threat in the other lane that the allies there do not match: other_pressure minus 3 per allied hero in that lane."
+  },
+  "conditions": {
+    "magic_heavy": {
+      "feature": "enemy_magic",
+      "op": ">=",
+      "value": 0.5,
+      "text": "most enemy heroes deal magical damage"
+    },
+    "pierce_heavy": {
+      "feature": "enemy_pierce",
+      "op": ">=",
+      "value": 0.5,
+      "text": "most enemy heroes deal pierce damage"
+    },
+    "ranged_heavy": {
+      "feature": "enemy_ranged",
+      "op": ">=",
+      "value": 0.5,
+      "text": "most enemy heroes attack at range"
+    },
+    "divers": {
+      "feature": "enemy_divers",
+      "op": ">=",
+      "value": 1,
+      "text": "the enemy has a Duelist or a Rider"
+    },
+    "control": {
+      "feature": "enemy_control",
+      "op": ">=",
+      "value": 1,
+      "text": "the enemy has Burn, Daze, Slow or Pin"
+    },
+    "ahead": {
+      "feature": "gold_lead",
+      "op": ">=",
+      "value": 30,
+      "text": "your team is 30 or more gold ahead per hero"
+    },
+    "behind": {
+      "feature": "gold_lead",
+      "op": "<=",
+      "value": -30,
+      "text": "your team is 30 or more gold behind per hero"
+    },
+    "dying": {
+      "feature": "death_lead",
+      "op": ">=",
+      "value": 2,
+      "text": "you died at least 2 more times than you killed"
+    },
+    "solo_lane": {
+      "feature": "lane_allies",
+      "op": "<=",
+      "value": 0,
+      "text": "you play your lane alone"
+    },
+    "late": {
+      "feature": "turn",
+      "op": ">=",
+      "value": 35,
+      "text": "it is turn 35 or later"
+    },
+    "base_threatened": {
+      "feature": "base_pressure",
+      "op": ">=",
+      "value": 3,
+      "text": "enemies attack your base"
+    },
+    "other_pushed": {
+      "feature": "other_pressure",
+      "op": ">=",
+      "value": 4,
+      "text": "enemies push hard in the other lane"
+    },
+    "lane_calm": {
+      "feature": "lane_pressure",
+      "op": "<=",
+      "value": 1,
+      "text": "your own lane is calm"
+    },
+    "barracks_open": {
+      "feature": "enemy_barracks_lost",
+      "op": ">=",
+      "value": 1,
+      "text": "an enemy barracks is down"
+    },
+    "other_outnumbered": {
+      "feature": "other_need",
+      "op": ">=",
+      "value": 3,
+      "text": "your allies in the other lane are outnumbered"
+    }
+  },
+  "lanes": {
+    "about": "Checked at the start of each AI turn. defend_base: go to the threatened base structure. defend_other: play the other lane. group_push: join the lane with an open enemy base. stay: play your own lane.",
+    "tree": {
+      "if": "base_threatened",
+      "then": {
+        "defend_base": 1
+      },
+      "else": {
+        "if": "other_pushed",
+        "then": {
+          "if": "other_outnumbered",
+          "then": {
+            "if": "lane_calm",
+            "then": {
+              "defend_other": 1
+            },
+            "else": {
+              "stay": 1
+            }
+          },
+          "else": {
+            "stay": 1
+          }
+        },
+        "else": {
+          "if": "barracks_open",
+          "then": {
+            "if": "ahead",
+            "then": {
+              "group_push": 1
+            },
+            "else": {
+              "stay": 1
+            }
+          },
+          "else": {
+            "stay": 1
+          }
+        }
+      }
+    }
+  },
+  "heroes": {
+    "CP_Hero_Vanguard": {
+      "pick": {
+        "if": "magic_heavy",
+        "then": {
+          "spellward": 8,
+          "frontline": 2
+        },
+        "else": {
+          "if": "solo_lane",
+          "then": {
+            "frontline": 5,
+            "wavebreaker": 5
+          },
+          "else": {
+            "frontline": 8,
+            "wavebreaker": 2
+          }
+        }
+      },
+      "guides": [
+        {
+          "id": "frontline",
+          "name": "Physical front line",
+          "when": "Pick this against physical heroes. Stack physical resistance so that blades, spears and maces do little damage, and stand next to your carry to Intercept.",
+          "skills": [
+            "iron_constitution",
+            "hold_ground",
+            "anchor_stance",
+            "iron_constitution",
+            "sweeping_spear",
+            "sweeping_spear",
+            "hold_ground",
+            "sweeping_spear",
+            "intercept",
+            "sweeping_spear",
+            "sweeping_spear",
+            "iron_constitution",
+            "iron_constitution",
+            "anchor_stance",
+            "anchor_stance",
+            "anchor_stance",
+            "intercept",
+            "intercept",
+            "intercept",
+            "hold_ground"
+          ],
+          "items": [
+            "wooden-shield",
+            "iron-rivet",
+            "bulwark-shield",
+            "padded-vest",
+            "bastion-shield",
+            "blade",
+            "breaker-blade",
+            {
+              "if": "ranged_heavy",
+              "then": [
+                "marching-boots",
+                "fleetstep-boots"
+              ],
+              "else": [
+                "marching-boots",
+                "ironclad-greaves"
+              ]
+            }
+          ],
+          "tips": [
+            "Breaker Blade Dazes the heroes that you hit, so they cannot attack your carry on their next turn.",
+            "Against ranged heroes, take Fleetstep Boots to reach them. Otherwise take the HP from Ironclad Greaves."
+          ]
+        },
+        {
+          "id": "spellward",
+          "name": "Spell ward",
+          "when": "Pick this when most enemy heroes use fire, cold or arcane. Anchor Stance does not help against magic, so take HP and magical resistance first.",
+          "skills": [
+            "iron_constitution",
+            "hold_ground",
+            "iron_constitution",
+            "hold_ground",
+            "sweeping_spear",
+            "sweeping_spear",
+            "iron_constitution",
+            "sweeping_spear",
+            "sweeping_spear",
+            "iron_constitution",
+            "sweeping_spear",
+            "hold_ground",
+            "hold_ground",
+            "intercept",
+            "intercept",
+            "intercept",
+            "intercept",
+            "anchor_stance",
+            "anchor_stance",
+            "anchor_stance"
+          ],
+          "items": [
+            "cloak",
+            "iron-rivet",
+            "spellguard-cloak",
+            "marching-boots",
+            "wardwalker-boots",
+            "blade",
+            "breaker-blade"
+          ],
+          "tips": [
+            "Wardwalker Boots give resistance to all damage types, so they also help against the physical heroes on the enemy team.",
+            "Hold Ground heals more when you are low. Stay in the fight longer instead of walking back."
+          ]
+        },
+        {
+          "id": "wavebreaker",
+          "name": "Wave breaker",
+          "when": "Pick this when you hold a lane alone. Sweeping Spear and Harvest Bow cut through creep waves, and vampirism keeps you in the lane.",
+          "skills": [
+            "anchor_stance",
+            "hold_ground",
+            "iron_constitution",
+            "hold_ground",
+            "sweeping_spear",
+            "sweeping_spear",
+            "sweeping_spear",
+            "sweeping_spear",
+            "iron_constitution",
+            "anchor_stance",
+            "sweeping_spear",
+            "iron_constitution",
+            "iron_constitution",
+            "anchor_stance",
+            "anchor_stance",
+            "hold_ground",
+            "hold_ground",
+            "intercept",
+            "intercept",
+            "intercept"
+          ],
+          "items": [
+            "hunters-bow",
+            "iron-rivet",
+            "harvest-bow",
+            "blade",
+            "crimson-blade",
+            {
+              "if": "magic_heavy",
+              "then": [
+                "cloak",
+                "spellguard-cloak"
+              ],
+              "else": [
+                "wooden-shield",
+                "bulwark-shield"
+              ]
+            }
+          ],
+          "tips": [
+            "Cleave and Harvest Cleave hit the same flank creeps, so one attack damages three creeps.",
+            "Crimson Blade heals you from each creep that you hit."
+          ]
+        }
+      ]
+    },
+    "CP_Hero_Archer": {
+      "pick": {
+        "if": "divers",
+        "then": {
+          "forester": 6,
+          "hunter": 3,
+          "farmer": 1
+        },
+        "else": {
+          "if": "solo_lane",
+          "then": {
+            "farmer": 5,
+            "hunter": 5
+          },
+          "else": {
+            "hunter": 7,
+            "farmer": 3
+          }
+        }
+      },
+      "guides": [
+        {
+          "id": "hunter",
+          "name": "Hero hunter",
+          "when": "Pick this when you can fight enemy heroes often. Extra strikes give Steady Aim and Chain Arrow more hits.",
+          "skills": [
+            "aimed_shot",
+            "steady_aim",
+            "aimed_shot",
+            "steady_aim",
+            "chain_arrow",
+            "chain_arrow",
+            "chain_arrow",
+            "chain_arrow",
+            "aimed_shot",
+            "woodcraft",
+            "chain_arrow",
+            "aimed_shot",
+            "steady_aim",
+            "steady_aim",
+            "woodcraft",
+            "woodcraft",
+            "woodcraft",
+            "woodland_marksman",
+            "woodland_marksman",
+            "woodland_marksman"
+          ],
+          "items": [
+            "blade",
+            "twinfang-blade",
+            "hunters-bow",
+            "duelists-edge",
+            "stormfang-blade",
+            "slayer-bow",
+            {
+              "if": "dying",
+              "then": [
+                "wooden-shield",
+                "bulwark-shield"
+              ],
+              "else": [
+                "crimson-blade"
+              ]
+            }
+          ],
+          "tips": [
+            "Twinfang Blade adds a fourth strike. Each hit can bounce with Chain Arrow and adds to Steady Aim.",
+            "If you die often, take Bulwark Shield instead of Crimson Blade for the last slot."
+          ]
+        },
+        {
+          "id": "farmer",
+          "name": "Bounty farmer",
+          "when": "Pick this when you hold a lane alone or the enemy does not contest it. Chain Arrow kills groups of creeps, and Bounty Bow pays more for each kill.",
+          "skills": [
+            "aimed_shot",
+            "aimed_shot",
+            "steady_aim",
+            "aimed_shot",
+            "chain_arrow",
+            "chain_arrow",
+            "chain_arrow",
+            "chain_arrow",
+            "steady_aim",
+            "aimed_shot",
+            "chain_arrow",
+            "steady_aim",
+            "steady_aim",
+            "woodland_marksman",
+            "woodland_marksman",
+            "woodland_marksman",
+            "woodland_marksman",
+            "woodcraft",
+            "woodcraft",
+            "woodcraft"
+          ],
+          "items": [
+            "hunters-bow",
+            "bounty-bow",
+            "blade",
+            "twinfang-blade",
+            "duelists-edge",
+            "stormfang-blade",
+            {
+              "if": "behind",
+              "then": [
+                "wooden-shield",
+                "bulwark-shield"
+              ],
+              "else": [
+                "crimson-blade"
+              ]
+            }
+          ],
+          "tips": [
+            "Buy Bounty Bow first. It pays for itself after about 50 creep kills, and it adds vision.",
+            "Save gold for Duelist's Edge. Stormfang Blade then costs only 16 gold more."
+          ]
+        },
+        {
+          "id": "forester",
+          "name": "Forest guard",
+          "when": "Pick this against a Duelist or a Rider. Woodcraft first makes you hard to hit in forest, and Breaker Blade Dazes the divers that you hit.",
+          "skills": [
+            "woodcraft",
+            "aimed_shot",
+            "woodcraft",
+            "woodcraft",
+            "chain_arrow",
+            "chain_arrow",
+            "woodcraft",
+            "chain_arrow",
+            "chain_arrow",
+            "aimed_shot",
+            "chain_arrow",
+            "aimed_shot",
+            "aimed_shot",
+            "steady_aim",
+            "steady_aim",
+            "steady_aim",
+            "steady_aim",
+            "woodland_marksman",
+            "woodland_marksman",
+            "woodland_marksman"
+          ],
+          "items": [
+            "blade",
+            "iron-rivet",
+            "breaker-blade",
+            "wooden-shield",
+            "bulwark-shield",
+            {
+              "if": "ahead",
+              "then": [
+                "duelists-edge"
+              ],
+              "else": [
+                "twinfang-blade"
+              ]
+            }
+          ],
+          "tips": [
+            "Fight from forest hexes. At Woodcraft 4 you are hidden there until an enemy stands next to you.",
+            "Attack the diver first on your turn. Daze stops it from attacking on its next turn."
+          ]
+        }
+      ]
+    },
+    "CP_Hero_Pyromancer": {
+      "pick": {
+        "if": "magic_heavy",
+        "then": {
+          "spellshield": 7,
+          "inferno": 3
+        },
+        "else": {
+          "if": "divers",
+          "then": {
+            "frostbite": 6,
+            "inferno": 4
+          },
+          "else": {
+            "inferno": 8,
+            "frostbite": 2
+          }
+        }
+      },
+      "guides": [
+        {
+          "id": "inferno",
+          "name": "Inferno burst",
+          "when": "Pick this when the enemy cannot reach you easily. Critical hits and Fireburst splash punish heroes that stand next to their creeps.",
+          "skills": [
+            "ember_brand",
+            "ember_brand",
+            "flame_mastery",
+            "ember_brand",
+            "fireburst",
+            "fireburst",
+            "fireburst",
+            "fireburst",
+            "searing_heat",
+            "ember_brand",
+            "fireburst",
+            "flame_mastery",
+            "flame_mastery",
+            "flame_mastery",
+            "searing_heat",
+            "searing_heat",
+            "searing_heat",
+            "spellshield",
+            "spellshield",
+            "spellshield"
+          ],
+          "items": [
+            "oak-staff",
+            "iron-rivet",
+            "starshard-staff",
+            "soulleech-staff",
+            "eclipse-staff",
+            {
+              "if": "magic_heavy",
+              "then": [
+                "cloak",
+                "spellguard-cloak"
+              ],
+              "else": [
+                "wooden-shield",
+                "bulwark-shield"
+              ]
+            },
+            "ironclad-greaves"
+          ],
+          "tips": [
+            "Each Fireburst splash also applies Ember Brand.",
+            "Your cold resistance is low. Against a Frostcaller, take Spellguard Cloak."
+          ]
+        },
+        {
+          "id": "frostbite",
+          "name": "Frostbite kiter",
+          "when": "Pick this against a Duelist or a Rider. Frostbite Staff Slows each hero that you hit, so it moves and hits for half on its next turn.",
+          "skills": [
+            "flame_mastery",
+            "ember_brand",
+            "flame_mastery",
+            "flame_mastery",
+            "fireburst",
+            "fireburst",
+            "fireburst",
+            "fireburst",
+            "flame_mastery",
+            "ember_brand",
+            "fireburst",
+            "ember_brand",
+            "ember_brand",
+            "searing_heat",
+            "searing_heat",
+            "searing_heat",
+            "searing_heat",
+            "spellshield",
+            "spellshield",
+            "spellshield"
+          ],
+          "items": [
+            "oak-staff",
+            "cloak",
+            "frostbite-staff",
+            "wooden-shield",
+            "bulwark-shield",
+            {
+              "if": "ahead",
+              "then": [
+                "starshard-staff"
+              ],
+              "else": [
+                "soulleech-staff"
+              ]
+            }
+          ],
+          "tips": [
+            "Hit the diver before it reaches you. A Slowed Rider moves only half as far.",
+            "If you are behind, take Soulleech Staff to heal in fights."
+          ]
+        },
+        {
+          "id": "spellshield",
+          "name": "Spellshield duelist",
+          "when": "Pick this when most enemy heroes use magic. Spellshield and Snare Staff resist their spells, and Pin keeps them in your Fireburst range.",
+          "skills": [
+            "ember_brand",
+            "spellshield",
+            "ember_brand",
+            "spellshield",
+            "fireburst",
+            "fireburst",
+            "fireburst",
+            "fireburst",
+            "ember_brand",
+            "spellshield",
+            "fireburst",
+            "ember_brand",
+            "spellshield",
+            "flame_mastery",
+            "flame_mastery",
+            "flame_mastery",
+            "flame_mastery",
+            "searing_heat",
+            "searing_heat",
+            "searing_heat"
+          ],
+          "items": [
+            "oak-staff",
+            "cloak",
+            "snare-staff",
+            "iron-rivet",
+            "spellguard-cloak",
+            "starshard-staff"
+          ],
+          "tips": [
+            "Snare Staff and Spellguard Cloak give 27% magical resistance together.",
+            "Searing Heat comes last here. Enemy casters often have Spellshield or Beacon."
+          ]
+        }
+      ]
+    },
+    "CP_Hero_Shieldbearer": {
+      "pick": {
+        "if": "magic_heavy",
+        "then": {
+          "spellwall": 8,
+          "anchor": 2
+        },
+        "else": {
+          "if": "solo_lane",
+          "then": {
+            "anchor": 7,
+            "breaker": 3
+          },
+          "else": {
+            "anchor": 5,
+            "breaker": 5
+          }
+        }
+      },
+      "guides": [
+        {
+          "id": "anchor",
+          "name": "Guard anchor",
+          "when": "Pick this against physical heroes. Guard Aura and your shield items make allies near you hard to kill.",
+          "skills": [
+            "shield_lock",
+            "shock",
+            "guard_aura",
+            "shield_lock",
+            "aftershock",
+            "aftershock",
+            "aftershock",
+            "aftershock",
+            "shock",
+            "fortitude",
+            "aftershock",
+            "shock",
+            "shock",
+            "shield_lock",
+            "shield_lock",
+            "guard_aura",
+            "guard_aura",
+            "guard_aura",
+            "fortitude",
+            "fortitude"
+          ],
+          "items": [
+            "marching-boots",
+            "iron-rivet",
+            "ironclad-greaves",
+            "wooden-shield",
+            "bulwark-shield",
+            "blade",
+            "breaker-blade"
+          ],
+          "tips": [
+            "Shield Lock gives temporary HP each time an enemy attacks you, so stand where they must attack you first.",
+            "You have only 4 movement. Ironclad Greaves first help you keep up with the creep wave."
+          ]
+        },
+        {
+          "id": "spellwall",
+          "name": "Spell wall",
+          "when": "Pick this when most enemy heroes use magic. You take 25% more fire damage and 10% more cold damage, so take magical resistance first.",
+          "skills": [
+            "fortitude",
+            "shield_lock",
+            "fortitude",
+            "shield_lock",
+            "aftershock",
+            "aftershock",
+            "fortitude",
+            "aftershock",
+            "aftershock",
+            "fortitude",
+            "aftershock",
+            "shield_lock",
+            "shield_lock",
+            "shock",
+            "shock",
+            "shock",
+            "shock",
+            "guard_aura",
+            "guard_aura",
+            "guard_aura"
+          ],
+          "items": [
+            "cloak",
+            "iron-rivet",
+            "spellguard-cloak",
+            "marching-boots",
+            "wardwalker-boots",
+            "blade",
+            "breaker-blade"
+          ],
+          "tips": [
+            "Guard Aura does not reduce magical damage. Take it last in this build."
+          ]
+        },
+        {
+          "id": "breaker",
+          "name": "Aftershock breaker",
+          "when": "Pick this when your team fights often. Each mace hit sends an Aftershock, so the extra strike from Twinfang Blade adds a third ring of damage per attack.",
+          "skills": [
+            "shock",
+            "shield_lock",
+            "shock",
+            "shock",
+            "aftershock",
+            "aftershock",
+            "aftershock",
+            "aftershock",
+            "shock",
+            "shield_lock",
+            "aftershock",
+            "shield_lock",
+            "shield_lock",
+            "fortitude",
+            "fortitude",
+            "fortitude",
+            "fortitude",
+            "guard_aura",
+            "guard_aura",
+            "guard_aura"
+          ],
+          "items": [
+            "blade",
+            "iron-rivet",
+            "breaker-blade",
+            "twinfang-blade",
+            {
+              "if": "magic_heavy",
+              "then": [
+                "cloak",
+                "spellguard-cloak"
+              ],
+              "else": [
+                "marching-boots",
+                "ironclad-greaves"
+              ]
+            }
+          ],
+          "tips": [
+            "Attack the enemy in the middle of a group. Aftershock hits the enemies near you and near your target."
+          ]
+        }
+      ]
+    },
+    "CP_Hero_Duelist": {
+      "pick": {
+        "if": "magic_heavy",
+        "then": {
+          "skirmisher": 7,
+          "assassin": 3
+        },
+        "else": {
+          "if": "ranged_heavy",
+          "then": {
+            "skirmisher": 5,
+            "assassin": 5
+          },
+          "else": {
+            "parry": 6,
+            "assassin": 4
+          }
+        }
+      },
+      "guides": [
+        {
+          "id": "assassin",
+          "name": "Critical assassin",
+          "when": "Pick this when you can reach a weak enemy hero. Critical Strike and Stormfang Blade kill a hero in one attack.",
+          "skills": [
+            "blade_mastery",
+            "blade_mastery",
+            "evasion",
+            "parry",
+            "critical_strike",
+            "evasion",
+            "critical_strike",
+            "critical_strike",
+            "critical_strike",
+            "blade_mastery",
+            "critical_strike",
+            "blade_mastery",
+            "evasion",
+            "evasion",
+            "parry",
+            "parry",
+            "parry",
+            "ghost_step",
+            "ghost_step",
+            "ghost_step"
+          ],
+          "items": [
+            "blade",
+            "twinfang-blade",
+            "duelists-edge",
+            "stormfang-blade",
+            {
+              "if": "dying",
+              "then": [
+                "wooden-shield",
+                "bulwark-shield"
+              ],
+              "else": [
+                "crimson-blade"
+              ]
+            },
+            "ironclad-greaves"
+          ],
+          "tips": [
+            "You start with 28 HP. Wait until the enemy hero is low or alone before you go in.",
+            "If you die often, take Bulwark Shield before Crimson Blade."
+          ]
+        },
+        {
+          "id": "parry",
+          "name": "Parry brawler",
+          "when": "Pick this against melee heroes. Parry strikes back when a melee enemy misses, and vampirism keeps you alive in long fights.",
+          "skills": [
+            "parry",
+            "blade_mastery",
+            "parry",
+            "evasion",
+            "critical_strike",
+            "parry",
+            "evasion",
+            "critical_strike",
+            "parry",
+            "critical_strike",
+            "critical_strike",
+            "evasion",
+            "evasion",
+            "critical_strike",
+            "blade_mastery",
+            "blade_mastery",
+            "blade_mastery",
+            "ghost_step",
+            "ghost_step",
+            "ghost_step"
+          ],
+          "items": [
+            "blade",
+            "iron-rivet",
+            "crimson-blade",
+            "duelists-edge",
+            "bloodfang-blade",
+            "wooden-shield",
+            "bulwark-shield",
+            "marching-boots",
+            "ironclad-greaves"
+          ],
+          "tips": [
+            "Parry and Evasion work together. Each melee miss can start an extra strike.",
+            "Bloodfang Blade adds critical hits to the vampirism of Crimson Blade."
+          ]
+        },
+        {
+          "id": "skirmisher",
+          "name": "Backline diver",
+          "when": "Pick this against ranged heroes or casters. Ghost Step and Fleetstep Boots get you to them, and Spellguard Cloak keeps you alive against their spells.",
+          "skills": [
+            "ghost_step",
+            "blade_mastery",
+            "evasion",
+            "ghost_step",
+            "critical_strike",
+            "evasion",
+            "critical_strike",
+            "critical_strike",
+            "critical_strike",
+            "ghost_step",
+            "critical_strike",
+            "blade_mastery",
+            "evasion",
+            "evasion",
+            "blade_mastery",
+            "blade_mastery",
+            "ghost_step",
+            "parry",
+            "parry",
+            "parry"
+          ],
+          "items": [
+            "blade",
+            "cloak",
+            "duelists-edge",
+            "spellguard-cloak",
+            "marching-boots",
+            "fleetstep-boots"
+          ],
+          "tips": [
+            "Parry does nothing against ranged attacks, so it comes last here.",
+            "At Ghost Step 4 you ignore zones of control and can walk past the enemy front line."
+          ]
+        }
+      ]
+    },
+    "CP_Hero_Rider": {
+      "pick": {
+        "if": "pierce_heavy",
+        "then": {
+          "guarded": 6,
+          "finisher": 4
+        },
+        "else": {
+          "if": "solo_lane",
+          "then": {
+            "sweeper": 5,
+            "finisher": 5
+          },
+          "else": {
+            "finisher": 7,
+            "sweeper": 3
+          }
+        }
+      },
+      "guides": [
+        {
+          "id": "finisher",
+          "name": "Momentum finisher",
+          "when": "Pick this when you can fight often. Each kill gives a follow-up move and attack, so finish weak heroes and creeps in a chain.",
+          "skills": [
+            "lance_charge",
+            "trailblazer",
+            "lance_charge",
+            "second_wind",
+            "momentum",
+            "momentum",
+            "lance_charge",
+            "momentum",
+            "lance_charge",
+            "momentum",
+            "momentum",
+            "trailblazer",
+            "recon",
+            "recon",
+            "recon",
+            "recon",
+            "second_wind",
+            "second_wind",
+            "second_wind",
+            "trailblazer"
+          ],
+          "items": [
+            "blade",
+            "iron-rivet",
+            "crimson-blade",
+            "twinfang-blade",
+            "crimson-reaver",
+            "duelists-edge",
+            {
+              "if": "magic_heavy",
+              "then": [
+                "cloak",
+                "spellguard-cloak"
+              ],
+              "else": [
+                "wooden-shield",
+                "bulwark-shield"
+              ]
+            }
+          ],
+          "tips": [
+            "Use Lance Charge only on a target that it can kill. The counterattack also deals more damage."
+          ]
+        },
+        {
+          "id": "sweeper",
+          "name": "Creep sweeper",
+          "when": "Pick this when you hold a lane alone. Slayer Bow makes creep kills easy, and each kill gives Momentum a follow-up.",
+          "skills": [
+            "lance_charge",
+            "second_wind",
+            "lance_charge",
+            "second_wind",
+            "momentum",
+            "momentum",
+            "momentum",
+            "momentum",
+            "lance_charge",
+            "lance_charge",
+            "momentum",
+            "second_wind",
+            "second_wind",
+            "trailblazer",
+            "trailblazer",
+            "trailblazer",
+            "trailblazer",
+            "recon",
+            "recon",
+            "recon"
+          ],
+          "items": [
+            "hunters-bow",
+            "iron-rivet",
+            "slayer-bow",
+            "blade",
+            "crimson-blade",
+            "twinfang-blade",
+            "crimson-reaver",
+            {
+              "if": "pierce_heavy",
+              "then": [
+                "wooden-shield",
+                "bulwark-shield"
+              ],
+              "else": [
+                "marching-boots",
+                "fleetstep-boots"
+              ]
+            }
+          ],
+          "tips": [
+            "Kill a creep, move, and kill the next one. With Momentum 4 you can clear most of a wave in one turn."
+          ]
+        },
+        {
+          "id": "guarded",
+          "name": "Pierce guard",
+          "when": "Pick this when most enemy heroes use pierce weapons. Horses take 25% more pierce damage, so take physical resistance first.",
+          "skills": [
+            "second_wind",
+            "lance_charge",
+            "second_wind",
+            "lance_charge",
+            "momentum",
+            "momentum",
+            "second_wind",
+            "momentum",
+            "lance_charge",
+            "momentum",
+            "momentum",
+            "lance_charge",
+            "second_wind",
+            "trailblazer",
+            "trailblazer",
+            "trailblazer",
+            "trailblazer",
+            "recon",
+            "recon",
+            "recon"
+          ],
+          "items": [
+            "wooden-shield",
+            "iron-rivet",
+            "bulwark-shield",
+            "padded-vest",
+            "bastion-shield",
+            "blade",
+            "crimson-blade",
+            "marching-boots",
+            "ironclad-greaves"
+          ],
+          "tips": [
+            "Bastion Shield cancels most of your pierce weakness. Then the spears and arrows of the enemy hit you like any other hero."
+          ]
+        }
+      ]
+    },
+    "CP_Hero_Javelineer": {
+      "pick": {
+        "if": "divers",
+        "then": {
+          "kiter": 6,
+          "skirmisher": 4
+        },
+        "else": {
+          "if": "solo_lane",
+          "then": {
+            "clearer": 5,
+            "skirmisher": 5
+          },
+          "else": {
+            "skirmisher": 7,
+            "clearer": 3
+          }
+        }
+      },
+      "guides": [
+        {
+          "id": "skirmisher",
+          "name": "Front-line skirmisher",
+          "when": "Pick this for a normal lane. Javelin Fan hits the enemy front line, and Breaker Blade Dazes the heroes in it.",
+          "skills": [
+            "javelin_mastery",
+            "kite",
+            "javelin_mastery",
+            "kite",
+            "javelin_fan",
+            "javelin_fan",
+            "javelin_mastery",
+            "javelin_fan",
+            "javelin_fan",
+            "javelin_mastery",
+            "javelin_fan",
+            "kite",
+            "kite",
+            "pinpoint_throw",
+            "pinpoint_throw",
+            "pinpoint_throw",
+            "pinpoint_throw",
+            "field_armor",
+            "field_armor",
+            "field_armor"
+          ],
+          "items": [
+            "blade",
+            "padded-vest",
+            "breaker-blade",
+            "twinfang-blade",
+            {
+              "if": "magic_heavy",
+              "then": [
+                "cloak",
+                "spellguard-cloak"
+              ],
+              "else": [
+                "marching-boots",
+                "ironclad-greaves"
+              ]
+            }
+          ],
+          "tips": [
+            "Twinfang Blade gives a third javelin. Each hit fans out to both front flanks."
+          ]
+        },
+        {
+          "id": "clearer",
+          "name": "Wave clearer",
+          "when": "Pick this when you hold a lane alone. Javelin Fan and Harvest Bow hit three creeps per throw, so you push waves fast.",
+          "skills": [
+            "javelin_mastery",
+            "pinpoint_throw",
+            "javelin_mastery",
+            "pinpoint_throw",
+            "javelin_fan",
+            "javelin_fan",
+            "javelin_fan",
+            "javelin_fan",
+            "javelin_mastery",
+            "javelin_mastery",
+            "javelin_fan",
+            "pinpoint_throw",
+            "pinpoint_throw",
+            "kite",
+            "kite",
+            "kite",
+            "kite",
+            "field_armor",
+            "field_armor",
+            "field_armor"
+          ],
+          "items": [
+            "hunters-bow",
+            "iron-rivet",
+            "harvest-bow",
+            "blade",
+            "twinfang-blade",
+            "duelists-edge",
+            "stormfang-blade",
+            {
+              "if": "magic_heavy",
+              "then": [
+                "cloak",
+                "spellguard-cloak"
+              ],
+              "else": [
+                "marching-boots",
+                "ironclad-greaves"
+              ]
+            }
+          ],
+          "tips": [
+            "Harvest Cleave works only when you attack a creep. Javelin Fan also works against heroes."
+          ]
+        },
+        {
+          "id": "kiter",
+          "name": "Kiter",
+          "when": "Pick this against a Duelist or a Rider. Kite and Fleetstep Boots keep you out of their reach, and Daze stops the ones that you hit.",
+          "skills": [
+            "kite",
+            "javelin_mastery",
+            "kite",
+            "kite",
+            "javelin_fan",
+            "javelin_fan",
+            "kite",
+            "javelin_fan",
+            "javelin_fan",
+            "field_armor",
+            "javelin_fan",
+            "field_armor",
+            "field_armor",
+            "javelin_mastery",
+            "javelin_mastery",
+            "javelin_mastery",
+            "field_armor",
+            "pinpoint_throw",
+            "pinpoint_throw",
+            "pinpoint_throw"
+          ],
+          "items": [
+            "blade",
+            "iron-rivet",
+            "breaker-blade",
+            "marching-boots",
+            "fleetstep-boots",
+            "wooden-shield",
+            "bulwark-shield"
+          ],
+          "tips": [
+            "Throw, then move away with the movement from Kite. A diver must then use its whole turn to reach you."
+          ]
+        }
+      ]
+    },
+    "CP_Hero_General": {
+      "pick": {
+        "if": "magic_heavy",
+        "then": {
+          "spellbanner": 8,
+          "banner": 2
+        },
+        "else": {
+          "banner": 8,
+          "spellbanner": 2
+        }
+      },
+      "guides": [
+        {
+          "id": "banner",
+          "name": "Banner rush",
+          "when": "Pick this against physical heroes. Rush Banner Buckler so that your hero and creeps next to you heal each turn.",
+          "skills": [
+            "leadership",
+            "formation",
+            "good_fortune",
+            "leadership",
+            "grand_rally",
+            "grand_rally",
+            "formation",
+            "grand_rally",
+            "good_fortune",
+            "grand_rally",
+            "grand_rally",
+            "leadership",
+            "leadership",
+            "formation",
+            "formation",
+            "good_fortune",
+            "good_fortune",
+            "reserve_orders",
+            "reserve_orders",
+            "reserve_orders"
+          ],
+          "items": [
+            "wooden-shield",
+            "field-dressing",
+            "field-dressing",
+            "healing-charm",
+            "banner-buckler",
+            "marching-boots",
+            "ironclad-greaves",
+            {
+              "if": "divers",
+              "then": [
+                "blade",
+                "breaker-blade"
+              ],
+              "else": [
+                "blade",
+                "crimson-blade"
+              ]
+            }
+          ],
+          "tips": [
+            "Banner Buckler heals allied creeps too. Keep the wave alive and it pushes for you.",
+            "Against a Duelist or a Rider, take Breaker Blade. Daze stops them from attacking your carry."
+          ]
+        },
+        {
+          "id": "spellbanner",
+          "name": "Spell banner",
+          "when": "Pick this when most enemy heroes use magic. Formation reduces all damage, and Spellguard Cloak covers the rest.",
+          "skills": [
+            "formation",
+            "leadership",
+            "formation",
+            "good_fortune",
+            "grand_rally",
+            "formation",
+            "grand_rally",
+            "grand_rally",
+            "formation",
+            "grand_rally",
+            "grand_rally",
+            "leadership",
+            "leadership",
+            "leadership",
+            "good_fortune",
+            "good_fortune",
+            "good_fortune",
+            "reserve_orders",
+            "reserve_orders",
+            "reserve_orders"
+          ],
+          "items": [
+            "cloak",
+            "field-dressing",
+            "field-dressing",
+            "healing-charm",
+            "banner-buckler",
+            "iron-rivet",
+            "spellguard-cloak",
+            "marching-boots",
+            "wardwalker-boots"
+          ],
+          "tips": [
+            "Formation 4 with Field Command gives allies 25% resistance to all damage types."
+          ]
+        }
+      ]
+    },
+    "CP_Hero_Frostcaller": {
+      "pick": {
+        "if": "control",
+        "then": {
+          "mender": 8,
+          "frostlock": 2
+        },
+        "else": {
+          "if": "divers",
+          "then": {
+            "frostlock": 6,
+            "mender": 4
+          },
+          "else": {
+            "if": "magic_heavy",
+            "then": {
+              "rime": 6,
+              "mender": 4
+            },
+            "else": {
+              "mender": 7,
+              "frostlock": 3
+            }
+          }
+        }
+      },
+      "guides": [
+        {
+          "id": "mender",
+          "name": "Mender rush",
+          "when": "Pick this against Burn, Daze, Slow or Pin. Rush Mender's Staff to heal 4 HP and cleanse allies next to you each turn.",
+          "skills": [
+            "frost_mend",
+            "cold_snap",
+            "frost_mend",
+            "frost_mend",
+            "winter_dread",
+            "frost_mend",
+            "winter_dread",
+            "winter_dread",
+            "winter_dread",
+            "rime_armor",
+            "winter_dread",
+            "cold_snap",
+            "cold_snap",
+            "cold_snap",
+            "rime_armor",
+            "rime_armor",
+            "rime_armor",
+            "frozen_crossing",
+            "frozen_crossing",
+            "frozen_crossing"
+          ],
+          "items": [
+            "oak-staff",
+            "field-dressing",
+            "field-dressing",
+            "healing-charm",
+            "menders-staff",
+            "wooden-shield",
+            "healing-charm",
+            "banner-buckler",
+            {
+              "if": "magic_heavy",
+              "then": [
+                "cloak",
+                "spellguard-cloak"
+              ],
+              "else": [
+                "marching-boots",
+                "ironclad-greaves"
+              ]
+            }
+          ],
+          "tips": [
+            "Frost Mend 4 also cleanses. Get it on pick 6 so that your heal and the staff both remove Burn.",
+            "Save gold for Mender's Staff. Do not buy boots first."
+          ]
+        },
+        {
+          "id": "frostlock",
+          "name": "Frost lock",
+          "when": "Pick this against a Duelist or a Rider. Winter Dread and Frostbite Staff cut their damage, and Bulwark Shield keeps you alive.",
+          "skills": [
+            "frost_mend",
+            "rime_armor",
+            "frost_mend",
+            "rime_armor",
+            "winter_dread",
+            "winter_dread",
+            "winter_dread",
+            "winter_dread",
+            "frost_mend",
+            "rime_armor",
+            "winter_dread",
+            "frost_mend",
+            "rime_armor",
+            "cold_snap",
+            "cold_snap",
+            "cold_snap",
+            "cold_snap",
+            "frozen_crossing",
+            "frozen_crossing",
+            "frozen_crossing"
+          ],
+          "items": [
+            "oak-staff",
+            "cloak",
+            "frostbite-staff",
+            "wooden-shield",
+            "bulwark-shield",
+            "healing-charm",
+            "menders-staff"
+          ],
+          "tips": [
+            "A Slowed diver deals half damage. With Winter Dread it deals even less.",
+            "Frozen Crossing takes movement from enemies near you. Use it to stop a Rider."
+          ]
+        },
+        {
+          "id": "rime",
+          "name": "Spell ward healer",
+          "when": "Pick this when most enemy heroes use magic. Snare Staff and Spellguard Cloak resist their spells, and Pin keeps them in range of your team.",
+          "skills": [
+            "frost_mend",
+            "cold_snap",
+            "frost_mend",
+            "frost_mend",
+            "winter_dread",
+            "winter_dread",
+            "winter_dread",
+            "winter_dread",
+            "frost_mend",
+            "cold_snap",
+            "winter_dread",
+            "cold_snap",
+            "cold_snap",
+            "rime_armor",
+            "rime_armor",
+            "rime_armor",
+            "rime_armor",
+            "frozen_crossing",
+            "frozen_crossing",
+            "frozen_crossing"
+          ],
+          "items": [
+            "oak-staff",
+            "cloak",
+            "snare-staff",
+            "iron-rivet",
+            "spellguard-cloak",
+            "healing-charm",
+            "banner-buckler"
+          ],
+          "tips": [
+            "Your fire resistance is low. A Pyromancer is the first target for your team."
+          ]
+        }
+      ]
+    },
+    "CP_Hero_Lightkeeper": {
+      "pick": {
+        "if": "magic_heavy",
+        "then": {
+          "beacon": 7,
+          "mender": 3
+        },
+        "else": {
+          "if": "divers",
+          "then": {
+            "blinding": 6,
+            "mender": 4
+          },
+          "else": {
+            "mender": 7,
+            "blinding": 3
+          }
+        }
+      },
+      "guides": [
+        {
+          "id": "mender",
+          "name": "Radiant mender",
+          "when": "Pick this for a normal lane. Rush Mender's Staff and Radiant Mend to keep your lane partner healthy.",
+          "skills": [
+            "radiant_mend",
+            "radiant_mend",
+            "beacon",
+            "radiant_mend",
+            "blinding_light",
+            "radiant_mend",
+            "blinding_light",
+            "blinding_light",
+            "blinding_light",
+            "blessed_march",
+            "blinding_light",
+            "beacon",
+            "beacon",
+            "beacon",
+            "blessed_march",
+            "blessed_march",
+            "blessed_march",
+            "guiding_light",
+            "guiding_light",
+            "guiding_light"
+          ],
+          "items": [
+            "oak-staff",
+            "field-dressing",
+            "field-dressing",
+            "healing-charm",
+            "menders-staff",
+            "wooden-shield",
+            "healing-charm",
+            "banner-buckler",
+            "marching-boots",
+            "ironclad-greaves"
+          ],
+          "tips": [
+            "Mender's Staff and Banner Buckler heal allies next to you 6 HP each turn together."
+          ]
+        },
+        {
+          "id": "beacon",
+          "name": "Beacon ward",
+          "when": "Pick this when most enemy heroes use magic. Beacon and Spellguard Cloak make your team resist their spells.",
+          "skills": [
+            "beacon",
+            "radiant_mend",
+            "beacon",
+            "beacon",
+            "blinding_light",
+            "beacon",
+            "radiant_mend",
+            "radiant_mend",
+            "blinding_light",
+            "radiant_mend",
+            "blinding_light",
+            "blinding_light",
+            "blinding_light",
+            "blessed_march",
+            "blessed_march",
+            "blessed_march",
+            "blessed_march",
+            "guiding_light",
+            "guiding_light",
+            "guiding_light"
+          ],
+          "items": [
+            "oak-staff",
+            "cloak",
+            "healing-charm",
+            "menders-staff",
+            "iron-rivet",
+            "spellguard-cloak",
+            "marching-boots",
+            "wardwalker-boots"
+          ],
+          "tips": [
+            "Beacon 4 gives allies near you 20% magical resistance."
+          ]
+        },
+        {
+          "id": "blinding",
+          "name": "Blinding guard",
+          "when": "Pick this against a Duelist or a Rider. Blinding Light makes their attacks miss, and Bulwark Shield keeps you alive when they reach you.",
+          "skills": [
+            "radiant_mend",
+            "radiant_mend",
+            "blessed_march",
+            "radiant_mend",
+            "blinding_light",
+            "blinding_light",
+            "blinding_light",
+            "blinding_light",
+            "radiant_mend",
+            "blessed_march",
+            "blinding_light",
+            "blessed_march",
+            "blessed_march",
+            "beacon",
+            "beacon",
+            "beacon",
+            "beacon",
+            "guiding_light",
+            "guiding_light",
+            "guiding_light"
+          ],
+          "items": [
+            "wooden-shield",
+            "field-dressing",
+            "field-dressing",
+            "healing-charm",
+            "banner-buckler",
+            "iron-rivet",
+            "bulwark-shield",
+            "oak-staff",
+            "menders-staff"
+          ],
+          "tips": [
+            "Blinding Light also helps your carry. Enemies near you miss your allies more often."
+          ]
+        }
+      ]
+    }
+  }
+}

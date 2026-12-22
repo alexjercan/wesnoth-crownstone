@@ -1,6 +1,7 @@
 -- Checks that six AI-controlled heroes play a 3v3 match: shop, upgrade, farm and leave the fountain.
 local shop = wesnoth.require("~add-ons/wesnoth-crownstone/lua/shop.lua")
 local plan = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_ai_plan.lua")
+local ai_state = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_ai_state.lua")
 local progression = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
 local CHECK_TURN = 45 -- Match HERO_AI_TURNS in scripts/smoke_test.py.
 local SIDES = { 1, 2, 3, 4, 5, 6 }
@@ -13,10 +14,11 @@ local function hero_of(side)
     return stored and wesnoth.units.create(stored)
 end
 
--- The hero took its picks in build order. A branch rank can lag behind the
+-- The hero took its picks in its guide's order. A branch rank can lag behind the
 -- order only when a later pick was not yet legal.
 local function check_build(hero)
-    local order = assert(plan.upgrades[hero.type], "No AI build order for " .. hero.type)
+    local guide = assert(plan.guide(hero), "No AI guide for " .. hero.type)
+    local order = guide.skills
     local rank, counts = progression.hero_rank(hero), {}
     for i = 1, rank do counts[order[i]] = (counts[order[i]] or 0) + 1 end
     for branch, count in pairs(counts) do
@@ -26,57 +28,75 @@ local function check_build(hero)
     end
 end
 
--- Every build order names real branches, takes 20 picks, and stays within
--- each branch's ranks. Every shopping list names real items.
-local function check_plans()
-    for id, order in pairs(plan.upgrades) do
-        local hero = assert(progression.catalog[id], "Unknown hero in AI builds: " .. id)
-        local limits, counts = {}, {}
-        for _, branch in ipairs(hero.branches) do limits[branch.id] = #branch.ranks end
-        assert(#order == 20, id .. " build order must have 20 picks")
-        for _, branch in ipairs(order) do
-            counts[branch] = (counts[branch] or 0) + 1
-            assert(limits[branch] and counts[branch] <= limits[branch], id .. " has an invalid pick: " .. branch)
+-- Every flat item list through the if steps of a guide.
+local function item_paths(steps)
+    local result = { {} }
+    for _, step in ipairs(steps) do
+        local tails = { { step } }
+        if type(step) ~= "string" then
+            tails = item_paths(step.yes)
+            for _, tail in ipairs(item_paths(step.no)) do tails[#tails + 1] = tail end
         end
-        for _, item in ipairs(assert(plan.items[id], "No AI shopping list for " .. id)) do
-            assert(shop.catalog.by_id[item], id .. " lists an unknown item: " .. item)
+        local extended = {}
+        for _, prefix in ipairs(result) do
+            for _, tail in ipairs(tails) do
+                local copy = { table.unpack(prefix) }
+                for _, id in ipairs(tail) do copy[#copy + 1] = id end
+                extended[#extended + 1] = copy
+            end
         end
+        result = extended
     end
+    return result
 end
 
--- Walk each shopping list with unlimited gold. A recipe uses held ingredients
--- and takes the slot of the first one. Every purchase must find a slot, and no
--- component may stay in the final three slots.
-local function check_plan_slots()
-    for id, list in pairs(plan.items) do
-        local slots = {}
-        for _, item_id in ipairs(list) do
-            local item, needed = shop.catalog.by_id[item_id], {}
-            for _, ingredient in ipairs(item.recipe and item.recipe.ingredients or {}) do
-                needed[ingredient.id] = (needed[ingredient.id] or 0) + ingredient.count
+-- Every hero has guides. Each skill order names real branches, takes 20 picks
+-- and stays within each branch's ranks. Every item path names real items, finds
+-- a slot for each purchase, and ends with three finished items.
+local function check_guides()
+    for id, hero in pairs(progression.catalog) do
+        local entry = assert(plan.guides.heroes[id], "No AI guides for " .. id)
+        local limits = {}
+        for _, branch in ipairs(hero.branches) do limits[branch.id] = #branch.ranks end
+        for guide_id, guide in pairs(entry.guides) do
+            local name, counts = id .. "/" .. guide_id, {}
+            assert(#guide.skills == 20, name .. " skill order must have 20 picks")
+            for _, branch in ipairs(guide.skills) do
+                counts[branch] = (counts[branch] or 0) + 1
+                assert(limits[branch] and counts[branch] <= limits[branch], name .. " has an invalid pick: " .. branch)
             end
-            local destination
-            for i = 1, 3 do
-                local held = slots[i]
-                if held and (needed[held] or 0) > 0 then
-                    needed[held] = needed[held] - 1
-                    slots[i] = nil
-                    destination = destination or i
+            for _, list in ipairs(item_paths(guide.items)) do
+                local slots = {}
+                for _, item_id in ipairs(list) do
+                    local item, needed = assert(shop.catalog.by_id[item_id], name .. " lists an unknown item: " .. item_id), {}
+                    for _, ingredient in ipairs(item.recipe and item.recipe.ingredients or {}) do
+                        needed[ingredient.id] = (needed[ingredient.id] or 0) + ingredient.count
+                    end
+                    local destination
+                    for i = 1, 3 do
+                        local held = slots[i]
+                        if held and (needed[held] or 0) > 0 then
+                            needed[held] = needed[held] - 1
+                            slots[i] = nil
+                            destination = destination or i
+                        end
+                    end
+                    for i = 1, 3 do destination = destination or (not slots[i] and i or nil) end
+                    assert(destination, name .. " has no free slot for " .. item_id)
+                    slots[destination] = item_id
+                end
+                for i = 1, 3 do
+                    local held = assert(slots[i], name .. " ends with an empty slot")
+                    assert(shop.catalog.by_id[held].recipe, name .. " ends with a component: " .. held)
                 end
             end
-            for i = 1, 3 do destination = destination or (not slots[i] and i or nil) end
-            assert(destination, id .. " has no free slot for " .. item_id)
-            slots[destination] = item_id
-        end
-        for i = 1, 3 do
-            local held = assert(slots[i], id .. " ends with an empty slot")
-            assert(shop.catalog.by_id[held].recipe, id .. " ends with a component: " .. held)
         end
     end
 end
 
 local function check_full_inventory_quote()
     local hero = wesnoth.units.create { type = "CP_Hero_Javelineer", side = 1, random_traits = false }
+    hero.variables.cp_ai_guide = "skirmisher"
     hero.variables.cp_shop_inventory = {
         slot1 = "cp254-blade", slot2 = "cp254-wooden-shield", slot3 = "cp254-wooden-shield",
     }
@@ -173,6 +193,67 @@ local function check_live_draft()
     end
 end
 
+-- The lane tree: defend the base first, then an unguarded lane under hard push
+-- while the own lane is calm, then push an open enemy base when ahead.
+local function check_lane_tree()
+    local function action(features)
+        local full = { lane_pressure = 0, other_pressure = 0, other_allies = 0, base_pressure = 0,
+            enemy_barracks_lost = 0, gold_lead = 0 }
+        for name, value in pairs(features) do full[name] = value end
+        full.other_need = full.other_pressure - 3 * full.other_allies
+        return plan.lane_action(full)
+    end
+    local cases = {
+        { {}, "stay" },
+        { { base_pressure = 3 }, "defend_base" },
+        { { base_pressure = 3, other_pressure = 9 }, "defend_base" },
+        { { other_pressure = 4 }, "defend_other" },
+        { { other_pressure = 4, other_allies = 1 }, "stay" },
+        { { other_pressure = 7, other_allies = 1 }, "defend_other" },
+        { { other_pressure = 4, lane_pressure = 2 }, "stay" },
+        { { enemy_barracks_lost = 1, gold_lead = 30 }, "group_push" },
+        { { enemy_barracks_lost = 1, gold_lead = 10 }, "stay" },
+    }
+    for _, case in ipairs(cases) do
+        local got = action(case[1])
+        assert(got == case[2], "Lane tree chose " .. got .. ", want " .. case[2])
+    end
+end
+
+-- Live lane features: two enemy creeps beside the other lane's front tower add
+-- 2 to other_pressure. The creeps are removed again in the same event.
+local function check_lane_features(side)
+    local home = plan.home_lane(side)
+    local other = home == "north" and "south" or "north"
+    local team = wesnoth.sides[side].team_name
+    local foe_side = team == "sw" and 8 or 7
+    local creep_type = team == "sw" and "CP_NE_Creep_0" or "CP_SW_Creep_0"
+    local tower
+    for _, kind in ipairs { "outer_tower", "inner_tower", "base_tower" } do
+        tower = tower or wesnoth.units.get(team .. "_" .. other .. "_" .. kind)
+    end
+    assert(tower, "No front tower in the " .. other .. " lane")
+    local before = ai_state.lane_features(side, home, plan.lane).other_pressure
+    local spawned = {}
+    for i = 1, 2 do
+        local unit = wesnoth.units.create { type = creep_type, side = foe_side, random_traits = false }
+        local x, y = wesnoth.paths.find_vacant_hex(tower.x, tower.y, unit)
+        unit.variables.cp_lane = other
+        wesnoth.units.to_map(unit, x, y)
+        spawned[i] = unit
+    end
+    local after = ai_state.lane_features(side, home, plan.lane)
+    for _, unit in ipairs(spawned) do unit:erase() end
+    assert(after.other_pressure - before >= 2,
+        string.format("Lane pressure did not rise: %d before, %d after", before, after.other_pressure))
+    local features = { lane_pressure = 0, other_pressure = after.other_pressure + 2, other_allies = 0,
+        other_need = after.other_pressure + 2,
+        base_pressure = 0, enemy_barracks_lost = 0, gold_lead = 0 }
+    assert(plan.lane_action(features) == "defend_other", "AI did not switch lanes to defend")
+    wesnoth.log("warn", string.format("Hero AI lane check: other_pressure %d -> %d, action defend_other",
+        before, after.other_pressure))
+end
+
 function wesnoth.wml_actions.cp_test_hero_ai_end_turn()
     local side, turn = wesnoth.current.side, wesnoth.current.turn
     if side > 6 then return end
@@ -180,9 +261,9 @@ function wesnoth.wml_actions.cp_test_hero_ai_end_turn()
     local hero = wesnoth.units.find_on_map { side = side, canrecruit = true }[1]
     if turn == 1 then
         if side == 1 then
-            check_plans()
-            check_plan_slots()
+            check_guides()
             check_full_inventory_quote()
+            check_lane_tree()
             check_draft()
         end
         if side == 6 then check_live_draft() end
@@ -192,8 +273,14 @@ function wesnoth.wml_actions.cp_test_hero_ai_end_turn()
                 assert(stage.id ~= "main_loop", "The stock RCA loop still controls the hero")
             end
         end
-        local list = plan.items[hero.type]
-        assert(shop.inventory(hero)[1] == list[1], "AI hero did not buy its opener on turn 1")
+    end
+    -- The guide waits until every hero is drafted. The opener follows on turn 1
+    -- for the last side to draft and on turn 2 for the others.
+    if turn == 2 and side == 1 then check_lane_features(side) end
+    if turn == 2 and hero then
+        assert(plan.guide(hero), "AI hero has no guide on turn 2")
+        local list = plan.items(hero)
+        assert(shop.inventory(hero)[1] == list[1], "AI hero did not buy its guide opener by turn 2")
         status["opener_" .. side] = hero.variables.cp_ai_shop_step
     end
     if hero then
@@ -212,8 +299,8 @@ function wesnoth.wml_actions.cp_test_hero_ai_end_turn()
         local team = wesnoth.sides[check_side].team_name
         local row = wml.variables["cp_scoreboard.slot_" .. check_side]
         local step = unit.variables.cp_ai_shop_step or 0
-        wesnoth.log("warn", string.format("Hero AI side %d: %s rank %d, shop step %d, gold %d, last hits %d, kills %d, deaths %d",
-            check_side, unit.type, progression.hero_rank(unit), step, wesnoth.sides[check_side].gold,
+        wesnoth.log("warn", string.format("Hero AI side %d: %s guide %s, rank %d, shop step %d, gold %d, last hits %d, kills %d, deaths %d",
+            check_side, unit.type, unit.variables.cp_ai_guide, progression.hero_rank(unit), step, wesnoth.sides[check_side].gold,
             row.last_hits, row.kills, row.deaths))
         bought[team] = bought[team] + step - status["opener_" .. check_side]
         if progression.hero_rank(unit) >= 2 then ranked[team] = ranked[team] + 1 end
@@ -222,15 +309,33 @@ function wesnoth.wml_actions.cp_test_hero_ai_end_turn()
         assert((status["outside_" .. check_side] or 0) >= 15, "AI hero stayed at the fountain")
     end
     -- Siege progress for balance reviews. The match can end before this turn.
+    -- Destroyed structures are gone, so the share uses the full starting HP.
+    local full = 0
+    for type, count in pairs { CP_Outer_Tower = 2, CP_Inner_Tower = 2, CP_Base_Tower = 2, CP_Barracks = 2, CP_Crownstone = 1 } do
+        full = full + count * wesnoth.unit_types[type].max_hitpoints
+    end
+    local share = {}
     for _, team in ipairs { "sw", "ne" } do
-        local standing = {}
+        local standing, hp = {}, 0
         for _, unit in ipairs(wesnoth.units.find_on_map { side = team == "sw" and 7 or 8,
             type = "CP_Outer_Tower,CP_Inner_Tower,CP_Base_Tower,CP_Barracks,CP_Crownstone" }) do
             standing[#standing + 1] = string.format("%s %d/%d", unit.id, unit.hitpoints, unit.max_hitpoints)
+            hp = hp + unit.hitpoints
         end
+        share[team] = hp / full
         table.sort(standing)
         wesnoth.log("warn", "Hero AI structures " .. team .. ": " .. table.concat(standing, ", "))
     end
+    -- Training label for scripts/train_ai_trees.py: structure HP share lead
+    -- plus a small term for the hero kill lead.
+    local kills = { sw = 0, ne = 0 }
+    for _, check_side in ipairs(SIDES) do
+        local team = wesnoth.sides[check_side].team_name
+        kills[team] = kills[team] + wml.variables["cp_scoreboard.slot_" .. check_side].kills
+    end
+    local score = share.sw - share.ne + 0.02 * (kills.sw - kills.ne)
+    wesnoth.log("warn", string.format("Hero AI result team sw score %.3f", score))
+    wesnoth.log("warn", string.format("Hero AI result team ne score %.3f", -score))
     for _, team in ipairs { "sw", "ne" } do
         assert(bought[team] >= 2, "AI team " .. team .. " bought too little after the openers")
         assert(ranked[team] >= 2, "AI team " .. team .. " did not rank up")

@@ -1,11 +1,15 @@
 # Hero AI
 
-A Computer Player can control any hero slot. It plays a simple lane game. It buys items, takes upgrades, last-hits creeps, pushes towers, and goes home to heal or shop.
+A Computer Player can control any hero slot. It plays a lane game. It picks a build guide for the matchup, buys items, takes upgrades, last-hits creeps, pushes towers, defends lanes and the base, and goes home to heal or shop.
 
 ## Files
 
 - [`lua/hero_ai.lua`](../lua/hero_ai.lua): the candidate action that moves and attacks. `CP_PLAYER` in `scenarios/Crownstone_Pass.cfg` loads it.
-- [`lua/hero_ai_plan.lua`](../lua/hero_ai_plan.lua): build orders, item lists, and the synced parts.
+- [`data/hero-guides.json`](../data/hero-guides.json): the build guides, conditions and decision trees. The website and the AI both read it.
+- [`scripts/generate_hero_guides.py`](../scripts/generate_hero_guides.py): checks the guides and writes [`lua/hero_guides.lua`](../lua/hero_guides.lua) and the Guides section of [Game Design](game-design.html). Run it after each change to the JSON file. `npm --prefix web test` fails when the outputs are stale.
+- [`lua/hero_ai_state.lua`](../lua/hero_ai_state.lua): reads the game-state features. It only reads state.
+- [`lua/hero_ai_plan.lua`](../lua/hero_ai_plan.lua): draft, lanes, guide pick, lane decisions, shopping and the synced parts.
+- [`scripts/collect_ai_matches.py`](../scripts/collect_ai_matches.py) and [`scripts/train_ai_trees.py`](../scripts/train_ai_trees.py): match logs and the decision-tree trainer.
 - [`tests/hero_ai_match.lua`](../tests/hero_ai_match.lua): the 3v3 AI-vs-AI check.
 
 ## Draft and lanes
@@ -22,9 +26,57 @@ The first AI pick of a team chooses a team composition by weight. Later AI picks
 
 With three heroes, the tank takes the south lane alone and the other two share the north lane. Without a tank, the last carry goes south alone. Smaller teams put one hero in each lane.
 
+## Guides
+
+Each hero has two or three guides in `data/hero-guides.json`. A guide has a skill order of 20 picks, an item path, and tips. The website shows the same guides on each hero page.
+
+### Features
+
+The AI reads these features (`lua/hero_ai_state.lua`). They use only public information: drafted heroes, held items, the scoreboard, structures, and units that the side can see.
+
+| Feature | Meaning |
+|---|---|
+| `enemy_magic`, `enemy_pierce`, `enemy_ranged` | Share of enemy heroes with a magical, pierce or ranged weapon. |
+| `enemy_divers` | Enemy Duelists and Riders. |
+| `enemy_control` | Enemy Pyromancers, plus enemy items with Daze, Slow or Pin. |
+| `gold_lead` | Gold that the team earned minus gold that the enemy team earned, per hero. |
+| `death_lead` | The hero's deaths minus its kills. |
+| `lane_allies` | Other allied heroes in the hero's lane. |
+| `lane_pressure`, `other_pressure` | Threat at the front tower of the home lane and the other lane: 3 per visible enemy hero and 1 per visible enemy creep within 4 hexes. |
+| `other_allies` | Allied heroes that play the other lane now. |
+| `other_need` | `other_pressure` minus 3 per allied hero in the other lane. |
+| `base_pressure` | The same threat within 4 hexes of the base towers or the Crownstone. |
+| `enemy_barracks_lost` | Enemy barracks that the team destroyed. |
+| `turn` | The current turn. |
+
+Named conditions compare one feature with a value, for example `magic_heavy` is `enemy_magic >= 0.5`. Each condition has player text for the website.
+
+### Decision trees
+
+All trees use one format: an `if` node names a condition and has `then` and `else` branches. A leaf lists choices with integer weights. The AI walks the tree and picks one choice of the leaf at random by weight, with the synced random generator. So the choice is always one of the good options for the situation, but it is not always the same one.
+
+- **Guide pick:** each hero has a `pick` tree. The AI picks the guide when every hero is drafted. The first purchase waits for the pick, so the last side to draft buys on turn 1 and the others on turn 2. Their heroes cannot move on turn 1, so they lose nothing.
+- **Item steps:** an item path is a list of items and `if` steps. The AI decides an `if` step when it becomes the next step, from the features at that time, and stores the decision in `cp_ai_choices`. For example, Vanguard's last item is Fleetstep Boots if most enemies are ranged, else Ironclad Greaves. A carry that dies often buys Bulwark Shield instead of its last damage item.
+- **Lanes:** the `lanes` tree runs at the start of each AI turn, in `cp_refresh`. Its actions are `defend_base` (go to the most threatened base structure), `defend_other` (play the other lane while it is under hard push, the allies there are outnumbered, and the home lane is calm), `group_push` (join the lane with an open enemy base when the team is ahead), and `stay`. The result is stored in `cp_ai_lane` and `cp_ai_defend`. The next turn checks again. A hero that defends the other lane stays while its threat is 2 or more and the home lane is calm, then goes home.
+
+The AI logs each guide pick, item decision and lane change with its features, as `Hero AI side ...` warnings.
+
 ## Upgrades and items
 
-Each hero has a fixed order of 20 upgrade picks and a fixed item list. Both follow the Guides in [Game Design](game-design.html). `choose_upgrade` takes the earliest unbought pick. At turn start, in `cp_refresh`, the hero buys the next list items it can afford while it stands at its fountain. It skips an item when no slot is free.
+`choose_upgrade` takes the earliest unbought pick of the guide's skill order. At turn start, in `cp_refresh`, the hero buys the next items on its path that it can afford while it stands at its fountain. A recipe uses held ingredients. When no slot is free, it sells the cheapest held item that the next item and the rest of the path do not use. It skips an item that still has no slot.
+
+## Training the trees
+
+The hand-written trees come from the item, hero and skill analysis in the guides. The trainer can learn the guide-pick trees from AI-vs-AI matches:
+
+```fish
+nix develop --command python3 scripts/collect_ai_matches.py --matches 20 --out /tmp/claude-1000/ai-matches
+python3 scripts/train_ai_trees.py /tmp/claude-1000/ai-matches
+```
+
+Each match logs the guide picks with their features and a score per team at turn 45 (`Hero AI result team sw score ...`). The trainer keeps the picks of the team with the higher score and fits a CART classification tree per hero (Gini impurity, depth 2, at least 3 examples per leaf). The output, `data/trained-guide-picks.json`, uses the same tree format with new `learned_...` conditions. Every leaf keeps each guide with weight 1 or more, so later matches still try all guides.
+
+The hand-written trees stay in use. To use the trained trees, review the output, run the trainer again with `--apply`, then run `scripts/generate_hero_guides.py`. Many matches are needed: AI-vs-AI results vary a lot, and a hero shows up in about 6 of 10 matches.
 
 ## Turn decisions
 
@@ -44,6 +96,8 @@ Creep weapons deal a quarter of their damage to heroes, and the AI counts creep 
 
 - It sees only units outside fog. Hidden heroes can still deal large hits.
 - It does not plan around day and night, ganks, or ability timing.
+- Lane pressure counts only units that the side can see.
+- The trainer learns only the guide picks. Item steps and the lane tree stay hand-written.
 - The retreat or shop trip is stored in the hero variable `cp_ai_return` through the synced command `cp_hero_ai_return`, because AI evaluation must not change game state.
 - When a Computer Player takes a slot, Wesnoth adds the stock RCA stage. `cp_refresh` removes it so that only the hero action moves the hero.
 - Tests that script the economy or the heroes set `cp_hero_ai_off=yes` in a prestart event. Then AI slots draft the first free hero, and the stock RCA AI plays them as before.

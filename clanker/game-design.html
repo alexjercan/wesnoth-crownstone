@@ -2798,7 +2798,7 @@ footer { color: var(--muted); font-size: .92rem; }
 
   <section id="guides" aria-labelledby="guides-title">
     <h2 id="guides-title">Guides</h2>
-    <p>Each guide is the build that the Computer Player uses (<code>lua/hero_ai_plan.lua</code>). It gives a 30-gold opener, the skill order, and an item path. Regular ranks 3 and 4 unlock on picks 4 and 6. The signature branch starts on pick 5, and its rank 5 unlocks on pick 11. Item costs subtract the direct ingredients that you hold.</p>
+    <p>Each hero has two or three guides for different matchups. The Computer Player uses the same guides (<code>data/hero-guides.json</code>, <code>lua/hero_guides.lua</code>). It picks a guide when all heroes are drafted, and it decides each <q>if</q> step when it reaches that step. Regular ranks 3 and 4 unlock on picks 4 and 6. The signature branch starts on pick 5, and its rank 5 unlocks on pick 11. Item costs subtract the direct ingredients that you hold.</p>
     <nav aria-label="Hero build guides">
       <a href="#vanguard-build-guides">Vanguard</a>
       <a href="#archer-build-guides">Archer</a>
@@ -2813,275 +2813,555 @@ footer { color: var(--muted); font-size: .92rem; }
     </nav>
     <article class="hero-builds" id="vanguard-build-guides" aria-labelledby="vanguard-guide-title">
       <h3 id="vanguard-guide-title">Vanguard</h3>
-      <p><strong>Opener:</strong> <a href="#wooden-shield">Wooden Shield</a> (20g) + <a href="#iron-rivet">Iron Rivet</a> (10g).</p>
-      <div class="build-grid">
-        <div class="build-panel">
-          <h4>Skill priority</h4>
-          <p><strong>Picks 1-10:</strong> Iron Constitution 1, Hold Ground 1, Anchor Stance 1, Iron Constitution 2, Sweeping Spear 1, Sweeping Spear 2, Hold Ground 2, Sweeping Spear 3, Intercept 1, Sweeping Spear 4.</p>
-          <p><strong>Pick 11:</strong> Whirlwind (Sweeping Spear 5).</p>
-          <p><strong>Picks 12-20:</strong> Iron Constitution 3, Iron Constitution 4, Anchor Stance 2, Anchor Stance 3, Anchor Stance 4, Intercept 2, Intercept 3, Intercept 4, Hold Ground 3. Leave Hold Ground 4 unbought.</p>
+      <p><strong>Computer Player pick:</strong></p>
+      <ul><li>If most enemy heroes deal magical damage: Spell ward 80%, Physical front line 20%.</li><li>Else if you play your lane alone: Physical front line 50%, Wave breaker 50%.</li><li>Otherwise: Physical front line 80%, Wave breaker 20%.</li></ul>
+      <section class="hero-guide" id="vanguard-guide-frontline" aria-labelledby="vanguard-guide-frontline-title">
+        <h4 id="vanguard-guide-frontline-title">Physical front line</h4>
+        <p>Pick this against physical heroes. Stack physical resistance so that blades, spears and maces do little damage, and stand next to your carry to Intercept.</p>
+        <div class="build-grid">
+          <div class="build-panel">
+            <h5>Skill priority</h5>
+            <p><strong>Picks 1-10:</strong> Iron Constitution 1, Hold Ground 1, Anchor Stance 1, Iron Constitution 2, Sweeping Spear 1, Sweeping Spear 2, Hold Ground 2, Sweeping Spear 3, Intercept 1, Sweeping Spear 4.</p>
+            <p><strong>Picks 11-20:</strong> Sweeping Spear 5, Iron Constitution 3, Iron Constitution 4, Anchor Stance 2, Anchor Stance 3, Anchor Stance 4, Intercept 2, Intercept 3, Intercept 4, Hold Ground 3.</p>
+          </div>
+          <div class="build-panel">
+            <h5>Item path</h5>
+            <ol><li><a href="#wooden-shield">Wooden Shield</a>: 20g.</li><li><a href="#iron-rivet">Iron Rivet</a>: 10g.</li><li><a href="#bulwark-shield">Bulwark Shield</a>: 52g minus Wooden Shield, Iron Rivet = 22g.</li><li><a href="#padded-vest">Padded Vest</a>: 16g.</li><li><a href="#bastion-shield">Bastion Shield</a>: 90g minus Bulwark Shield, Padded Vest = 22g.</li><li><a href="#blade">Blade</a>: 24g.</li><li><a href="#breaker-blade">Breaker Blade</a>: 68g minus Blade = 44g.</li><li>If most enemy heroes attack at range:<ol><li><a href="#marching-boots">Marching Boots</a>: 20g.</li><li><a href="#fleetstep-boots">Fleetstep Boots</a>: 56g minus Marching Boots = 36g.</li></ol>Otherwise:<ol><li><a href="#marching-boots">Marching Boots</a>: 20g.</li><li><a href="#ironclad-greaves">Ironclad Greaves</a>: 52g minus Marching Boots = 32g.</li></ol></li></ol>
+            <p class="meta">Final slots: <a href="#bastion-shield">Bastion Shield</a>, <a href="#breaker-blade">Breaker Blade</a>, <a href="#ironclad-greaves">Ironclad Greaves</a>.</p>
+          </div>
         </div>
-        <div class="build-panel">
-          <h4>Item path &middot; 210g</h4>
-          <ol>
-            <li><a href="#bulwark-shield">Bulwark Shield</a>: 52g minus Wooden Shield, Iron Rivet = 22g.</li>
-            <li><a href="#padded-vest">Padded Vest</a>: 16g.</li>
-            <li><a href="#bastion-shield">Bastion Shield</a>: 90g minus Bulwark Shield, Padded Vest = 22g.</li>
-            <li><a href="#blade">Blade</a>: 24g.</li>
-            <li><a href="#breaker-blade">Breaker Blade</a>: 68g minus Blade = 44g.</li>
-            <li><a href="#marching-boots">Marching Boots</a>: 20g.</li>
-            <li><a href="#ironclad-greaves">Ironclad Greaves</a>: 52g minus Marching Boots = 32g.</li>
-          </ol>
-          <p class="meta">Final slots: <a href="#bastion-shield">Bastion Shield</a>, <a href="#breaker-blade">Breaker Blade</a>, <a href="#ironclad-greaves">Ironclad Greaves</a>.</p>
+        <ul><li>Breaker Blade Dazes the heroes that you hit, so they cannot attack your carry on their next turn.</li><li>Against ranged heroes, take Fleetstep Boots to reach them. Otherwise take the HP from Ironclad Greaves.</li></ul>
+      </section>
+      <section class="hero-guide" id="vanguard-guide-spellward" aria-labelledby="vanguard-guide-spellward-title">
+        <h4 id="vanguard-guide-spellward-title">Spell ward</h4>
+        <p>Pick this when most enemy heroes use fire, cold or arcane. Anchor Stance does not help against magic, so take HP and magical resistance first.</p>
+        <div class="build-grid">
+          <div class="build-panel">
+            <h5>Skill priority</h5>
+            <p><strong>Picks 1-10:</strong> Iron Constitution 1, Hold Ground 1, Iron Constitution 2, Hold Ground 2, Sweeping Spear 1, Sweeping Spear 2, Iron Constitution 3, Sweeping Spear 3, Sweeping Spear 4, Iron Constitution 4.</p>
+            <p><strong>Picks 11-20:</strong> Sweeping Spear 5, Hold Ground 3, Hold Ground 4, Intercept 1, Intercept 2, Intercept 3, Intercept 4, Anchor Stance 1, Anchor Stance 2, Anchor Stance 3.</p>
+          </div>
+          <div class="build-panel">
+            <h5>Item path</h5>
+            <ol><li><a href="#cloak">Cloak</a>: 16g.</li><li><a href="#iron-rivet">Iron Rivet</a>: 10g.</li><li><a href="#spellguard-cloak">Spellguard Cloak</a>: 52g minus Cloak, Iron Rivet = 26g.</li><li><a href="#marching-boots">Marching Boots</a>: 20g.</li><li><a href="#wardwalker-boots">Wardwalker Boots</a>: 62g minus Marching Boots = 42g.</li><li><a href="#blade">Blade</a>: 24g.</li><li><a href="#breaker-blade">Breaker Blade</a>: 68g minus Blade = 44g.</li></ol>
+            <p class="meta">Final slots: <a href="#spellguard-cloak">Spellguard Cloak</a>, <a href="#wardwalker-boots">Wardwalker Boots</a>, <a href="#breaker-blade">Breaker Blade</a>.</p>
+          </div>
         </div>
-      </div>
+        <ul><li>Wardwalker Boots give resistance to all damage types, so they also help against the physical heroes on the enemy team.</li><li>Hold Ground heals more when you are low. Stay in the fight longer instead of walking back.</li></ul>
+      </section>
+      <section class="hero-guide" id="vanguard-guide-wavebreaker" aria-labelledby="vanguard-guide-wavebreaker-title">
+        <h4 id="vanguard-guide-wavebreaker-title">Wave breaker</h4>
+        <p>Pick this when you hold a lane alone. Sweeping Spear and Harvest Bow cut through creep waves, and vampirism keeps you in the lane.</p>
+        <div class="build-grid">
+          <div class="build-panel">
+            <h5>Skill priority</h5>
+            <p><strong>Picks 1-10:</strong> Anchor Stance 1, Hold Ground 1, Iron Constitution 1, Hold Ground 2, Sweeping Spear 1, Sweeping Spear 2, Sweeping Spear 3, Sweeping Spear 4, Iron Constitution 2, Anchor Stance 2.</p>
+            <p><strong>Picks 11-20:</strong> Sweeping Spear 5, Iron Constitution 3, Iron Constitution 4, Anchor Stance 3, Anchor Stance 4, Hold Ground 3, Hold Ground 4, Intercept 1, Intercept 2, Intercept 3.</p>
+          </div>
+          <div class="build-panel">
+            <h5>Item path</h5>
+            <ol><li><a href="#hunters-bow">Hunter&#x27;s Bow</a>: 20g.</li><li><a href="#iron-rivet">Iron Rivet</a>: 10g.</li><li><a href="#harvest-bow">Harvest Bow</a>: 56g minus Hunter&#x27;s Bow, Iron Rivet = 26g.</li><li><a href="#blade">Blade</a>: 24g.</li><li><a href="#crimson-blade">Crimson Blade</a>: 86g minus Blade = 62g.</li><li>If most enemy heroes deal magical damage:<ol><li><a href="#cloak">Cloak</a>: 16g.</li><li><a href="#spellguard-cloak">Spellguard Cloak</a>: 52g minus Cloak = 36g.</li></ol>Otherwise:<ol><li><a href="#wooden-shield">Wooden Shield</a>: 20g.</li><li><a href="#bulwark-shield">Bulwark Shield</a>: 52g minus Wooden Shield = 32g.</li></ol></li></ol>
+            <p class="meta">Final slots: <a href="#harvest-bow">Harvest Bow</a>, <a href="#crimson-blade">Crimson Blade</a>, <a href="#bulwark-shield">Bulwark Shield</a>.</p>
+          </div>
+        </div>
+        <ul><li>Cleave and Harvest Cleave hit the same flank creeps, so one attack damages three creeps.</li><li>Crimson Blade heals you from each creep that you hit.</li></ul>
+      </section>
       <p><a href="#rework-vanguard">Back to Vanguard skills</a></p>
     </article>
-
     <article class="hero-builds" id="archer-build-guides" aria-labelledby="archer-guide-title">
       <h3 id="archer-guide-title">Archer</h3>
-      <p><strong>Opener:</strong> <a href="#blade">Blade</a> (24g).</p>
-      <div class="build-grid">
-        <div class="build-panel">
-          <h4>Skill priority</h4>
-          <p><strong>Picks 1-10:</strong> Aimed Shot 1, Steady Aim 1, Aimed Shot 2, Steady Aim 2, Chain Arrow 1, Chain Arrow 2, Chain Arrow 3, Chain Arrow 4, Aimed Shot 3, Woodcraft 1.</p>
-          <p><strong>Pick 11:</strong> Chain Arrow 5.</p>
-          <p><strong>Picks 12-20:</strong> Aimed Shot 4, Steady Aim 3, Steady Aim 4, Woodcraft 2, Woodcraft 3, Woodcraft 4, Woodland Marksman 1, Woodland Marksman 2, Woodland Marksman 3. Leave Woodland Marksman 4 unbought.</p>
+      <p><strong>Computer Player pick:</strong></p>
+      <ul><li>If the enemy has a Duelist or a Rider: Forest guard 60%, Hero hunter 30%, Bounty farmer 10%.</li><li>Else if you play your lane alone: Bounty farmer 50%, Hero hunter 50%.</li><li>Otherwise: Hero hunter 70%, Bounty farmer 30%.</li></ul>
+      <section class="hero-guide" id="archer-guide-hunter" aria-labelledby="archer-guide-hunter-title">
+        <h4 id="archer-guide-hunter-title">Hero hunter</h4>
+        <p>Pick this when you can fight enemy heroes often. Extra strikes give Steady Aim and Chain Arrow more hits.</p>
+        <div class="build-grid">
+          <div class="build-panel">
+            <h5>Skill priority</h5>
+            <p><strong>Picks 1-10:</strong> Aimed Shot 1, Steady Aim 1, Aimed Shot 2, Steady Aim 2, Chain Arrow 1, Chain Arrow 2, Chain Arrow 3, Chain Arrow 4, Aimed Shot 3, Woodcraft 1.</p>
+            <p><strong>Picks 11-20:</strong> Chain Arrow 5, Aimed Shot 4, Steady Aim 3, Steady Aim 4, Woodcraft 2, Woodcraft 3, Woodcraft 4, Woodland Marksman 1, Woodland Marksman 2, Woodland Marksman 3.</p>
+          </div>
+          <div class="build-panel">
+            <h5>Item path</h5>
+            <ol><li><a href="#blade">Blade</a>: 24g.</li><li><a href="#twinfang-blade">Twinfang Blade</a>: 76g minus Blade = 52g.</li><li><a href="#hunters-bow">Hunter&#x27;s Bow</a>: 20g.</li><li><a href="#duelists-edge">Duelist&#x27;s Edge</a>: 86g.</li><li><a href="#stormfang-blade">Stormfang Blade</a>: 178g minus Twinfang Blade, Duelist&#x27;s Edge = 16g.</li><li><a href="#slayer-bow">Slayer Bow</a>: 66g minus Hunter&#x27;s Bow = 46g.</li><li>If you died at least 2 more times than you killed:<ol><li><a href="#wooden-shield">Wooden Shield</a>: 20g.</li><li><a href="#bulwark-shield">Bulwark Shield</a>: 52g minus Wooden Shield = 32g.</li></ol>Otherwise:<ol><li><a href="#crimson-blade">Crimson Blade</a>: 86g.</li></ol></li></ol>
+            <p class="meta">Final slots: <a href="#stormfang-blade">Stormfang Blade</a>, <a href="#slayer-bow">Slayer Bow</a>, <a href="#crimson-blade">Crimson Blade</a>.</p>
+          </div>
         </div>
-        <div class="build-panel">
-          <h4>Item path &middot; 330g</h4>
-          <ol>
-            <li><a href="#blade">Blade</a>: 24g.</li>
-            <li><a href="#twinfang-blade">Twinfang Blade</a>: 76g minus Blade, Blade = 28g.</li>
-            <li><a href="#hunters-bow">Hunter&#x27;s Bow</a>: 20g.</li>
-            <li><a href="#duelists-edge">Duelist&#x27;s Edge</a>: 86g.</li>
-            <li><a href="#stormfang-blade">Stormfang Blade</a>: 178g minus Twinfang Blade, Duelist&#x27;s Edge = 16g.</li>
-            <li><a href="#slayer-bow">Slayer Bow</a>: 66g minus Hunter&#x27;s Bow = 46g.</li>
-            <li><a href="#crimson-blade">Crimson Blade</a>: 86g.</li>
-          </ol>
-          <p class="meta">Final slots: <a href="#stormfang-blade">Stormfang Blade</a>, <a href="#slayer-bow">Slayer Bow</a>, <a href="#crimson-blade">Crimson Blade</a>.</p>
+        <ul><li>Twinfang Blade adds a fourth strike. Each hit can bounce with Chain Arrow and adds to Steady Aim.</li><li>If you die often, take Bulwark Shield instead of Crimson Blade for the last slot.</li></ul>
+      </section>
+      <section class="hero-guide" id="archer-guide-farmer" aria-labelledby="archer-guide-farmer-title">
+        <h4 id="archer-guide-farmer-title">Bounty farmer</h4>
+        <p>Pick this when you hold a lane alone or the enemy does not contest it. Chain Arrow kills groups of creeps, and Bounty Bow pays more for each kill.</p>
+        <div class="build-grid">
+          <div class="build-panel">
+            <h5>Skill priority</h5>
+            <p><strong>Picks 1-10:</strong> Aimed Shot 1, Aimed Shot 2, Steady Aim 1, Aimed Shot 3, Chain Arrow 1, Chain Arrow 2, Chain Arrow 3, Chain Arrow 4, Steady Aim 2, Aimed Shot 4.</p>
+            <p><strong>Picks 11-20:</strong> Chain Arrow 5, Steady Aim 3, Steady Aim 4, Woodland Marksman 1, Woodland Marksman 2, Woodland Marksman 3, Woodland Marksman 4, Woodcraft 1, Woodcraft 2, Woodcraft 3.</p>
+          </div>
+          <div class="build-panel">
+            <h5>Item path</h5>
+            <ol><li><a href="#hunters-bow">Hunter&#x27;s Bow</a>: 20g.</li><li><a href="#bounty-bow">Bounty Bow</a>: 52g minus Hunter&#x27;s Bow = 32g.</li><li><a href="#blade">Blade</a>: 24g.</li><li><a href="#twinfang-blade">Twinfang Blade</a>: 76g minus Blade = 52g.</li><li><a href="#duelists-edge">Duelist&#x27;s Edge</a>: 86g.</li><li><a href="#stormfang-blade">Stormfang Blade</a>: 178g minus Twinfang Blade, Duelist&#x27;s Edge = 16g.</li><li>If your team is 30 or more gold behind per hero:<ol><li><a href="#wooden-shield">Wooden Shield</a>: 20g.</li><li><a href="#bulwark-shield">Bulwark Shield</a>: 52g minus Wooden Shield = 32g.</li></ol>Otherwise:<ol><li><a href="#crimson-blade">Crimson Blade</a>: 86g.</li></ol></li></ol>
+            <p class="meta">Final slots: <a href="#bounty-bow">Bounty Bow</a>, <a href="#stormfang-blade">Stormfang Blade</a>, <a href="#crimson-blade">Crimson Blade</a>.</p>
+          </div>
         </div>
-      </div>
+        <ul><li>Buy Bounty Bow first. It pays for itself after about 50 creep kills, and it adds vision.</li><li>Save gold for Duelist&#x27;s Edge. Stormfang Blade then costs only 16 gold more.</li></ul>
+      </section>
+      <section class="hero-guide" id="archer-guide-forester" aria-labelledby="archer-guide-forester-title">
+        <h4 id="archer-guide-forester-title">Forest guard</h4>
+        <p>Pick this against a Duelist or a Rider. Woodcraft first makes you hard to hit in forest, and Breaker Blade Dazes the divers that you hit.</p>
+        <div class="build-grid">
+          <div class="build-panel">
+            <h5>Skill priority</h5>
+            <p><strong>Picks 1-10:</strong> Woodcraft 1, Aimed Shot 1, Woodcraft 2, Woodcraft 3, Chain Arrow 1, Chain Arrow 2, Woodcraft 4, Chain Arrow 3, Chain Arrow 4, Aimed Shot 2.</p>
+            <p><strong>Picks 11-20:</strong> Chain Arrow 5, Aimed Shot 3, Aimed Shot 4, Steady Aim 1, Steady Aim 2, Steady Aim 3, Steady Aim 4, Woodland Marksman 1, Woodland Marksman 2, Woodland Marksman 3.</p>
+          </div>
+          <div class="build-panel">
+            <h5>Item path</h5>
+            <ol><li><a href="#blade">Blade</a>: 24g.</li><li><a href="#iron-rivet">Iron Rivet</a>: 10g.</li><li><a href="#breaker-blade">Breaker Blade</a>: 68g minus Blade, Iron Rivet = 34g.</li><li><a href="#wooden-shield">Wooden Shield</a>: 20g.</li><li><a href="#bulwark-shield">Bulwark Shield</a>: 52g minus Wooden Shield = 32g.</li><li>If your team is 30 or more gold ahead per hero:<ol><li><a href="#duelists-edge">Duelist&#x27;s Edge</a>: 86g.</li></ol>Otherwise:<ol><li><a href="#twinfang-blade">Twinfang Blade</a>: 76g.</li></ol></li></ol>
+            <p class="meta">Final slots: <a href="#breaker-blade">Breaker Blade</a>, <a href="#bulwark-shield">Bulwark Shield</a>, <a href="#twinfang-blade">Twinfang Blade</a>.</p>
+          </div>
+        </div>
+        <ul><li>Fight from forest hexes. At Woodcraft 4 you are hidden there until an enemy stands next to you.</li><li>Attack the diver first on your turn. Daze stops it from attacking on its next turn.</li></ul>
+      </section>
       <p><a href="#rework-archer">Back to Archer skills</a></p>
     </article>
-
     <article class="hero-builds" id="pyromancer-build-guides" aria-labelledby="pyromancer-guide-title">
       <h3 id="pyromancer-guide-title">Pyromancer</h3>
-      <p><strong>Opener:</strong> <a href="#oak-staff">Oak Staff</a> (24g).</p>
-      <div class="build-grid">
-        <div class="build-panel">
-          <h4>Skill priority</h4>
-          <p><strong>Picks 1-10:</strong> Ember Brand 1, Ember Brand 2, Flame Mastery 1, Ember Brand 3, Fireburst 1, Fireburst 2, Fireburst 3, Fireburst 4, Searing Heat 1, Ember Brand 4.</p>
-          <p><strong>Pick 11:</strong> Fireburst 5.</p>
-          <p><strong>Picks 12-20:</strong> Flame Mastery 2, Flame Mastery 3, Flame Mastery 4, Searing Heat 2, Searing Heat 3, Searing Heat 4, Spellshield 1, Spellshield 2, Spellshield 3. Leave Spellshield 4 unbought.</p>
+      <p><strong>Computer Player pick:</strong></p>
+      <ul><li>If most enemy heroes deal magical damage: Spellshield duelist 70%, Inferno burst 30%.</li><li>Else if the enemy has a Duelist or a Rider: Frostbite kiter 60%, Inferno burst 40%.</li><li>Otherwise: Inferno burst 80%, Frostbite kiter 20%.</li></ul>
+      <section class="hero-guide" id="pyromancer-guide-inferno" aria-labelledby="pyromancer-guide-inferno-title">
+        <h4 id="pyromancer-guide-inferno-title">Inferno burst</h4>
+        <p>Pick this when the enemy cannot reach you easily. Critical hits and Fireburst splash punish heroes that stand next to their creeps.</p>
+        <div class="build-grid">
+          <div class="build-panel">
+            <h5>Skill priority</h5>
+            <p><strong>Picks 1-10:</strong> Ember Brand 1, Ember Brand 2, Flame Mastery 1, Ember Brand 3, Fireburst 1, Fireburst 2, Fireburst 3, Fireburst 4, Searing Heat 1, Ember Brand 4.</p>
+            <p><strong>Picks 11-20:</strong> Fireburst 5, Flame Mastery 2, Flame Mastery 3, Flame Mastery 4, Searing Heat 2, Searing Heat 3, Searing Heat 4, Spellshield 1, Spellshield 2, Spellshield 3.</p>
+          </div>
+          <div class="build-panel">
+            <h5>Item path</h5>
+            <ol><li><a href="#oak-staff">Oak Staff</a>: 24g.</li><li><a href="#iron-rivet">Iron Rivet</a>: 10g.</li><li><a href="#starshard-staff">Starshard Staff</a>: 86g minus Oak Staff, Iron Rivet = 52g.</li><li><a href="#soulleech-staff">Soulleech Staff</a>: 86g.</li><li><a href="#eclipse-staff">Eclipse Staff</a>: 188g minus Starshard Staff, Soulleech Staff = 16g.</li><li>If most enemy heroes deal magical damage:<ol><li><a href="#cloak">Cloak</a>: 16g.</li><li><a href="#spellguard-cloak">Spellguard Cloak</a>: 52g minus Cloak = 36g.</li></ol>Otherwise:<ol><li><a href="#wooden-shield">Wooden Shield</a>: 20g.</li><li><a href="#bulwark-shield">Bulwark Shield</a>: 52g minus Wooden Shield = 32g.</li></ol></li><li><a href="#ironclad-greaves">Ironclad Greaves</a>: 52g.</li></ol>
+            <p class="meta">Final slots: <a href="#eclipse-staff">Eclipse Staff</a>, <a href="#bulwark-shield">Bulwark Shield</a>, <a href="#ironclad-greaves">Ironclad Greaves</a>.</p>
+          </div>
         </div>
-        <div class="build-panel">
-          <h4>Item path &middot; 292g</h4>
-          <ol>
-            <li><a href="#iron-rivet">Iron Rivet</a>: 10g.</li>
-            <li><a href="#starshard-staff">Starshard Staff</a>: 86g minus Oak Staff, Iron Rivet = 52g.</li>
-            <li><a href="#oak-staff">Oak Staff</a>: 24g.</li>
-            <li><a href="#soulleech-staff">Soulleech Staff</a>: 86g minus Oak Staff = 62g.</li>
-            <li><a href="#eclipse-staff">Eclipse Staff</a>: 188g minus Starshard Staff, Soulleech Staff = 16g.</li>
-            <li><a href="#cloak">Cloak</a>: 16g.</li>
-            <li><a href="#spellguard-cloak">Spellguard Cloak</a>: 52g minus Cloak = 36g.</li>
-            <li><a href="#ironclad-greaves">Ironclad Greaves</a>: 52g.</li>
-          </ol>
-          <p class="meta">Final slots: <a href="#eclipse-staff">Eclipse Staff</a>, <a href="#spellguard-cloak">Spellguard Cloak</a>, <a href="#ironclad-greaves">Ironclad Greaves</a>.</p>
+        <ul><li>Each Fireburst splash also applies Ember Brand.</li><li>Your cold resistance is low. Against a Frostcaller, take Spellguard Cloak.</li></ul>
+      </section>
+      <section class="hero-guide" id="pyromancer-guide-frostbite" aria-labelledby="pyromancer-guide-frostbite-title">
+        <h4 id="pyromancer-guide-frostbite-title">Frostbite kiter</h4>
+        <p>Pick this against a Duelist or a Rider. Frostbite Staff Slows each hero that you hit, so it moves and hits for half on its next turn.</p>
+        <div class="build-grid">
+          <div class="build-panel">
+            <h5>Skill priority</h5>
+            <p><strong>Picks 1-10:</strong> Flame Mastery 1, Ember Brand 1, Flame Mastery 2, Flame Mastery 3, Fireburst 1, Fireburst 2, Fireburst 3, Fireburst 4, Flame Mastery 4, Ember Brand 2.</p>
+            <p><strong>Picks 11-20:</strong> Fireburst 5, Ember Brand 3, Ember Brand 4, Searing Heat 1, Searing Heat 2, Searing Heat 3, Searing Heat 4, Spellshield 1, Spellshield 2, Spellshield 3.</p>
+          </div>
+          <div class="build-panel">
+            <h5>Item path</h5>
+            <ol><li><a href="#oak-staff">Oak Staff</a>: 24g.</li><li><a href="#cloak">Cloak</a>: 16g.</li><li><a href="#frostbite-staff">Frostbite Staff</a>: 68g minus Oak Staff, Cloak = 28g.</li><li><a href="#wooden-shield">Wooden Shield</a>: 20g.</li><li><a href="#bulwark-shield">Bulwark Shield</a>: 52g minus Wooden Shield = 32g.</li><li>If your team is 30 or more gold ahead per hero:<ol><li><a href="#starshard-staff">Starshard Staff</a>: 86g.</li></ol>Otherwise:<ol><li><a href="#soulleech-staff">Soulleech Staff</a>: 86g.</li></ol></li></ol>
+            <p class="meta">Final slots: <a href="#frostbite-staff">Frostbite Staff</a>, <a href="#bulwark-shield">Bulwark Shield</a>, <a href="#soulleech-staff">Soulleech Staff</a>.</p>
+          </div>
         </div>
-      </div>
+        <ul><li>Hit the diver before it reaches you. A Slowed Rider moves only half as far.</li><li>If you are behind, take Soulleech Staff to heal in fights.</li></ul>
+      </section>
+      <section class="hero-guide" id="pyromancer-guide-spellshield" aria-labelledby="pyromancer-guide-spellshield-title">
+        <h4 id="pyromancer-guide-spellshield-title">Spellshield duelist</h4>
+        <p>Pick this when most enemy heroes use magic. Spellshield and Snare Staff resist their spells, and Pin keeps them in your Fireburst range.</p>
+        <div class="build-grid">
+          <div class="build-panel">
+            <h5>Skill priority</h5>
+            <p><strong>Picks 1-10:</strong> Ember Brand 1, Spellshield 1, Ember Brand 2, Spellshield 2, Fireburst 1, Fireburst 2, Fireburst 3, Fireburst 4, Ember Brand 3, Spellshield 3.</p>
+            <p><strong>Picks 11-20:</strong> Fireburst 5, Ember Brand 4, Spellshield 4, Flame Mastery 1, Flame Mastery 2, Flame Mastery 3, Flame Mastery 4, Searing Heat 1, Searing Heat 2, Searing Heat 3.</p>
+          </div>
+          <div class="build-panel">
+            <h5>Item path</h5>
+            <ol><li><a href="#oak-staff">Oak Staff</a>: 24g.</li><li><a href="#cloak">Cloak</a>: 16g.</li><li><a href="#snare-staff">Snare Staff</a>: 68g minus Oak Staff, Cloak = 28g.</li><li><a href="#iron-rivet">Iron Rivet</a>: 10g.</li><li><a href="#spellguard-cloak">Spellguard Cloak</a>: 52g minus Iron Rivet = 42g.</li><li><a href="#starshard-staff">Starshard Staff</a>: 86g.</li></ol>
+            <p class="meta">Final slots: <a href="#snare-staff">Snare Staff</a>, <a href="#spellguard-cloak">Spellguard Cloak</a>, <a href="#starshard-staff">Starshard Staff</a>.</p>
+          </div>
+        </div>
+        <ul><li>Snare Staff and Spellguard Cloak give 27% magical resistance together.</li><li>Searing Heat comes last here. Enemy casters often have Spellshield or Beacon.</li></ul>
+      </section>
       <p><a href="#rework-pyromancer">Back to Pyromancer skills</a></p>
     </article>
-
     <article class="hero-builds" id="shieldbearer-build-guides" aria-labelledby="shieldbearer-guide-title">
       <h3 id="shieldbearer-guide-title">Shieldbearer</h3>
-      <p><strong>Opener:</strong> <a href="#marching-boots">Marching Boots</a> (20g) + <a href="#iron-rivet">Iron Rivet</a> (10g).</p>
-      <div class="build-grid">
-        <div class="build-panel">
-          <h4>Skill priority</h4>
-          <p><strong>Picks 1-10:</strong> Shield Lock 1, Shock 1, Guard Aura 1, Shield Lock 2, Aftershock 1, Aftershock 2, Aftershock 3, Aftershock 4, Shock 2, Fortitude 1.</p>
-          <p><strong>Pick 11:</strong> Earthshatter (Aftershock 5).</p>
-          <p><strong>Picks 12-20:</strong> Shock 3, Shock 4, Shield Lock 3, Shield Lock 4, Guard Aura 2, Guard Aura 3, Guard Aura 4, Fortitude 2, Fortitude 3. Leave Fortitude 4 unbought.</p>
+      <p><strong>Computer Player pick:</strong></p>
+      <ul><li>If most enemy heroes deal magical damage: Spell wall 80%, Guard anchor 20%.</li><li>Else if you play your lane alone: Guard anchor 70%, Aftershock breaker 30%.</li><li>Otherwise: Guard anchor 50%, Aftershock breaker 50%.</li></ul>
+      <section class="hero-guide" id="shieldbearer-guide-anchor" aria-labelledby="shieldbearer-guide-anchor-title">
+        <h4 id="shieldbearer-guide-anchor-title">Guard anchor</h4>
+        <p>Pick this against physical heroes. Guard Aura and your shield items make allies near you hard to kill.</p>
+        <div class="build-grid">
+          <div class="build-panel">
+            <h5>Skill priority</h5>
+            <p><strong>Picks 1-10:</strong> Shield Lock 1, Shock 1, Guard Aura 1, Shield Lock 2, Aftershock 1, Aftershock 2, Aftershock 3, Aftershock 4, Shock 2, Fortitude 1.</p>
+            <p><strong>Picks 11-20:</strong> Aftershock 5, Shock 3, Shock 4, Shield Lock 3, Shield Lock 4, Guard Aura 2, Guard Aura 3, Guard Aura 4, Fortitude 2, Fortitude 3.</p>
+          </div>
+          <div class="build-panel">
+            <h5>Item path</h5>
+            <ol><li><a href="#marching-boots">Marching Boots</a>: 20g.</li><li><a href="#iron-rivet">Iron Rivet</a>: 10g.</li><li><a href="#ironclad-greaves">Ironclad Greaves</a>: 52g minus Marching Boots, Iron Rivet = 22g.</li><li><a href="#wooden-shield">Wooden Shield</a>: 20g.</li><li><a href="#bulwark-shield">Bulwark Shield</a>: 52g minus Wooden Shield = 32g.</li><li><a href="#blade">Blade</a>: 24g.</li><li><a href="#breaker-blade">Breaker Blade</a>: 68g minus Blade = 44g.</li></ol>
+            <p class="meta">Final slots: <a href="#ironclad-greaves">Ironclad Greaves</a>, <a href="#bulwark-shield">Bulwark Shield</a>, <a href="#breaker-blade">Breaker Blade</a>.</p>
+          </div>
         </div>
-        <div class="build-panel">
-          <h4>Item path &middot; 172g</h4>
-          <ol>
-            <li><a href="#ironclad-greaves">Ironclad Greaves</a>: 52g minus Marching Boots, Iron Rivet = 22g.</li>
-            <li><a href="#cloak">Cloak</a>: 16g.</li>
-            <li><a href="#spellguard-cloak">Spellguard Cloak</a>: 52g minus Cloak = 36g.</li>
-            <li><a href="#blade">Blade</a>: 24g.</li>
-            <li><a href="#breaker-blade">Breaker Blade</a>: 68g minus Blade = 44g.</li>
-          </ol>
-          <p class="meta">Final slots: <a href="#ironclad-greaves">Ironclad Greaves</a>, <a href="#spellguard-cloak">Spellguard Cloak</a>, <a href="#breaker-blade">Breaker Blade</a>.</p>
+        <ul><li>Shield Lock gives temporary HP each time an enemy attacks you, so stand where they must attack you first.</li><li>You have only 4 movement. Ironclad Greaves first help you keep up with the creep wave.</li></ul>
+      </section>
+      <section class="hero-guide" id="shieldbearer-guide-spellwall" aria-labelledby="shieldbearer-guide-spellwall-title">
+        <h4 id="shieldbearer-guide-spellwall-title">Spell wall</h4>
+        <p>Pick this when most enemy heroes use magic. You take 25% more fire damage and 10% more cold damage, so take magical resistance first.</p>
+        <div class="build-grid">
+          <div class="build-panel">
+            <h5>Skill priority</h5>
+            <p><strong>Picks 1-10:</strong> Fortitude 1, Shield Lock 1, Fortitude 2, Shield Lock 2, Aftershock 1, Aftershock 2, Fortitude 3, Aftershock 3, Aftershock 4, Fortitude 4.</p>
+            <p><strong>Picks 11-20:</strong> Aftershock 5, Shield Lock 3, Shield Lock 4, Shock 1, Shock 2, Shock 3, Shock 4, Guard Aura 1, Guard Aura 2, Guard Aura 3.</p>
+          </div>
+          <div class="build-panel">
+            <h5>Item path</h5>
+            <ol><li><a href="#cloak">Cloak</a>: 16g.</li><li><a href="#iron-rivet">Iron Rivet</a>: 10g.</li><li><a href="#spellguard-cloak">Spellguard Cloak</a>: 52g minus Cloak, Iron Rivet = 26g.</li><li><a href="#marching-boots">Marching Boots</a>: 20g.</li><li><a href="#wardwalker-boots">Wardwalker Boots</a>: 62g minus Marching Boots = 42g.</li><li><a href="#blade">Blade</a>: 24g.</li><li><a href="#breaker-blade">Breaker Blade</a>: 68g minus Blade = 44g.</li></ol>
+            <p class="meta">Final slots: <a href="#spellguard-cloak">Spellguard Cloak</a>, <a href="#wardwalker-boots">Wardwalker Boots</a>, <a href="#breaker-blade">Breaker Blade</a>.</p>
+          </div>
         </div>
-      </div>
+        <ul><li>Guard Aura does not reduce magical damage. Take it last in this build.</li></ul>
+      </section>
+      <section class="hero-guide" id="shieldbearer-guide-breaker" aria-labelledby="shieldbearer-guide-breaker-title">
+        <h4 id="shieldbearer-guide-breaker-title">Aftershock breaker</h4>
+        <p>Pick this when your team fights often. Each mace hit sends an Aftershock, so the extra strike from Twinfang Blade adds a third ring of damage per attack.</p>
+        <div class="build-grid">
+          <div class="build-panel">
+            <h5>Skill priority</h5>
+            <p><strong>Picks 1-10:</strong> Shock 1, Shield Lock 1, Shock 2, Shock 3, Aftershock 1, Aftershock 2, Aftershock 3, Aftershock 4, Shock 4, Shield Lock 2.</p>
+            <p><strong>Picks 11-20:</strong> Aftershock 5, Shield Lock 3, Shield Lock 4, Fortitude 1, Fortitude 2, Fortitude 3, Fortitude 4, Guard Aura 1, Guard Aura 2, Guard Aura 3.</p>
+          </div>
+          <div class="build-panel">
+            <h5>Item path</h5>
+            <ol><li><a href="#blade">Blade</a>: 24g.</li><li><a href="#iron-rivet">Iron Rivet</a>: 10g.</li><li><a href="#breaker-blade">Breaker Blade</a>: 68g minus Blade, Iron Rivet = 34g.</li><li><a href="#twinfang-blade">Twinfang Blade</a>: 76g.</li><li>If most enemy heroes deal magical damage:<ol><li><a href="#cloak">Cloak</a>: 16g.</li><li><a href="#spellguard-cloak">Spellguard Cloak</a>: 52g minus Cloak = 36g.</li></ol>Otherwise:<ol><li><a href="#marching-boots">Marching Boots</a>: 20g.</li><li><a href="#ironclad-greaves">Ironclad Greaves</a>: 52g minus Marching Boots = 32g.</li></ol></li></ol>
+            <p class="meta">Final slots: <a href="#breaker-blade">Breaker Blade</a>, <a href="#twinfang-blade">Twinfang Blade</a>, <a href="#ironclad-greaves">Ironclad Greaves</a>.</p>
+          </div>
+        </div>
+        <ul><li>Attack the enemy in the middle of a group. Aftershock hits the enemies near you and near your target.</li></ul>
+      </section>
       <p><a href="#rework-shieldbearer">Back to Shieldbearer skills</a></p>
     </article>
-
     <article class="hero-builds" id="duelist-build-guides" aria-labelledby="duelist-guide-title">
       <h3 id="duelist-guide-title">Duelist</h3>
-      <p><strong>Opener:</strong> <a href="#blade">Blade</a> (24g).</p>
-      <div class="build-grid">
-        <div class="build-panel">
-          <h4>Skill priority</h4>
-          <p><strong>Picks 1-10:</strong> Blade Mastery 1, Blade Mastery 2, Evasion 1, Parry 1, Critical Strike 1, Evasion 2, Critical Strike 2, Critical Strike 3, Critical Strike 4, Blade Mastery 3.</p>
-          <p><strong>Pick 11:</strong> Critical Strike 5.</p>
-          <p><strong>Picks 12-20:</strong> Blade Mastery 4, Evasion 3, Evasion 4, Parry 2, Parry 3, Parry 4, Ghost Step 1, Ghost Step 2, Ghost Step 3. Leave Ghost Step 4 unbought.</p>
+      <p><strong>Computer Player pick:</strong></p>
+      <ul><li>If most enemy heroes deal magical damage: Backline diver 70%, Critical assassin 30%.</li><li>Else if most enemy heroes attack at range: Backline diver 50%, Critical assassin 50%.</li><li>Otherwise: Parry brawler 60%, Critical assassin 40%.</li></ul>
+      <section class="hero-guide" id="duelist-guide-assassin" aria-labelledby="duelist-guide-assassin-title">
+        <h4 id="duelist-guide-assassin-title">Critical assassin</h4>
+        <p>Pick this when you can reach a weak enemy hero. Critical Strike and Stormfang Blade kill a hero in one attack.</p>
+        <div class="build-grid">
+          <div class="build-panel">
+            <h5>Skill priority</h5>
+            <p><strong>Picks 1-10:</strong> Blade Mastery 1, Blade Mastery 2, Evasion 1, Parry 1, Critical Strike 1, Evasion 2, Critical Strike 2, Critical Strike 3, Critical Strike 4, Blade Mastery 3.</p>
+            <p><strong>Picks 11-20:</strong> Critical Strike 5, Blade Mastery 4, Evasion 3, Evasion 4, Parry 2, Parry 3, Parry 4, Ghost Step 1, Ghost Step 2, Ghost Step 3.</p>
+          </div>
+          <div class="build-panel">
+            <h5>Item path</h5>
+            <ol><li><a href="#blade">Blade</a>: 24g.</li><li><a href="#twinfang-blade">Twinfang Blade</a>: 76g minus Blade = 52g.</li><li><a href="#duelists-edge">Duelist&#x27;s Edge</a>: 86g.</li><li><a href="#stormfang-blade">Stormfang Blade</a>: 178g minus Twinfang Blade, Duelist&#x27;s Edge = 16g.</li><li>If you died at least 2 more times than you killed:<ol><li><a href="#wooden-shield">Wooden Shield</a>: 20g.</li><li><a href="#bulwark-shield">Bulwark Shield</a>: 52g minus Wooden Shield = 32g.</li></ol>Otherwise:<ol><li><a href="#crimson-blade">Crimson Blade</a>: 86g.</li></ol></li><li><a href="#ironclad-greaves">Ironclad Greaves</a>: 52g.</li></ol>
+            <p class="meta">Final slots: <a href="#stormfang-blade">Stormfang Blade</a>, <a href="#crimson-blade">Crimson Blade</a>, <a href="#ironclad-greaves">Ironclad Greaves</a>.</p>
+          </div>
         </div>
-        <div class="build-panel">
-          <h4>Item path &middot; 316g</h4>
-          <ol>
-            <li><a href="#blade">Blade</a>: 24g.</li>
-            <li><a href="#twinfang-blade">Twinfang Blade</a>: 76g minus Blade, Blade = 28g.</li>
-            <li><a href="#blade">Blade</a>: 24g.</li>
-            <li><a href="#duelists-edge">Duelist&#x27;s Edge</a>: 86g minus Blade = 62g.</li>
-            <li><a href="#stormfang-blade">Stormfang Blade</a>: 178g minus Twinfang Blade, Duelist&#x27;s Edge = 16g.</li>
-            <li><a href="#blade">Blade</a>: 24g.</li>
-            <li><a href="#crimson-blade">Crimson Blade</a>: 86g minus Blade = 62g.</li>
-            <li><a href="#ironclad-greaves">Ironclad Greaves</a>: 52g.</li>
-          </ol>
-          <p class="meta">Final slots: <a href="#stormfang-blade">Stormfang Blade</a>, <a href="#crimson-blade">Crimson Blade</a>, <a href="#ironclad-greaves">Ironclad Greaves</a>.</p>
+        <ul><li>You start with 28 HP. Wait until the enemy hero is low or alone before you go in.</li><li>If you die often, take Bulwark Shield before Crimson Blade.</li></ul>
+      </section>
+      <section class="hero-guide" id="duelist-guide-parry" aria-labelledby="duelist-guide-parry-title">
+        <h4 id="duelist-guide-parry-title">Parry brawler</h4>
+        <p>Pick this against melee heroes. Parry strikes back when a melee enemy misses, and vampirism keeps you alive in long fights.</p>
+        <div class="build-grid">
+          <div class="build-panel">
+            <h5>Skill priority</h5>
+            <p><strong>Picks 1-10:</strong> Parry 1, Blade Mastery 1, Parry 2, Evasion 1, Critical Strike 1, Parry 3, Evasion 2, Critical Strike 2, Parry 4, Critical Strike 3.</p>
+            <p><strong>Picks 11-20:</strong> Critical Strike 4, Evasion 3, Evasion 4, Critical Strike 5, Blade Mastery 2, Blade Mastery 3, Blade Mastery 4, Ghost Step 1, Ghost Step 2, Ghost Step 3.</p>
+          </div>
+          <div class="build-panel">
+            <h5>Item path</h5>
+            <ol><li><a href="#blade">Blade</a>: 24g.</li><li><a href="#iron-rivet">Iron Rivet</a>: 10g.</li><li><a href="#crimson-blade">Crimson Blade</a>: 86g minus Blade, Iron Rivet = 52g.</li><li><a href="#duelists-edge">Duelist&#x27;s Edge</a>: 86g.</li><li><a href="#bloodfang-blade">Bloodfang Blade</a>: 188g minus Crimson Blade, Duelist&#x27;s Edge = 16g.</li><li><a href="#wooden-shield">Wooden Shield</a>: 20g.</li><li><a href="#bulwark-shield">Bulwark Shield</a>: 52g minus Wooden Shield = 32g.</li><li><a href="#marching-boots">Marching Boots</a>: 20g.</li><li><a href="#ironclad-greaves">Ironclad Greaves</a>: 52g minus Marching Boots = 32g.</li></ol>
+            <p class="meta">Final slots: <a href="#bloodfang-blade">Bloodfang Blade</a>, <a href="#bulwark-shield">Bulwark Shield</a>, <a href="#ironclad-greaves">Ironclad Greaves</a>.</p>
+          </div>
         </div>
-      </div>
+        <ul><li>Parry and Evasion work together. Each melee miss can start an extra strike.</li><li>Bloodfang Blade adds critical hits to the vampirism of Crimson Blade.</li></ul>
+      </section>
+      <section class="hero-guide" id="duelist-guide-skirmisher" aria-labelledby="duelist-guide-skirmisher-title">
+        <h4 id="duelist-guide-skirmisher-title">Backline diver</h4>
+        <p>Pick this against ranged heroes or casters. Ghost Step and Fleetstep Boots get you to them, and Spellguard Cloak keeps you alive against their spells.</p>
+        <div class="build-grid">
+          <div class="build-panel">
+            <h5>Skill priority</h5>
+            <p><strong>Picks 1-10:</strong> Ghost Step 1, Blade Mastery 1, Evasion 1, Ghost Step 2, Critical Strike 1, Evasion 2, Critical Strike 2, Critical Strike 3, Critical Strike 4, Ghost Step 3.</p>
+            <p><strong>Picks 11-20:</strong> Critical Strike 5, Blade Mastery 2, Evasion 3, Evasion 4, Blade Mastery 3, Blade Mastery 4, Ghost Step 4, Parry 1, Parry 2, Parry 3.</p>
+          </div>
+          <div class="build-panel">
+            <h5>Item path</h5>
+            <ol><li><a href="#blade">Blade</a>: 24g.</li><li><a href="#cloak">Cloak</a>: 16g.</li><li><a href="#duelists-edge">Duelist&#x27;s Edge</a>: 86g minus Blade = 62g.</li><li><a href="#spellguard-cloak">Spellguard Cloak</a>: 52g minus Cloak = 36g.</li><li><a href="#marching-boots">Marching Boots</a>: 20g.</li><li><a href="#fleetstep-boots">Fleetstep Boots</a>: 56g minus Marching Boots = 36g.</li></ol>
+            <p class="meta">Final slots: <a href="#duelists-edge">Duelist&#x27;s Edge</a>, <a href="#spellguard-cloak">Spellguard Cloak</a>, <a href="#fleetstep-boots">Fleetstep Boots</a>.</p>
+          </div>
+        </div>
+        <ul><li>Parry does nothing against ranged attacks, so it comes last here.</li><li>At Ghost Step 4 you ignore zones of control and can walk past the enemy front line.</li></ul>
+      </section>
       <p><a href="#rework-duelist">Back to Duelist skills</a></p>
     </article>
-
     <article class="hero-builds" id="rider-build-guides" aria-labelledby="rider-guide-title">
       <h3 id="rider-guide-title">Rider</h3>
-      <p><strong>Opener:</strong> <a href="#blade">Blade</a> (24g).</p>
-      <div class="build-grid">
-        <div class="build-panel">
-          <h4>Skill priority</h4>
-          <p><strong>Picks 1-10:</strong> Lance Charge 1, Trailblazer 1, Lance Charge 2, Second Wind 1, Momentum 1, Momentum 2, Lance Charge 3, Momentum 3, Lance Charge 4, Momentum 4.</p>
-          <p><strong>Pick 11:</strong> Momentum 5.</p>
-          <p><strong>Picks 12-20:</strong> Trailblazer 2, Recon 1, Recon 2, Recon 3, Recon 4, Second Wind 2, Second Wind 3, Second Wind 4, Trailblazer 3. Leave Trailblazer 4 unbought.</p>
+      <p><strong>Computer Player pick:</strong></p>
+      <ul><li>If most enemy heroes deal pierce damage: Pierce guard 60%, Momentum finisher 40%.</li><li>Else if you play your lane alone: Creep sweeper 50%, Momentum finisher 50%.</li><li>Otherwise: Momentum finisher 70%, Creep sweeper 30%.</li></ul>
+      <section class="hero-guide" id="rider-guide-finisher" aria-labelledby="rider-guide-finisher-title">
+        <h4 id="rider-guide-finisher-title">Momentum finisher</h4>
+        <p>Pick this when you can fight often. Each kill gives a follow-up move and attack, so finish weak heroes and creeps in a chain.</p>
+        <div class="build-grid">
+          <div class="build-panel">
+            <h5>Skill priority</h5>
+            <p><strong>Picks 1-10:</strong> Lance Charge 1, Trailblazer 1, Lance Charge 2, Second Wind 1, Momentum 1, Momentum 2, Lance Charge 3, Momentum 3, Lance Charge 4, Momentum 4.</p>
+            <p><strong>Picks 11-20:</strong> Momentum 5, Trailblazer 2, Recon 1, Recon 2, Recon 3, Recon 4, Second Wind 2, Second Wind 3, Second Wind 4, Trailblazer 3.</p>
+          </div>
+          <div class="build-panel">
+            <h5>Item path</h5>
+            <ol><li><a href="#blade">Blade</a>: 24g.</li><li><a href="#iron-rivet">Iron Rivet</a>: 10g.</li><li><a href="#crimson-blade">Crimson Blade</a>: 86g minus Blade, Iron Rivet = 52g.</li><li><a href="#twinfang-blade">Twinfang Blade</a>: 76g.</li><li><a href="#crimson-reaver">Crimson Reaver</a>: 178g minus Crimson Blade, Twinfang Blade = 16g.</li><li><a href="#duelists-edge">Duelist&#x27;s Edge</a>: 86g.</li><li>If most enemy heroes deal magical damage:<ol><li><a href="#cloak">Cloak</a>: 16g.</li><li><a href="#spellguard-cloak">Spellguard Cloak</a>: 52g minus Cloak = 36g.</li></ol>Otherwise:<ol><li><a href="#wooden-shield">Wooden Shield</a>: 20g.</li><li><a href="#bulwark-shield">Bulwark Shield</a>: 52g minus Wooden Shield = 32g.</li></ol></li></ol>
+            <p class="meta">Final slots: <a href="#crimson-reaver">Crimson Reaver</a>, <a href="#duelists-edge">Duelist&#x27;s Edge</a>, <a href="#bulwark-shield">Bulwark Shield</a>.</p>
+          </div>
         </div>
-        <div class="build-panel">
-          <h4>Item path &middot; 316g</h4>
-          <ol>
-            <li><a href="#iron-rivet">Iron Rivet</a>: 10g.</li>
-            <li><a href="#crimson-blade">Crimson Blade</a>: 86g minus Blade, Iron Rivet = 52g.</li>
-            <li><a href="#blade">Blade</a>: 24g.</li>
-            <li><a href="#twinfang-blade">Twinfang Blade</a>: 76g minus Blade = 52g.</li>
-            <li><a href="#crimson-reaver">Crimson Reaver</a>: 178g minus Crimson Blade, Twinfang Blade = 16g.</li>
-            <li><a href="#blade">Blade</a>: 24g.</li>
-            <li><a href="#duelists-edge">Duelist&#x27;s Edge</a>: 86g minus Blade = 62g.</li>
-            <li><a href="#bulwark-shield">Bulwark Shield</a>: 52g.</li>
-          </ol>
-          <p class="meta">Final slots: <a href="#crimson-reaver">Crimson Reaver</a>, <a href="#duelists-edge">Duelist&#x27;s Edge</a>, <a href="#bulwark-shield">Bulwark Shield</a>.</p>
+        <ul><li>Use Lance Charge only on a target that it can kill. The counterattack also deals more damage.</li></ul>
+      </section>
+      <section class="hero-guide" id="rider-guide-sweeper" aria-labelledby="rider-guide-sweeper-title">
+        <h4 id="rider-guide-sweeper-title">Creep sweeper</h4>
+        <p>Pick this when you hold a lane alone. Slayer Bow makes creep kills easy, and each kill gives Momentum a follow-up.</p>
+        <div class="build-grid">
+          <div class="build-panel">
+            <h5>Skill priority</h5>
+            <p><strong>Picks 1-10:</strong> Lance Charge 1, Second Wind 1, Lance Charge 2, Second Wind 2, Momentum 1, Momentum 2, Momentum 3, Momentum 4, Lance Charge 3, Lance Charge 4.</p>
+            <p><strong>Picks 11-20:</strong> Momentum 5, Second Wind 3, Second Wind 4, Trailblazer 1, Trailblazer 2, Trailblazer 3, Trailblazer 4, Recon 1, Recon 2, Recon 3.</p>
+          </div>
+          <div class="build-panel">
+            <h5>Item path</h5>
+            <ol><li><a href="#hunters-bow">Hunter&#x27;s Bow</a>: 20g.</li><li><a href="#iron-rivet">Iron Rivet</a>: 10g.</li><li><a href="#slayer-bow">Slayer Bow</a>: 66g minus Hunter&#x27;s Bow, Iron Rivet = 36g.</li><li><a href="#blade">Blade</a>: 24g.</li><li><a href="#crimson-blade">Crimson Blade</a>: 86g minus Blade = 62g.</li><li><a href="#twinfang-blade">Twinfang Blade</a>: 76g.</li><li><a href="#crimson-reaver">Crimson Reaver</a>: 178g minus Crimson Blade, Twinfang Blade = 16g.</li><li>If most enemy heroes deal pierce damage:<ol><li><a href="#wooden-shield">Wooden Shield</a>: 20g.</li><li><a href="#bulwark-shield">Bulwark Shield</a>: 52g minus Wooden Shield = 32g.</li></ol>Otherwise:<ol><li><a href="#marching-boots">Marching Boots</a>: 20g.</li><li><a href="#fleetstep-boots">Fleetstep Boots</a>: 56g minus Marching Boots = 36g.</li></ol></li></ol>
+            <p class="meta">Final slots: <a href="#slayer-bow">Slayer Bow</a>, <a href="#crimson-reaver">Crimson Reaver</a>, <a href="#fleetstep-boots">Fleetstep Boots</a>.</p>
+          </div>
         </div>
-      </div>
+        <ul><li>Kill a creep, move, and kill the next one. With Momentum 4 you can clear most of a wave in one turn.</li></ul>
+      </section>
+      <section class="hero-guide" id="rider-guide-guarded" aria-labelledby="rider-guide-guarded-title">
+        <h4 id="rider-guide-guarded-title">Pierce guard</h4>
+        <p>Pick this when most enemy heroes use pierce weapons. Horses take 25% more pierce damage, so take physical resistance first.</p>
+        <div class="build-grid">
+          <div class="build-panel">
+            <h5>Skill priority</h5>
+            <p><strong>Picks 1-10:</strong> Second Wind 1, Lance Charge 1, Second Wind 2, Lance Charge 2, Momentum 1, Momentum 2, Second Wind 3, Momentum 3, Lance Charge 3, Momentum 4.</p>
+            <p><strong>Picks 11-20:</strong> Momentum 5, Lance Charge 4, Second Wind 4, Trailblazer 1, Trailblazer 2, Trailblazer 3, Trailblazer 4, Recon 1, Recon 2, Recon 3.</p>
+          </div>
+          <div class="build-panel">
+            <h5>Item path</h5>
+            <ol><li><a href="#wooden-shield">Wooden Shield</a>: 20g.</li><li><a href="#iron-rivet">Iron Rivet</a>: 10g.</li><li><a href="#bulwark-shield">Bulwark Shield</a>: 52g minus Wooden Shield, Iron Rivet = 22g.</li><li><a href="#padded-vest">Padded Vest</a>: 16g.</li><li><a href="#bastion-shield">Bastion Shield</a>: 90g minus Bulwark Shield, Padded Vest = 22g.</li><li><a href="#blade">Blade</a>: 24g.</li><li><a href="#crimson-blade">Crimson Blade</a>: 86g minus Blade = 62g.</li><li><a href="#marching-boots">Marching Boots</a>: 20g.</li><li><a href="#ironclad-greaves">Ironclad Greaves</a>: 52g minus Marching Boots = 32g.</li></ol>
+            <p class="meta">Final slots: <a href="#bastion-shield">Bastion Shield</a>, <a href="#crimson-blade">Crimson Blade</a>, <a href="#ironclad-greaves">Ironclad Greaves</a>.</p>
+          </div>
+        </div>
+        <ul><li>Bastion Shield cancels most of your pierce weakness. Then the spears and arrows of the enemy hit you like any other hero.</li></ul>
+      </section>
       <p><a href="#rework-rider">Back to Rider skills</a></p>
     </article>
-
     <article class="hero-builds" id="javelineer-build-guides" aria-labelledby="javelineer-guide-title">
       <h3 id="javelineer-guide-title">Javelineer</h3>
-      <p><strong>Opener:</strong> <a href="#blade">Blade</a> (24g).</p>
-      <div class="build-grid">
-        <div class="build-panel">
-          <h4>Skill priority</h4>
-          <p><strong>Picks 1-10:</strong> Javelin Mastery 1, Kite 1, Javelin Mastery 2, Kite 2, Javelin Fan 1, Javelin Fan 2, Javelin Mastery 3, Javelin Fan 3, Javelin Fan 4, Javelin Mastery 4.</p>
-          <p><strong>Pick 11:</strong> Javelin Fan 5.</p>
-          <p><strong>Picks 12-20:</strong> Kite 3, Kite 4, Pinpoint Throw 1, Pinpoint Throw 2, Pinpoint Throw 3, Pinpoint Throw 4, Field Armor 1, Field Armor 2, Field Armor 3. Leave Field Armor 4 unbought.</p>
+      <p><strong>Computer Player pick:</strong></p>
+      <ul><li>If the enemy has a Duelist or a Rider: Kiter 60%, Front-line skirmisher 40%.</li><li>Else if you play your lane alone: Wave clearer 50%, Front-line skirmisher 50%.</li><li>Otherwise: Front-line skirmisher 70%, Wave clearer 30%.</li></ul>
+      <section class="hero-guide" id="javelineer-guide-skirmisher" aria-labelledby="javelineer-guide-skirmisher-title">
+        <h4 id="javelineer-guide-skirmisher-title">Front-line skirmisher</h4>
+        <p>Pick this for a normal lane. Javelin Fan hits the enemy front line, and Breaker Blade Dazes the heroes in it.</p>
+        <div class="build-grid">
+          <div class="build-panel">
+            <h5>Skill priority</h5>
+            <p><strong>Picks 1-10:</strong> Javelin Mastery 1, Kite 1, Javelin Mastery 2, Kite 2, Javelin Fan 1, Javelin Fan 2, Javelin Mastery 3, Javelin Fan 3, Javelin Fan 4, Javelin Mastery 4.</p>
+            <p><strong>Picks 11-20:</strong> Javelin Fan 5, Kite 3, Kite 4, Pinpoint Throw 1, Pinpoint Throw 2, Pinpoint Throw 3, Pinpoint Throw 4, Field Armor 1, Field Armor 2, Field Armor 3.</p>
+          </div>
+          <div class="build-panel">
+            <h5>Item path</h5>
+            <ol><li><a href="#blade">Blade</a>: 24g.</li><li><a href="#padded-vest">Padded Vest</a>: 16g.</li><li><a href="#breaker-blade">Breaker Blade</a>: 68g minus Blade, Padded Vest = 28g.</li><li><a href="#twinfang-blade">Twinfang Blade</a>: 76g.</li><li>If most enemy heroes deal magical damage:<ol><li><a href="#cloak">Cloak</a>: 16g.</li><li><a href="#spellguard-cloak">Spellguard Cloak</a>: 52g minus Cloak = 36g.</li></ol>Otherwise:<ol><li><a href="#marching-boots">Marching Boots</a>: 20g.</li><li><a href="#ironclad-greaves">Ironclad Greaves</a>: 52g minus Marching Boots = 32g.</li></ol></li></ol>
+            <p class="meta">Final slots: <a href="#breaker-blade">Breaker Blade</a>, <a href="#twinfang-blade">Twinfang Blade</a>, <a href="#ironclad-greaves">Ironclad Greaves</a>.</p>
+          </div>
         </div>
-        <div class="build-panel">
-          <h4>Item path &middot; 196g</h4>
-          <ol>
-            <li><a href="#padded-vest">Padded Vest</a>: 16g.</li>
-            <li><a href="#breaker-blade">Breaker Blade</a>: 68g minus Blade, Padded Vest = 28g.</li>
-            <li><a href="#blade">Blade</a>: 24g.</li>
-            <li><a href="#twinfang-blade">Twinfang Blade</a>: 76g minus Blade = 52g.</li>
-            <li><a href="#marching-boots">Marching Boots</a>: 20g.</li>
-            <li><a href="#ironclad-greaves">Ironclad Greaves</a>: 52g minus Marching Boots = 32g.</li>
-          </ol>
-          <p class="meta">Final slots: <a href="#breaker-blade">Breaker Blade</a>, <a href="#twinfang-blade">Twinfang Blade</a>, <a href="#ironclad-greaves">Ironclad Greaves</a>.</p>
+        <ul><li>Twinfang Blade gives a third javelin. Each hit fans out to both front flanks.</li></ul>
+      </section>
+      <section class="hero-guide" id="javelineer-guide-clearer" aria-labelledby="javelineer-guide-clearer-title">
+        <h4 id="javelineer-guide-clearer-title">Wave clearer</h4>
+        <p>Pick this when you hold a lane alone. Javelin Fan and Harvest Bow hit three creeps per throw, so you push waves fast.</p>
+        <div class="build-grid">
+          <div class="build-panel">
+            <h5>Skill priority</h5>
+            <p><strong>Picks 1-10:</strong> Javelin Mastery 1, Pinpoint Throw 1, Javelin Mastery 2, Pinpoint Throw 2, Javelin Fan 1, Javelin Fan 2, Javelin Fan 3, Javelin Fan 4, Javelin Mastery 3, Javelin Mastery 4.</p>
+            <p><strong>Picks 11-20:</strong> Javelin Fan 5, Pinpoint Throw 3, Pinpoint Throw 4, Kite 1, Kite 2, Kite 3, Kite 4, Field Armor 1, Field Armor 2, Field Armor 3.</p>
+          </div>
+          <div class="build-panel">
+            <h5>Item path</h5>
+            <ol><li><a href="#hunters-bow">Hunter&#x27;s Bow</a>: 20g.</li><li><a href="#iron-rivet">Iron Rivet</a>: 10g.</li><li><a href="#harvest-bow">Harvest Bow</a>: 56g minus Hunter&#x27;s Bow, Iron Rivet = 26g.</li><li><a href="#blade">Blade</a>: 24g.</li><li><a href="#twinfang-blade">Twinfang Blade</a>: 76g minus Blade = 52g.</li><li><a href="#duelists-edge">Duelist&#x27;s Edge</a>: 86g.</li><li><a href="#stormfang-blade">Stormfang Blade</a>: 178g minus Twinfang Blade, Duelist&#x27;s Edge = 16g.</li><li>If most enemy heroes deal magical damage:<ol><li><a href="#cloak">Cloak</a>: 16g.</li><li><a href="#spellguard-cloak">Spellguard Cloak</a>: 52g minus Cloak = 36g.</li></ol>Otherwise:<ol><li><a href="#marching-boots">Marching Boots</a>: 20g.</li><li><a href="#ironclad-greaves">Ironclad Greaves</a>: 52g minus Marching Boots = 32g.</li></ol></li></ol>
+            <p class="meta">Final slots: <a href="#harvest-bow">Harvest Bow</a>, <a href="#stormfang-blade">Stormfang Blade</a>, <a href="#ironclad-greaves">Ironclad Greaves</a>.</p>
+          </div>
         </div>
-      </div>
+        <ul><li>Harvest Cleave works only when you attack a creep. Javelin Fan also works against heroes.</li></ul>
+      </section>
+      <section class="hero-guide" id="javelineer-guide-kiter" aria-labelledby="javelineer-guide-kiter-title">
+        <h4 id="javelineer-guide-kiter-title">Kiter</h4>
+        <p>Pick this against a Duelist or a Rider. Kite and Fleetstep Boots keep you out of their reach, and Daze stops the ones that you hit.</p>
+        <div class="build-grid">
+          <div class="build-panel">
+            <h5>Skill priority</h5>
+            <p><strong>Picks 1-10:</strong> Kite 1, Javelin Mastery 1, Kite 2, Kite 3, Javelin Fan 1, Javelin Fan 2, Kite 4, Javelin Fan 3, Javelin Fan 4, Field Armor 1.</p>
+            <p><strong>Picks 11-20:</strong> Javelin Fan 5, Field Armor 2, Field Armor 3, Javelin Mastery 2, Javelin Mastery 3, Javelin Mastery 4, Field Armor 4, Pinpoint Throw 1, Pinpoint Throw 2, Pinpoint Throw 3.</p>
+          </div>
+          <div class="build-panel">
+            <h5>Item path</h5>
+            <ol><li><a href="#blade">Blade</a>: 24g.</li><li><a href="#iron-rivet">Iron Rivet</a>: 10g.</li><li><a href="#breaker-blade">Breaker Blade</a>: 68g minus Blade, Iron Rivet = 34g.</li><li><a href="#marching-boots">Marching Boots</a>: 20g.</li><li><a href="#fleetstep-boots">Fleetstep Boots</a>: 56g minus Marching Boots = 36g.</li><li><a href="#wooden-shield">Wooden Shield</a>: 20g.</li><li><a href="#bulwark-shield">Bulwark Shield</a>: 52g minus Wooden Shield = 32g.</li></ol>
+            <p class="meta">Final slots: <a href="#breaker-blade">Breaker Blade</a>, <a href="#fleetstep-boots">Fleetstep Boots</a>, <a href="#bulwark-shield">Bulwark Shield</a>.</p>
+          </div>
+        </div>
+        <ul><li>Throw, then move away with the movement from Kite. A diver must then use its whole turn to reach you.</li></ul>
+      </section>
       <p><a href="#rework-javelineer">Back to Javelineer skills</a></p>
     </article>
-
     <article class="hero-builds" id="general-build-guides" aria-labelledby="general-guide-title">
       <h3 id="general-guide-title">General</h3>
-      <p><strong>Opener:</strong> <a href="#wooden-shield">Wooden Shield</a> (20g) + <a href="#field-dressing">Field Dressing</a> (10g).</p>
-      <div class="build-grid">
-        <div class="build-panel">
-          <h4>Skill priority</h4>
-          <p><strong>Picks 1-10:</strong> Leadership 1, Formation 1, Good Fortune 1, Leadership 2, Grand Rally 1, Grand Rally 2, Formation 2, Grand Rally 3, Good Fortune 2, Grand Rally 4.</p>
-          <p><strong>Pick 11:</strong> Field Command (Grand Rally 5).</p>
-          <p><strong>Picks 12-20:</strong> Leadership 3, Leadership 4, Formation 3, Formation 4, Good Fortune 3, Good Fortune 4, Reserve Orders 1, Reserve Orders 2, Reserve Orders 3. Leave Reserve Orders 4 unbought.</p>
+      <p><strong>Computer Player pick:</strong></p>
+      <ul><li>If most enemy heroes deal magical damage: Spell banner 80%, Banner rush 20%.</li><li>Otherwise: Banner rush 80%, Spell banner 20%.</li></ul>
+      <section class="hero-guide" id="general-guide-banner" aria-labelledby="general-guide-banner-title">
+        <h4 id="general-guide-banner-title">Banner rush</h4>
+        <p>Pick this against physical heroes. Rush Banner Buckler so that your hero and creeps next to you heal each turn.</p>
+        <div class="build-grid">
+          <div class="build-panel">
+            <h5>Skill priority</h5>
+            <p><strong>Picks 1-10:</strong> Leadership 1, Formation 1, Good Fortune 1, Leadership 2, Grand Rally 1, Grand Rally 2, Formation 2, Grand Rally 3, Good Fortune 2, Grand Rally 4.</p>
+            <p><strong>Picks 11-20:</strong> Grand Rally 5, Leadership 3, Leadership 4, Formation 3, Formation 4, Good Fortune 3, Good Fortune 4, Reserve Orders 1, Reserve Orders 2, Reserve Orders 3.</p>
+          </div>
+          <div class="build-panel">
+            <h5>Item path</h5>
+            <ol><li><a href="#wooden-shield">Wooden Shield</a>: 20g.</li><li><a href="#field-dressing">Field Dressing</a>: 10g.</li><li><a href="#field-dressing">Field Dressing</a>: 10g.</li><li><a href="#healing-charm">Healing Charm</a>: 26g minus Field Dressing, Field Dressing = 6g.</li><li><a href="#banner-buckler">Banner Buckler</a>: 66g minus Wooden Shield, Healing Charm = 20g.</li><li><a href="#marching-boots">Marching Boots</a>: 20g.</li><li><a href="#ironclad-greaves">Ironclad Greaves</a>: 52g minus Marching Boots = 32g.</li><li>If the enemy has a Duelist or a Rider:<ol><li><a href="#blade">Blade</a>: 24g.</li><li><a href="#breaker-blade">Breaker Blade</a>: 68g minus Blade = 44g.</li></ol>Otherwise:<ol><li><a href="#blade">Blade</a>: 24g.</li><li><a href="#crimson-blade">Crimson Blade</a>: 86g minus Blade = 62g.</li></ol></li></ol>
+            <p class="meta">Final slots: <a href="#banner-buckler">Banner Buckler</a>, <a href="#ironclad-greaves">Ironclad Greaves</a>, <a href="#crimson-blade">Crimson Blade</a>.</p>
+          </div>
         </div>
-        <div class="build-panel">
-          <h4>Item path &middot; 186g</h4>
-          <ol>
-            <li><a href="#field-dressing">Field Dressing</a>: 10g.</li>
-            <li><a href="#healing-charm">Healing Charm</a>: 26g minus two Field Dressing = 6g.</li>
-            <li><a href="#banner-buckler">Banner Buckler</a>: 66g minus Wooden Shield and Healing Charm = 20g.</li>
-            <li><a href="#marching-boots">Marching Boots</a>: 20g.</li>
-            <li><a href="#ironclad-greaves">Ironclad Greaves</a>: 52g minus Marching Boots = 32g.</li>
-            <li><a href="#blade">Blade</a>: 24g.</li>
-            <li><a href="#breaker-blade">Breaker Blade</a>: 68g minus Blade = 44g.</li>
-          </ol>
-          <p class="meta">Final slots: <a href="#banner-buckler">Banner Buckler</a>, <a href="#ironclad-greaves">Ironclad Greaves</a>, <a href="#breaker-blade">Breaker Blade</a>.</p>
+        <ul><li>Banner Buckler heals allied creeps too. Keep the wave alive and it pushes for you.</li><li>Against a Duelist or a Rider, take Breaker Blade. Daze stops them from attacking your carry.</li></ul>
+      </section>
+      <section class="hero-guide" id="general-guide-spellbanner" aria-labelledby="general-guide-spellbanner-title">
+        <h4 id="general-guide-spellbanner-title">Spell banner</h4>
+        <p>Pick this when most enemy heroes use magic. Formation reduces all damage, and Spellguard Cloak covers the rest.</p>
+        <div class="build-grid">
+          <div class="build-panel">
+            <h5>Skill priority</h5>
+            <p><strong>Picks 1-10:</strong> Formation 1, Leadership 1, Formation 2, Good Fortune 1, Grand Rally 1, Formation 3, Grand Rally 2, Grand Rally 3, Formation 4, Grand Rally 4.</p>
+            <p><strong>Picks 11-20:</strong> Grand Rally 5, Leadership 2, Leadership 3, Leadership 4, Good Fortune 2, Good Fortune 3, Good Fortune 4, Reserve Orders 1, Reserve Orders 2, Reserve Orders 3.</p>
+          </div>
+          <div class="build-panel">
+            <h5>Item path</h5>
+            <ol><li><a href="#cloak">Cloak</a>: 16g.</li><li><a href="#field-dressing">Field Dressing</a>: 10g.</li><li><a href="#field-dressing">Field Dressing</a>: 10g.</li><li><a href="#healing-charm">Healing Charm</a>: 26g minus Field Dressing, Field Dressing = 6g.</li><li><a href="#banner-buckler">Banner Buckler</a>: 66g minus Healing Charm = 40g.</li><li><a href="#iron-rivet">Iron Rivet</a>: 10g.</li><li><a href="#spellguard-cloak">Spellguard Cloak</a>: 52g minus Cloak, Iron Rivet = 26g.</li><li><a href="#marching-boots">Marching Boots</a>: 20g.</li><li><a href="#wardwalker-boots">Wardwalker Boots</a>: 62g minus Marching Boots = 42g.</li></ol>
+            <p class="meta">Final slots: <a href="#spellguard-cloak">Spellguard Cloak</a>, <a href="#banner-buckler">Banner Buckler</a>, <a href="#wardwalker-boots">Wardwalker Boots</a>.</p>
+          </div>
         </div>
-      </div>
+        <ul><li>Formation 4 with Field Command gives allies 25% resistance to all damage types.</li></ul>
+      </section>
       <p><a href="#rework-general">Back to General skills</a></p>
     </article>
-
     <article class="hero-builds" id="frostcaller-build-guides" aria-labelledby="frostcaller-guide-title">
       <h3 id="frostcaller-guide-title">Frostcaller</h3>
-      <p><strong>Opener:</strong> <a href="#oak-staff">Oak Staff</a> (24g).</p>
-      <div class="build-grid">
-        <div class="build-panel">
-          <h4>Skill priority</h4>
-          <p><strong>Picks 1-10:</strong> Frost Mend 1, Cold Snap 1, Frost Mend 2, Frost Mend 3, Winter Dread 1, Frost Mend 4, Winter Dread 2, Winter Dread 3, Winter Dread 4, Rime Armor 1.</p>
-          <p><strong>Pick 11:</strong> Winter Dread 5.</p>
-          <p><strong>Picks 12-20:</strong> Cold Snap 2, Cold Snap 3, Cold Snap 4, Rime Armor 2, Rime Armor 3, Rime Armor 4, Frozen Crossing 1, Frozen Crossing 2, Frozen Crossing 3. Leave Frozen Crossing 4 unbought.</p>
+      <p><strong>Computer Player pick:</strong></p>
+      <ul><li>If the enemy has Burn, Daze, Slow or Pin: Mender rush 80%, Frost lock 20%.</li><li>Else if the enemy has a Duelist or a Rider: Frost lock 60%, Mender rush 40%.</li><li>Else if most enemy heroes deal magical damage: Spell ward healer 60%, Mender rush 40%.</li><li>Otherwise: Mender rush 70%, Frost lock 30%.</li></ul>
+      <section class="hero-guide" id="frostcaller-guide-mender" aria-labelledby="frostcaller-guide-mender-title">
+        <h4 id="frostcaller-guide-mender-title">Mender rush</h4>
+        <p>Pick this against Burn, Daze, Slow or Pin. Rush Mender&#x27;s Staff to heal 4 HP and cleanse allies next to you each turn.</p>
+        <div class="build-grid">
+          <div class="build-panel">
+            <h5>Skill priority</h5>
+            <p><strong>Picks 1-10:</strong> Frost Mend 1, Cold Snap 1, Frost Mend 2, Frost Mend 3, Winter Dread 1, Frost Mend 4, Winter Dread 2, Winter Dread 3, Winter Dread 4, Rime Armor 1.</p>
+            <p><strong>Picks 11-20:</strong> Winter Dread 5, Cold Snap 2, Cold Snap 3, Cold Snap 4, Rime Armor 2, Rime Armor 3, Rime Armor 4, Frozen Crossing 1, Frozen Crossing 2, Frozen Crossing 3.</p>
+          </div>
+          <div class="build-panel">
+            <h5>Item path</h5>
+            <ol><li><a href="#oak-staff">Oak Staff</a>: 24g.</li><li><a href="#field-dressing">Field Dressing</a>: 10g.</li><li><a href="#field-dressing">Field Dressing</a>: 10g.</li><li><a href="#healing-charm">Healing Charm</a>: 26g minus Field Dressing, Field Dressing = 6g.</li><li><a href="#menders-staff">Mender&#x27;s Staff</a>: 80g minus Oak Staff, Healing Charm = 30g.</li><li><a href="#wooden-shield">Wooden Shield</a>: 20g.</li><li><a href="#healing-charm">Healing Charm</a>: 26g.</li><li><a href="#banner-buckler">Banner Buckler</a>: 66g minus Wooden Shield, Healing Charm = 20g.</li><li>If most enemy heroes deal magical damage:<ol><li><a href="#cloak">Cloak</a>: 16g.</li><li><a href="#spellguard-cloak">Spellguard Cloak</a>: 52g minus Cloak = 36g.</li></ol>Otherwise:<ol><li><a href="#marching-boots">Marching Boots</a>: 20g.</li><li><a href="#ironclad-greaves">Ironclad Greaves</a>: 52g minus Marching Boots = 32g.</li></ol></li></ol>
+            <p class="meta">Final slots: <a href="#menders-staff">Mender&#x27;s Staff</a>, <a href="#banner-buckler">Banner Buckler</a>, <a href="#ironclad-greaves">Ironclad Greaves</a>.</p>
+          </div>
         </div>
-        <div class="build-panel">
-          <h4>Item path &middot; 198g</h4>
-          <ol>
-            <li><a href="#field-dressing">Field Dressing</a>: 10g.</li>
-            <li><a href="#field-dressing">Field Dressing</a>: 10g.</li>
-            <li><a href="#healing-charm">Healing Charm</a>: 26g minus two Field Dressing = 6g.</li>
-            <li><a href="#menders-staff">Mender&#x27;s Staff</a>: 80g minus Oak Staff and Healing Charm = 30g.</li>
-            <li><a href="#wooden-shield">Wooden Shield</a>: 20g.</li>
-            <li><a href="#healing-charm">Healing Charm</a>: 26g.</li>
-            <li><a href="#banner-buckler">Banner Buckler</a>: 66g minus Wooden Shield and Healing Charm = 20g.</li>
-            <li><a href="#cloak">Cloak</a>: 16g.</li>
-            <li><a href="#spellguard-cloak">Spellguard Cloak</a>: 52g minus Cloak = 36g.</li>
-          </ol>
-          <p class="meta">Final slots: <a href="#menders-staff">Mender&#x27;s Staff</a>, <a href="#banner-buckler">Banner Buckler</a>, <a href="#spellguard-cloak">Spellguard Cloak</a>.</p>
+        <ul><li>Frost Mend 4 also cleanses. Get it on pick 6 so that your heal and the staff both remove Burn.</li><li>Save gold for Mender&#x27;s Staff. Do not buy boots first.</li></ul>
+      </section>
+      <section class="hero-guide" id="frostcaller-guide-frostlock" aria-labelledby="frostcaller-guide-frostlock-title">
+        <h4 id="frostcaller-guide-frostlock-title">Frost lock</h4>
+        <p>Pick this against a Duelist or a Rider. Winter Dread and Frostbite Staff cut their damage, and Bulwark Shield keeps you alive.</p>
+        <div class="build-grid">
+          <div class="build-panel">
+            <h5>Skill priority</h5>
+            <p><strong>Picks 1-10:</strong> Frost Mend 1, Rime Armor 1, Frost Mend 2, Rime Armor 2, Winter Dread 1, Winter Dread 2, Winter Dread 3, Winter Dread 4, Frost Mend 3, Rime Armor 3.</p>
+            <p><strong>Picks 11-20:</strong> Winter Dread 5, Frost Mend 4, Rime Armor 4, Cold Snap 1, Cold Snap 2, Cold Snap 3, Cold Snap 4, Frozen Crossing 1, Frozen Crossing 2, Frozen Crossing 3.</p>
+          </div>
+          <div class="build-panel">
+            <h5>Item path</h5>
+            <ol><li><a href="#oak-staff">Oak Staff</a>: 24g.</li><li><a href="#cloak">Cloak</a>: 16g.</li><li><a href="#frostbite-staff">Frostbite Staff</a>: 68g minus Oak Staff, Cloak = 28g.</li><li><a href="#wooden-shield">Wooden Shield</a>: 20g.</li><li><a href="#bulwark-shield">Bulwark Shield</a>: 52g minus Wooden Shield = 32g.</li><li><a href="#healing-charm">Healing Charm</a>: 26g.</li><li><a href="#menders-staff">Mender&#x27;s Staff</a>: 80g minus Healing Charm = 54g.</li></ol>
+            <p class="meta">Final slots: <a href="#frostbite-staff">Frostbite Staff</a>, <a href="#bulwark-shield">Bulwark Shield</a>, <a href="#menders-staff">Mender&#x27;s Staff</a>.</p>
+          </div>
         </div>
-      </div>
+        <ul><li>A Slowed diver deals half damage. With Winter Dread it deals even less.</li><li>Frozen Crossing takes movement from enemies near you. Use it to stop a Rider.</li></ul>
+      </section>
+      <section class="hero-guide" id="frostcaller-guide-rime" aria-labelledby="frostcaller-guide-rime-title">
+        <h4 id="frostcaller-guide-rime-title">Spell ward healer</h4>
+        <p>Pick this when most enemy heroes use magic. Snare Staff and Spellguard Cloak resist their spells, and Pin keeps them in range of your team.</p>
+        <div class="build-grid">
+          <div class="build-panel">
+            <h5>Skill priority</h5>
+            <p><strong>Picks 1-10:</strong> Frost Mend 1, Cold Snap 1, Frost Mend 2, Frost Mend 3, Winter Dread 1, Winter Dread 2, Winter Dread 3, Winter Dread 4, Frost Mend 4, Cold Snap 2.</p>
+            <p><strong>Picks 11-20:</strong> Winter Dread 5, Cold Snap 3, Cold Snap 4, Rime Armor 1, Rime Armor 2, Rime Armor 3, Rime Armor 4, Frozen Crossing 1, Frozen Crossing 2, Frozen Crossing 3.</p>
+          </div>
+          <div class="build-panel">
+            <h5>Item path</h5>
+            <ol><li><a href="#oak-staff">Oak Staff</a>: 24g.</li><li><a href="#cloak">Cloak</a>: 16g.</li><li><a href="#snare-staff">Snare Staff</a>: 68g minus Oak Staff, Cloak = 28g.</li><li><a href="#iron-rivet">Iron Rivet</a>: 10g.</li><li><a href="#spellguard-cloak">Spellguard Cloak</a>: 52g minus Iron Rivet = 42g.</li><li><a href="#healing-charm">Healing Charm</a>: 26g.</li><li><a href="#banner-buckler">Banner Buckler</a>: 66g minus Healing Charm = 40g.</li></ol>
+            <p class="meta">Final slots: <a href="#snare-staff">Snare Staff</a>, <a href="#spellguard-cloak">Spellguard Cloak</a>, <a href="#banner-buckler">Banner Buckler</a>.</p>
+          </div>
+        </div>
+        <ul><li>Your fire resistance is low. A Pyromancer is the first target for your team.</li></ul>
+      </section>
       <p><a href="#rework-frostcaller">Back to Frostcaller skills</a></p>
     </article>
-
     <article class="hero-builds" id="lightkeeper-build-guides" aria-labelledby="lightkeeper-guide-title">
       <h3 id="lightkeeper-guide-title">Lightkeeper</h3>
-      <p><strong>Opener:</strong> <a href="#oak-staff">Oak Staff</a> (24g).</p>
-      <div class="build-grid">
-        <div class="build-panel">
-          <h4>Skill priority</h4>
-          <p><strong>Picks 1-10:</strong> Radiant Mend 1, Radiant Mend 2, Beacon 1, Radiant Mend 3, Blinding Light 1, Radiant Mend 4, Blinding Light 2, Blinding Light 3, Blinding Light 4, Blessed March 1.</p>
-          <p><strong>Pick 11:</strong> Blinding Light 5.</p>
-          <p><strong>Picks 12-20:</strong> Beacon 2, Beacon 3, Beacon 4, Blessed March 2, Blessed March 3, Blessed March 4, Guiding Light 1, Guiding Light 2, Guiding Light 3. Leave Guiding Light 4 unbought.</p>
+      <p><strong>Computer Player pick:</strong></p>
+      <ul><li>If most enemy heroes deal magical damage: Beacon ward 70%, Radiant mender 30%.</li><li>Else if the enemy has a Duelist or a Rider: Blinding guard 60%, Radiant mender 40%.</li><li>Otherwise: Radiant mender 70%, Blinding guard 30%.</li></ul>
+      <section class="hero-guide" id="lightkeeper-guide-mender" aria-labelledby="lightkeeper-guide-mender-title">
+        <h4 id="lightkeeper-guide-mender-title">Radiant mender</h4>
+        <p>Pick this for a normal lane. Rush Mender&#x27;s Staff and Radiant Mend to keep your lane partner healthy.</p>
+        <div class="build-grid">
+          <div class="build-panel">
+            <h5>Skill priority</h5>
+            <p><strong>Picks 1-10:</strong> Radiant Mend 1, Radiant Mend 2, Beacon 1, Radiant Mend 3, Blinding Light 1, Radiant Mend 4, Blinding Light 2, Blinding Light 3, Blinding Light 4, Blessed March 1.</p>
+            <p><strong>Picks 11-20:</strong> Blinding Light 5, Beacon 2, Beacon 3, Beacon 4, Blessed March 2, Blessed March 3, Blessed March 4, Guiding Light 1, Guiding Light 2, Guiding Light 3.</p>
+          </div>
+          <div class="build-panel">
+            <h5>Item path</h5>
+            <ol><li><a href="#oak-staff">Oak Staff</a>: 24g.</li><li><a href="#field-dressing">Field Dressing</a>: 10g.</li><li><a href="#field-dressing">Field Dressing</a>: 10g.</li><li><a href="#healing-charm">Healing Charm</a>: 26g minus Field Dressing, Field Dressing = 6g.</li><li><a href="#menders-staff">Mender&#x27;s Staff</a>: 80g minus Oak Staff, Healing Charm = 30g.</li><li><a href="#wooden-shield">Wooden Shield</a>: 20g.</li><li><a href="#healing-charm">Healing Charm</a>: 26g.</li><li><a href="#banner-buckler">Banner Buckler</a>: 66g minus Wooden Shield, Healing Charm = 20g.</li><li><a href="#marching-boots">Marching Boots</a>: 20g.</li><li><a href="#ironclad-greaves">Ironclad Greaves</a>: 52g minus Marching Boots = 32g.</li></ol>
+            <p class="meta">Final slots: <a href="#menders-staff">Mender&#x27;s Staff</a>, <a href="#banner-buckler">Banner Buckler</a>, <a href="#ironclad-greaves">Ironclad Greaves</a>.</p>
+          </div>
         </div>
-        <div class="build-panel">
-          <h4>Item path &middot; 198g</h4>
-          <ol>
-            <li><a href="#field-dressing">Field Dressing</a>: 10g.</li>
-            <li><a href="#field-dressing">Field Dressing</a>: 10g.</li>
-            <li><a href="#healing-charm">Healing Charm</a>: 26g minus two Field Dressing = 6g.</li>
-            <li><a href="#menders-staff">Mender&#x27;s Staff</a>: 80g minus Oak Staff and Healing Charm = 30g.</li>
-            <li><a href="#wooden-shield">Wooden Shield</a>: 20g.</li>
-            <li><a href="#healing-charm">Healing Charm</a>: 26g.</li>
-            <li><a href="#banner-buckler">Banner Buckler</a>: 66g minus Wooden Shield and Healing Charm = 20g.</li>
-            <li><a href="#marching-boots">Marching Boots</a>: 20g.</li>
-            <li><a href="#ironclad-greaves">Ironclad Greaves</a>: 52g minus Marching Boots = 32g.</li>
-          </ol>
-          <p class="meta">Final slots: <a href="#menders-staff">Mender&#x27;s Staff</a>, <a href="#banner-buckler">Banner Buckler</a>, <a href="#ironclad-greaves">Ironclad Greaves</a>.</p>
+        <ul><li>Mender&#x27;s Staff and Banner Buckler heal allies next to you 6 HP each turn together.</li></ul>
+      </section>
+      <section class="hero-guide" id="lightkeeper-guide-beacon" aria-labelledby="lightkeeper-guide-beacon-title">
+        <h4 id="lightkeeper-guide-beacon-title">Beacon ward</h4>
+        <p>Pick this when most enemy heroes use magic. Beacon and Spellguard Cloak make your team resist their spells.</p>
+        <div class="build-grid">
+          <div class="build-panel">
+            <h5>Skill priority</h5>
+            <p><strong>Picks 1-10:</strong> Beacon 1, Radiant Mend 1, Beacon 2, Beacon 3, Blinding Light 1, Beacon 4, Radiant Mend 2, Radiant Mend 3, Blinding Light 2, Radiant Mend 4.</p>
+            <p><strong>Picks 11-20:</strong> Blinding Light 3, Blinding Light 4, Blinding Light 5, Blessed March 1, Blessed March 2, Blessed March 3, Blessed March 4, Guiding Light 1, Guiding Light 2, Guiding Light 3.</p>
+          </div>
+          <div class="build-panel">
+            <h5>Item path</h5>
+            <ol><li><a href="#oak-staff">Oak Staff</a>: 24g.</li><li><a href="#cloak">Cloak</a>: 16g.</li><li><a href="#healing-charm">Healing Charm</a>: 26g.</li><li><a href="#menders-staff">Mender&#x27;s Staff</a>: 80g minus Oak Staff, Cloak, Healing Charm = 14g.</li><li><a href="#iron-rivet">Iron Rivet</a>: 10g.</li><li><a href="#spellguard-cloak">Spellguard Cloak</a>: 52g minus Iron Rivet = 42g.</li><li><a href="#marching-boots">Marching Boots</a>: 20g.</li><li><a href="#wardwalker-boots">Wardwalker Boots</a>: 62g minus Marching Boots = 42g.</li></ol>
+            <p class="meta">Final slots: <a href="#menders-staff">Mender&#x27;s Staff</a>, <a href="#spellguard-cloak">Spellguard Cloak</a>, <a href="#wardwalker-boots">Wardwalker Boots</a>.</p>
+          </div>
         </div>
-      </div>
+        <ul><li>Beacon 4 gives allies near you 20% magical resistance.</li></ul>
+      </section>
+      <section class="hero-guide" id="lightkeeper-guide-blinding" aria-labelledby="lightkeeper-guide-blinding-title">
+        <h4 id="lightkeeper-guide-blinding-title">Blinding guard</h4>
+        <p>Pick this against a Duelist or a Rider. Blinding Light makes their attacks miss, and Bulwark Shield keeps you alive when they reach you.</p>
+        <div class="build-grid">
+          <div class="build-panel">
+            <h5>Skill priority</h5>
+            <p><strong>Picks 1-10:</strong> Radiant Mend 1, Radiant Mend 2, Blessed March 1, Radiant Mend 3, Blinding Light 1, Blinding Light 2, Blinding Light 3, Blinding Light 4, Radiant Mend 4, Blessed March 2.</p>
+            <p><strong>Picks 11-20:</strong> Blinding Light 5, Blessed March 3, Blessed March 4, Beacon 1, Beacon 2, Beacon 3, Beacon 4, Guiding Light 1, Guiding Light 2, Guiding Light 3.</p>
+          </div>
+          <div class="build-panel">
+            <h5>Item path</h5>
+            <ol><li><a href="#wooden-shield">Wooden Shield</a>: 20g.</li><li><a href="#field-dressing">Field Dressing</a>: 10g.</li><li><a href="#field-dressing">Field Dressing</a>: 10g.</li><li><a href="#healing-charm">Healing Charm</a>: 26g minus Field Dressing, Field Dressing = 6g.</li><li><a href="#banner-buckler">Banner Buckler</a>: 66g minus Wooden Shield, Healing Charm = 20g.</li><li><a href="#iron-rivet">Iron Rivet</a>: 10g.</li><li><a href="#bulwark-shield">Bulwark Shield</a>: 52g minus Iron Rivet = 42g.</li><li><a href="#oak-staff">Oak Staff</a>: 24g.</li><li><a href="#menders-staff">Mender&#x27;s Staff</a>: 80g minus Oak Staff = 56g.</li></ol>
+            <p class="meta">Final slots: <a href="#banner-buckler">Banner Buckler</a>, <a href="#bulwark-shield">Bulwark Shield</a>, <a href="#menders-staff">Mender&#x27;s Staff</a>.</p>
+          </div>
+        </div>
+        <ul><li>Blinding Light also helps your carry. Enemies near you miss your allies more often.</li></ul>
+      </section>
       <p><a href="#rework-lightkeeper">Back to Lightkeeper skills</a></p>
     </article>
   </section>

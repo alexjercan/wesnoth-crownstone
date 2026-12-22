@@ -9,6 +9,8 @@
 --   6. When idle: go to the fountain to buy the next item, or rest if HP is low.
 --      A hero with 30 spare gold also skips steps 4 and 5 to go shopping.
 --   7. Lane: follow the front allied creep, or wait at the outermost own tower.
+--      A lane decision (hero_ai_plan.decide_lane) can change the lane or send
+--      the hero to a threatened base structure.
 local plan_lib = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_ai_plan.lua")
 local creeps = wesnoth.require("~add-ons/wesnoth-crownstone/lua/creeps.lua")
 local ca = {}
@@ -64,6 +66,8 @@ local function context(side, hero)
     local fx, fy = location(team .. "_fountain")
     local ctx = { side = side, hero = hero, team = team, foe = foe, fx = fx, fy = fy,
         lane = plan_lib.lane(side), towers = {}, heroes = {}, creeps = {}, structures = {}, allies = {} }
+    -- A lane decision can send the hero to defend a base structure.
+    ctx.defend = hero.variables.cp_ai_defend and wesnoth.units.get(hero.variables.cp_ai_defend)
     for _, unit in ipairs(wesnoth.units.find_on_map { ability = "cp_tower_aura" }) do
         if wesnoth.sides.is_enemy(side, unit.side) then ctx.towers[#ctx.towers + 1] = unit end
     end
@@ -309,6 +313,14 @@ end
 -- wave, wait within two hexes of the outermost own tower in the lane.
 local function lane(ctx, reach)
     local hero = ctx.hero
+    if ctx.defend then
+        -- Base defense: stand within two hexes of the threatened structure.
+        local goal = ctx.defend
+        local function safe(x, y) return tower_danger(ctx, x, y) == 0 end
+        local function near(x, y) return distance(x, y, goal.x, goal.y) <= 2 end
+        if near(hero.x, hero.y) then return end
+        return move_toward(ctx, reach, goal.x, goal.y, safe, near)
+    end
     local objective = first_alive(lane_order(ctx.foe, ctx.lane))
     local front, front_distance
     if objective then
