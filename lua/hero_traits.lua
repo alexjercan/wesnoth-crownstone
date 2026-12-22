@@ -46,10 +46,6 @@ function traits.effects(id, rank)
     elseif id == "anchor_stance" or id == "field_armor" or id == "guard_aura" then
         -- Guard Aura for the Shieldbearer itself. The aura covers allies.
         return { resistance(PHYSICAL, 5 * rank) }
-    elseif id == "searing_heat" then
-        -- The target's resistance ability looks for this marker on the weapon.
-        return { effect("attack", { tags.set_specials { mode = "append",
-            tags.dummy { id = "cp_searing_heat_" .. rank, active_on = "offense" } } }) }
     elseif id == "woodcraft" then
         local values = { effect("defense", { replace = true, tags.defense { forest = 60 - 10 * rank } }) }
         if rank == 4 then

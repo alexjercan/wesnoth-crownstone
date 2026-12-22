@@ -257,7 +257,7 @@ function actions.cp_test_scoreboard()
             place_near(target, a.x, a.y, 1)
             target.hitpoints = 2
             target.variables.cp_burn_turns = 1
-            target.variables.cp_burn_damage = 2
+            target.variables.cp_burn_damage = 10 -- Kills through any fire resistance.
             target.variables.cp_burn_source = index == 1 and a.id or "off_map_hero"
             combat.burn_turn(8)
             check(3, 0, 0, 0, 3)
@@ -285,12 +285,13 @@ function actions.cp_test_scoreboard()
         victim.variables.cp_burn_turns = 1
         victim.variables.cp_burn_damage = 2
         victim.variables.cp_burn_source = hero(3).id
+        local tick = combat.brand_tick(victim)
         combat.burn_turn(4)
-        assert(victim.hitpoints == hp - 2 and state["cp_scoreboard.hits_4.slot_3"],
+        assert(tick > 0 and victim.hitpoints == hp - tick and state["cp_scoreboard.hits_4.slot_3"],
             "A nonlethal burn tick did not record the hero who applied it")
-        assert(row(4).damage_taken == taken + 2 and row(3).hero_damage_dealt == dealt + 2)
+        assert(row(4).damage_taken == taken + tick and row(3).hero_damage_dealt == dealt + tick)
         support.clear(victim)
-        assert(row(4).damage_taken == taken + 2, "Buffer expiry counted as damage")
+        assert(row(4).damage_taken == taken + tick, "Buffer expiry counted as damage")
     elseif turn == 1 and side == 8 then
         local a = hero(1)
         local home = wesnoth.current.map.special_locations.sw_fountain
@@ -448,8 +449,9 @@ function actions.cp_test_scoreboard()
         target.variables.cp_burn_turns = 1
         target.variables.cp_burn_damage = 2
         target.variables.cp_burn_source = dead_caster
+        local tick = combat.brand_tick(target)
         combat.burn_turn(1)
-        assert(row(1).damage_taken == taken + 2 and row(2).hero_damage_dealt == dealt + 2
+        assert(tick > 0 and row(1).damage_taken == taken + tick and row(2).hero_damage_dealt == dealt + tick
             and not state["cp_scoreboard.hits_1.slot_2"], "Delayed damage lost its off-map caster or granted an assist")
         kill_chat_test.count(3)
         assert(not state["cp_scoreboard.slot_2.kill_streak"], "Source-less death did not reset a streak")

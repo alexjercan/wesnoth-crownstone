@@ -1,7 +1,8 @@
 -- Timed control state lives on the unit so it survives saves and unit rebuilds.
 -- Turn numbers refer to the target's side, not the side that landed the hit.
--- Slow, Pin and Searing Heat last through the target's next turn and then give
--- one turn of immunity to the same effect. Daze gives no immunity.
+-- Slow, Pin and Searing Heat last through the target's next turn. Slow and Pin
+-- then give one turn of immunity to the same effect. Searing Heat and Daze give
+-- no immunity.
 local control = {}
 local status = wesnoth.require("~add-ons/wesnoth-crownstone/lua/shop_status.lua")
 
@@ -45,11 +46,11 @@ function control.finish(attacker, defender)
     status.announce_hit(defender, staged.pin, staged.daze)
 end
 
--- Searing Heat, on a landed offensive hit. A weaker hit refreshes the duration.
+-- Searing Heat, after a combat with a landed offensive hit. A weaker mark
+-- refreshes the duration.
 function control.heat(attacker, defender, amount)
     local vars = defender.variables
-    if amount <= 0 or not eligible(attacker, defender) or defender.hitpoints <= 0
-        or vars.cp_searing_heat_immune then return end
+    if amount <= 0 or not eligible(attacker, defender) or defender.hitpoints <= 0 then return end
     vars.cp_searing_heat = math.max(vars.cp_searing_heat or 0, amount)
     vars.cp_searing_heat_turn = next_turn(defender)
 end
@@ -82,7 +83,6 @@ function control.cleanse_heat(unit)
     if not vars.cp_searing_heat then return end
     vars.cp_searing_heat = nil
     vars.cp_searing_heat_turn = nil
-    vars.cp_searing_heat_immune = next_turn(unit)
 end
 
 function control.clear(unit)
@@ -118,8 +118,11 @@ function control.end_turn(side)
             -- Wesnoth has already cleared the native Slow flag before this event.
             if vars[name .. "_turn"] == turn then
                 vars[name .. "_turn"] = nil
-                vars[name .. "_immune"] = turn + 1
-                if name == "cp_searing_heat" then vars.cp_searing_heat = nil end
+                if name == "cp_searing_heat" then
+                    vars.cp_searing_heat = nil
+                else
+                    vars[name .. "_immune"] = turn + 1
+                end
             end
         end
     end

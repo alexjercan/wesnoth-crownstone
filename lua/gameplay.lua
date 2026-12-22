@@ -668,7 +668,7 @@ local function health_info(unit, viewer, full)
     -- A player view counts only the targets it can see, so the share is an upper estimate.
     local info = { hero = vars.cp_hero, tower = tower_threat(unit, seer), tower_estimate = seer ~= nil }
     if (vars.cp_burn_turns or 0) > 0 then
-        info.burn = { damage = vars.cp_burn_damage or 0, ticks = vars.cp_burn_turns }
+        info.burn = { damage = hero_combat.brand_tick(unit), ticks = vars.cp_burn_turns }
     end
     if (vars.cp_temporary_hp or 0) > 0 then info.buffer = vars.cp_temporary_hp end
     -- An enemy must not learn from this icon whether a hero took hidden damage.

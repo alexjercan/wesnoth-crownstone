@@ -49,9 +49,9 @@ function health.elements(info)
         result[#result + 1] = tags.element {
             image = BRAND_IMAGE,
             tooltip = tooltip(vformat(_ "Ember Brand: -$hp HP per turn", { hp = info.burn.damage }), {
-                vformat(_ "Takes $hp damage at the start of its next turn. Turns left: $n.",
+                vformat(_ "Takes $hp fire damage at the start of its next turn. Turns left: $n.",
                     { hp = info.burn.damage, n = info.burn.ticks }),
-                _ "Resistance does not reduce it. A cleanse removes it. A new hit restarts the duration and keeps the strongest Ember Brand.",
+                _ "Fire resistance at the time of the tick reduces it. A cleanse removes it. A new hit restarts the duration and keeps the strongest Ember Brand.",
             }),
         }
     end

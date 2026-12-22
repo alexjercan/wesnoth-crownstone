@@ -29,13 +29,11 @@ local auras = {}
 local OBJECT = "cp_combat_auras"
 local FIELDS = { "leadership", "fortune", "blind", "dread", "formation", "guard", "rime", "beacon", "intercept" }
 local SNAPSHOT = "cp_combat_snapshot"
-local HEAT_SPECIAL = "cp_searing_heat_"
 local ACCURACY_CAP, ACCURACY_FLOOR = 90, 20
 -- The fountain cannot take damage, so it is not in this list.
 auras.STRUCTURE_TYPES = "CP_Outer_Tower,CP_Inner_Tower,CP_Base_Tower,CP_Barracks,CP_Crownstone"
 auras.STRUCTURE_DAMAGE = 0.25
 auras.OBJECT, auras.FIELDS = OBJECT, FIELDS
-auras.HEAT_SPECIAL = HEAT_SPECIAL
 
 local function var(source, name)
     return string.format("if(%s.wml_vars.%s, %s.wml_vars.%s, 0)", source, name, source, name)
@@ -186,15 +184,6 @@ local function resistances()
         tags.resistance { id = "cp_rework_magical", affect_self = true, apply_to = "arcane,fire,cold",
             add = bind(sum("formation", "beacon") .. " - " .. HEAT), max_value = 100 },
     }
-    -- Searing Heat marks the target before the damage of the first landed hit.
-    -- Add only the part that the active mark does not already include.
-    for level = 1, 4 do
-        list[#list + 1] = tags.resistance { id = "cp_searing_heat_strike", affect_self = true, active_on = "defense",
-            apply_to = "arcane,fire,cold", max_value = 100,
-            add = string.format("(0 - if(cp_me.wml_vars.cp_searing_heat_immune, 0, max(0, %d - %s)) where cp_me = self)",
-                5 * level, HEAT),
-            tags.filter_second_weapon { special_id = HEAT_SPECIAL .. level } }
-    end
     return list
 end
 

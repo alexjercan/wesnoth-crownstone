@@ -219,7 +219,7 @@ local function modifiers(unit, values, sources, viewer)
         active(_ "Cold Snap: Hits by the Frostcaller's allies deal $n% extra cold damage to this unit.", { n = vars.cp_cold_snap })
     end
     if vars.cp_burn_turns and vars.cp_burn_turns > 0 then
-        active(_ "Ember Brand: $hp damage at the start of its turn. Turns left: $n.", { hp = vars.cp_burn_damage or 0, n = vars.cp_burn_turns })
+        active(_ "Ember Brand: $hp fire damage at the start of its turn. Turns left: $n.", { hp = combat.brand_tick(unit), n = vars.cp_burn_turns })
     end
     if vars.cp_guiding_side and not wesnoth.sides.is_enemy(viewer, vars.cp_guiding_side) then
         active(_ "Guiding Light: Other allied heroes gain +$n% hit chance per strike against this unit.", { n = vars.cp_guiding_bonus or 0 })

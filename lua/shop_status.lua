@@ -49,11 +49,6 @@ function status.read(unit, viewer, temporary_only)
             and _ "Immune to Pin until the end of this turn."
             or _ "Immune to Pin until the end of its next turn.")
     end
-    if vars.cp_searing_heat_immune then
-        add(other, active_turn(unit, vars.cp_searing_heat_immune)
-            and _ "Immune to Searing Heat until the end of this turn."
-            or _ "Immune to Searing Heat until the end of its next turn.")
-    end
     if vars.cp_hero and not temporary_only then
         local recovery = effects.recovery(unit)
         local heal, cleanse = effects.ally_healing(unit)

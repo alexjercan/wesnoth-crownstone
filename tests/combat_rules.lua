@@ -48,14 +48,7 @@ end
 
 -- A unit with no resistances, 1000 HP, and strikes that always hit or always miss.
 local function fighter(name, side, hex, ranks, hits, kind)
-    local heat, copy = ranks and ranks.searing_heat, {}
-    for id, value in pairs(ranks or {}) do
-        if id ~= "searing_heat" then copy[id] = value end
-    end
-    ranks = copy
     local unit = spawn(name, side, hex, ranks, kind)
-    -- Searing Heat also needs the weapon marker from its trait.
-    if heat then buy(unit, "searing_heat", heat) end
     resist(unit)
     hp(unit, 1000)
     force(unit, hits ~= false)
@@ -171,45 +164,61 @@ local function check_pyromancer()
     local target, flank = fighter("Archer", 2, at("s"), nil, false), fighter("Archer", 2, at("s", "s"), nil, false)
     weapon(hero, 10, 3)
     equip(hero, "keen-fang")
-    same(forecast(hero, target).a_dmg, 12, "The forecast must include Searing Heat for a landed strike")
+    same(forecast(hero, target).a_dmg, 10, "Searing Heat changed the forecast of the combat that applies it")
     local result
     with_roll(1, function() result = attack(hero, target) end)
-    same(list(result.attacker), "12,12,12", "Searing Heat must apply before the first landed strike")
-    same(lost(target), 72, "Critical damage")
-    same(lost(flank), 30, "Fireburst damages the unmarked flank for full damage, without critical damage")
+    same(list(result.attacker), "10,10,10", "Searing Heat must apply after the combat")
+    same(lost(target), 60, "Critical damage")
+    same(lost(flank), 30, "Fireburst damages the flank for full damage, without critical damage")
     same(target.variables.cp_searing_heat, 20, "Searing Heat mark")
     same(flank.variables.cp_searing_heat, nil, "Fireburst applied Searing Heat")
-    same(target.variables.cp_burn_damage, 7, "Burn from 12 damage at rank 4")
-    same(flank.variables.cp_burn_damage, 6, "Burn from a Fireburst hit of 10")
+    same(target.variables.cp_burn_damage, 6, "Ember Brand base from a 10 damage hit at rank 4")
+    same(flank.variables.cp_burn_damage, 6, "Ember Brand base from a Fireburst hit of 10")
     for _, kind in ipairs { "fire", "cold", "arcane" } do
         same(target:resistance_against(kind, false), -20, "Searing Heat for allied " .. kind)
         same(target:resistance_against(kind, true), -20, "Searing Heat on retaliation for " .. kind)
     end
     same(target:resistance_against("blade", false), 0, "Searing Heat lowered physical resistance")
-    -- Later changes must not change a stored tick.
-    object(target, "cp_test_late", { tag.effect { apply_to = "resistance", tag.resistance { fire = -50 } } })
+    -- Each tick uses the fire resistance at tick time: 6 at -20% is 7.
+    -- Spellguard Cloak on the Fireburst flank reduces its ticks too.
+    equip(flank, "spellguard-cloak")
+    local cloak = flank:resistance_against("fire", false)
+    assert(cloak > 0, "Spellguard Cloak gave no fire resistance")
+    local tick = math.max(1, math.floor(6 * (100 - cloak) / 100 + 0.5))
+    same(combat.brand_tick(flank), tick, "Ember Brand tick with Spellguard Cloak")
+    local before, flank_before = target.hitpoints, flank.hitpoints
+    same(combat.brand_tick(target), 7, "Ember Brand tick with Searing Heat")
+    combat.burn_turn(2)
+    same(before - target.hitpoints, 7, "First Ember Brand tick")
+    same(flank_before - flank.hitpoints, tick, "Fireburst Ember Brand tick with Spellguard Cloak")
+    -- A later resistance change applies to the next tick. Weapon changes do not.
+    object(target, "cp_test_late", { tag.effect { apply_to = "resistance", replace = true,
+        tag.resistance { blade = 100, pierce = 100, impact = 100, fire = 50, cold = 100, arcane = 100 } } })
     hero.attacks[1].damage = 50
-    local before = target.hitpoints
+    local fire = target:resistance_against("fire", false)
+    same(fire, 30, "Late fire resistance with Searing Heat")
+    same(combat.brand_tick(target), 4, "Ember Brand tick after a fire resistance change") -- 6 * 0.7 = 4.2.
     combat.burn_turn(2)
-    same(before - target.hitpoints, 7, "First Burn tick")
+    same(before - target.hitpoints, 11, "Second Ember Brand tick")
     combat.burn_turn(2)
-    same(before - target.hitpoints, 14, "Second Burn tick")
-    combat.burn_turn(2)
-    same(before - target.hitpoints, 14, "Burn lasted too long")
+    same(before - target.hitpoints, 11, "Ember Brand lasted too long")
     clear()
 
+    -- Searing Heat gives no immunity after it ends or after a cleanse.
     hero = fighter("Pyromancer", 1, at(), { searing_heat = 4 })
     target = fighter("Archer", 2, at("s"), nil, false)
     weapon(hero, 10, 1)
-    attack(hero, target)
+    same(list(attack(hero, target).attacker), "10", "Searing Heat applied during its own combat")
+    same(list(attack(hero, target).attacker), "12", "Searing Heat did not apply after the combat")
     control.end_turn(2)
     same(target.variables.cp_searing_heat, nil, "Searing Heat did not expire after the target's turn")
-    same(list(attack(hero, target).attacker), "10", "Searing Heat ignored its immunity")
-    target.variables.cp_searing_heat_immune = wesnoth.current.turn
-    control.end_turn(2)
-    same(list(attack(hero, target).attacker), "12", "Searing Heat immunity lasted too long")
+    same(target.variables.cp_searing_heat_immune, nil, "Searing Heat gave immunity after it ended")
+    same(list(attack(hero, target).attacker), "10", "Expired Searing Heat still applied")
+    same(target.variables.cp_searing_heat, 20, "Searing Heat did not apply again after it ended")
     control.cleanse_heat(target)
-    same(list(attack(hero, target).attacker), "10", "A cleanse gave no Searing Heat immunity")
+    same(target.variables.cp_searing_heat_immune, nil, "A cleanse gave Searing Heat immunity")
+    same(list(attack(hero, target).attacker), "10", "A cleanse did not remove Searing Heat")
+    same(target.variables.cp_searing_heat, 20, "Searing Heat did not apply again after a cleanse")
     clear()
 
     -- Retaliation applies only Ember Brand.

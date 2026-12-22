@@ -48,6 +48,7 @@ end
 function combat.clear_combat_state(unit)
     auras.clear_snapshot(unit)
     unit.variables.cp_steady_hits = nil
+    unit.variables.cp_heat_target = nil
 end
 
 local function pair()
@@ -277,15 +278,17 @@ function combat.clear_burn(unit)
     unit.variables.cp_burn_damage = nil
 end
 
--- Ember Brand stores a fixed tick from the damage dealt. The strongest tick stays,
--- and each qualifying hit refreshes the duration.
+-- Ember Brand stores a tick base from the hit before resistance and without a
+-- critical hit. Each tick is fire damage, so the target's fire resistance at
+-- tick time reduces it. The strongest base stays, and each qualifying hit
+-- refreshes the duration.
 local BRAND_PERCENT = { 25, 35, 45, 60 }
 
-local function ember_brand(source, target, dealt)
+local function ember_brand(source, target, launch)
     local level = rank(source, "ember_brand")
-    if level == 0 or dealt <= 0 or not mobile(target) or not alive(target) then return end
+    if level == 0 or launch <= 0 or not mobile(target) or not alive(target) then return end
     local vars = target.variables
-    local tick, turns = math.max(1, rounded(dealt * BRAND_PERCENT[level] / 100)), level == 1 and 1 or 2
+    local tick, turns = math.max(1, rounded(launch * BRAND_PERCENT[level] / 100)), level == 1 and 1 or 2
     if (vars.cp_burn_turns or 0) == 0 or tick >= (vars.cp_burn_damage or 0) then
         vars.cp_burn_damage, vars.cp_burn_source = tick, source.id
     end
@@ -469,6 +472,12 @@ local function freeze(target, moves)
     end
 end
 
+-- The fire damage of one Ember Brand tick now.
+function combat.brand_tick(unit)
+    local base = unit.variables.cp_burn_damage or 0
+    return resisted(base, unit:resistance_against("fire", false))
+end
+
 -- Ember Brand ticks at the start of the branded unit's turn. A healer cleanses it at the
 -- start of the healer's turn, before this.
 function combat.burn_turn(side)
@@ -477,7 +486,7 @@ function combat.burn_turn(side)
         if duration and duration > 0 then
             local source_id = unit.variables.cp_burn_source
             local source = source_id and units.get(source_id)
-            local damage = unit.variables.cp_burn_damage or 0
+            local damage = combat.brand_tick(unit)
             if duration == 1 or damage <= 0 then
                 combat.clear_burn(unit)
             else
@@ -622,12 +631,13 @@ end
 -- dealt: resolved damage without a critical hit. native: the engine applied it,
 -- and will apply its drain after this event.
 
-local function launch_damage(source, victim, weapon)
+local function launch_damage(source, victim, weapon, initiating)
+    initiating = initiating ~= false
     local tod = (100 + time_of_day(source)) / 100
     if source.status.slowed then tod = tod / 2 end
     return {
-        hero = auras.weapon_damage(source, victim, weapon.damage, true, false) * tod,
-        creep = auras.weapon_damage(source, victim, weapon.damage, true, true) * tod,
+        hero = auras.weapon_damage(source, victim, weapon.damage, initiating, false) * tod,
+        creep = auras.weapon_damage(source, victim, weapon.damage, initiating, true) * tod,
     }
 end
 
@@ -792,7 +802,7 @@ local function offensive_secondary(strike, launch)
         local scale = FIREBURST_SCALES[rank(source, "fireburst")]
         if scale then
             splash(strike, launch, function(unit) return distance(target, unit) == 1 and scale end, FIREBURST,
-                function(unit, dealt) ember_brand(source, unit, dealt) end)
+                function(unit) ember_brand(source, unit, launch_for(launch, unit) * scale) end)
         end
     elseif unit_type == "CP_Hero_Shieldbearer" then
         local scales = AFTERSHOCK_SCALES[rank(source, "aftershock")]
@@ -872,7 +882,10 @@ local function land(strike)
     local source, victim, weapon = strike.source, strike.victim, strike.weapon
     local initiating, hero = strike.initiating, source.variables.cp_hero
     strike.victim_id, strike.dealt = victim.id, strike.kept
-    if hero and initiating and mobile(victim) then control.heat(source, victim, 5 * rank(source, "searing_heat")) end
+    -- Searing Heat marks the target after the combat. See cp_attack_end.
+    if hero and initiating and mobile(victim) and rank(source, "searing_heat") > 0 then
+        source.variables.cp_heat_target = victim.id
+    end
     if strike.guard then strike.dealt = strike.full - redirect(strike, strike.full - strike.kept) end
     if hero and initiating then offensive_secondary(strike, launch_damage(source, victim, weapon)) end
     if not strike.native then pay_drain(strike) end
@@ -881,7 +894,9 @@ local function land(strike)
         if hero and initiating then
             control.hit(source, victim, function(kind) return shop_effects.has_control(source, kind, weapon.type) end)
         end
-        if weapon.type == "fire" then ember_brand(source, victim, strike.dealt) end
+        if weapon.type == "fire" then
+            ember_brand(source, victim, launch_for(launch_damage(source, victim, weapon, initiating), victim))
+        end
         if weapon.type == "arcane" then mark_guiding(source, victim) end
         shatter(strike)
         if alive(victim) and weapon.type == "cold" then mark_cold(source, victim) end
@@ -970,6 +985,10 @@ function actions.cp_attack_end()
     combat.finish_strike_healing()
     local attacker, defender = pair()
     control.finish(attacker, defender)
+    local heat = attacker and attacker.variables.cp_heat_target
+    if heat and alive(defender) and defender.id == heat then
+        control.heat(attacker, defender, 5 * rank(attacker, "searing_heat"))
+    end
     if fight and alive(defender) then
         local gained = support.shield_lock(defender)
         if gained > 0 then
