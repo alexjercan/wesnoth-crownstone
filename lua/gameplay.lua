@@ -607,7 +607,7 @@ local function ally_healing(unit, side)
 end
 
 -- True if an adjacent healer cleanses this unit before its next turn starts.
--- A healer on the unit's own side cleanses before Burn ticks.
+-- A healer on the unit's own side cleanses before Ember Brand ticks.
 local function cleansed_before_turn(unit)
     local count, current = #wesnoth.sides, wesnoth.current.side
     local function order(side) return (side - current - 1) % count end
@@ -668,7 +668,7 @@ local function health_info(unit, viewer, full)
     -- A player view counts only the targets it can see, so the share is an upper estimate.
     local info = { hero = vars.cp_hero, tower = tower_threat(unit, seer), tower_estimate = seer ~= nil }
     if (vars.cp_burn_turns or 0) > 0 then
-        info.burn = { damage = vars.cp_burn_damage or 2, ticks = vars.cp_burn_turns, brand = vars.cp_burn_damage ~= nil }
+        info.burn = { damage = vars.cp_burn_damage or 0, ticks = vars.cp_burn_turns }
     end
     if (vars.cp_temporary_hp or 0) > 0 then info.buffer = vars.cp_temporary_hp end
     -- An enemy must not learn from this icon whether a hero took hidden damage.
@@ -761,7 +761,7 @@ local function needs_cleanse(unit)
         or vars.cp_shop_slow_turn or vars.cp_shop_pin_turn or vars.cp_shop_daze_turn
 end
 
--- At the start of the healer's turn, before Burn ticks. Cleanse works at full HP.
+-- At the start of the healer's turn, before Ember Brand ticks. Cleanse works at full HP.
 -- Returns the visible cleansed units for the labels.
 local function healer_cleanse(side)
     local viewer, full = wesnoth.interface.get_viewing_side()
@@ -927,7 +927,7 @@ function actions.cp_refresh()
             hero_traits.update_woodcraft_vision(unit)
         end
     end
-    -- Healers of this side cleanse first. Then Burn ticks on the burning unit's turn, before recovery.
+    -- Healers of this side cleanse first. Then Ember Brand ticks on the branded unit's turn, before recovery.
     local cleanses = healer_cleanse(side)
     hero_combat.burn_turn(side)
     apply_pulses(side, cleanses)

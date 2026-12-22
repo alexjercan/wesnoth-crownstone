@@ -180,6 +180,7 @@ local function setup_restoration()
     local function burn(unit)
         unit.variables.cp_burn_previous_halo = ""
         unit.variables.cp_burn_turns = 2
+        unit.variables.cp_burn_damage = 2
         unit.halo = combat.BURN_HALO
     end
     local function probe(id, name, side, x, y, rank)
@@ -318,6 +319,7 @@ function actions.cp_test_before_refresh()
             unit.variables.cp_shop_daze_turn = 4
             unit.variables.cp_frozen_crossing = 3
             unit.variables.cp_burn_turns = 2
+            unit.variables.cp_burn_damage = 2
             unit.variables.cp_burn_previous_halo = ""
             unit.halo = combat.BURN_HALO
         end
@@ -1298,9 +1300,10 @@ function actions.cp_test_end_turn()
             shop_regression.seed_control(opponent, turn + 1)
             opponent.variables.cp_shop_control_hit = { target = killer.id, daze = true }
             opponent.variables.cp_burn_turns = 3
+            opponent.variables.cp_burn_damage = 2
             opponent.variables.cp_burn_source = killer.id
             opponent.variables.cp_burn_previous_halo = "halo/illuminates-aura.png"
-            opponent.halo = "halo/fire-aura.png~SCALE(62,62)"
+            opponent.halo = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_combat.lua").BURN_HALO
             kill_as(opponent.id, killer)
             assert(wesnoth.sides[1].gold == gold + 20 and not units.get(defeated_hero), "Hero death or bounty failed")
             assert(has_respawn_statue(2) and wml.variables["cp_respawn_2.turn"] == 2,

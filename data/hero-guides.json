@@ -46,7 +46,7 @@
       "feature": "enemy_control",
       "op": ">=",
       "value": 1,
-      "text": "the enemy has Burn, Daze, Slow or Pin"
+      "text": "the enemy has Ember Brand, Daze, Slow or Pin"
     },
     "ahead": {
       "feature": "gold_lead",
@@ -1396,7 +1396,7 @@
         {
           "id": "mender",
           "name": "Mender rush",
-          "when": "Pick this against Burn, Daze, Slow or Pin. Rush Mender's Staff to heal 4 HP and cleanse allies next to you each turn.",
+          "when": "Pick this against Ember Brand, Daze, Slow or Pin. Rush Mender's Staff to heal 4 HP and cleanse allies next to you each turn.",
           "skills": [
             "frost_mend",
             "cold_snap",
@@ -1441,7 +1441,7 @@
             }
           ],
           "tips": [
-            "Frost Mend 4 also cleanses. Get it on pick 6 so that your heal and the staff both remove Burn.",
+            "Frost Mend 4 also cleanses. Get it on pick 6 so that your heal and the staff both remove Ember Brand.",
             "Save gold for Mender's Staff. Do not buy boots first."
           ]
         },

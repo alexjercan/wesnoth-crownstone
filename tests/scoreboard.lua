@@ -257,6 +257,7 @@ function actions.cp_test_scoreboard()
             place_near(target, a.x, a.y, 1)
             target.hitpoints = 2
             target.variables.cp_burn_turns = 1
+            target.variables.cp_burn_damage = 2
             target.variables.cp_burn_source = index == 1 and a.id or "off_map_hero"
             combat.burn_turn(8)
             check(3, 0, 0, 0, 3)
@@ -282,6 +283,7 @@ function actions.cp_test_scoreboard()
         victim.variables.cp_upgrade_shield_lock = rank
         local hp = victim.hitpoints
         victim.variables.cp_burn_turns = 1
+        victim.variables.cp_burn_damage = 2
         victim.variables.cp_burn_source = hero(3).id
         combat.burn_turn(4)
         assert(victim.hitpoints == hp - 2 and state["cp_scoreboard.hits_4.slot_3"],
@@ -444,6 +446,7 @@ function actions.cp_test_scoreboard()
         local taken, dealt = row(1).damage_taken, row(2).hero_damage_dealt
         target.hitpoints = target.max_hitpoints
         target.variables.cp_burn_turns = 1
+        target.variables.cp_burn_damage = 2
         target.variables.cp_burn_source = dead_caster
         combat.burn_turn(1)
         assert(row(1).damage_taken == taken + 2 and row(2).hero_damage_dealt == dealt + 2

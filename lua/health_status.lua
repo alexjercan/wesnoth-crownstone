@@ -10,7 +10,6 @@ local health = {}
 local REGEN_IMAGE = "icons/amla-default.png~SCALE(13,13)"
 local BUFFER_IMAGE = "icons/helmet_great2.png~SCALE(13,13)"
 local BRAND_IMAGE = "attacks/sword-flaming.png~SCALE(13,13)"
-local BURN_IMAGE = "attacks/fireball.png~SCALE(13,13)"
 local TOWER_IMAGE = "structures/aura-status.png~CROP(16,0,16,16)~SCALE(13,13)"
 
 local function tooltip(title, lines)
@@ -48,12 +47,11 @@ function health.elements(info)
     local result = { regen(info) }
     if info.burn then
         result[#result + 1] = tags.element {
-            image = info.burn.brand and BRAND_IMAGE or BURN_IMAGE,
-            tooltip = tooltip(vformat(_ "$name: -$hp HP per turn", {
-                name = info.burn.brand and _ "Ember Brand" or _ "Burning", hp = info.burn.damage }), {
+            image = BRAND_IMAGE,
+            tooltip = tooltip(vformat(_ "Ember Brand: -$hp HP per turn", { hp = info.burn.damage }), {
                 vformat(_ "Takes $hp damage at the start of its next turn. Turns left: $n.",
                     { hp = info.burn.damage, n = info.burn.ticks }),
-                _ "Resistance does not reduce it. A cleanse removes it. A new hit restarts the duration and keeps the strongest Burn.",
+                _ "Resistance does not reduce it. A cleanse removes it. A new hit restarts the duration and keeps the strongest Ember Brand.",
             }),
         }
     end

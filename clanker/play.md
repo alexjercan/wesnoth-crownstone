@@ -57,7 +57,7 @@ A blue `+XP` appears over your hero when they earn experience. When you have eno
 
 The first upgrade costs 10 XP, the second 12, and each later upgrade costs 2 XP more. You keep leftover XP. Each choice adds one level, from 0 up to 20. A level gives one upgrade and nothing else. A hero kill pays 8 XP at levels 0-9, 16 XP at levels 10-19, and 24 XP at level 20. Each rank replaces the value of the previous rank. Upgrades appear as ranked traits and stay with the hero after respawn. You can start your signature ability on the pick that takes you to level 5. Its fifth point requires level 10 before the pick.
 
-An orange glow and a **Burning** icon mark units that will take burn damage. Hover over the icon to see the remaining ticks. A critical hit shows **Critical!** and the extra damage, and leaves a temporary stain on human targets. Sweeping Spear, Chain Arrow, and Javelin Fan show where their extra hits land.
+An orange glow and an **Ember Brand** icon mark units that will take Ember Brand damage. Hover over the icon to see the remaining ticks. A critical hit shows **Critical!** and the extra damage, and leaves a temporary stain on human targets. Sweeping Spear, Chain Arrow, and Javelin Fan show where their extra hits land.
 
 [Game design reference](game-design.html): [Hero branches and rank demos](game-design.html#hero-rework), [Items](game-design.html#items), and [Mechanics](game-design.html#mechanics).
 
@@ -100,7 +100,7 @@ Verified on `260fdda` with two human Wesnoth 1.18.8 clients on a loopback server
 
 Your hero respawns at your base after 1 round plus 1 more for every 4 levels. At levels 0, 4, 8, 12, 16, and 20, the delay is 1, 2, 3, 4, 5, and 6 rounds, respectively.
 
-From turn 2, at the start of your turn, your hero recovers 1, 2, 3, 5, then 8 HP per turn. Damage from a hero, including Burn and splash, or from a tower skips one recovery and restarts the sequence at 1 HP. Creep damage and misses neither skip recovery nor reset it. Poison suspends passive recovery without resetting the sequence. Within two hexes of your fountain, recover 10 more HP, even after taking damage. Item recovery also applies after damage. Your own HP regeneration adds together in one heal, capped at maximum HP. Allied healers heal and cleanse the heroes and creeps next to them at the start of the healer's turn. Standing still restores no HP.
+From turn 2, at the start of your turn, your hero recovers 1, 2, 3, 5, then 8 HP per turn. Damage from a hero, including Ember Brand and splash, or from a tower skips one recovery and restarts the sequence at 1 HP. Creep damage and misses neither skip recovery nor reset it. Poison suspends passive recovery without resetting the sequence. Within two hexes of your fountain, recover 10 more HP, even after taking damage. Item recovery also applies after damage. Your own HP regeneration adds together in one heal, capped at maximum HP. Allied healers heal and cleanse the heroes and creeps next to them at the start of the healer's turn. Standing still restores no HP.
 
 | Tower | Aura | Damage |
 | --- | --- | ---: |
@@ -110,7 +110,7 @@ From turn 2, at the start of your turn, your hero recovers 1, 2, 3, 5, then 8 HP
 
 At the start of the tower army's turn, each tower splits its damage evenly among the enemy heroes and creeps within three hexes. The closest targets take any remainder. A target in range of several towers takes only its largest share. Heroes and creeps deal 25% damage against towers, barracks, and the Crownstone, rounded down per strike. Critical hits and vampirism do not work against them. At the start of its army's turn, a tower, barracks, or Crownstone recovers 2 HP if it took no damage since its army's previous turn began. Healing plays the standard Wesnoth animation and shows a green `+HP` number. Southwest damage flashes orange with flames; Northeast damage flashes green like poison. The number shows HP lost. Neither effect applies a lingering status. Protected towers still use their auras, but no tower attacks or retaliates in combat.
 
-Select a tower or barracks and hover over its ability in the unit panel for the rules. Select a hero or creep to see its health icons at the top right of the unit panel. Hover over the heart to see the HP it recovers at the start of its turn and each source. Other icons show Burn, a visible enemy tower in range (red bolt, with the most damage the unit can take from it), and temporary HP. Below them, one icon shows each effect from heroes, such as Leadership, Slow, or Pin. A green frame helps the unit and a red frame harms it. Hover over an icon to see its value and source. Use **Inspect Unit** for all details.
+Select a tower or barracks and hover over its ability in the unit panel for the rules. Select a hero or creep to see its health icons at the top right of the unit panel. Hover over the heart to see the HP it recovers at the start of its turn and each source. Other icons show Ember Brand, a visible enemy tower in range (red bolt, with the most damage the unit can take from it), and temporary HP. Below them, one icon shows each effect from heroes, such as Leadership, Slow, or Pin. A green frame helps the unit and a red frame harms it. Hover over an icon to see its value and source. Use **Inspect Unit** for all details.
 
 ## Fountain Shop
 

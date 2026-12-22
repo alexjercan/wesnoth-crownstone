@@ -234,8 +234,6 @@ end
 
 -- Low flames at the feet. See images/effects/generate_effects.py.
 local BURN_HALO = "effects/burn-flame-1.png:140,effects/burn-flame-2.png:140,effects/burn-flame-3.png:140"
--- Saved games from earlier versions can still show this halo.
-local LEGACY_BURN_HALO = "halo/fire-aura.png~SCALE(62,62)"
 combat.BURN_HALO = BURN_HALO
 
 -- The side whose view the animations must respect, or nil for full vision.
@@ -272,7 +270,7 @@ end
 
 function combat.clear_burn(unit)
     local previous = unit.variables.cp_burn_previous_halo
-    if previous ~= nil and (unit.halo == BURN_HALO or unit.halo == LEGACY_BURN_HALO) then unit.halo = previous end
+    if previous ~= nil and unit.halo == BURN_HALO then unit.halo = previous end
     unit.variables.cp_burn_previous_halo = nil
     unit.variables.cp_burn_turns = nil
     unit.variables.cp_burn_source = nil
@@ -376,7 +374,7 @@ local function harm(unit, amount, source, absent_source_id, show_hit)
     scoreboard.damage(source, unit, actual, absent_source_id)
     -- Keep the target on the map while the number plays, even on a kill.
     if show_hit then show_hit(unit, actual) end
-    -- The stored source ID belongs to a hero: only Burn provides one, so its
+    -- The stored source ID belongs to a hero: only Ember Brand provides one, so its
     -- delayed damage still counts after the caster dies.
     if unit.variables.cp_hero and (absent_source_id or (source and source.variables.cp_hero)) then
         unit.variables.cp_took_damage = true
@@ -471,7 +469,7 @@ local function freeze(target, moves)
     end
 end
 
--- Burn ticks at the start of the burning unit's turn. A healer cleanses it at the
+-- Ember Brand ticks at the start of the branded unit's turn. A healer cleanses it at the
 -- start of the healer's turn, before this.
 function combat.burn_turn(side)
     for _, unit in ipairs(units.find_on_map { side = side }) do
@@ -479,13 +477,13 @@ function combat.burn_turn(side)
         if duration and duration > 0 then
             local source_id = unit.variables.cp_burn_source
             local source = source_id and units.get(source_id)
-            local damage = unit.variables.cp_burn_damage or 2 -- Old saves can have no stored damage.
-            if duration == 1 then
+            local damage = unit.variables.cp_burn_damage or 0
+            if duration == 1 or damage <= 0 then
                 combat.clear_burn(unit)
             else
                 unit.variables.cp_burn_turns = duration - 1
             end
-            harm(unit, damage, source, source_id, show_burn)
+            if damage > 0 then harm(unit, damage, source, source_id, show_burn) end
         end
     end
 end

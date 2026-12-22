@@ -335,11 +335,11 @@ end
 
 local function check_burn_halo()
     local unit = units.create { type = "CP_Hero_Vanguard", side = 1, random_traits = false }
-    unit.halo = "halo/fire-aura.png~SCALE(62,62)"
+    unit.halo = combat.BURN_HALO
     unit.variables.cp_burn_previous_halo = ""
     unit.variables.cp_burn_turns = 1
     combat.clear_burn(unit)
-    assert(unit.halo == "" or unit.halo == nil, "The legacy burn halo did not clear")
+    assert(unit.halo == "" or unit.halo == nil, "The Ember Brand halo did not clear")
     assert(combat.BURN_HALO:find("effects/burn%-flame%-1%.png"), "Burning must use the low flame halo")
 end
 

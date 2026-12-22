@@ -302,23 +302,23 @@
         {
           "id": "ember_brand",
           "title": "Ember Brand",
-          "description": "Fireball and Fireburst hits against heroes and creeps apply Burn. Each tick deals a fixed part of the damage of that hit, without critical damage. New hits refresh the duration and keep the strongest Burn. Does not stack.",
+          "description": "Fireball and Fireburst hits against heroes and creeps apply Ember Brand. Each tick deals a fixed part of the damage of that hit, without critical damage. New hits refresh the duration and keep the strongest Ember Brand. Does not stack.",
           "icon": "attacks/sword-flaming.png",
           "ranks": [
             {
-              "description": "Burn for 25% of the hit, 1 turn",
+              "description": "25% of the hit per turn, 1 turn",
               "min_rank": 0
             },
             {
-              "description": "Burn for 35% of the hit each turn, 2 turns",
+              "description": "35% of the hit per turn, 2 turns",
               "min_rank": 0
             },
             {
-              "description": "Burn for 45% of the hit each turn, 2 turns",
+              "description": "45% of the hit per turn, 2 turns",
               "min_rank": 0
             },
             {
-              "description": "Burn for 60% of the hit each turn, 2 turns",
+              "description": "60% of the hit per turn, 2 turns",
               "min_rank": 0
             }
           ]

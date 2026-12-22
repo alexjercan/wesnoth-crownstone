@@ -158,6 +158,7 @@ end
 local original_halo = "halo/illuminates-aura.png"
 local function burn(unit, source)
     unit.variables.cp_burn_turns = 2
+    unit.variables.cp_burn_damage = 2
     unit.variables.cp_burn_previous_halo = original_halo
     unit.variables.cp_burn_source = source.id
     unit.halo = combat.BURN_HALO
@@ -166,7 +167,7 @@ end
 local function assert_burn_cleared(unit)
     local v = unit.variables
     assert(not (v.cp_burn_turns or v.cp_burn_source or v.cp_burn_previous_halo) and unit.halo == original_halo,
-        "Shop healing did not clear Burn and restore the old halo on " .. unit.id)
+        "Shop healing did not clear Ember Brand and restore the old halo on " .. unit.id)
 end
 
 local function before_refresh(side, turn)
