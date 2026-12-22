@@ -1,4 +1,4 @@
-// Small shared parts: images, gold amounts, role badges and raw handbook HTML.
+// Small shared parts: images, gold amounts and role badges.
 import type { ComponentChildren } from "preact";
 import { ART, ROLE_ICONS, ROLE_LABELS, type Role } from "../config.ts";
 import { useBuild } from "../context.ts";
@@ -61,11 +61,6 @@ export function RoleBadge({ role }: { role: Role }) {
 
 export function GridIcon() {
     return <span class="grid-icon" aria-hidden="true"></span>;
-}
-
-// Trusted HTML from the handbook, after relinking.
-export function Raw({ html, class: className }: { html: string; class?: string }) {
-    return <div class={className} dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
 export function Section({ id, class: className, title, children }: { id: string; class: string; title: ComponentChildren; children: ComponentChildren }) {

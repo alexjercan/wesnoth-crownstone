@@ -1,15 +1,14 @@
 // The site model: heroes and items joined from all sources, plus the map
-// from handbook anchors to site routes.
+// from link ids to site routes.
 import fs from "node:fs";
 import path from "node:path";
-import { parse } from "node-html-parser";
 import {
     DAMAGE_TYPES, FAMILIES, HERO_COUNT, ITEM_COUNT, MECHANICS_PAGES, mechanicsPath,
     type DamageType, type Family, type Role,
 } from "../config.ts";
 import { CATALOG_PATH, loadCatalog } from "./catalog.ts";
 import { GUIDES_PATH, loadGuides, type Guide, type PickRule } from "./guides.ts";
-import { Handbook, type Demo } from "./handbook.ts";
+import { HERO_CONTENT, type Demo } from "../content/skills.ts";
 import { loadUnitStats, type UnitStats } from "./units.ts";
 
 export const REWORK_PATH = "data/hero-rework.json";
@@ -113,18 +112,16 @@ export class Site {
     readonly root: string;
     readonly dataDir: string;
     readonly base: string;
-    readonly handbook: Handbook;
     readonly heroes: Hero[];
     readonly items: Item[];
     readonly itemBySlug: Map<string, Item>;
-    // Handbook anchor -> site path ("hero/duelist/#skill-parry").
+    // Link id -> site path ("hero/duelist/#skill-parry").
     readonly links: Map<string, string>;
 
     constructor(root: string, base: string, dataDir: string) {
         this.root = root;
         this.dataDir = dataDir;
         this.base = base;
-        this.handbook = new Handbook(root);
         this.heroes = this.loadHeroes();
         this.items = this.loadItems();
         this.itemBySlug = new Map(this.items.map((item) => [item.slug, item]));
@@ -137,7 +134,7 @@ export class Site {
 
     // Files the site reads, for rebuilds in watch mode.
     get inputs(): string[] {
-        return [this.handbook.path, ...[UNITS_PATH, REWORK_PATH, CATALOG_PATH, GUIDES_PATH].map((file) => path.join(this.root, file))];
+        return [UNITS_PATH, REWORK_PATH, CATALOG_PATH, GUIDES_PATH].map((file) => path.join(this.root, file));
     }
 
     url(target = ""): string {
@@ -159,27 +156,29 @@ export class Site {
             const slug = heroSlug(entry.id);
             const unit = stats.get(entry.id);
             if (!unit) throw new Error(`${UNITS_PATH} has no unit type ${entry.id}`);
-            const skills = this.handbook.skills(slug);
+            const content = HERO_CONTENT[slug];
+            if (!content) throw new Error(`content/skills.ts has no hero ${slug}`);
             const branches = entry.branches.map((branch): Branch => {
                 const id = branch.id.replaceAll("_", "-");
-                const skill = skills.get(id);
-                if (!skill) throw new Error(`The handbook has no skill ${slug}-${id}`);
+                const skill = content.skills[id];
+                if (!skill) throw new Error(`content/skills.ts has no skill ${slug}-${id}`);
                 return {
                     id,
                     title: branch.title,
                     description: branch.description,
                     icon: branch.icon,
                     signature: branch.ranks.length === 5,
-                    ...this.splitDiagram(skill.diagram),
-                    control: skill.demos.get(0) ?? null,
+                    diagram: skill.diagram ?? null,
+                    diagramCaption: skill.diagramCaption ?? null,
+                    control: skill.demos?.[0] ?? null,
                     ranks: branch.ranks.map((rank, index) => ({
                         description: rank.description,
-                        demo: skill.demos.get(index + 1) ?? null,
+                        demo: skill.demos?.[index + 1] ?? null,
                     })),
                 };
             });
-            const roles = new Set([...skills.values()].map((skill) => skill.role));
-            if (roles.size !== 1) throw new Error(`${slug}: the handbook skills have mixed roles ${[...roles].join(", ")}`);
+            const extra = Object.keys(content.skills).filter((id) => !branches.some((branch) => branch.id === id));
+            if (extra.length) throw new Error(`content/skills.ts has unknown skills for ${slug}: ${extra.join(", ")}`);
             const weakness = DAMAGE_TYPES.reduce((worst, kind) => (unit.resistances[kind] < unit.resistances[worst] ? kind : worst));
             return {
                 slug,
@@ -188,7 +187,7 @@ export class Site {
                 tagline: entry.role,
                 description: entry.description,
                 sprite: entry.sprite,
-                role: [...roles][0],
+                role: content.role,
                 stats: unit,
                 weakness,
                 branches,
@@ -199,13 +198,11 @@ export class Site {
     }
 
     private loadItems(): Item[] {
-        const families = this.handbook.families();
         const entries = loadCatalog(this.root);
         const items: Item[] = entries.map((entry) => {
             const slug = itemSlug(entry.id);
-            const familyKey = families.get(slug);
-            const family = FAMILIES.find((candidate) => candidate.key === familyKey);
-            if (!family) throw new Error(`The handbook item catalog has no card for ${slug}`);
+            const family = FAMILIES.find((candidate) => candidate.items.includes(slug));
+            if (!family) throw new Error(`config.ts FAMILIES has no family for ${slug}`);
             return {
                 slug,
                 id: entry.id,
@@ -274,39 +271,5 @@ export class Site {
         }
         links.set("rework-progression", links.get("rework-progression-rules")!);
         return links;
-    }
-
-    // Split a handbook diagram into the drawing and its caption. A diagram may
-    // link to its own parts. A link to the handbook demo is dropped, because
-    // the skill card has its own demo buttons.
-    private splitDiagram(diagram: string | null): { diagram: string | null; diagramCaption: string | null } {
-        if (!diagram) return { diagram: null, diagramCaption: null };
-        const doc = parse(diagram);
-        const ids = new Set(doc.querySelectorAll("[id]").map((node) => node.id));
-        for (const link of doc.querySelectorAll('a[href^="#"]')) {
-            if (ids.has(link.getAttribute("href")!.slice(1))) continue;
-            const before = link.previousSibling;
-            const after = link.nextSibling;
-            link.remove();
-            if (after && after.nodeType === 3 && after.rawText.startsWith(".")) after.textContent = after.rawText.slice(1);
-            if (before && before.nodeType === 3) before.textContent = before.rawText.trimEnd() + " ";
-        }
-        const caption = doc.querySelector("figcaption");
-        caption?.remove();
-        return {
-            diagram: doc.toString().trim(),
-            diagramCaption: caption ? caption.innerHTML.trim().replace(/\s+$/, "") : null,
-        };
-    }
-
-    // Point handbook anchors at site routes. Unwrap links with no route.
-    relink(fragment: string): string {
-        const doc = parse(fragment);
-        for (const link of doc.querySelectorAll('a[href^="#"]')) {
-            const target = this.links.get(link.getAttribute("href")!.slice(1));
-            if (target === undefined) link.replaceWith(...link.childNodes);
-            else link.setAttribute("href", this.url(target));
-        }
-        return doc.toString();
     }
 }

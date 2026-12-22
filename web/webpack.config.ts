@@ -83,7 +83,7 @@ class SitePlugin {
                     for (const [target, source] of result.files) {
                         compilation.emitAsset(target, new RawSource(fs.readFileSync(source)));
                     }
-                    // Rebuild in watch mode when game data or the handbook changes.
+                    // Rebuild in watch mode when game data changes.
                     for (const source of result.inputs) compilation.fileDependencies.add(source);
                 },
             );

@@ -5,7 +5,7 @@
 - Indent WML, Lua, and Python with four spaces. Keep existing unit and scenario IDs stable. Prefix new custom types and actions with `CP_` and `cp_`, respectively.
 - Keep multiplayer state changes in synced scenario events or engine AI actions. Store state that must survive a save or reload in WML variables. AI evaluation must not change game state.
 - Keep both teams equivalent when editing map placements, wave stats, or structures. For map changes, edit the generator and regenerate the `.map` file. See [map notes](map.md).
-- Keep project guides and design pages under `clanker/`, including [Game Design](game-design.html) and [Art Proposals](art-proposals.html). Do not create a `docs/` directory. Keep the root README short: a one-line description and the quick start.
+- Keep project guides and design pages under `clanker/`, including [Art Proposals](art-proposals.html). The [player website](website.md) in `web/` is the source of truth for the mechanics. Do not create a `docs/` directory. Keep the root README short: a one-line description and the quick start.
 
 ## Verification
 

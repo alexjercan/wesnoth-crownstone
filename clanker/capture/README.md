@@ -49,7 +49,7 @@ $ff -ss 0.6 -i $run/capture.mp4 -vf crop=488:646:360:30 \
     -an -c:v libx264 -crf 24 -pix_fmt yuv420p -movflags +faststart $clip.mp4
 ```
 
-Check the crop for visible hex edges, all five health bars, and each damage label. All three ranks were recaptured with the grid on; the original rank-4 reference remains in `8ebc85d`. Keep `game-design.html` and `media/` together for offline use. The visible captions describe each clip without playback.
+Check the crop for visible hex edges, all five health bars, and each damage label. All three ranks were recaptured with the grid on; the original rank-4 reference remains in `8ebc85d`. Register each clip in `web/src/site/content/skills.ts`. The visible captions describe each clip without playback.
 
 ## Representative hero abilities
 
@@ -94,7 +94,7 @@ $ff -i $clip.webm -frames:v 1 -c:v libwebp -quality 76 $clip.webp
 
 For Archer only, use `-vf "crop=$crop,setpts=1.25*PTS,fps=24"` for both formats. This presents the 30 fps recording at 80% speed, using one captured frame per 24 fps output frame. The two flights are shown in sequence at about 450 ms per flight.
 
-Open `game-design.html` from disk and check the posters and both video formats. At phone width, verify that the cards stack, the built-in controls stay inside the page, and playback still works with JavaScript disabled.
+Build the website, open the hero page, and check the posters and both video formats. At phone width, verify that the cards stack, the built-in controls stay inside the page, and playback still works with JavaScript disabled.
 
 ## Fixed-art refresh checks (#312 / #311)
 

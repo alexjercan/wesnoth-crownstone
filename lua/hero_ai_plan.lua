@@ -19,7 +19,7 @@ function plan.features(side)
     return ai_state.features(side, function(other) return plan.lane(other) end)
 end
 
--- Draft roles, from the hero roles in clanker/game-design.html.
+-- Draft roles, from the hero roles in web/src/site/content/skills.ts.
 local ROSTER = {
     { "CP_Hero_Vanguard", "tank" }, { "CP_Hero_Shieldbearer", "tank" },
     { "CP_Hero_Archer", "carry" }, { "CP_Hero_Pyromancer", "carry" }, { "CP_Hero_Duelist", "carry" },

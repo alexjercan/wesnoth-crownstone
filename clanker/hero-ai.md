@@ -6,7 +6,7 @@ A Computer Player can control any hero slot. It plays a lane game. It picks a bu
 
 - [`lua/hero_ai.lua`](../lua/hero_ai.lua): the candidate action that moves and attacks. `CP_PLAYER` in `scenarios/Crownstone_Pass.cfg` loads it.
 - [`data/hero-guides.json`](../data/hero-guides.json): the build guides, conditions and decision trees. The website and the AI both read it.
-- [`scripts/generate_hero_guides.py`](../scripts/generate_hero_guides.py): checks the guides and writes [`lua/hero_guides.lua`](../lua/hero_guides.lua) and the Guides section of [Game Design](game-design.html). Run it after each change to the JSON file. `npm --prefix web test` fails when the outputs are stale.
+- [`scripts/generate_hero_guides.py`](../scripts/generate_hero_guides.py): checks the guides and writes [`lua/hero_guides.lua`](../lua/hero_guides.lua). The website reads the guides from `data/hero-guides.json`. Run it after each change to the JSON file. `npm --prefix web test` fails when the outputs are stale.
 - [`lua/hero_ai_state.lua`](../lua/hero_ai_state.lua): reads the game-state features. It only reads state.
 - [`lua/hero_ai_plan.lua`](../lua/hero_ai_plan.lua): draft, lanes, guide pick, lane decisions, shopping and the synced parts.
 - [`scripts/collect_ai_matches.py`](../scripts/collect_ai_matches.py) and [`scripts/train_ai_trees.py`](../scripts/train_ai_trees.py): match logs and the decision-tree trainer.

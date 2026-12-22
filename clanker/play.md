@@ -8,7 +8,7 @@ Each player must install the same checkout as `wesnoth-crownstone` in their Wesn
 2. Leave the fixed **Crownstone Heroes** faction and its placeholder leader selected in the lobby.
 3. Play 1v1, 2v2, or 3v3. Leave at least one player on each team and set unused hero slots to **Nobody**. Southwest uses slots 1, 3, and 5; northeast uses 2, 4, and 6. The scenario runs the army sides.
 
-Standard matches use the [hero catalog](game-design.html#hero-rework) and the [41-item shop](game-design.html#items). Saved matches migrate on load: removed skills and items become their replacements. Replays need the add-on revision that recorded them.
+Standard matches use the hero catalog and the 41-item shop on the [player website](website.md). Saved matches migrate on load: removed skills and items become their replacements. Replays need the add-on revision that recorded them.
 
 ## Crownstone Lake
 
@@ -59,7 +59,7 @@ The first upgrade costs 10 XP, the second 12, and each later upgrade costs 2 XP 
 
 An orange glow and an **Ember Brand** icon mark units that will take Ember Brand damage. Hover over the icon to see the remaining ticks. A critical hit shows **Critical!** and the extra damage, and leaves a temporary stain on human targets. Sweeping Spear, Chain Arrow, and Javelin Fan show where their extra hits land.
 
-[Game design reference](game-design.html): [Hero branches and rank demos](game-design.html#hero-rework), [Items](game-design.html#items), and [Mechanics](game-design.html#mechanics).
+The [player website](website.md) has the heroes with rank demos, the items, and the mechanics.
 
 ## Match rules
 

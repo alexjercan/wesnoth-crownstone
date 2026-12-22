@@ -1,15 +1,13 @@
 #!/usr/bin/env python3
-"""Check data/hero-guides.json and generate the AI guide table and the handbook Guides section.
+"""Check data/hero-guides.json and generate the AI guide table.
 
-Outputs:
-- lua/hero_guides.lua: conditions, guide-pick trees, skill orders and item steps for the hero AI.
-- clanker/game-design.html: the <section id="guides"> block.
+Output: lua/hero_guides.lua, with conditions, guide-pick trees, skill orders
+and item steps for the hero AI. The website reads data/hero-guides.json.
 
-Run with --check to fail when an output is out of date.
+Run with --check to fail when the output is out of date.
 """
 
 import argparse
-import html
 import json
 import re
 import sys
@@ -20,7 +18,6 @@ GUIDES = ROOT / "data/hero-guides.json"
 REWORK = ROOT / "data/hero-rework.json"
 CATALOG = ROOT / "lua/shop_catalog.lua"
 LUA_OUT = ROOT / "lua/hero_guides.lua"
-HANDBOOK = ROOT / "clanker/game-design.html"
 PREFIX = "cp254-"
 SLOTS = 3
 PICKS = 21
@@ -288,145 +285,6 @@ def generate_lua(data):
             "return " + lua_value({"conditions": conditions, "heroes": heroes, "lanes": lanes}) + "\n")
 
 
-# ---------------------------------------------------------------- handbook HTML
-
-def slug_of(hero_id):
-    return hero_id.removeprefix("CP_Hero_").lower()
-
-
-def condition_text(name, data):
-    key, negated = check_condition(name, data)
-    text = data["conditions"][key]["text"]
-    return f"not ({text})" if negated else text
-
-
-def item_link(slug, items):
-    return f'<a href="#{slug}">{html.escape(items[slug]["name"])}</a>'
-
-
-def skill_text(skills, branches):
-    counts, names = {}, []
-    for branch_id in skills:
-        counts[branch_id] = counts.get(branch_id, 0) + 1
-        names.append(f"{html.escape(branches[branch_id]['title'])} {counts[branch_id]}")
-    return names
-
-
-def net_price(slots, slug, items):
-    item = items[slug]
-    needed = dict(item["ingredients"])
-    credit, used, after = 0, [], list(slots)
-    destination = None
-    for i, held in enumerate(after):
-        if held and needed.get(held, 0) > 0:
-            needed[held] -= 1
-            credit += items[held]["price"]
-            used.append(held)
-            after[i] = None
-            destination = i if destination is None else destination
-    if destination is None:
-        destination = after.index(None)
-    after[destination] = slug
-    return item["price"] - credit, used, after
-
-
-def items_html(steps, items, data, slots):
-    """Return (list of <li>, slots after) for a step list. If nodes list both branches;
-    the inventory continues from the else branch."""
-    out = []
-    for step in steps:
-        if isinstance(step, str):
-            price, used, slots = net_price(slots, step, items)
-            if used:
-                credit = ", ".join(html.escape(items[u]["name"]) for u in used)
-                cost = f'{items[step]["price"]}g minus {credit} = {price}g'
-            else:
-                cost = f"{price}g"
-            out.append(f"<li>{item_link(step, items)}: {cost}.</li>")
-        else:
-            yes, _ = items_html(step["then"], items, data, slots)
-            no, slots = items_html(step["else"], items, data, slots)
-            text = condition_text(step["if"], data)
-            out.append(f"<li>If {html.escape(text)}:<ol>{''.join(yes)}</ol>Otherwise:<ol>{''.join(no)}</ol></li>")
-    return out, slots
-
-
-def pick_text(tree, data, guide_names):
-    """One line per leaf, as an if / else-if chain: "If A: ...", "Else if B: ...", "Otherwise: ..."."""
-    lines = []
-
-    def odds(leaf):
-        total = sum(leaf.values())
-        return ", ".join(f"{html.escape(guide_names[g])} {round(100 * w / total)}%" for g, w in leaf.items())
-
-    def walk(node, prefix, conditions):
-        if "if" not in node:
-            lead = f"{prefix} " + " and ".join(conditions) if conditions else "Otherwise"
-            lines.append(f"<li>{lead}: {odds(node)}.</li>")
-            return
-        text = html.escape(condition_text(node["if"], data))
-        walk(node["then"], prefix, conditions + [text])
-        walk(node["else"], "Else if", [])
-
-    walk(tree, "If", [])
-    if len(lines) == 1:
-        lines = [lines[0].replace("<li>Otherwise:", "<li>Always:")]
-    return lines
-
-
-def generate_html(data, rework, items):
-    lines = ['  <section id="guides" aria-labelledby="guides-title">',
-             '    <h2 id="guides-title">Guides</h2>',
-             "    <p>Each hero has two or three guides for different matchups. The Computer Player uses the same guides "
-             "(<code>data/hero-guides.json</code>, <code>lua/hero_guides.lua</code>). It picks a guide when all heroes are drafted, "
-             "and it decides each <q>if</q> step when it reaches that step. Regular ranks unlock on picks 1, 3, 5 and 7. "
-             "Signature ranks unlock on picks 5, 7, 9, 11 and 13. "
-             "Item costs subtract the direct ingredients that you hold.</p>",
-             '    <nav aria-label="Hero build guides">']
-    for hero_id in data["heroes"]:
-        name = hero_id.removeprefix("CP_Hero_")
-        lines.append(f'      <a href="#{slug_of(hero_id)}-build-guides">{name}</a>')
-    lines.append("    </nav>")
-    for hero_id, hero in data["heroes"].items():
-        slug, name = slug_of(hero_id), hero_id.removeprefix("CP_Hero_")
-        branches = {b["id"]: b for b in rework[hero_id]["branches"]}
-        guide_names = {g["id"]: g["name"] for g in hero["guides"]}
-        lines += [f'    <article class="hero-builds" id="{slug}-build-guides" aria-labelledby="{slug}-guide-title">',
-                  f'      <h3 id="{slug}-guide-title">{name}</h3>',
-                  "      <p><strong>Computer Player pick:</strong></p>",
-                  "      <ul>" + "".join(pick_text(hero["pick"], data, guide_names)) + "</ul>"]
-        for guide in hero["guides"]:
-            gid = f"{slug}-guide-{guide['id']}"
-            skills = skill_text(guide["skills"], branches)
-            entries, slots = items_html(guide["items"], items, data, [None] * SLOTS)
-            lines += [f'      <section class="hero-guide" id="{gid}" aria-labelledby="{gid}-title">',
-                      f'        <h4 id="{gid}-title">{html.escape(guide["name"])}</h4>',
-                      f'        <p>{html.escape(guide["when"])}</p>',
-                      '        <div class="build-grid">',
-                      '          <div class="build-panel">',
-                      "            <h5>Skill priority</h5>",
-                      f"            <p><strong>Picks 1-10:</strong> {', '.join(skills[:10])}.</p>",
-                      f"            <p><strong>Picks 11-21:</strong> {', '.join(skills[10:])}.</p>",
-                      "          </div>",
-                      '          <div class="build-panel">',
-                      "            <h5>Item path</h5>",
-                      "            <ol>" + "".join(entries) + "</ol>",
-                      '            <p class="meta">Final slots: ' + ", ".join(item_link(s, items) for s in slots) + ".</p>",
-                      "          </div>",
-                      "        </div>",
-                      "        <ul>" + "".join(f"<li>{html.escape(t)}</li>" for t in guide["tips"]) + "</ul>",
-                      "      </section>"]
-        lines += [f'      <p><a href="#rework-{slug}">Back to {name} skills</a></p>', "    </article>"]
-    lines.append("  </section>")
-    return "\n".join(lines)
-
-
-def replace_section(document, section):
-    start = document.index('  <section id="guides"')
-    end = document.index("\n  </section>\n", start) + len("\n  </section>")
-    return document[:start] + section + document[end:]
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="fail if an output is out of date")
@@ -438,7 +296,6 @@ def main():
         return 1
     outputs = {
         LUA_OUT: generate_lua(data),
-        HANDBOOK: replace_section(HANDBOOK.read_text(encoding="utf-8"), generate_html(data, rework, items)),
     }
     stale = []
     for path, content in outputs.items():

@@ -2,7 +2,7 @@
 
 > The live game now pays each player 1 gold per turn from turn 2. This document was written when passive income was 0.
 >
-> Historical record. The [hero and item rework](hero-item-rework-spec.md) replaced this catalog with 41 items. See [Items](game-design.html#items) for the live values.
+> Historical record. The [hero and item rework](hero-item-rework-spec.md) replaced this catalog with 41 items. See the items on the [player website](website.md) for the live values.
 
 Research baseline: `2b45646` (Wesnoth 1.18.8). Keep three slots and test a few new sidegrades first. Test higher advanced prices only if players reach useful end builds too early. Six slots can absorb more gold, but they also raise the combat power ceiling.
 

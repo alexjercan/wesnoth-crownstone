@@ -5,7 +5,7 @@ description: Create or revise standalone offline HTML reference pages, balance p
 
 # Crownstone HTML
 
-Use [assets/template.html](assets/template.html) as the starting point. It contains the reusable CSS and classic JavaScript inline so the finished page is one file. See [Resistance comparison](../../../clanker/game-design.html#comparison) for comparisons and view controls, and [Heroes](../../../clanker/game-design.html#heroes) for jump links, role tags, and branch cards. The template works without the reference page.
+Use [assets/template.html](assets/template.html) as the starting point. It contains the reusable CSS and classic JavaScript inline so the finished page is one file. The template works without a reference page.
 
 ## Copy and adapt
 

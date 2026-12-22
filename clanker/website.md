@@ -11,17 +11,22 @@ The player website is a static site built from the TypeScript project in `web/`.
     - `units.ts`: `units/heroes.cfg`
     - `site.ts`: `data/hero-rework.json`, and the joined hero and item models
     - `catalog.ts`: `lua/shop_catalog.lua`, through `web/scripts/catalog.lua`
-    - `handbook.ts`: [Game Design](game-design.html), for skill roles, diagrams, rank demos, build guides, item families and mechanics sections
+    - `guides.ts`: `data/hero-guides.json`
     - `images.ts`: Wesnoth and add-on images
     - `credits.ts`: `web/data/wesnoth-credits.csv`
+- `src/site/content/` holds the text and media data that is not in the game files. The website is the source of truth for the mechanics:
+    - `mechanics/`: one TSX file for each mechanics section. `<Ref to="id">` links to a hero, skill, item, family or section by id.
+    - `skills.ts`: the role of each hero, and the rank demos and hex diagrams of each skill
+    - `item-icons/`: the 16x16 SVG source of each item icon. `scripts/generate_item_icons.py` renders them to `images/items/`.
+    - Item families are in `FAMILIES` in `src/site/config.ts`.
 - `src/site/pages/` holds one TSX component for each page type. `src/site/components/` holds shared parts: the layout, images, the filter bar and the previous/next footer. Preact renders the components to static HTML at build time. The pages do not load Preact.
 - `src/client/` holds the browser script as small modules: menu, filters, item preview, skill tabs and demos, arrow keys, and the table of contents. Every page works without the script.
 - `src/shared/text.ts` holds the search and effect text rules that the pages and the script share.
 - `dist/media` is a link to `clanker/media`, so the build does not copy the demo videos.
 
-The build fails if a source is missing or does not match. For example, it fails on a wrong hero or item count, a hero with no handbook skills, an item with no handbook card, a missing image, or a Wesnoth image with no credit row.
+The build fails if a source is missing or does not match. For example, it fails on a wrong hero or item count, a hero with no skill content, an item with no family, a missing image, or a Wesnoth image with no credit row.
 
-To change the site, edit the handbook, the game data or the code in `web/src/`, then build again.
+To change the site, edit the game data or the code and content in `web/src/`, then build again.
 
 ## Build and preview
 
@@ -35,7 +40,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 -d web/dist
 
 Then open <http://127.0.0.1:8000/>. Each route is a directory with an `index.html`, so links such as `/hero/duelist` and `/items/?q=vampirism` work after a refresh.
 
-For live editing, use the dev server. It rebuilds when the code, the handbook or the game data changes, and it serves the videos from `clanker/media`:
+For live editing, use the dev server. It rebuilds when the code, the content or the game data changes, and it serves the videos from `clanker/media`:
 
 ```fish
 nix develop --command npm --prefix web run dev
@@ -50,7 +55,7 @@ cp -rL web/dist /tmp/claude-1000/site
 
 ## Publish
 
-The **Deploy website** workflow (`.github/workflows/pages.yml`) builds the site with the base path `/wesnoth-crownstone/` and deploys it to <https://alexjercan.github.io/wesnoth-crownstone/>. It runs on pushes to `master` that change the site, the handbook, the media or the game data. To deploy by hand, run it from the Actions tab.
+The **Deploy website** workflow (`.github/workflows/pages.yml`) builds the site with the base path `/wesnoth-crownstone/` and deploys it to <https://alexjercan.github.io/wesnoth-crownstone/>. It runs on pushes to `master` that change the site, the media or the game data. To deploy by hand, run it from the Actions tab.
 
 After you add a Wesnoth image, refresh the credits from the Wesnoth `copyrights.csv`:
 
@@ -60,7 +65,7 @@ nix develop --command npm --prefix web run build -- --env refreshCredits=/path/t
 
 ## Checks
 
-Run all checks after changes to the site, the handbook, heroes or items:
+Run all checks after changes to the site, heroes or items:
 
 ```fish
 nix develop --command npm --prefix web run check

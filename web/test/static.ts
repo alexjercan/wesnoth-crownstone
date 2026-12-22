@@ -6,7 +6,7 @@
 //   to a file, and every in-page anchor (#id) exists on its target page.
 // - Pages request nothing from other hosts.
 // - Each hero page shows its 2 or 3 build guides, and the generated guide
-//   files (lua/hero_guides.lua, the handbook Guides) match data/hero-guides.json.
+//   files (lua/hero_guides.lua) match data/hero-guides.json.
 //
 // Run from web/ after `npm run build`: npm test
 import { execFileSync } from "node:child_process";

@@ -2,7 +2,7 @@
 
 > The live game now pays each player 1 gold per turn from turn 2. This document was written when passive income was 0.
 
-Historical build research for the ten reworked heroes at `bc715fe`, before signature abilities were locked until pick 5. Use the [current Guides](game-design.html#guides) for legal pick orders.
+Historical build research for the ten reworked heroes at `bc715fe`, before signature abilities were locked until pick 5. Use the current guides in `data/hero-guides.json` for legal pick orders.
 
 ## Sources audited
 

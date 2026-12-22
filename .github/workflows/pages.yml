@@ -5,7 +5,6 @@ on:
     branches: [master]
     paths:
       - 'web/**'
-      - 'clanker/game-design.html'
       - 'clanker/media/**'
       - 'data/**'
       - 'lua/**'

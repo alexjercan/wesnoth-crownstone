@@ -1,4 +1,4 @@
--- Approved card order, prices and effects from clanker/game-design.html#items.
+-- Item order, prices and effects. The website reads this file for the item pages.
 -- IDs use cp254- so that IDs from older saves cannot resolve to new items.
 --
 -- Effects are bonuses of one copy. Duplicate copies add only the effects that

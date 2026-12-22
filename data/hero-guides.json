@@ -1,5 +1,5 @@
 {
-  "about": "Build guides for players and the Computer Player. scripts/generate_hero_guides.py checks this file and writes lua/hero_guides.lua and the Guides section of clanker/game-design.html.",
+  "about": "Build guides for players and the Computer Player. scripts/generate_hero_guides.py checks this file and writes lua/hero_guides.lua. The website reads this file directly.",
   "features": {
     "enemy_magic": "Share of enemy heroes with a magical weapon (fire, cold or arcane).",
     "enemy_pierce": "Share of enemy heroes with a pierce weapon.",

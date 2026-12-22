@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Regenerate or check the cp254 item PNGs from clanker/game-design.html with Inkscape."""
+"""Regenerate or check the cp254 item PNGs from the SVGs in web/src/site/content/item-icons/ with Inkscape."""
 
 import argparse
 from pathlib import Path
-import re
 import subprocess
 import xml.etree.ElementTree as ET
 
@@ -11,29 +10,21 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 ITEM_PREFIX = "cp254-"
 ITEM_COUNT = 41
+ICONS = ROOT / "web/src/site/content/item-icons"
 
 
 def approved_sprites():
-    page = (ROOT / "clanker/game-design.html").read_text(encoding="utf-8")
-    items = page.split('<section id="items" class="item-catalog">', 1)[1].split('<section id="mechanics">', 1)[0]
-    definitions = re.search(r'<svg class="sprite-sheet"[^>]*>.*?</svg>', page, re.S)
-    if definitions is None:
-        raise ValueError("Missing approved SVG sprite sheet")
-    symbols = {
-        symbol.attrib["id"]: symbol
-        for symbol in ET.fromstring(definitions.group()).iter("symbol")
-    }
-    cards = re.findall(r'<article class="card [^"]+" id="([a-z0-9-]+)">(.*?)</article>', items, re.S)
-    if len(cards) != ITEM_COUNT or len({item_id for item_id, _ in cards}) != ITEM_COUNT:
-        raise ValueError(f"Expected {ITEM_COUNT} distinct approved item cards")
-    for item_id, card in cards:
-        icon = re.search(r'<use href="#([^"]+)"\s*/>', card)
-        if icon is None or icon.group(1) not in symbols:
-            raise ValueError(f"Missing approved SVG symbol for {item_id}")
-        symbol = symbols[icon.group(1)]
-        if symbol.get("viewBox") != "0 0 16 16":
-            raise ValueError(f"Expected a 16x16 sprite for {item_id}")
-        yield f"{ITEM_PREFIX}{item_id}.png", symbol
+    files = sorted(ICONS.glob("*.svg"))
+    if len(files) != ITEM_COUNT:
+        raise ValueError(f"Expected {ITEM_COUNT} item SVGs in {ICONS.relative_to(ROOT)}, found {len(files)}")
+    for path in files:
+        icon = ET.parse(path).getroot()
+        if icon.get("viewBox") != "0 0 16 16":
+            raise ValueError(f"Expected a 16x16 sprite in {path.name}")
+        # Drop the SVG namespace, so render() writes plain tag names.
+        for node in icon.iter():
+            node.tag = node.tag.rsplit("}", 1)[-1]
+        yield f"{ITEM_PREFIX}{path.stem}.png", icon
 
 
 def render(symbol):

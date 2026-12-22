@@ -4,7 +4,7 @@ Each clip shows the same Vanguard and the same seven enemy creeps in Wesnoth 1.1
 
 ## Offline assets and captions
 
-Use `media/sweeping-spear-rank-N.mp4` (H.264), `media/sweeping-spear-rank-N.webm` (VP9), and `media/sweeping-spear-rank-N.webp` (poster) next to `game-design.html`. The files are 448 x 624. The clips are silent and last about seven seconds. Title each clip `Sweeping Spear rank N`; rank 5 is Whirlwind.
+Use `media/sweeping-spear-rank-N.mp4` (H.264), `media/sweeping-spear-rank-N.webm` (VP9), and `media/sweeping-spear-rank-N.webp` (poster) in `clanker/media/`, and list them in `web/src/site/content/skills.ts`. The files are 448 x 624. The clips are silent and last about seven seconds. Title each clip `Sweeping Spear rank N`; rank 5 is Whirlwind.
 
 | Rank | Visible caption |
 | --- | --- |

@@ -44,19 +44,26 @@ export const ART = {
     lost: "units/undead-skeletal/banebow.png",
 };
 
-// Item families as grouped in the handbook item catalog.
+// Item families, as grouped on the items page.
 export interface Family {
     key: string;
     title: string;
     summary: string;
+    // Item slugs, in catalog order.
+    items: string[];
 }
 
 export const FAMILIES: Family[] = [
-    { key: "components", title: "Components", summary: "Base items. Buy them directly or combine them into upgrades." },
-    { key: "support-upgrades", title: "Support upgrades", summary: "Armor, boots, charms and orbs for every hero." },
-    { key: "swords", title: "Swords", summary: "Physical weapon upgrades: damage, strikes, critical hits and vampirism." },
-    { key: "bows", title: "Bows", summary: "Farm bows that add damage against creeps." },
-    { key: "staves", title: "Staves", summary: "Magical weapon upgrades with control effects." },
+    { key: "components", title: "Components", summary: "Base items. Buy them directly or combine them into upgrades.",
+        items: ["marching-boots", "wooden-shield", "blade", "hunters-bow", "oak-staff", "iron-rivet", "padded-vest", "cloak", "keen-fang", "siphon-vial", "field-dressing", "iron-orb", "aether-orb", "scouts-lens"] },
+    { key: "support-upgrades", title: "Support upgrades", summary: "Armor, boots, charms and orbs for every hero.",
+        items: ["aegis-orb", "healing-charm", "wayfinder-boots", "ironclad-greaves", "fleetstep-boots", "wardwalker-boots", "bulwark-shield", "spellguard-cloak", "bastion-shield", "banner-buckler"] },
+    { key: "swords", title: "Swords", summary: "Physical weapon upgrades: damage, strikes, critical hits and vampirism.",
+        items: ["breaker-blade", "duelists-edge", "crimson-blade", "twinfang-blade", "crownbreaker", "bloodfang-blade", "stormfang-blade", "crimson-reaver"] },
+    { key: "bows", title: "Bows", summary: "Farm bows that add damage against creeps.",
+        items: ["harvest-bow", "bounty-bow", "slayer-bow"] },
+    { key: "staves", title: "Staves", summary: "Magical weapon upgrades with control effects.",
+        items: ["frostbite-staff", "menders-staff", "soulleech-staff", "starshard-staff", "eclipse-staff", "snare-staff"] },
 ];
 
 export interface MechanicsPage {
@@ -65,7 +72,7 @@ export interface MechanicsPage {
     navTitle: string;
     eyebrow: string;
     summary: string;
-    // Handbook section ids, in page order.
+    // Section ids from content/mechanics, in page order.
     sections: string[];
 }
 
