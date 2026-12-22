@@ -83,10 +83,11 @@ export function BuildGuides({ hero }: { hero: Hero }) {
                         <div class="build-panel">
                             <h4>Skill order</h4>
                             <ol class="skill-order">
-                                {guide.skills.map((pick) => {
+                                {guide.skills.map((pick, index) => {
                                     const branch = branches.get(pick.branch)!;
+                                    // Picks 1-10 in the left column, the rest in the right one.
                                     return (
-                                        <li>
+                                        <li class={index < 10 ? "first" : "second"}>
                                             <a href={`#skill-${branch.id}`} title={branch.title}>
                                                 <StockImage path={branch.icon} size={24} />
                                                 <span>
