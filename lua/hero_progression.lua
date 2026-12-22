@@ -196,9 +196,10 @@ function actions.cp_advance_hero()
 end
 
 -- The level that sets XP rewards. Hero levels 0-9, 10-19, and 20-21 count as 1, 2,
--- and 3. Other units use their native level.
+-- and 3. The level 0 Gryphon camp creep counts as level 1. Other units use their native level.
+local XP_LEVEL = { CP_Camp_Gryphon = 1 }
 function progression.xp_level(unit)
-    return unit.variables.cp_hero and 1 + progression.hero_rank(unit) // 10 or unit.level
+    return unit.variables.cp_hero and 1 + progression.hero_rank(unit) // 10 or XP_LEVEL[unit.type] or unit.level
 end
 
 function progression.kill_xp(level)

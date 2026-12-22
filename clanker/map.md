@@ -34,6 +34,19 @@ Southwest has green fields and leafy woods. Northeast has dark dirt, bare trees,
 
 The river is mostly shallow, with deep pools and open banks. Mountain ridges frame the map. Wooded bluffs, terraced meadows, and camps break up the trails. Runoff pools and marshes wash out parts of the road edges, but each lane has a continuous strip of intact cobbles. There are no capturable villages.
 
+## Neutral camps
+
+`scripts/generate_map.py` marks each camp hex with a `camp_<team>_<kind>_<n>` special location. `lua/camps.lua` reads these markers, so a map without them has no camps.
+
+| Camp | Southwest hexes | Northeast hexes | Ground |
+|---|---|---|---|
+| Wolves | (12,20), (13,20), (13,21) | (29,21), (28,21), (28,20) | Leaf litter with pines, bones, and a rock |
+| Goblins | (14,31), (15,31), (15,32) | (27,10), (26,10), (26,9) | Dry dirt, a campfire at (14,30), a ruined tent, and trash |
+| Bats | (24,31), (25,31), (25,32) | (17,10), (16,10), (16,9) | Cave floor and cave hills at the mountain foot |
+| Gryphons | (22,28), (24,28) | (19,13), (17,13) | Ridge peaks with two nests. The row 27 trail stays open |
+
+The goblin fire is the only campfire in the forest. The lane-side fires at (14,37) and (27,4) stay. No tower aura reaches a camp.
+
 ## Edit or regenerate
 
 Open the map in the Wesnoth editor:

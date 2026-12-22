@@ -211,6 +211,8 @@ end
 function actions.cp_pass_verify_refresh(cfg)
     local side, turn = wesnoth.current.side, wesnoth.current.turn
     local legacy = cfg.lane == "legacy"
+    -- Side 9 owns the neutral camps. These checks are for the heroes and armies.
+    if side > 8 then return end
     if side <= 6 then
         local hero = units.find_on_map { side = side, canrecruit = true }[1]
         assert(hero, "Active slot did not draft")
@@ -233,5 +235,5 @@ end
 
 function actions.cp_pass_verify_end(cfg)
     local side, turn = wesnoth.current.side, wesnoth.current.turn
-    if side >= 7 and cfg.lane ~= "legacy" then siege_end(side, turn, cfg.lane) end
+    if side >= 7 and side <= 8 and cfg.lane ~= "legacy" then siege_end(side, turn, cfg.lane) end
 end

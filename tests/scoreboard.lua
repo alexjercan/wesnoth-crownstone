@@ -233,6 +233,45 @@ local function check_attack_death_xp()
         "Attack kill paid the wrong XP: " .. killer.experience)
 end
 
+-- A hero kill of a camp creep pays the camp gold and XP, counts as a last hit,
+-- and adds no log line. Camp creep damage stops hero recovery.
+local function check_camp_rewards(side)
+    local killer = hero(side)
+    local log_size = #wml.array_access.get("cp_match_log")
+    for _, case in ipairs { { "CP_Camp_Wolf", 3, 4 }, { "CP_Camp_Gryphon", 8, 8 } } do
+        local camp = units.create { type = case[1], side = 9, random_traits = false }
+        camp.variables.cp_lane, camp.variables.cp_camp = "camp", "camp_test_" .. case[1]
+        force_weapon(killer, true)
+        force_weapon(camp, true)
+        local home = wesnoth.current.map.special_locations[tostring(side)]
+        place_near(killer, home.x, home.y, 2)
+        -- Camp creeps have no moves, so place by the killer's movement.
+        local spot
+        for x, y in wesnoth.map.iter_adjacent(wesnoth.current.map, killer.x, killer.y) do
+            if not spot and free(killer, { x = x, y = y }) then spot = { x, y } end
+        end
+        units.to_map(camp, assert(spot, "No free camp test hex")[1], spot[2])
+        killer.hitpoints, killer.variables.cp_took_damage = killer.max_hitpoints, nil
+        attack(killer, camp)
+        assert(units.get(camp.id) and killer.variables.cp_took_damage,
+            "Camp creep retaliation did not stop hero recovery: " .. case[1])
+        -- Start from 0 XP so that the kill cannot buy a rank.
+        killer.experience = 0
+        local gold, xp, hits = wesnoth.sides[side].gold, killer.experience, row(side).last_hits
+        camp.hitpoints = 1
+        local id = camp.id
+        attack(killer, camp)
+        assert(not units.get(id), "The camp fixture did not die: " .. case[1])
+        local bonus = shop_effects.creep_gold(killer)
+        assert(wesnoth.sides[side].gold == gold + case[2] + bonus,
+            string.format("%s paid %d gold", case[1], wesnoth.sides[side].gold - gold))
+        assert(killer.experience == xp + case[3], string.format("%s paid %d XP", case[1], killer.experience - xp))
+        assert(row(side).last_hits == hits + 1, "A camp kill did not count as a last hit: " .. case[1])
+        killer:remove_modifications { id = "cp_test_weapon" }
+    end
+    assert(#wml.array_access.get("cp_match_log") == log_size, "A camp kill added a log line")
+end
+
 function actions.cp_test_scoreboard()
     local turn, side = wesnoth.current.turn, wesnoth.current.side
     assert(wesnoth.current.synced_state == "synced")
@@ -495,6 +534,8 @@ function actions.cp_test_scoreboard()
         assert(not state["cp_scoreboard.slot_3.kill_streak"], "Creep death did not reset a streak")
         check(3, 0, 1, 1, 3)
         a:erase()
+    elseif turn == 5 and side == 1 then
+        check_camp_rewards(1)
     elseif turn == 6 and side == 2 then
         state["cp_scoreboard.slot_2.kill_streak"] = 10
         local dead_caster = hero(2).id
@@ -517,7 +558,7 @@ function actions.cp_test_scoreboard()
         kill_feed_test.check_milestones()
         kill_feed_test.check_voice()
         check(2, 0, 3, 0, 0)
-        check(1, 3, 0, 0, 0)
+        check(1, 3, 0, 0, 2)
         check(3, 0, 1, 1, 3)
         local totals = {}
         for slot = 1, 4 do

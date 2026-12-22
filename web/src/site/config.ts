@@ -99,8 +99,8 @@ export const MECHANICS_PAGES: MechanicsPage[] = [
         title: "Objectives",
         navTitle: "Objectives",
         eyebrow: "Mechanics",
-        summary: "Towers, barracks, the Crownstone and the creep waves.",
-        sections: ["auras", "waves"],
+        summary: "Towers, barracks, the Crownstone, the creep waves and the neutral camps.",
+        sections: ["auras", "waves", "camps"],
     },
 ];
 

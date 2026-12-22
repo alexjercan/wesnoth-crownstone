@@ -51,7 +51,7 @@ Choose a hero in **Hero Selection** on turn 1. The preview shows the hero's role
 
 ## Hero upgrades
 
-All creeps are level 0. Killing one gives your hero 4 XP. Combat against a creep gives 0 XP if it survives.
+All creeps are level 0. Killing one gives your hero 4 XP. A Gryphon from a neutral camp gives 8 XP. Combat against a creep gives 0 XP if it survives.
 
 A blue `+XP` appears over your hero when they earn experience. When you have enough XP, **Choose a Level Upgrade** opens automatically. Choose an upgrade to continue. The right-hand unit panel shows your level and XP.
 
@@ -83,6 +83,9 @@ The six-turn day/night cycle starts at dawn. Lightkeeper deals 25% more damage i
 - Each player starts with 30 gold and gets 1 gold at the start of their turn from turn 2.
 - A hero earns 5, 3, or 1 gold for an enemy creep kill at tier 0, 1, or 2. An enemy hero kill pays 20 gold plus 2 per level of the defeated hero. Any tower pays 25 gold, and a barracks pays 35. The Crownstone ends the match without paying gold. Kills by your army do not pay you.
 - A hero kill of an enemy hero also pays an assist pool to the allied heroes that helped: 40% of the kill gold and 50% of the kill XP, shared evenly. The killer keeps the full reward. Creep and structure kills pay only the killer.
+- Crownstone Pass has 8 neutral camps in the forest, 4 on each side of the river. Goblins, bats, and wolves are easy camps. Gryphons are the hard camp. All camps spawn on turn 5. Camp creeps do not move. They attack the enemies next to them on their turn. They deal full damage to heroes. Lane creeps and towers ignore them.
+- A hero kill of a camp creep pays 2 gold for a Goblin or Bat, 3 for a Wolf, and 8 for a Gryphon. It counts as a creep last hit. The killer gets all the gold and XP.
+- At the start of their turn, camp creeps recover to full HP if no enemy is within 2 hexes of the camp. A cleared camp returns 10 turns after its last creep dies, when all its hexes are free. Crownstone Lake has no camps.
 - A fallen hero leaves a gray statue at their fountain spawn. The number shows how many turns remain. The hero returns with full health and keeps their experience. The delay grows with hero level, from 1 to 6 rounds.
 
 ## Team scoreboard
@@ -115,7 +118,7 @@ Right-click the map and choose **Match Log** to see every event of the match, ne
 
 Your hero respawns at your base after 1 round plus 1 more for every 4 levels. At levels 0, 4, 8, 12, 16, and 20, the delay is 1, 2, 3, 4, 5, and 6 rounds, respectively.
 
-From turn 2, at the start of your turn, your hero recovers 1, 2, 3, 5, then 8 HP per turn. Damage from a hero, including Ember Brand and splash, or from a tower skips one recovery and restarts the sequence at 1 HP. Creep damage and misses neither skip recovery nor reset it. Poison suspends passive recovery without resetting the sequence. Within two hexes of your fountain, recover 10 more HP, even after taking damage. Item recovery also applies after damage. Your own HP regeneration adds together in one heal, capped at maximum HP. Allied healers heal and cleanse the heroes and creeps next to them at the start of the healer's turn. Standing still restores no HP.
+From turn 2, at the start of your turn, your hero recovers 1, 2, 3, 5, then 8 HP per turn. Damage from a hero, including Ember Brand and splash, from a tower, or from a neutral camp creep skips one recovery and restarts the sequence at 1 HP. Lane creep damage and misses neither skip recovery nor reset it. Poison suspends passive recovery without resetting the sequence. Within two hexes of your fountain, recover 10 more HP, even after taking damage. Item recovery also applies after damage. Your own HP regeneration adds together in one heal, capped at maximum HP. Allied healers heal and cleanse the heroes and creeps next to them at the start of the healer's turn. Standing still restores no HP.
 
 | Tower | Aura | Damage |
 | --- | --- | ---: |

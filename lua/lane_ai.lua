@@ -124,8 +124,9 @@ end
 local function adjacent_enemy(map, unit)
     for nx, ny in wesnoth.map.iter_adjacent(map, unit.x, unit.y) do
         local enemy = wesnoth.units.get(nx, ny)
+        -- Lane creeps ignore neutral camps.
         if enemy and not enemy.status.invulnerable and wesnoth.sides.is_enemy(unit.side, enemy.side)
-            and ai.check_attack(unit, enemy).ok then
+            and not enemy.variables.cp_camp and ai.check_attack(unit, enemy).ok then
             return enemy
         end
     end

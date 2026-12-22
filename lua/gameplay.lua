@@ -21,6 +21,7 @@ local scoreboard = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/scoreboard.lu
 local scoreboard_ui = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/scoreboard_ui.lua")
 local kill_feed = wesnoth.require("~add-ons/wesnoth-crownstone/lua/kill_feed.lua")
 local hero_ai_plan = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_ai_plan.lua")
+local camps = wesnoth.require("~add-ons/wesnoth-crownstone/lua/camps.lua")
 
 local HERO_SLOTS = 6
 local WAVE_INTERVAL = 5
@@ -60,6 +61,7 @@ end
 
 local function army_for(side)
     if armies[side] then return side end
+    if side > HERO_SLOTS then return nil end
     return side % 2 == 1 and 7 or 8
 end
 
@@ -307,6 +309,9 @@ function actions.cp_setup()
         "CP_Outer_Tower", "CP_Inner_Tower", "CP_Barracks_Gate", "CP_Base_Tower", "CP_Barracks", "CP_Crownstone",
         "CP_Fountain",
     } do wesnoth.add_known_unit(id) end
+    for _, id in ipairs { "CP_Camp_Goblin", "CP_Camp_Bat", "CP_Camp_Wolf", "CP_Camp_Gryphon" } do
+        wesnoth.add_known_unit(id)
+    end
     for _, team in ipairs { "SW", "NE" } do
         for _, role in ipairs { "Creep", "Ranged" } do
             for tier = 0, 2 do wesnoth.add_known_unit("CP_" .. team .. "_" .. role .. "_" .. tier) end
@@ -355,6 +360,7 @@ function actions.cp_setup()
         setup_fountain(side, team)
     end
     reveal_structures()
+    camps.setup()
 end
 
 local function draft_hero(side)
@@ -770,7 +776,8 @@ function actions.cp_combat_damage(cfg)
     hero_combat.finish_strike_healing(victim, amount)
     if not amount or not source or not victim then return end
     local pre_hp, buffer = victim.hitpoints + amount, victim.variables.cp_temporary_hp or 0
-    mark_damage(victim, amount, source.variables.cp_hero or tower_pulses[source.type])
+    -- Hero, tower, and camp creep damage stops hero recovery. Lane creep damage does not.
+    mark_damage(victim, amount, source.variables.cp_hero or tower_pulses[source.type] or source.variables.cp_camp)
     -- A lethal strike can take more than the remaining HP. Count only the HP lost.
     scoreboard.damage(source, victim, math.min(amount, pre_hp))
     -- An intercepted strike can leave no damage for the ally, and still count as a hit.
@@ -838,7 +845,10 @@ end
 local function apply_pulses(side, cleanses)
     local towers = wesnoth.units.find_on_map { ability = TOWER_ABILITY }
     table.sort(towers, function(a, b) return a.id < b.id end)
-    local fx, fy = location(armies[army_for(side)] .. "_fountain")
+    -- The neutral camp side has no fountain and no heroes.
+    local army = armies[army_for(side)]
+    local fx, fy
+    if army then fx, fy = location(army .. "_fountain") end
     local viewer, full = wesnoth.interface.get_viewing_side()
     local animator, audible_heal
     local recoveries, hits = {}, {}
@@ -981,7 +991,9 @@ function actions.cp_refresh()
     local cleanses = healer_cleanse(side)
     hero_combat.burn_turn(side)
     apply_pulses(side, cleanses)
-    if armies[side] then
+    if side == camps.SIDE then
+        camps.turn()
+    elseif armies[side] then
         if turn % WAVE_INTERVAL == 0 then
             spawn_wave(side, turn // WAVE_INTERVAL)
         end
@@ -1055,7 +1067,11 @@ function actions.cp_death()
     if killer and killer.variables.cp_hero and army_for(killer.side) ~= army_for(victim.side) then
         local momentum = hero_combat.momentum(killer, victim)
         local bounty = victim.variables.cp_hero and (20 + 2 * progression.hero_rank(victim)) or structure_gold[victim.type]
-        if victim.variables.cp_lane then bounty = creeps.bounty(victim) + shop_effects.creep_gold(killer) end
+        if victim.variables.cp_camp then
+            bounty = camps.bounty(victim) + shop_effects.creep_gold(killer)
+        elseif victim.variables.cp_lane then
+            bounty = creeps.bounty(victim) + shop_effects.creep_gold(killer)
+        end
         local caption, color
         if bounty then
             local player = wesnoth.sides[killer.side]
@@ -1082,6 +1098,7 @@ function actions.cp_death()
         pay_assists(helpers, 20 + 2 * progression.hero_rank(victim), progression.kill_xp(progression.xp_level(victim)))
     end
     kill_feed.record(killer, victim, streak, paid)
+    camps.died(victim)
     if armies[victim.side] and victim:matches { type = STRUCTURE_TYPES } then hide_ruin(victim) end
     if victim.type == "CP_Outer_Tower" then
         unlock((victim.id:gsub("_outer_tower$", "_inner_tower")))

@@ -143,13 +143,11 @@ features = {
     (2, 11): 'Xue', (2, 12): 'Xue', (1, 12): 'Xue', (2, 13): 'Hh',
     (13, 3): 'Qxe', (14, 2): 'Qxe', (13, 2): 'Qxe',
     (8, 31): 'Re', (12, 32): 'Gg^Efm',
-    (10, 22): 'Re', (11, 22): 'Gs^Ecf', (11, 23): 'Gs^Es',
-    # Keep the short trail-camp fence and its mirror.
-    (12, 21): 'Gg^Eff', (13, 21): 'Gg^Eff',
+    (10, 22): 'Re', (11, 22): 'Gs', (11, 23): 'Gs^Es',
     # The northeast field fence runs diagonally beside the trail.
     (31, 11): 'Gg^Eff', (32, 11): 'Gg^Eff', (33, 12): 'Gg^Eff',
     (11, 16): 'Gg^Fet', (10, 17): 'Gs^Ebn',
-    (20, 30): 'Gs^Ecf', (21, 31): 'Gs^Es', (22, 31): 'Gg^Fet',
+    (20, 30): 'Gs', (21, 31): 'Gs^Es', (22, 31): 'Gg^Fet',
     # The long lane passes a roadside camp, then a wooded rock spur.
     (13, 36): 'Rrc', (14, 36): 'Rrc', (15, 36): 'Rrc', (16, 36): 'Rrc',
     (14, 37): 'Gg^Ecf', (15, 37): 'Gs^Fet', (16, 38): 'Gg^Fds',
@@ -178,6 +176,26 @@ features = {
 }
 for p, tile in features.items():
     terrain[p] = terrain[mirror(p)] = tile
+
+# Neutral camp ground. Wolves den in leaf litter, goblins camp on trampled
+# dirt with the only forest fire, and bats roost in a cave nook at the
+# mountain foot. The gryphons nest on the ridge peaks.
+camp_ground = {
+    (11, 20): 'Gll^Fp', (12, 20): 'Gll', (13, 20): 'Gll', (14, 20): 'Gll',
+    (11, 21): 'Gd', (12, 21): 'Gll', (13, 21): 'Gll', (14, 21): 'Gll^Fp',
+    (13, 30): 'Re', (14, 30): 'Rd^Ecf', (15, 30): 'Rd', (13, 31): 'Rd', (14, 31): 'Rd',
+    (15, 31): 'Rd', (16, 31): 'Re', (14, 32): 'Gd', (15, 32): 'Rd',
+    (24, 30): 'Uh', (24, 31): 'Uu', (25, 31): 'Uu^Uf', (24, 32): 'Uh', (25, 32): 'Uu',
+}
+for p, tile in camp_ground.items():
+    terrain[p] = terrain[mirror(p)] = tile
+# lua/camps.lua reads these markers. The kind sets the creep type.
+CAMPS = {
+    'wolves': [(12, 20), (13, 20), (13, 21)],
+    'goblins': [(14, 31), (15, 31), (15, 32)],
+    'bats': [(24, 31), (25, 31), (25, 32)],
+    'gryphons': [(22, 28), (24, 28)],
+}
 
 # Each base has a raised rear court. Bluff paving draws its raised edge. It is
 # still flat road for movement. A cliff rim frames it. Each lane enters
@@ -269,6 +287,10 @@ for p, name, opposite, tile in markers:
         tile += '^Qhh'
     terrain[p] = f'{name} {tile}'
     terrain[mirror(p)] = f'{opposite} {tile}'
+for kind, hexes in CAMPS.items():
+    for index, p in enumerate(hexes, 1):
+        terrain[p] = f'camp_sw_{kind}_{index} {terrain[p]}'
+        terrain[mirror(p)] = f'camp_ne_{kind}_{index} {terrain[mirror(p)]}'
 
 # Northeast uses stock terrain with the same gameplay aliases: flat for
 # grass and dirt, forest for bare winter trees. Keep roads and water intact.

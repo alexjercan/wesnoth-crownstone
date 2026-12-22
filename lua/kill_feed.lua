@@ -140,7 +140,7 @@ function feed.describe(entry, markup, with_gold)
     elseif entry.kind == "denied" then
         local formats = {
             creep = _ "$victim died to a creep", tower = _ "$victim died to a tower",
-            crownstone = _ "$victim died to the Crownstone",
+            crownstone = _ "$victim died to the Crownstone", neutral = _ "$victim died to a neutral",
         }
         text = stringx.vformat(formats[entry.cause] or _ "$victim died", {
             victim = paint(feed.hero_name(entry.victim_type), entry.victim_side, markup),
@@ -195,6 +195,7 @@ end
 
 local function cause_of(killer)
     if not killer then return end
+    if killer.variables.cp_camp then return "neutral" end
     if killer.variables.cp_lane then return "creep" end
     if TOWERS[killer.type] then return "tower" end
     if killer.type == "CP_Crownstone" then return "crownstone" end

@@ -36,7 +36,9 @@ def check_geometry():
         middle = {p for p, tile in terrain.items() if 5 <= orient(p)[1] <= 11 and not tile.endswith("^Xm")}
         assert orient((11, 8)) not in connected(orient((4, 8)), middle)
     _, standard, _ = load(ROOT / "maps/Crownstone_Pass.map")
-    assert locations.keys() == {name for name in standard if not name.endswith(("_outer_tower", "_gate"))}
+    # The lake has no outer towers, no gates, and no neutral camps.
+    assert locations.keys() == {name for name in standard
+                                if not name.endswith(("_outer_tower", "_gate")) and not name.startswith("camp_")}
     bridges = {BRIDGE, mirror(BRIDGE)}
     assert terrain[BRIDGE] == "Ww^Bw|" and terrain[mirror(BRIDGE)] == "Wwg^Bw|"
     water = {p for p, tile in terrain.items() if tile in {"Wo", "Ww", "Wog", "Wwg"}} | bridges

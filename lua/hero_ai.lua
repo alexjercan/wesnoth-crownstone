@@ -90,6 +90,7 @@ local function context(side, hero)
     for _, unit in ipairs(visible) do
         if wesnoth.sides.is_enemy(side, unit.side) and unit.hitpoints > 0 and not unit.status.invulnerable then
             if unit.variables.cp_hero then ctx.heroes[#ctx.heroes + 1] = unit
+            elseif unit.variables.cp_camp then -- The hero AI leaves neutral camps alone.
             elseif unit.variables.cp_lane then ctx.creeps[#ctx.creeps + 1] = unit
             elseif STRUCTURES[unit.type] then ctx.structures[#ctx.structures + 1] = unit end
         elseif not wesnoth.sides.is_enemy(side, unit.side) and unit.variables.cp_lane == ctx.lane then

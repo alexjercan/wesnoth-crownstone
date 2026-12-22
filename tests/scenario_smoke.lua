@@ -979,8 +979,176 @@ local function check_shop(unit)
     player.gold = original_gold
 end
 
+-- Neutral camps: layout, first spawn, reset, attacks, and respawn.
+local camps = wesnoth.require("~add-ons/wesnoth-crownstone/lua/camps.lua")
+local towers = wesnoth.require("~add-ons/wesnoth-crownstone/lua/towers.lua")
+local kill_feed = wesnoth.require("~add-ons/wesnoth-crownstone/lua/kill_feed.lua")
+local CAMP_TYPES = { goblins = "CP_Camp_Goblin", bats = "CP_Camp_Bat", wolves = "CP_Camp_Wolf", gryphons = "CP_Camp_Gryphon" }
+local camp_fixture = {}
+
+local function camp(id)
+    for _, entry in ipairs(camps.layout()) do
+        if entry.id == id then return entry end
+    end
+    error("Missing camp " .. id)
+end
+
+local function camp_units(id)
+    local found = {}
+    for _, unit in ipairs(units.find_on_map { side = camps.SIDE }) do
+        if unit.variables.cp_camp == id then found[#found + 1] = unit end
+    end
+    return found
+end
+
+local function on_camp(x, y)
+    for _, entry in ipairs(camps.layout()) do
+        for _, hex in ipairs(entry.hexes) do
+            if hex[1] == x and hex[2] == y then return true end
+        end
+    end
+end
+
+-- A free hex at DISTANCE from the camp, and farther from every other camp hex.
+local function camp_spot(id, distance, probe)
+    local entry = camp(id)
+    for _, h in ipairs(wesnoth.map.find { x = entry.hexes[1][1], y = entry.hexes[1][2], radius = distance }) do
+        local nearest = 99
+        for _, other in ipairs(camps.layout()) do
+            for _, hex in ipairs(other.hexes) do
+                nearest = math.min(nearest, wesnoth.map.distance_between(h.x, h.y, hex[1], hex[2]))
+            end
+        end
+        if nearest == distance and not units.get(h.x, h.y) and probe:movement_on(wesnoth.current.map[h]) < 10 then
+            return h.x, h.y
+        end
+    end
+    error("No camp test hex at distance " .. distance .. " from " .. id)
+end
+
+-- A side 1 unit that the side 1 AI cannot move or attack with.
+local function still_unit(name)
+    local unit = units.create { type = "CP_SW_Creep_0", side = 1, id = name, random_traits = false }
+    unit:add_modification("object", { tag.effect { apply_to = "movement", set = 0 },
+        tag.effect { apply_to = "remove_attacks" } })
+    return unit
+end
+
+local function camp_dummy(id, distance, name)
+    local unit = still_unit(name)
+    unit.max_hitpoints, unit.hitpoints = 200, 200
+    local x, y = camp_spot(id, distance, unit)
+    units.to_map(unit, x, y)
+    return unit
+end
+
+local function check_camps(turn)
+    local layout = camps.layout()
+    if turn == 4 then
+        assert(#layout == 8, "Expected 8 camps, got " .. #layout)
+        assert(#units.find_on_map { side = camps.SIDE } == 0, "Camps spawned before turn 5")
+        local count = 0
+        for _, entry in ipairs(layout) do
+            local mirror = camp((entry.id:gsub("_sw_", "_XX_"):gsub("_ne_", "_sw_"):gsub("_XX_", "_ne_")))
+            assert(#mirror.hexes == #entry.hexes, "Camp mirror differs: " .. entry.id)
+            for index, hex in ipairs(entry.hexes) do
+                count = count + 1
+                local other = mirror.hexes[index]
+                assert(other[1] == 41 - hex[1] and other[2] == 41 - hex[2], "Camp hex is not mirrored: " .. entry.id)
+                for _, tower in ipairs(units.find_on_map { ability = "cp_tower_aura" }) do
+                    assert(wesnoth.map.distance_between(hex[1], hex[2], tower.x, tower.y) > towers.RADIUS,
+                        "A tower reaches camp " .. entry.id)
+                end
+            end
+        end
+        assert(count == 22, "Expected 22 camp hexes, got " .. count)
+        -- Type, HP, defense, and each weapon as range:type:damage-strikes, with specials.
+        local expected = {
+            CP_Camp_Goblin = { 10, 40, "ranged:pierce:4-2" },
+            CP_Camp_Bat = { 10, 40, "melee:blade:4-2" },
+            CP_Camp_Wolf = { 20, 50, "melee:blade:6-2" },
+            CP_Camp_Gryphon = { 30, 60, "melee:blade:6-3,ranged:impact:6-3" },
+        }
+        for id, spec in pairs(expected) do
+            local unit = units.create { type = id, side = camps.SIDE, random_traits = false }
+            local weapons = {}
+            for _, attack in ipairs(unit.attacks) do
+                local specials = attack.specials and #attack.specials or 0
+                weapons[#weapons + 1] = attack.range .. ":" .. attack.type .. ":" .. attack.damage .. "-" .. attack.number
+                    .. (specials > 0 and "+specials" or "")
+            end
+            local weapon_list = table.concat(weapons, ",")
+            assert(unit.max_hitpoints == spec[1] and unit.max_moves == 0 and unit.level == 0
+                and unit:defense_on(wesnoth.current.map[{ 10, 10 }]) == spec[2] and weapon_list == spec[3],
+                string.format("Wrong camp type %s: %d HP, defense %d, %s", id, unit.max_hitpoints,
+                    unit:defense_on(wesnoth.current.map[{ 10, 10 }]), weapon_list))
+        end
+        local line = tostring(kill_feed.describe({ kind = "denied", cause = "neutral", victim_type = "CP_Hero_Vanguard",
+            victim_side = 1 }, false))
+        assert(line:find("died to a neutral", 1, true), "Wrong neutral death line: " .. line)
+    elseif turn == 5 then
+        for _, entry in ipairs(layout) do
+            local found = camp_units(entry.id)
+            assert(#found == #entry.hexes, "Camp did not spawn: " .. entry.id)
+            for _, unit in ipairs(found) do
+                assert(unit.type == CAMP_TYPES[entry.kind] and unit.hitpoints == unit.max_hitpoints
+                    and unit.max_moves == 0 and unit.variables.cp_lane == "camp" and on_camp(unit.x, unit.y),
+                    "Wrong camp creep in " .. entry.id)
+            end
+        end
+        local wolf = camp_units("camp_sw_wolves")[1]
+        wolf.hitpoints = 5
+        camp_fixture.wolf = wolf.id
+        local goblin = camp_units("camp_sw_goblins")[1]
+        goblin.hitpoints = 3
+        camp_fixture.goblin = goblin.id
+        camp_dummy("camp_sw_goblins", 2, "camp_watcher")
+        camp_dummy("camp_ne_bats", 1, "camp_bait")
+    elseif turn == 6 then
+        assert(units.get(camp_fixture.wolf).hitpoints == units.get(camp_fixture.wolf).max_hitpoints,
+            "A camp with no enemy near did not reset")
+        assert(units.get(camp_fixture.goblin).hitpoints == 3, "A camp reset with an enemy 2 hexes away")
+        units.get("camp_watcher"):erase()
+        units.get("camp_bait"):erase()
+        for _, unit in ipairs(camp_units("camp_sw_bats")) do
+            actions.kill { id = unit.id, fire_event = true }
+        end
+        assert(wml.variables["cp_camp_due.camp_sw_bats"] == 16, "Wrong camp respawn turn")
+    elseif turn == 15 then
+        assert(#camp_units("camp_sw_bats") == 0, "A camp respawned early")
+        local hex = camp("camp_sw_bats").hexes[2]
+        units.to_map(still_unit("camp_blocker"), hex[1], hex[2])
+    elseif turn == 16 then
+        assert(#camp_units("camp_sw_bats") == 0, "A camp respawned onto an occupied hex")
+        units.get("camp_blocker"):erase()
+    elseif turn == 17 then
+        local bats = camp_units("camp_sw_bats")
+        assert(#bats == 3 and wml.variables["cp_camp_due.camp_sw_bats"] == nil, "A camp did not respawn")
+        for _, entry in ipairs(layout) do
+            assert(#camp_units(entry.id) <= #entry.hexes, "Camp creeps stacked: " .. entry.id)
+        end
+        wesnoth.log("warn", "Crownstone camp checks passed")
+    end
+end
+
+-- Camp creeps attack an adjacent enemy and stay put otherwise.
+local function check_camp_attacks(turn)
+    if turn ~= 5 then return end
+    local bait = units.get("camp_bait")
+    local attacked = false
+    for x, y in wesnoth.map.iter_adjacent(wesnoth.current.map, bait.x, bait.y) do
+        local unit = units.get(x, y)
+        if unit and unit.side == camps.SIDE and unit.attacks_left == 0 then attacked = true end
+    end
+    assert(attacked, "No camp creep attacked the adjacent enemy")
+    for _, unit in ipairs(camp_units("camp_sw_wolves")) do
+        assert(unit.attacks_left > 0, "A camp creep attacked with no enemy next to it")
+    end
+end
+
 function actions.cp_test_refresh()
     local side, turn = wesnoth.current.side, wesnoth.current.turn
+    if side == camps.SIDE then return check_camps(turn) end
     if turn == 3 and (side == 1 or side == 7) then check_restoration(side) end
     if side == 2 and turn >= 17 and turn < 22 then
         assert(not units.get(defeated_hero) and has_respawn_statue(2), "Rank 20 hero respawned early")
@@ -1092,7 +1260,7 @@ function actions.cp_test_refresh()
         shop_regression.after_refresh(side, turn)
         return
     end
-    if side < 7 then return end
+    if side < 7 or side > 8 then return end
     if side == 7 and turn >= 2 and turn <= 4 then
         local outer = units.get("sw_south_outer_tower")
         local inner = units.get("sw_north_inner_tower")
@@ -1280,7 +1448,8 @@ end
 function actions.cp_test_end_turn()
     local side, turn = wesnoth.current.side, wesnoth.current.turn
     shop_regression.after_end_turn(side, turn)
-    if side < 7 or turn >= 25 then return end
+    if side == camps.SIDE then return check_camp_attacks(turn) end
+    if side < 7 or side > 8 or turn >= 25 then return end
     if turn < 5 then
         assert(#creeps(side, "north", 1) == 0 and #creeps(side, "south", 1) == 0, "Wave spawned early")
     elseif turn == 5 then

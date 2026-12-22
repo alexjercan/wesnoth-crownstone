@@ -164,6 +164,7 @@ with TemporaryDirectory(prefix="crownstone-smoke-") as temp_dir:
         raise SystemExit(0)
     message = "Crownstone hero rework match test passed" if acceptance else "Crownstone Pass smoke test passed"
     if (result.returncode or message not in result.stdout or has_engine_error(result.stdout)
-            or (not acceptance and result.stdout.count("Crownstone match result dispatched") != 1)):
+            or (not acceptance and result.stdout.count("Crownstone match result dispatched") != 1)
+            or (not acceptance and "Crownstone camp checks passed" not in result.stdout)):
         raise SystemExit(result.stdout)
     print(message)

@@ -4107,6 +4107,7 @@ footer { color: var(--muted); font-size: .92rem; }
       <a href="#control">Temporary HP, Ember Brand and control</a>
       <a href="#auras">Auras and towers</a>
       <a href="#waves">Waves and barracks</a>
+      <a href="#camps">Neutral camps</a>
       <a href="#respawn">Death and respawn</a>
       <a href="#movement">Movement, sight and day/night</a>
       <a href="#turn-order">Turn order</a>
@@ -4209,7 +4210,7 @@ footer { color: var(--muted); font-size: .92rem; }
       <p>There are two ways to earn XP:</p>
       <ul class="notes-list">
         <li><strong>Kill:</strong> the hero that lands the killing blow gets the <a href="#bounties">kill XP</a>. It replaces the fight XP. For a hero kill it is <code>(LVL / 10 + 1) &times; 8</code>, with LVL / 10 rounded down.</li>
-        <li><strong>Fight without a kill:</strong> both heroes get <code>LVL / 10 + 1</code> XP, from the level of the opponent. That is 1 XP at levels 0-9, 2 XP at levels 10-19 and 3 XP at levels 20-21. Hits, misses and damage do not matter. An outer tower or barracks gives 1 XP. An inner tower, guard tower or Crownstone gives 2 XP. A creep gives 0 XP.</li>
+        <li><strong>Fight without a kill:</strong> both heroes get <code>LVL / 10 + 1</code> XP, from the level of the opponent. That is 1 XP at levels 0-9, 2 XP at levels 10-19 and 3 XP at levels 20-21. Hits, misses and damage do not matter. An outer tower or barracks gives 1 XP. An inner tower, guard tower or Crownstone gives 2 XP. A creep gives 0 XP, and a <a href="#camps">camp Gryphon</a> gives 1 XP.</li>
       </ul>
       <p>Kills by splash, chain hits and Ember Brand pay the same XP to the hero that caused them. Ember Brand pays only while that hero is on the map. A Cold Snap kill pays the allied hero that struck, not the Frostcaller. Healing, waiting and kills by your army give no XP. Assists pay XP only from the <a href="#bounties">assist pool</a>.</p>
     </section>
@@ -4225,6 +4226,9 @@ footer { color: var(--muted); font-size: .92rem; }
           <tr><th scope="row">Tier 0 creep</th><td class="number">4</td><td class="number">5</td></tr>
           <tr><th scope="row">Tier 1 creep</th><td class="number">4</td><td class="number">3</td></tr>
           <tr><th scope="row">Tier 2 creep</th><td class="number">4</td><td class="number">1</td></tr>
+          <tr><th scope="row">Camp Goblin or Bat</th><td class="number">4</td><td class="number">2</td></tr>
+          <tr><th scope="row">Camp Wolf</th><td class="number">4</td><td class="number">3</td></tr>
+          <tr><th scope="row">Camp Gryphon</th><td class="number">8</td><td class="number">8</td></tr>
           <tr><th scope="row">Outer tower</th><td class="number">8</td><td class="number">25</td></tr>
           <tr><th scope="row">Inner tower, barracks gate or guard tower</th><td class="number">16</td><td class="number">25</td></tr>
           <tr><th scope="row">Barracks</th><td class="number">8</td><td class="number">35</td></tr>
@@ -4251,7 +4255,7 @@ footer { color: var(--muted); font-size: .92rem; }
           <caption id="regen-caption">Sources of HP</caption>
           <thead><tr><th scope="col">Source</th><th scope="col" class="number">HP</th><th scope="col">Rule</th></tr></thead>
           <tbody>
-          <tr><th scope="row">Safe recovery</th><td class="number">1, 2, 3, 5, 8</td><td>Heroes only, from turn 2, at the start of your turn. Each turn without hero or tower damage moves one step up. The last step repeats. Damage from a hero or tower gives 0 on your next turn and restarts at 1. This includes Ember Brand and splash. Creep damage and misses do not stop it.</td></tr>
+          <tr><th scope="row">Safe recovery</th><td class="number">1, 2, 3, 5, 8</td><td>Heroes only, from turn 2, at the start of your turn. Each turn without hero, tower or camp creep damage moves one step up. The last step repeats. Damage from a hero, a tower or a <a href="#camps">camp creep</a> gives 0 on your next turn and restarts at 1. This includes Ember Brand and splash. Lane creep damage and misses do not stop it.</td></tr>
           <tr><th scope="row">Recovery items</th><td class="number">see item</td><td>Every turn, also after damage. Field Dressing copies stack.</td></tr>
           <tr><th scope="row">Ally heal items</th><td class="number">see item</td><td>Healing Charm, Banner Buckler and Mender's Staff heal adjacent allied heroes and creeps at the start of the carrier's turn. Mender's Staff also cleanses.</td></tr>
           <tr><th scope="row">Fountain</th><td class="number">10</td><td>Recover 10 HP within 2 hexes of your own fountain, even after taking damage. Removes Slow, Pin and Daze from items.</td></tr>
@@ -4374,6 +4378,31 @@ footer { color: var(--muted); font-size: .92rem; }
           <tr><th scope="row">0</th><td class="number">20</td><td class="number">8 &times; 2 impact</td><td class="number">16</td><td class="number">6 &times; 2 pierce</td></tr>
           <tr><th scope="row">1</th><td class="number">28</td><td class="number">9 &times; 2 impact</td><td class="number">23</td><td class="number">7 &times; 2 pierce</td></tr>
           <tr><th scope="row">2</th><td class="number">36</td><td class="number">10 &times; 2 impact</td><td class="number">30</td><td class="number">8 &times; 2 pierce</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section id="camps">
+      <h3>Neutral camps</h3>
+      <p>Crownstone Pass has 8 neutral camps in the forest, 4 on each side of the river. Each team has the same camps at the same places. Crownstone Lake has no camps.</p>
+      <ul class="notes-list">
+        <li>All camps spawn on turn 5. Camp creeps do not move and have no zone of control.</li>
+        <li>On their turn, camp creeps attack an enemy next to them, a hero first. They also retaliate.</li>
+        <li>Camp creeps deal full damage to heroes. Their damage stops <a href="#health">safe recovery</a>.</li>
+        <li>Lane creeps do not fight camp creeps. No tower reaches a camp.</li>
+        <li>At the start of their turn, camp creeps recover to full HP if no enemy is within 2 hexes of the camp.</li>
+        <li>A cleared camp returns 10 turns after its last creep dies, when all its hexes are free.</li>
+        <li>The hero that lands the killing blow gets the <a href="#bounties">gold and XP</a>. There is no assist pool. A camp kill counts as a creep last hit. Bow damage against creeps, critical hits and creep gold from items work on camp creeps.</li>
+      </ul>
+      <div class="scroll" tabindex="0" role="region" aria-labelledby="camp-caption">
+        <table>
+          <caption id="camp-caption">Camp creeps (0 MP)</caption>
+          <thead><tr><th scope="col">Camp</th><th scope="col" class="number">Creeps</th><th scope="col" class="number">HP</th><th scope="col" class="number">Attack</th><th scope="col" class="number">Defense</th><th scope="col" class="number">Gold</th><th scope="col" class="number">XP</th></tr></thead>
+          <tbody>
+          <tr><th scope="row">Goblins</th><td class="number">3</td><td class="number">10</td><td class="number">4 &times; 2 pierce, ranged</td><td class="number">40%</td><td class="number">2</td><td class="number">4</td></tr>
+          <tr><th scope="row">Bats</th><td class="number">3</td><td class="number">10</td><td class="number">4 &times; 2 blade, melee</td><td class="number">40%</td><td class="number">2</td><td class="number">4</td></tr>
+          <tr><th scope="row">Wolves</th><td class="number">3</td><td class="number">20</td><td class="number">6 &times; 2 blade, melee</td><td class="number">50%</td><td class="number">3</td><td class="number">4</td></tr>
+          <tr><th scope="row">Gryphons</th><td class="number">2</td><td class="number">30</td><td class="number">6 &times; 3 blade, melee; 6 &times; 3 impact, ranged</td><td class="number">60%</td><td class="number">8</td><td class="number">8</td></tr>
           </tbody>
         </table>
       </div>

@@ -137,7 +137,8 @@ function state.lane_features(side, home, lane_of)
     local other = home == "north" and "south" or "north"
     local enemies = {}
     for _, unit in ipairs(wesnoth.units.find_on_map { wml.tag.filter_vision { side = side, visible = true } }) do
-        if wesnoth.sides.is_enemy(side, unit.side) and (unit.variables.cp_hero or unit.variables.cp_lane) then
+        if wesnoth.sides.is_enemy(side, unit.side) and (unit.variables.cp_hero or unit.variables.cp_lane)
+            and not unit.variables.cp_camp then
             enemies[#enemies + 1] = unit
         end
     end
