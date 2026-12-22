@@ -460,7 +460,7 @@ function actions.cp_test_before_refresh()
         local ally = hero(1)
         units.to_map(ally, 8, 27)
         ally.hitpoints = 12
-        aura_creep("pursuit_test", 7, 23, 20)
+        aura_creep("pursuit_test", 6, 23, 20)
         local enemy = hero(2)
         units.to_map(enemy, 7, 28)
         enemy.hitpoints = enemy.max_hitpoints

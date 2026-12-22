@@ -21,7 +21,7 @@ Each base has four tower lines per lane: the outer tower, the inner tower, the b
 | Southwest site | North lane | South lane |
 | --- | --- | --- |
 | Outer tower | (6, 13) | (28, 36) |
-| Inner tower | (7, 20) | (22, 36) |
+| Inner tower | (7, 23) | (19, 36) |
 | Barracks gate | (6, 32) | (10, 35) |
 | Barracks | (6, 33) | (9, 36) |
 | Wave start | (6, 26) | (16, 35) |
