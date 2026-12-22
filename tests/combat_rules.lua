@@ -966,15 +966,17 @@ local function check_structure_damage()
     same(lost(tower), 6, "Tower HP loss differs from the strikes")
     assert(tower.variables.cp_took_damage, "A strike with damage did not stop the tower recovery")
     clear()
-    -- A strike that deals 0 leaves no damage marker, so the structure still recovers.
+    -- A quarter of 3 still deals the minimum 1 damage per strike and stops tower recovery.
     hero = fighter("Duelist", 2, at())
     tower = spawn("CP_Base_Tower", 7, at("s"), nil, "neutral")
     resist(tower)
     hp(tower, 1000)
     weapon(hero, 3, 2)
+    _, _, strike = wesnoth.simulate_combat(hero, 1, tower)
+    same(strike.damage, 1, "A quarter of 3 must forecast at least 1 damage")
     log = attack(hero, tower)
-    same(list(log.attacker) .. "/" .. lost(tower), "0,0/0", "A quarter of 3 must deal 0")
-    assert(not tower.variables.cp_took_damage, "A 0 damage strike marked the tower as damaged")
+    same(list(log.attacker) .. "/" .. lost(tower), "1,1/2", "A quarter of 3 must deal at least 1 per strike")
+    assert(tower.variables.cp_took_damage, "A minimum-damage strike did not mark the tower as damaged")
     clear()
     -- Barracks and the Crownstone take the full weapon damage in real strikes too.
     for _, structure_type in ipairs { "CP_Barracks", "CP_Crownstone" } do
@@ -1137,8 +1139,8 @@ local function check_structure_order()
     local ok, err = pcall(function()
         -- Lawful at +25%: 10 -> 2 -> 2.5 -> 2. Scaling first would give 12 -> 3.
         run("Lightkeeper", 25, false, 10, 2, 12)
-        -- A quarter of 3 is 0, and 0 stays 0. Scaling first would give 4 -> 1.
-        run("Lightkeeper", 25, false, 3, 0, 4)
+        -- A quarter of 3 clamps to 1 before +25%: 1 -> 1.25 -> 1.
+        run("Lightkeeper", 25, false, 3, 1, 4)
         -- Lawful at -25%: 20 -> 5 -> 3.75 -> 4. Scaling first would give 15 -> 3.
         run("Lightkeeper", -25, false, 20, 4, 15)
         -- Chaotic at night (+25%) and at day (-25%).
@@ -1147,7 +1149,7 @@ local function check_structure_order()
         -- Slow: 12 -> 3 -> 1.5 -> 2. Halving first would give 6 -> 1.
         run("Duelist", 0, true, 12, 2, 6)
         run("Duelist", 0, true, 10, 1, 5)
-        run("Duelist", 0, true, 3, 0, 2)
+        run("Duelist", 0, true, 3, 1, 2)
     end)
     light(nil)
     clear()

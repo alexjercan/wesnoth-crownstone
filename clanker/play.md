@@ -72,7 +72,7 @@ To win, destroy the enemy **Crownstone**:
 
 The barracks and guards stand in the base, on a raised court above a cliff. A ramp climbs from each lane road to a gate on the court edge, and the barracks stands just behind the gate. A dirt track enters the court from the jungle. The two guards stand next to the Crownstone, deep in the corner. The fountain stands behind them in the corner. On Crownstone Lake, the rules are different. See [Crownstone Lake](#crownstone-lake).
 
-Fog of war is on, and teammates share sight. You can always see your own base and the standing enemy towers, barracks, and Crownstone, but not the hexes around them. A tower sees 4 hexes around it, one hex past its aura. Scout the lanes between your towers, the fords, the forest, and the enemy base to see them.
+Fog of war is on, and teammates share sight. You always see your own base. On your team's turn, standing enemy towers, barracks, and the Crownstone are visible through fog, without revealing the hexes around them; during enemy turns they stay hidden unless scouted. A tower sees 4 hexes around it, one hex past its aura. Scout the lanes between your towers, the fords, the forest, and the enemy base to see them.
 
 The six-turn day/night cycle starts at dawn. Lightkeeper deals 25% more damage in the morning and afternoon and 25% less at night. Frostcaller has the opposite bonuses. Dawn and dusk give neither hero a bonus. Other heroes are neutral. During First and Second Watch, heroes, creeps, and towers lose 2 vision, to a minimum of 1. Allied base sight stays active. Dawn restores full vision, including upgrade bonuses. The different map tints do not change these rules.
 
@@ -124,6 +124,7 @@ From turn 2, at the start of your turn, your hero recovers 1, 2, 3, 5, then 8 HP
 | --- | --- | ---: |
 | Outer | Tower Aura 1 | 8 HP |
 | Inner lane | Tower Aura 2 | 16 HP |
+| Barracks gate (Crownstone Pass) | Tower Aura 2 | 16 HP |
 | Crownstone guard | Tower Aura 3 | 24 HP |
 
 At the start of the tower army's turn, each tower splits its damage evenly among the enemy heroes and creeps within three hexes. The closest targets take any remainder. A target in range of several towers takes only its largest share. Heroes and creeps deal 25% damage against towers, rounded down per strike. Barracks and the Crownstone take full damage. Critical hits and vampirism do not work against towers, barracks, or the Crownstone. At the start of its army's turn, a tower, barracks, or Crownstone recovers 2 HP if it took no damage since its army's previous turn began. Healing plays the standard Wesnoth animation and shows a green `+HP` number. Southwest damage flashes orange with flames; Northeast damage flashes green like poison. The number shows HP lost. Neither effect applies a lingering status. Protected towers still use their auras, but no tower attacks or retaliates in combat.
@@ -132,7 +133,7 @@ Select a tower or barracks and hover over its ability in the unit panel for the 
 
 ## Fountain Shop
 
-The invulnerable fountain and its two spires mark the plaza. The mint outline marks the two-hex fountain area. After drafting on turn 1, right-click your spawn hex to open **Fountain Shop**. On later turns, keep your hero inside the outline and right-click a hex in the area. The shop shows your gold, three inventory slots, and [41 items](game-design.html#items).
+The invulnerable fountain and its two spires mark the plaza. The mint outline marks the two-hex fountain area. After drafting on turn 1, right-click your spawn hex to open **Fountain Shop**. On later turns, keep your hero inside the outline and right-click a hex in the area. The shop shows your gold, three inventory slots, and 41 items.
 
 Select an item to see its price and the ingredients it will consume. The shop subtracts the full price of each matching direct ingredient you own. Select **Buy** to pay the difference and consume those ingredients. The item uses the first consumed slot, or the first empty slot if it consumes nothing. A full inventory allows a purchase only if it consumes an ingredient. Purchases and sales update your gold and inventory immediately. Select **Close** when you finish shopping. Items stay with you after respawn.
 

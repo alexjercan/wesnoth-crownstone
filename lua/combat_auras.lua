@@ -13,8 +13,8 @@
 -- Weapon damage uses one special, because the engine adds before it multiplies:
 -- flat bonuses, then Shock, Woodland Marksman, Leadership, then Lance Charge
 -- with Winter Dread. auras.weapon_damage is the Lua mirror for splash damage.
--- A separate special multiplies the result by 0.25 against structures. The
--- engine rounds it down, before time of day and Slow.
+-- Against towers, cp_structure_damage replaces the offense special and applies
+-- max(1, cp_full / 4) before time of day and Slow.
 --
 -- 1.18 WFL notes: use wml_vars for WML unit variables. Lambdas with two
 -- arguments expose element members first, so all lambdas use named elements,
@@ -111,7 +111,7 @@ local function percent(value, amount)
     return string.format("(%s + if(cp_n > 0, max(1, (%s * cp_n) / 100), 0) where cp_n = %s)", value, value, amount)
 end
 
-function auras.damage_formula(unit_type, role, forest)
+function auras.damage_formula(unit_type, role, forest, tower)
     local offense = role == "offense"
     local flat = "base_value + if(cp_opp.wml_vars.cp_lane, " .. var("cp_me", "cp_creep_damage") .. ", 0)"
     if unit_type == "CP_Hero_Archer" and offense then
@@ -129,8 +129,8 @@ function auras.damage_formula(unit_type, role, forest)
     local charge = rank(offense and "cp_me" or "cp_opp", "lance_charge")
     stages[#stages + 1] = { "cp_full", string.format("max(1, (%s * (4 + %s) * (100 - %s)) / 400)",
         value, charge, field("cp_me", "cp_me_src", "dread")) }
-    local result = "cp_full"
-    if offense and unit_type:match("^CP_Hero_") then
+    local result = tower and "max(1, cp_full / 4)" or "cp_full"
+    if not tower and offense and unit_type:match("^CP_Hero_") then
         -- hero_combat.lua stores the exact weapon damage that leaves the ally's
         -- share, plus one. Before combat, use the closest whole percentage.
         result = "if(cp_me.wml_vars.cp_intercept_base, cp_me.wml_vars.cp_intercept_base - 1, "
@@ -190,24 +190,31 @@ end
 
 function auras.object(unit_type)
     local specials = { mode = "append" }
+    local not_tower = tags.filter_opponent { tags["not"] { type = auras.TOWER_TYPES } }
+    local is_tower = tags.filter_opponent { type = auras.TOWER_TYPES }
     for _, role in ipairs { "offense", "defense" } do
-        if role == "offense" and unit_type == "CP_Hero_Archer" then
-            for _, forest in ipairs { true, false } do
-                local location = tags.filter_location { terrain = traits.woodcraft_terrain }
-                specials[#specials + 1] = tags.damage { id = "cp_aura_damage_offense", active_on = role,
-                    add = auras.damage_formula(unit_type, role, forest),
-                    tags.filter_self { forest and location or tags["not"] { location } } }
+        local function add_damage(id, tower)
+            local opponent = tower and is_tower or (role == "offense" and not_tower or nil)
+            if role == "offense" and unit_type == "CP_Hero_Archer" then
+                for _, forest in ipairs { true, false } do
+                    local location = tags.filter_location { terrain = traits.woodcraft_terrain }
+                    specials[#specials + 1] = tags.damage { id = id, active_on = role,
+                        add = auras.damage_formula(unit_type, role, forest, tower),
+                        tags.filter_self { forest and location or tags["not"] { location } },
+                        opponent }
+                end
+            else
+                specials[#specials + 1] = tags.damage { id = id, active_on = role,
+                    add = auras.damage_formula(unit_type, role, false, tower),
+                    opponent }
             end
-        else
-            specials[#specials + 1] = tags.damage { id = "cp_aura_damage_" .. role, active_on = role,
-                add = auras.damage_formula(unit_type, role) }
         end
+        add_damage("cp_aura_damage_" .. role, false)
+        -- No name, so the special stays hidden in the sidebar.
+        if role == "offense" then add_damage("cp_structure_damage", true) end
         specials[#specials + 1] = tags.chance_to_hit { id = "cp_aura_accuracy_" .. role, active_on = role,
             add = auras.accuracy_formula(unit_type, role) }
     end
-    -- No name, so the special stays hidden in the sidebar.
-    specials[#specials + 1] = tags.damage { id = "cp_structure_damage",
-        multiply = auras.STRUCTURE_DAMAGE, tags.filter_opponent { type = auras.TOWER_TYPES } }
     return { id = OBJECT,
         tags.effect { apply_to = "attack", tags.set_specials(specials) },
         tags.effect { apply_to = "new_ability", tags.abilities(resistances()) },

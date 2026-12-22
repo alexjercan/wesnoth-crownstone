@@ -8,9 +8,8 @@ export function Experience() {
             <p>Heroes start at level 0. Going from level N to level N + 1 costs <strong>10 + 2 &times; N XP</strong>. Leftover XP stays. When you have enough XP, a window opens and you choose one skill upgrade. Level 21 is the cap.</p>
             <p><strong>A level gives one skill upgrade and nothing else.</strong> It gives no HP, no healing, no damage and no resistance. A higher level also makes your hero worth more <Ref to="bounties">XP and gold</Ref> and makes your <Ref to="respawn">respawn</Ref> longer. Your level before the pick decides which skill ranks are open:</p>
             <ul class="notes-list">
-                <li><strong>Any branch:</strong> ranks 1 and 2 are open from level 0. Rank 3 needs level 3. Rank 4 needs level 5.</li>
-                <li><strong>Signature branch:</strong> rank 1 needs level 4.</li>
-                <li><strong>Capstone</strong> (rank 5 of the signature branch): needs level 10 and the first four ranks.</li>
+                <li><strong>Regular branches (ranks 1 to 4):</strong> unlock on the picks that take the hero to levels 1, 3, 5 and 7 (levels 0, 2, 4 and 6 before the pick).</li>
+                <li><strong>Signature branch (ranks 1 to 5):</strong> unlocks on the picks that take the hero to levels 5, 7, 9, 11 and 13 (levels 4, 6, 8, 10 and 12 before the pick).</li>
             </ul>
             <div class="scroll" tabIndex={0} role="region" aria-labelledby="xp-caption">
                 <table>

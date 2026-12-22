@@ -71,7 +71,7 @@ export function UnitPanel() {
                             <td>The total HP at the start of its turn, then each source and its amount: safe recovery, items, fountain, and allied healers. The number after <strong>Safe Recovery</strong> is its step, from 0 to 5. When damage stops safe recovery, the line shows +0 HP and step 0.</td>
                         </tr>
                         <tr>
-                            <th scope="row">Fireball or flaming sword</th>
+                            <th scope="row">Flaming sword</th>
                             <td>Ember Brand.</td>
                             <td>Damage per turn and turns left.</td>
                         </tr>
@@ -96,7 +96,7 @@ export function UnitPanel() {
             </ul>
             <p>Six icons fit, or five if maximum HP is 100 or more. With more effects, the last icon shows three dots and its tooltip lists the rest. Healing from allies is in the heart tooltip. Auras from hidden heroes do not appear. Only the team that placed a Guiding Light mark sees its icon.</p>
             <p>On the map, a unit shows only its state, such as the flames of Ember Brand.</p>
-            <p>Right-click a unit and choose <strong>Inspect Unit</strong> for all details: immunities, resistances, combat values, skills and items.</p>
+            <p>Right-click a unit and choose <strong>Inspect Unit</strong> for all details: resistances, combat values, skills and items.</p>
         </>
     );
 }

@@ -37,7 +37,7 @@ export function Respawn() {
                             <td class="number">5</td>
                         </tr>
                         <tr>
-                            <th scope="row">20</th>
+                            <th scope="row">20-21</th>
                             <td class="number">6</td>
                         </tr>
                     </tbody>
