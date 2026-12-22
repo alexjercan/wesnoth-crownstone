@@ -6,6 +6,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 from dev_1v1 import COMPACT_ID, ROOT, profile_options, stage_compact
+from engine_log import has_engine_error
 
 LOAD_TEST = '''
     [lua]
@@ -38,7 +39,7 @@ def run(profile, *args):
         )
     except subprocess.TimeoutExpired as exc:
         raise SystemExit((exc.stdout or b"").decode(errors="replace")) from exc
-    if result.returncode or " error " in result.stdout:
+    if result.returncode or has_engine_error(result.stdout):
         raise SystemExit(result.stdout)
     return result.stdout
 

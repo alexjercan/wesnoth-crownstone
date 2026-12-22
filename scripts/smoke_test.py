@@ -6,6 +6,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 from dev_1v1 import COMPACT_CFG, COMPACT_ID, ROOT, profile_options, stage_compact
+from engine_log import has_engine_error
 
 # Scripted checks move the heroes themselves, so keep the hero AI still.
 HERO_AI_OFF = """
@@ -96,7 +97,7 @@ def check_normal_profile(profile):
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=60,
     )
     # Wesnoth 1.18 reports a missing scenario but can still exit with status 0.
-    if f"Could not find [multiplayer] '{COMPACT_ID}'" not in result.stdout or " error " in result.stdout:
+    if f"Could not find [multiplayer] '{COMPACT_ID}'" not in result.stdout or has_engine_error(result.stdout):
         raise SystemExit(result.stdout)
     print("Normal Crownstone profile cannot load the compact scenario")
 
@@ -154,7 +155,7 @@ with TemporaryDirectory(prefix="crownstone-smoke-") as temp_dir:
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=300 if args.hero_ai else 60,
     )
     if args.hero_ai:
-        if result.returncode or "Crownstone hero AI test passed" not in result.stdout or " error " in result.stdout:
+        if result.returncode or "Crownstone hero AI test passed" not in result.stdout or has_engine_error(result.stdout):
             raise SystemExit(result.stdout)
         for line in result.stdout.splitlines():
             if "Hero AI " in line:
@@ -162,7 +163,7 @@ with TemporaryDirectory(prefix="crownstone-smoke-") as temp_dir:
         print("Crownstone hero AI test passed")
         raise SystemExit(0)
     message = "Crownstone hero rework match test passed" if acceptance else "Crownstone Pass smoke test passed"
-    if (result.returncode or message not in result.stdout or " error " in result.stdout
+    if (result.returncode or message not in result.stdout or has_engine_error(result.stdout)
             or (not acceptance and result.stdout.count("Crownstone match result dispatched") != 1)):
         raise SystemExit(result.stdout)
     print(message)

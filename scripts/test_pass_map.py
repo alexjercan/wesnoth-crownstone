@@ -10,6 +10,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from check_compact_map import adjacent, connected, distance, load
+from engine_log import has_engine_error
 
 ROOT = Path(__file__).resolve().parents[1]
 MAP = ROOT / "maps/Crownstone_Pass.map"
@@ -164,7 +165,7 @@ def run(lane, public_addon):
             command.extend(("--controller", f"{i}:{'ai' if i <= 2 else 'null'}"))
         result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=300)
     expected = "Crownstone Pass legacy checks passed" if lane == "legacy" else "Crownstone Pass siege checks passed"
-    if " error " in result.stdout or expected not in result.stdout:
+    if has_engine_error(result.stdout) or expected not in result.stdout:
         raise SystemExit(f"{lane}:\n{result.stdout[-6000:]}")
     lines = [line.split("warning wml: ")[-1] for line in result.stdout.splitlines() if "Pass siege " in line]
     return "\n".join(lines + [f"Crownstone Pass {lane}: passed."])

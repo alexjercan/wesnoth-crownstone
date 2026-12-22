@@ -9,6 +9,7 @@ from tempfile import TemporaryDirectory
 
 from dev_1v1 import ROOT, profile_options
 from dev_economy_playtest import VARIANTS, build_launch_command, stage_economy_playtest
+from engine_log import has_engine_error
 
 TEST_EVENTS = """
     # Keep the stock RCA AI. These checks script the economy themselves.
@@ -50,7 +51,7 @@ def check_public_exclusion() -> None:
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=60,
             )
             missing_msg = f"Could not find [multiplayer] '{scenario_id}'"
-            if missing_msg not in result.stdout or " error " in result.stdout:
+            if missing_msg not in result.stdout or has_engine_error(result.stdout):
                 raise RuntimeError(
                     f"Public profile unexpectedly loaded or errored on {variant} ({scenario_id}):\n{result.stdout}"
                 )
@@ -125,7 +126,7 @@ def run_variant_check(variant: str) -> str:
         )
         expected_tag = "public" if variant == "public_in_profile" else variant
         done_marker = f"CP_ECON_TEST|{expected_tag}|ALL_PASSED"
-        if result.returncode or done_marker not in result.stdout or " error " in result.stdout:
+        if result.returncode or done_marker not in result.stdout or has_engine_error(result.stdout):
             raise RuntimeError(f"Economy playtest check '{variant}' failed:\n{result.stdout}")
 
         passed = [

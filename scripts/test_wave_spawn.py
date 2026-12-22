@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
+from engine_log import has_engine_error
 
 ROOT = Path(__file__).resolve().parents[1]
 SCENARIO = Path("scenarios/Crownstone_Pass.cfg")
@@ -81,7 +82,7 @@ def run(case):
 
     evidence = ["Wave spawn " + line.split("Wave spawn ", 1)[1]
                 for line in result.stdout.splitlines() if "Wave spawn " in line]
-    if (result.returncode or " error " in result.stdout or not evidence
+    if (result.returncode or has_engine_error(result.stdout) or not evidence
             or not evidence[-1].startswith("Wave spawn passed:")):
         raise SystemExit(f"Army {army}, crowded={crowded}:\n{result.stdout}")
     return "\n".join(evidence)

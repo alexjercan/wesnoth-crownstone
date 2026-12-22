@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory
 
 from check_compact_map import connected, distance, load
 from generate_lake_map import BRIDGE, CROWN, GUARD_PATH, HEIGHT, OUTPUT, WALL, WIDTH, generate, markers, mirror, route_distance, themed
+from engine_log import has_engine_error
 
 ROOT = Path(__file__).resolve().parents[1]
 SCENARIO = "Crownstone_Pass_Lake"
@@ -118,7 +119,7 @@ def run(team_size, public_addon):
         for i in range(1, 7):
             command.extend(("--controller", f"{i}:{'ai' if i <= 2 * team_size else 'null'}"))
         result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=60)
-    if result.returncode or " error " in result.stdout or "Crownstone Lake checks passed" not in result.stdout:
+    if result.returncode or has_engine_error(result.stdout) or "Crownstone Lake checks passed" not in result.stdout:
         raise SystemExit(f"{team_size}v{team_size}:\n{result.stdout}")
     return f"Crownstone Lake {team_size}v{team_size}: draft, spawns, waves, structure progression and base routing passed."
 

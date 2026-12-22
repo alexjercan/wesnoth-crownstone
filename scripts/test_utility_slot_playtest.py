@@ -12,6 +12,7 @@ import time
 
 from dev_1v1 import ROOT, profile_options
 from dev_economy_playtest import VARIANTS, build_launch_command, stage_economy_playtest
+from engine_log import has_engine_error
 
 TEST_EVENTS = """
     # Keep the stock RCA AI. These checks script the economy themselves.
@@ -133,7 +134,7 @@ def check_public_exclusion() -> None:
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=60,
         )
         missing_msg = f"Could not find [multiplayer] '{scenario_id}'"
-        if missing_msg not in result.stdout or " error " in result.stdout:
+        if missing_msg not in result.stdout or has_engine_error(result.stdout):
             raise RuntimeError(f"Public profile unexpectedly loaded or errored on {scenario_id}:\n{result.stdout}")
     print("PASS public_exclusion: normal Wesnoth profile cannot load Crownstone_Pass_Utility_Slot")
 
@@ -176,7 +177,7 @@ def run_engine_check() -> None:
             ],
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=90,
         )
-        if result.returncode or "CP_UTIL_TEST|ALL_PASSED" not in result.stdout or " error " in result.stdout:
+        if result.returncode or "CP_UTIL_TEST|ALL_PASSED" not in result.stdout or has_engine_error(result.stdout):
             raise RuntimeError(f"Utility slot engine check failed:\n{result.stdout}")
 
         passed = [
@@ -237,7 +238,7 @@ def run_replay_check() -> None:
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=90,
         )
         pass_count = result.stdout.count("CP_UTIL_TEST|ALL_PASSED")
-        if result.returncode or pass_count != 2 or " error " in result.stdout:
+        if result.returncode or pass_count != 2 or has_engine_error(result.stdout):
             raise RuntimeError(
                 f"Utility slot replay check failed (ALL_PASSED count={pass_count}, rc={result.returncode}):\n"
                 f"{result.stdout}"
