@@ -39,16 +39,6 @@ function status.read(unit, viewer, temporary_only)
             and _ "Slowed: Movement and weapon damage are halved until the end of this turn."
             or _ "Slowed: Movement and weapon damage are halved through its next turn.", "misc/slowed.png")
     end
-    if vars.cp_shop_slow_immune then
-        add(other, active_turn(unit, vars.cp_shop_slow_immune)
-            and _ "Immune to item Slow until the end of this turn."
-            or _ "Immune to item Slow until the end of its next turn.")
-    end
-    if vars.cp_shop_pin_immune then
-        add(other, active_turn(unit, vars.cp_shop_pin_immune)
-            and _ "Immune to Pin until the end of this turn."
-            or _ "Immune to Pin until the end of its next turn.")
-    end
     if vars.cp_hero and not temporary_only then
         local recovery = effects.recovery(unit)
         local heal, cleanse = effects.ally_healing(unit)

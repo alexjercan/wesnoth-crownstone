@@ -3896,7 +3896,7 @@ footer { color: var(--muted); font-size: .92rem; }
           </div>
         </div>
         <p class="meta"><strong class="price">68 gold</strong> &middot; Sells for 34 gold &middot; Bonuses from duplicate copies do not stack.</p>
-        <p>+2 damage per strike with magical weapons; +6% magical resistance; +5 maximum HP; Recover +1 HP at the start of your turn. Slow: When you initiate combat with a magical weapon, each hit halves the target&#x27;s movement and weapon damage until the end of its next turn. The target is then immune to Slow for one turn. Works only against heroes and creeps. Does not stack.</p>
+        <p>+2 damage per strike with magical weapons; +6% magical resistance; +5 maximum HP; Recover +1 HP at the start of your turn. Slow: When you initiate combat with a magical weapon, each hit halves the target&#x27;s movement and weapon damage until the end of its next turn. Works only against heroes and creeps. Does not stack.</p>
         <p class="meta">Recipe: <a href="#oak-staff">Oak Staff</a> + <a href="#cloak">Cloak</a> + <a href="#iron-rivet">Iron Rivet</a> + 18 gold fee.</p>
       </article>
 
@@ -3963,7 +3963,7 @@ footer { color: var(--muted); font-size: .92rem; }
           </div>
         </div>
         <p class="meta"><strong class="price">68 gold</strong> &middot; Sells for 34 gold &middot; Bonuses from duplicate copies do not stack.</p>
-        <p>+2 damage per strike with magical weapons; +12% magical resistance; +3 maximum HP; Recover +1 HP at the start of your turn. Pin: When you initiate combat with a magical weapon, each hit limits the target to 1 movement point on its next turn. The target is then immune to Pin for one turn. Works only against heroes and creeps. Does not stack.</p>
+        <p>+2 damage per strike with magical weapons; +12% magical resistance; +3 maximum HP; Recover +1 HP at the start of your turn. Pin: When you initiate combat with a magical weapon, each hit limits the target to 1 movement point on its next turn. Works only against heroes and creeps. Does not stack.</p>
         <p class="meta">Recipe: <a href="#oak-staff">Oak Staff</a> + <a href="#cloak">Cloak</a> + <a href="#aether-orb">Aether Orb</a> + 18 gold fee.</p>
       </article>
     </div>
@@ -4048,7 +4048,7 @@ footer { color: var(--muted); font-size: .92rem; }
 
       <article class="card support">
         <h4>Control effects</h4>
-        <p><a href="#breaker-blade">Daze</a> stops the target from initiating combat on its next turn. It has no immunity. <a href="#frostbite-staff">Slow</a> halves movement and weapon damage. <a href="#snare-staff">Pin</a> limits the target to 1 movement point, including refunds. Slow and Pin each give 1 turn of immunity after they end. Different control effects can be active at the same time.</p>
+        <p><a href="#breaker-blade">Daze</a> stops the target from initiating combat on its next turn. <a href="#frostbite-staff">Slow</a> halves movement and weapon damage. <a href="#snare-staff">Pin</a> limits the target to 1 movement point, including refunds. Different control effects can be active at the same time.</p>
       </article>
 
       <article class="card tank">
@@ -4074,7 +4074,7 @@ footer { color: var(--muted); font-size: .92rem; }
 
       <article class="card support">
         <h4>3. Alternating team control</h4>
-        <p>Slow and Pin have separate immunities. Check in 2v2 and 3v3 if Slow, Pin and Daze in turn lock one hero too long.</p>
+        <p>Slow, Pin and Daze give no immunity. Check in 2v2 and 3v3 if Slow, Pin and Daze in turn lock one hero too long.</p>
       </article>
 
       <article class="card attack">
@@ -4242,7 +4242,7 @@ footer { color: var(--muted); font-size: .92rem; }
     <section id="health">
       <h3>HP and regen</h3>
       <p>A unit gets its own regen at the start of its own turn, in one heal. HP cannot go above the maximum. Standing still gives no HP. All sources add together. For example, 8 HP from safe recovery and 2 HP from Radiant Mend give 10 HP in one round.</p>
-      <p><strong>Allied healers</strong> heal and cleanse the heroes and creeps that are next to them at the start of the healer's turn, as in Wesnoth. All adjacent healers count, on any allied side. Each healer heals on its own turn. A unit that moves away before then gets nothing. A cleanse also gives immunity to item Slow and Pin until the end of the ally's next turn.</p>
+      <p><strong>Allied healers</strong> heal and cleanse the heroes and creeps that are next to them at the start of the healer's turn, as in Wesnoth. All adjacent healers count, on any allied side. Each healer heals on its own turn. A unit that moves away before then gets nothing.</p>
       <div class="scroll" tabindex="0" role="region" aria-labelledby="regen-caption">
         <table>
           <caption id="regen-caption">Sources of HP</caption>
@@ -4324,15 +4324,15 @@ footer { color: var(--muted); font-size: .92rem; }
           <tbody>
           <tr><th scope="row">Temporary HP</th><td>Damage uses these HP first. Shield Lock and Reserve Orders add up. Damage uses Reserve Orders first, then Shield Lock.</td><td>At the next turn of the side that gave it. The end never leaves a living hero below 1 HP.</td></tr>
           <tr><th scope="row">Ember Brand</th><td>Deals fire damage at the start of the target's turn. Fire resistance at the time of the tick reduces it. It stops safe recovery and can kill. A new hit restarts the duration.</td><td>After its last tick, or a cleanse.</td></tr>
-          <tr><th scope="row">Slow</th><td>Halves damage and movement.</td><td>After the next turn of the target. Then the target is immune to Slow from items for one of its turns.</td></tr>
-          <tr><th scope="row">Pin</th><td>Limits the next turn of the target to 1 MP.</td><td>After that turn. Then the target is immune to Pin for one of its turns.</td></tr>
+          <tr><th scope="row">Slow</th><td>Halves damage and movement.</td><td>After the next turn of the target. No immunity.</td></tr>
+          <tr><th scope="row">Pin</th><td>Limits the next turn of the target to 1 MP.</td><td>After that turn. No immunity.</td></tr>
           <tr><th scope="row">Daze</th><td>The target cannot initiate combat on its next turn. It can still move and retaliate. Does not stack.</td><td>After that turn. No immunity.</td></tr>
           <tr><th scope="row">Searing Heat</th><td>The target loses magical resistance after the combat. Does not stack: the strongest mark applies.</td><td>After the next turn of the target. No immunity.</td></tr>
           <tr><th scope="row">Cleanse</th><td>Mend rank 4 and Mender's Staff remove Ember Brand, poison, Slow, Pin, Daze, Frozen Crossing, Searing Heat, Cold Snap and Guiding Light marks from adjacent allied heroes and creeps at the start of the healer's turn, even at full HP.</td><td>-</td></tr>
           </tbody>
         </table>
       </div>
-      <p>Different control effects can apply together. Immunity to one does not block another.</p>
+      <p>Different control effects can apply together.</p>
     </section>
     <section id="auras">
       <h3>Auras and towers</h3>

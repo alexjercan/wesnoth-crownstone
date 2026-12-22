@@ -190,7 +190,7 @@ local function attributes(unit, recovery)
     if a.creep_damage > 0 then stat(rows, _ "Damage vs. creeps", delta(a.creep_damage), _ "Item damage per strike.") end
     if a.harvest > 0 then stat(rows, _ "Harvest Cleave", a.harvest .. "%") end
     if a.creep_gold > 0 then stat(rows, _ "Gold per creep kill", delta(a.creep_gold)) end
-    if a.pin then stat(rows, _ "Pin on attack", escape(_ "Each hit"), _ "Limits movement. See the item tooltip for immunity and timing.") end
+    if a.pin then stat(rows, _ "Pin on attack", escape(_ "Each hit"), _ "Limits movement. See the item tooltip for timing.") end
     if a.daze then stat(rows, _ "Daze on attack", escape(_ "Each hit"), _ "See the item tooltip for eligible targets and timing.") end
     if #rows > 0 then return section(_ "Combat attributes", rows) end
 end

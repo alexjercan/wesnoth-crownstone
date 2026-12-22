@@ -145,13 +145,13 @@ local function attack_effects(unit, cfg)
     if effects.has_control(unit, "slow", damage_type) then
         specials[#specials + 1] = tags.slow {
             id = "cp_shop_slow", name = _ "Frostbite", active_on = "offense",
-            description = _ "When you initiate combat, each hit halves the target's movement and weapon damage until the end of its next turn. The target is then immune to Slow for one turn. Works only against heroes and creeps.",
-            tags.filter_opponent { formula = MOBILE .. " and (not wml_vars.cp_shop_slow_immune)" },
+            description = _ "When you initiate combat, each hit halves the target's movement and weapon damage until the end of its next turn. Works only against heroes and creeps.",
+            tags.filter_opponent { formula = MOBILE },
         }
     end
     if effects.has_control(unit, "pin", damage_type) then
         specials[#specials + 1] = tags.dummy { id = "cp_shop_pin", name = _ "Pin", active_on = "offense",
-            description = _ "When you initiate combat, each hit limits the target to 1 movement point on its next turn. The target is then immune to Pin for one turn. Works only against heroes and creeps." }
+            description = _ "When you initiate combat, each hit limits the target to 1 movement point on its next turn. Works only against heroes and creeps." }
     end
     if effects.has_control(unit, "daze", damage_type) then
         specials[#specials + 1] = tags.dummy { id = "cp_shop_daze", name = _ "Daze", active_on = "offense",

@@ -110,9 +110,9 @@ local CONTROL = {
     daze = "Daze: When you initiate combat with a $weapon weapon, each hit prevents the target from initiating combat"
         .. " on its next turn. Works only against heroes and creeps. Does not stack.",
     slow = "Slow: When you initiate combat with a $weapon weapon, each hit halves the target's movement and weapon damage"
-        .. " until the end of its next turn. The target is then immune to Slow for one turn. Works only against heroes and creeps. Does not stack.",
+        .. " until the end of its next turn. Works only against heroes and creeps. Does not stack.",
     pin = "Pin: When you initiate combat with a $weapon weapon, each hit limits the target to 1 movement point"
-        .. " on its next turn. The target is then immune to Pin for one turn. Works only against heroes and creeps. Does not stack.",
+        .. " on its next turn. Works only against heroes and creeps. Does not stack.",
 }
 
 -- One source for effects and their text. The shop list splits these sentences.

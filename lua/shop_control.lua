@@ -1,8 +1,7 @@
 -- Timed control state lives on the unit so it survives saves and unit rebuilds.
 -- Turn numbers refer to the target's side, not the side that landed the hit.
--- Slow, Pin and Searing Heat last through the target's next turn. Slow and Pin
--- then give one turn of immunity to the same effect. Searing Heat and Daze give
--- no immunity.
+-- Slow, Pin and Searing Heat last through the target's next turn. No effect
+-- gives immunity.
 local control = {}
 local status = wesnoth.require("~add-ons/wesnoth-crownstone/lua/shop_status.lua")
 
@@ -27,8 +26,8 @@ function control.hit(attacker, defender, has_control)
     local vars = defender.variables
     local staged = attacker.variables.cp_shop_control_hit or {}
     staged.target = defender.id
-    if not (defender.status.unslowable or vars.cp_shop_slow_immune) and has_control("slow") then staged.slow = true end
-    if not vars.cp_shop_pin_immune and has_control("pin") then staged.pin = true end
+    if not defender.status.unslowable and has_control("slow") then staged.slow = true end
+    if has_control("pin") then staged.pin = true end
     if has_control("daze") then staged.daze = true end
     if staged.slow or staged.pin or staged.daze then attacker.variables.cp_shop_control_hit = staged end
 end
@@ -65,16 +64,12 @@ function control.cap_pin_moves(unit, available)
 end
 
 function control.cleanse(unit)
-    local vars, turn = unit.variables, next_turn(unit)
+    local vars = unit.variables
     if vars.cp_shop_slow_turn then
         unit.status.slowed = false
         vars.cp_shop_slow_turn = nil
-        vars.cp_shop_slow_immune = turn
     end
-    if vars.cp_shop_pin_turn then
-        vars.cp_shop_pin_turn = nil
-        vars.cp_shop_pin_immune = turn
-    end
+    vars.cp_shop_pin_turn = nil
     vars.cp_shop_daze_turn = nil
 end
 
@@ -85,6 +80,7 @@ function control.cleanse_heat(unit)
     vars.cp_searing_heat_turn = nil
 end
 
+-- Also removes the immunity variables of older saves.
 function control.clear(unit)
     local vars = unit.variables
     for _, name in ipairs { "cp_shop_control_hit", "cp_shop_slow_turn", "cp_shop_slow_immune", "cp_shop_pin_turn",
@@ -114,17 +110,12 @@ function control.end_turn(side)
         local vars = unit.variables
         if vars.cp_shop_daze_display_turn == turn then vars.cp_shop_daze_display_turn = nil end
         for _, name in ipairs { "cp_shop_slow", "cp_shop_pin", "cp_searing_heat" } do
-            if vars[name .. "_immune"] == turn then vars[name .. "_immune"] = nil end
+            -- Older saves can still hold an immunity.
+            vars[name .. "_immune"] = nil
             -- Wesnoth has already cleared the native Slow flag before this event.
-            if vars[name .. "_turn"] == turn then
-                vars[name .. "_turn"] = nil
-                if name == "cp_searing_heat" then
-                    vars.cp_searing_heat = nil
-                else
-                    vars[name .. "_immune"] = turn + 1
-                end
-            end
+            if vars[name .. "_turn"] == turn then vars[name .. "_turn"] = nil end
         end
+        if not vars.cp_searing_heat_turn then vars.cp_searing_heat = nil end
     end
 end
 

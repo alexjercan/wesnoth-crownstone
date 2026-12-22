@@ -124,7 +124,7 @@ Sell items only at your own Fountain Shop, under the same conditions as buying. 
 
 Each copy takes one slot. The shop marks bonuses that do not stack with duplicate copies. Only the highest movement bonus from boots applies. Vampirism uses the highest item percentage. Physical sword bonuses apply only to blade, pierce, and impact weapons. Staff bonuses apply only to fire, cold, and arcane weapons. Bow damage applies only against creeps. Item resistance does not reduce tower aura damage.
 
-The attack forecast includes item changes to damage, strikes, resistances, creep damage, Vampirism, and native Slow. It does not roll critical hits or show next-turn control effects. Daze stops the target from initiating combat on its next turn. Pin limits its next turn to 1 movement point, including refunds. Slow and Pin each grant one target turn of immunity to the same effect after they end. Daze, Slow, and Pin apply only when you initiate combat.
+The attack forecast includes item changes to damage, strikes, resistances, creep damage, Vampirism, and native Slow. It does not roll critical hits or show next-turn control effects. Daze stops the target from initiating combat on its next turn. Pin limits its next turn to 1 movement point, including refunds. Daze, Slow, and Pin apply only when you initiate combat.
 
 Equipped items appear in the bottom icon row of the unit panel, not on the map. Hover over an icon to read its name and effects.
 

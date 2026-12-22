@@ -613,15 +613,13 @@ local function check_guiding_light()
 end
 
 local function check_item_control()
-    local turn = wesnoth.current.turn
-    local function run(name, item, offense, resist_control)
+    local function run(name, item, offense)
         local hero = fighter(name, offense and 1 or 2, at())
         equip(hero, item)
         local foe_type = name == "Vanguard" and "Duelist" or "Archer"
         local foe = fighter(foe_type, offense and 2 or 1, at("s"), nil, false)
-        if resist_control then foe.variables.cp_shop_slow_immune, foe.variables.cp_shop_pin_immune = turn, turn end
         if offense then attack(hero, foe) else attack(foe, hero) end
-        return foe
+        return foe, hero
     end
     local function state(foe)
         local vars = foe.variables
@@ -638,15 +636,26 @@ local function check_item_control()
     same(state(run("Pyromancer", "snare-staff", true)), "pin ", "Snare Staff")
     same(state(run("Pyromancer", "snare-staff", false)), "", "Pin on retaliation")
     same(state(run("Vanguard", "snare-staff", true)), "", "Pin from a physical weapon")
-    same(state(run("Pyromancer", "snare-staff", true, true)), "", "Pin ignored its immunity")
-    same(state(run("Pyromancer", "frostbite-staff", true, true)), "", "Slow ignored its immunity")
+    -- No immunity: Slow and Pin apply again right after they end or after a cleanse.
+    for _, case in ipairs { { "frostbite-staff", "slow " }, { "snare-staff", "pin " } } do
+        local foe, hero = run("Pyromancer", case[1], true)
+        control.end_turn(2)
+        same(foe.variables.cp_shop_slow_turn or foe.variables.cp_shop_pin_turn, nil, case[1] .. " did not end")
+        attack(hero, foe)
+        local again = (foe.variables.cp_shop_slow_turn and "slow " or "") .. (foe.variables.cp_shop_pin_turn and "pin " or "")
+        same(again, case[2], case[1] .. " gave immunity after it ended")
+        control.cleanse(foe)
+        attack(hero, foe)
+        same(state(foe), case[2], case[1] .. " gave immunity after a cleanse")
+    end
 
     local foe = run("Pyromancer", "snare-staff", true)
     foe.moves, foe.attacks_left = foe.max_moves, 1
     control.refresh(2)
     same(foe.moves, 1, "Pinned movement")
     control.end_turn(2)
-    same(foe.variables.cp_shop_pin_immune, turn + 1, "Pin immunity")
+    same(foe.variables.cp_shop_pin_turn, nil, "Pin did not end")
+    same(foe.variables.cp_shop_pin_immune, nil, "Pin gave immunity")
     clear()
     foe = run("Vanguard", "breaker-blade", true)
     foe.moves, foe.attacks_left = foe.max_moves, 1
