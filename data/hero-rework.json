@@ -3,7 +3,7 @@
     {
       "id": "CP_Hero_Vanguard",
       "role": "Frontline tank",
-      "description": "Hold the front line with extra HP and physical resistance. Stand next to allied heroes to intercept hits for them, and use Sweeping Spear when enemies surround your target.",
+      "description": "Hold the front line with extra HP and physical resistance. Stand next to allied heroes to intercept hits for them, and use Sweeping Spear when enemies surround you.",
       "sprite": "units/human-loyalists/pikeman.png",
       "branches": [
         {
