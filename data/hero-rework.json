@@ -136,7 +136,7 @@
     {
       "id": "CP_Hero_Archer",
       "role": "Ricochet marksman",
-      "description": "Fight from forests. Chain Arrow punishes adjacent enemies, and Steady Aim rewards strings of hits.",
+      "description": "Fight from forests. Forest costs 1 move per hex. Chain Arrow punishes adjacent enemies, and Steady Aim rewards strings of hits.",
       "sprite": "units/elves-wood/marksman.png",
       "branches": [
         {
