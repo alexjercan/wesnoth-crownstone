@@ -66,8 +66,8 @@ def _wire_main_trial_hooks(addon: Path) -> None:
     gameplay = addon / "lua/gameplay.lua"
     _replace_once(
         gameplay,
-        'local announce_kill = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/kill_chat.lua")\n',
-        'local announce_kill = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/kill_chat.lua")\n'
+        'local kill_feed = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/kill_feed.lua")\n',
+        'local kill_feed = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/kill_feed.lua")\n'
         'local economy_playtest = wesnoth.require("~add-ons/wesnoth-crownstone/dev/lua/economy_playtest.lua")\n',
     )
     _replace_once(

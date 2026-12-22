@@ -92,9 +92,17 @@ A hero earns a kill or creep last hit only for dealing the lethal damage. Other 
 
 ## Kill announcements
 
-Match chat shows one line for each credited hero kill, with both player and hero names. A milestone adds its title to that same line: 3 Killing Spree, 4 Dominating, 5 Mega Kill, 6 Unstoppable, 7 Wicked Sick, 8 Monster Kill, 9 Godlike, and 10 Beyond Godlike. Every later kill repeats Beyond Godlike. Every death resets the streak. Tower, creep, and other non-hero finishes do not announce a kill.
+Each hero death and each destroyed tower or barracks adds one short chat line with the turn, the hero names, the gold paid to the killer, and any titles. For example: `T13 Duelist killed General +34 gold · Double Kill`. A hero that dies to a creep, a tower, the Crownstone, or a source-less effect gets a `Denied` line. A structure that creeps destroy says `destroyed by creeps`.
 
-Verified on `260fdda` with two human Wesnoth 1.18.8 clients on a loopback server. A temporary fixture triggered credited and source-less deaths through the synced death handler. Both chat logs showed one line per credited kill, no extra line at Killing Spree, no line for the source-less death, and a normal line with streak 1 on the next kill after respawn.
+A banner in the middle of the map shows the big moments. It fades after about 2.5 seconds and does not stop play:
+
+- **First Blood:** the first hero kill of the match.
+- **Double Kill** and **Triple Kill:** one hero kills enemy heroes in the same turn or in consecutive turns. A turn without a kill or the hero's death ends the chain.
+- **Streaks:** 3 is on a Killing Spree, 4 is Dominating, 5 is on a Mega Kill, 6 is Unstoppable, 7 is Wicked Sick, 8 is on a Monster Kill, 9 is Godlike, and 10 is Beyond Godlike. Every later kill repeats Beyond Godlike. Every death resets the streak.
+
+The banner names the player and the hero, for example `alex's Duelist is Dominating`. AI sides show only the hero.
+
+Right-click the map and choose **Match Log** to see every event of the match, newest first, with the turn and the gold.
 
 ## Respawn, recovery, and tower auras
 

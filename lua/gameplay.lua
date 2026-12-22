@@ -19,7 +19,7 @@ local combat_auras = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/combat_aura
 local inspect_ui = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/inspect_unit.lua")
 local scoreboard = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/scoreboard.lua")
 local scoreboard_ui = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/scoreboard_ui.lua")
-local announce_kill = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/kill_chat.lua")
+local kill_feed = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/kill_feed.lua")
 local hero_ai_plan = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_ai_plan.lua")
 
 local HERO_SLOTS = 6
@@ -255,7 +255,17 @@ function actions.cp_open_scoreboard()
     scoreboard_ui.open()
 end
 
+function actions.cp_open_match_log()
+    kill_feed.open_log()
+end
+
 function actions.cp_setup()
+    actions.set_menu_item {
+        id = "cp_match_log",
+        description = _ "Match Log",
+        synced = false,
+        tags.command { tags.cp_open_match_log {} },
+    }
     actions.set_menu_item {
         id = "cp_scoreboard",
         description = _ "Team Scoreboard",
@@ -1001,6 +1011,7 @@ function actions.cp_death()
     if not victim then return end
     local killer = ctx.x2 and ctx.y2 and wesnoth.units.get(ctx.x2, ctx.y2)
     local streak, helpers = scoreboard.death(victim, killer)
+    local paid
     if killer and killer.variables.cp_hero and army_for(killer.side) ~= army_for(victim.side) then
         local momentum = hero_combat.momentum(killer, victim)
         local bounty = victim.variables.cp_hero and (20 + 2 * progression.hero_rank(victim)) or structure_gold[victim.type]
@@ -1010,6 +1021,7 @@ function actions.cp_death()
             local player = wesnoth.sides[killer.side]
             player.gold = player.gold + bounty
             scoreboard.earn_gold(killer.side, bounty)
+            paid = bounty
             caption, color = string.format(tostring(_ "+%d gold"), bounty), "255,220,80"
         end
         if momentum then
@@ -1029,6 +1041,7 @@ function actions.cp_death()
     if helpers and helpers[1] and victim.variables.cp_hero and killer and killer.variables.cp_hero then
         pay_assists(helpers, 20 + 2 * progression.hero_rank(victim), progression.kill_xp(progression.xp_level(victim)))
     end
+    kill_feed.record(killer, victim, streak, paid)
     if victim.type == "CP_Outer_Tower" then
         unlock((victim.id:gsub("_outer_tower$", "_inner_tower")))
     elseif victim.type == "CP_Inner_Tower" then
@@ -1057,5 +1070,4 @@ function actions.cp_death()
         }
         respawn_label(victim.side, tostring(delay))
     end
-    if streak then announce_kill(killer, victim, streak) end
 end
