@@ -18,16 +18,20 @@ end
 
 -- Streak titles. "on" lines say "is on a <title>", the others "is <title>".
 local STREAKS = {
-    [3] = { on = true, title = _ "Killing Spree" },
-    [4] = { title = _ "Dominating" },
-    [5] = { on = true, title = _ "Mega Kill" },
-    [6] = { title = _ "Unstoppable" },
-    [7] = { title = _ "Wicked Sick" },
-    [8] = { on = true, title = _ "Monster Kill" },
-    [9] = { title = _ "Godlike" },
-    [10] = { title = _ "Beyond Godlike" },
+    [3] = { on = true, title = _ "Killing Spree", clip = "killing_spree" },
+    [4] = { title = _ "Dominating", clip = "dominating" },
+    [5] = { on = true, title = _ "Mega Kill", clip = "mega_kill" },
+    [6] = { title = _ "Unstoppable", clip = "unstoppable" },
+    [7] = { title = _ "Wicked Sick", clip = "wicked_sick" },
+    [8] = { on = true, title = _ "Monster Kill", clip = "monster_kill" },
+    [9] = { title = _ "Godlike", clip = "godlike" },
+    [10] = { title = _ "Beyond Godlike", clip = "beyond_godlike" },
 }
 local MULTI = { [2] = _ "Double Kill", [3] = _ "Triple Kill" }
+local MULTI_CLIPS = { [2] = "double_kill", [3] = "triple_kill" }
+-- Optional local voice clips. The add-on does not ship any.
+local CLIP_DIR = "~add-ons/wesnoth-crownstone/sounds/announcer/"
+local CLIP_EXTENSIONS = { ".ogg", ".wav" }
 
 local HERO_NAMES = {
     CP_Hero_Vanguard = _ "Vanguard",
@@ -239,6 +243,34 @@ function feed.record(killer, victim, streak, gold)
     chat_line(entry)
     if entry.kind ~= "kill" then return end
     feed.show_banner(feed.banner_lines(entry))
+    feed.play_voice(entry)
+end
+
+-- Clip names for one kill entry, highest priority first: First Blood, then
+-- the multi kill, then the streak.
+function feed.voice_clips(entry)
+    local clips = {}
+    if entry.first_blood then clips[#clips + 1] = "first_blood" end
+    if entry.multi then clips[#clips + 1] = MULTI_CLIPS[math.min(entry.multi, 3)] end
+    if entry.streak then clips[#clips + 1] = STREAKS[math.min(entry.streak, 10)].clip end
+    return clips
+end
+
+-- The first clip file that exists, as "name.ext", or nil. HAVE_FILE checks a
+-- path; it defaults to filesystem.have_file.
+function feed.pick_voice(entry, have_file)
+    have_file = have_file or filesystem.have_file
+    for _, clip in ipairs(feed.voice_clips(entry)) do
+        for _, extension in ipairs(CLIP_EXTENSIONS) do
+            if have_file(CLIP_DIR .. clip .. extension) then return clip .. extension end
+        end
+    end
+end
+
+-- Play at most one clip, so voices do not overlap. Missing clips are silent.
+function feed.play_voice(entry)
+    local file = feed.pick_voice(entry)
+    if file then pcall(wesnoth.audio.play, "announcer/" .. file) end
 end
 
 -- Banner lines with markup for one kill entry.

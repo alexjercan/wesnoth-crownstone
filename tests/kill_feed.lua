@@ -81,4 +81,34 @@ function test.check_log()
     assert(ok, err)
 end
 
+-- Voice clip choice: one clip per kill, First Blood before the multi kill
+-- before the streak, .ogg before .wav. Missing files play nothing.
+function test.check_voice()
+    local function same(got, want)
+        assert(table.concat(got, ",") == table.concat(want, ","), "Clips: " .. table.concat(got, ","))
+    end
+    local function only(...)
+        local files = {}
+        for _, name in ipairs { ... } do files["~add-ons/wesnoth-crownstone/sounds/announcer/" .. name] = true end
+        return function(path) return files[path] == true end
+    end
+    local all = { first_blood = true, multi = 2, streak = 3 }
+    same(feed.voice_clips(all), { "first_blood", "double_kill", "killing_spree" })
+    same(feed.voice_clips { multi = 5, streak = 12 }, { "triple_kill", "beyond_godlike" })
+    local names = { "first_blood", "double_kill", "triple_kill" }
+    for streak = 3, 10 do names[#names + 1] = feed.voice_clips({ streak = streak })[1] end
+    same(names, { "first_blood", "double_kill", "triple_kill", "killing_spree", "dominating", "mega_kill",
+        "unstoppable", "wicked_sick", "monster_kill", "godlike", "beyond_godlike" })
+    assert(feed.pick_voice(all, only("first_blood.wav", "first_blood.ogg")) == "first_blood.ogg")
+    assert(feed.pick_voice(all, only("killing_spree.ogg", "double_kill.wav")) == "double_kill.wav")
+    assert(feed.pick_voice(all, only("killing_spree.ogg")) == "killing_spree.ogg")
+    assert(feed.pick_voice(all, only()) == nil and feed.pick_voice({}, only("first_blood.ogg")) == nil)
+    -- The test profile has no clips: nothing plays and nothing fails.
+    local play, played = wesnoth.audio.play, 0
+    wesnoth.audio.play = function() played = played + 1 end
+    local ok, err = pcall(feed.play_voice, all)
+    wesnoth.audio.play = play
+    assert(ok and played == 0 and feed.pick_voice(all) == nil, "Missing clips must stay silent: " .. tostring(err))
+end
+
 return test

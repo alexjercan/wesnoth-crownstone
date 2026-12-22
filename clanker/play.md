@@ -105,6 +105,8 @@ A banner in the middle of the map shows the big moments. It fades after about 2.
 
 The banner names the player and the hero, for example `alex's Duelist is Dominating`. AI sides show only the hero.
 
+The banner can also play a voice clip. The add-on does not include any clips. To add your own, put them in `sounds/announcer/` inside the add-on directory. Use these names, as `.ogg` or `.wav`: `first_blood`, `double_kill`, `triple_kill`, `killing_spree`, `dominating`, `mega_kill`, `unstoppable`, `wicked_sick`, `monster_kill`, `godlike`, `beyond_godlike`. A kill plays at most one clip: First Blood first, then the multi kill, then the streak. If a clip is missing, the next one plays. If none exist, the banner is silent. Git ignores the folder, and releases do not include it.
+
 Right-click the map and choose **Match Log** to see every event of the match, newest first, with the turn and the gold.
 
 ## Respawn, recovery, and tower auras
