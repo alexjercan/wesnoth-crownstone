@@ -149,7 +149,8 @@ with TemporaryDirectory(prefix="crownstone-smoke-") as temp_dir:
         ["wesnoth", "--nogui", *profile_options(profile),
          "--multiplayer", "--scenario", scenario_id, "--era", "Crownstone_Pass_Era", "--turns",
          str(HERO_AI_TURNS) if args.hero_ai else "6" if acceptance else "26",
-         *(f"--controller={side}:{'ai' if args.hero_ai or side <= 2 else 'null'}" for side in range(1, 7))],
+         *(f"--controller={side}:{'ai' if args.hero_ai or side <= 2 else 'null'}" for side in range(1, 7)),
+         *(["--log-info=wml"] if args.hero_ai else [])],
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=300 if args.hero_ai else 60,
     )
     if args.hero_ai:

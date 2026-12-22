@@ -211,8 +211,9 @@ function wesnoth.custom_synced_commands.cp_hero_ai_return(cfg)
     if hero and hero.variables.cp_hero then hero.variables.cp_ai_return = cfg.mode end
 end
 
+-- Info level stays off screen. The AI test enables it with --log-info=wml.
 local function log(text)
-    wesnoth.log("warn", "Hero AI " .. text)
+    wesnoth.log("info", "Hero AI " .. text)
 end
 
 -- Walk a pick tree to its weighted leaf.
