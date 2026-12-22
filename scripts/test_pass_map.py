@@ -1,4 +1,4 @@
-"""Verify the Crownstone Pass base geometry: four tower lines and a raised rear court."""
+"""Verify the Crownstone Pass base geometry: four tower lines, a raised rear court and a jungle entrance."""
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -54,8 +54,12 @@ def check_geometry():
         assert all(g in court for g in guards) and locations[f"{team}_fountain"] in court
         ramps = {n for p in court for n in adjacent(p) if terrain[n] == "Rr"} - court
         assert len(ramps) == 6, (team, sorted(ramps))
-        # Without the ramps, no lane can reach the rear court.
-        enclosure = connected(crown, open_hexes - ramps)
+        # A dirt track at the court corner leads into the jungle.
+        track = {n for p in court for n in adjacent(p) if terrain[n] == "Re"} - court
+        assert len(track) == 3, (team, sorted(track))
+        entrances = ramps | track
+        # Without the ramps and the track, nothing outside reaches the rear court.
+        enclosure = connected(crown, open_hexes - entrances)
         assert not any(locations[f"{team}_{lane}_{site}"] in enclosure
                        for lane in LANES for site in ("wave", "gate", "barracks")), team
         for lane in LANES:
@@ -64,7 +68,11 @@ def check_geometry():
             ring = [n for n in adjacent(barracks)]
             assert distance(gate, barracks) == 2, prefix
             assert all(distance(n, gate) <= 3 for n in ring), prefix
+            # The guard auras reach neither the gate nor the hexes around the barracks.
             assert all(distance(n, g) >= 4 for n in ring for g in guards), prefix
+            assert all(distance(gate, g) >= 4 for g in guards), prefix
+            # The barracks stands next to its ramp, close to the court.
+            assert any(distance(barracks, r) <= 2 for r in ramps), prefix
             assert all(n in open_hexes and n not in structures for n in ring), prefix
             # A wave spawns with room to spread and reaches its barracks and both guards.
             free = open_hexes - structures
@@ -76,7 +84,10 @@ def check_geometry():
             # Each lane court reaches the rear court through its own ramp.
             outside = free - court
             assert any(r in connected(wave, outside) for r in ramps), prefix
-    print(f"Crownstone Pass geometry passed: {len(locations)} markers, four tower lines per base, raised rear courts.")
+        # The track joins the jungle without a lane road.
+        jungle = connected(next(iter(track)), {p for p in open_hexes - court if terrain[p] not in ("Rr", "Rrc")})
+        assert track <= jungle and len(jungle) >= 20, team
+    print(f"Crownstone Pass geometry passed: {len(locations)} markers, four tower lines per base, raised rear courts, jungle entrances.")
 
 
 def run(lane, public_addon):

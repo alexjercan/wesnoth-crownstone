@@ -8,21 +8,23 @@ Each corner holds an enchanted fountain flanked by two decorative spires. The mi
 
 Each base has four tower lines per lane: the outer tower, the inner tower, the barracks gate, and the two Crownstone guards. The guards are shared by both lanes.
 
-- Each lane ends in a lower paved court. The wave spawns at the front of the court. The barracks gate stands in the court, two hexes in front of the barracks. Its radius covers the barracks and all six hexes around it. The guards do not reach any of those hexes.
+- Each lane keeps its narrow road, with the roadside washouts, camp and stones, up to the base. The wave spawns on the road. The barracks gate stands two hexes in front of the barracks. Its radius covers the barracks and all six hexes around it.
+- Each barracks stands near the foot of its ramp, close to the base. The south guard stands deep in the rear court. No guard aura reaches a gate or any hex around a barracks.
 - The raised rear court holds the Crownstone, the fountain, the player starts and the two guards. Bluff paving draws its raised edge, but for movement and defense it is normal flat road. An impassable cliff rim frames it.
-- Two paved ramps, each three hexes wide, climb from the lane courts to the rear court. A push from either lane can reach both guards.
+- Two paved ramps, each three hexes wide, climb from the lane roads to the rear court. A push from either lane can reach both guards.
+- A 3-hex dirt track at the corner of the rim leads from the jungle clearing into the rear court.
 
 | Southwest site | North lane | South lane |
 | --- | --- | --- |
 | Outer tower | (6, 13) | (28, 36) |
 | Inner tower | (7, 20) | (22, 36) |
-| Barracks gate | (7, 27) | (15, 36) |
-| Barracks | (7, 29) | (13, 35) |
+| Barracks gate | (7, 28) | (14, 35) |
+| Barracks | (7, 30) | (12, 35) |
 | Wave start | (6, 26) | (16, 35) |
-| Guard | (5, 34) | (8, 36) |
+| Guard | (5, 34) | (7, 37) |
 | Ramp | (5-7, 32) | (10, 34-36) |
 
-The Crownstone is at (6, 35) and the fountain at (4, 37). The northeast base mirrors each site at (41 - x, 41 - y) and swaps the lane names.
+The jungle track is at (9, 32), (10, 32) and (10, 33). The Crownstone is at (6, 35) and the fountain at (4, 37). The northeast base mirrors each site at (41 - x, 41 - y) and swaps the lane names.
 
 Southwest has green fields and leafy woods. Northeast has dark dirt, bare trees, cooler light, violet fountain stone, and dark lighthouses with green lanterns. The two sides keep mirrored terrain costs, defense, and vision. Northeast mountain ridges have a darker slate tint. This keeps both regular and impassable mountain terrain intact. The lighting does not change the combat modifier.
 

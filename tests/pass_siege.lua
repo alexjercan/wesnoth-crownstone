@@ -138,6 +138,10 @@ local function siege_refresh(side, turn, lane)
     end
     if turn == 2 then
         place_probe(side, lane)
+    elseif turn == 3 then
+        -- Keep the probe in range of the gate.
+        local probe = assert(units.get(probes[side]), "Gate probe died")
+        probe.moves, probe.attacks_left = 0, 0
     elseif turn == 4 then
         local probe = assert(units.get(probes[side]), "Gate probe died")
         assert(probe.hitpoints == 100 - 16 * 2,
