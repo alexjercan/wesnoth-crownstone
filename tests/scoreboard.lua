@@ -144,20 +144,26 @@ local function check_chain_replay()
     local targets = { primary, target_at(wesnoth.map.get_direction(center.x, center.y, "se")),
         target_at(wesnoth.map.get_direction(center.x, center.y, "sw")) }
     attack(archer, primary)
-    -- Each bounce keeps 70% of the previous raw damage, at least 1.
-    local expected, raw = 0, weapon.damage
-    for _ = 1, 10 do
+    -- Each bounce keeps 70% of the previous raw damage, at least 1. The two side
+    -- targets are not adjacent, so odd bounces hit a random side target and even
+    -- bounces return to the primary target.
+    local primary_expected, side_expected, raw = 0, 0, weapon.damage
+    for hop = 1, 10 do
         raw = math.max(1, raw * 7 // 10)
-        expected = expected + raw
+        if hop % 2 == 0 then
+            primary_expected = primary_expected + raw
+        else
+            side_expected = side_expected + raw
+        end
     end
-    local losses, total = {}, 0
+    local losses = {}
     for i, target in ipairs(targets) do
         losses[i] = target.max_hitpoints - target.hitpoints - (i == 1 and weapon.damage or 0)
-        total = total + losses[i]
         target:erase()
     end
-    assert(total == expected and losses[2] > 0 and losses[3] > 0,
-        "Chain Arrow did not deal ten decaying bounces: " .. total .. "/" .. expected)
+    assert(losses[1] == primary_expected and losses[2] + losses[3] == side_expected,
+        "Chain Arrow did not deal ten decaying bounces: primary " .. losses[1] .. "/" .. primary_expected
+        .. ", sides " .. (losses[2] + losses[3]) .. "/" .. side_expected)
     wesnoth.log("warn", "Crownstone Chain Arrow replay bounces: " .. table.concat(losses, ","))
     archer:erase()
 end
