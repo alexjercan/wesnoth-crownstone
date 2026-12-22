@@ -212,7 +212,7 @@ local function check_creep_damage()
     creep = spawn("CP_SW_Creep_0", 1, at(), nil, "creep")
     local barracks = spawn("CP_Barracks", 2, at("se"), nil, "neutral")
     local _, _, weapon = wesnoth.simulate_combat(creep, 1, barracks)
-    assert(weapon.damage == 8, "Barracks forecast reduced creep damage")
+    assert(weapon.damage == 2, "Creeps must deal 25% damage to a Barracks: " .. weapon.damage)
     local enemy_creep = spawn("CP_NE_Creep_1", 2, at("s"), nil, "creep")
     confirm_combat(creep, enemy_creep, 8, 9, "Creep versus creep control")
 

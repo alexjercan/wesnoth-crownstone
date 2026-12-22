@@ -49,7 +49,7 @@ On defense, only the attacker's Sanctuary applies, with the same 20% floor.
 These effects change between strikes. The forecast shows only the next strike.
 
 - **Shock**: each consecutive hit adds the Shock rank to the next strike. A miss or the end of combat resets the streak. The engine reads `cp_shock_chain` after each strike, so each strike uses the correct value. The special description says that the forecast shows the next strike only.
-- **Critical hits**: hero and item critical chances add, up to 100%. Each landed strike rolls once, on offense and retaliation. A critical hit doubles the strike against the primary target only. Splash, Burn, Cold Snap, and vampirism use the non-critical damage. Killing Frenzy adds 50% to the critical chance. The forecast does not include critical hits.
+- **Critical hits**: hero and item critical chances add, up to 100%. Critical hits work only against heroes and creeps. Each landed strike rolls once, on offense and retaliation. A critical hit doubles the strike against the primary target only. Splash, Burn, Cold Snap, and vampirism use the non-critical damage. Critical Strike gives 10% per rank, so rank 5 (Killing Frenzy) gives 50%. The forecast does not include critical hits.
 
 A kill by a critical hit pays the normal kill XP once. A hero kill pays 8 XP at levels 0-9, 16 XP at levels 10-19, and 24 XP at level 20. `unit.level` shows the hero level, so `progression.xp_level()` gives the XP level. At `attack end`, Lua replaces the native XP award with the award for that XP level.
 

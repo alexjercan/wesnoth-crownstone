@@ -23,7 +23,7 @@ end
 
 local catalog = load_catalog()
 -- Increase RULES when saved heroes, items or creeps need a migration.
-local progression = { catalog = catalog, RULES = 2 }
+local progression = { catalog = catalog, RULES = 3 }
 
 -- The unit level mirrors this value. The variable stays correct while the
 -- engine rebuilds a unit, and in saves made before the level showed it.

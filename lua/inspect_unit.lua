@@ -173,7 +173,7 @@ local function attributes(unit, recovery)
     local a, rows = inspect.attributes(unit, recovery), {}
     if a.crit > 0 then
         stat(rows, _ "Critical chance", a.crit .. "%",
-            vformat(_ "Items give $n percentage points. The forecast does not include critical hits.", { n = a.item_crit }))
+            vformat(_ "Works only against heroes and creeps. Items give $n percentage points. The forecast does not include critical hits.", { n = a.item_crit }))
     end
     if a.vampirism > 0 then
         stat(rows, _ "Vampirism", a.vampirism .. "%", _ "Only the highest vampirism applies. Works only against heroes and creeps.")

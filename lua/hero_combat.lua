@@ -856,7 +856,8 @@ end
 
 local function critical_hit(strike)
     local source, victim = strike.source, strike.victim
-    if not source.variables.cp_hero or not victim.valid or victim.status.invulnerable then return end
+    -- Critical hits work only against heroes and creeps.
+    if not source.variables.cp_hero or not victim.valid or not mobile(victim) or victim.status.invulnerable then return end
     local chance = combat.critical_chance(source, strike.weapon.type)
     if chance == 0 or mathx.random(100) > chance then return end
     if victim.hitpoints <= 0 then return show_critical(victim) end

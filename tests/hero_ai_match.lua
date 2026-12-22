@@ -189,6 +189,16 @@ function wesnoth.wml_actions.cp_test_hero_ai_end_turn()
         check_build(unit)
         assert((status["outside_" .. check_side] or 0) >= 15, "AI hero stayed at the fountain")
     end
+    -- Siege progress for balance reviews. The match can end before this turn.
+    for _, team in ipairs { "sw", "ne" } do
+        local standing = {}
+        for _, unit in ipairs(wesnoth.units.find_on_map { side = team == "sw" and 7 or 8,
+            type = "CP_Outer_Tower,CP_Inner_Tower,CP_Base_Tower,CP_Barracks,CP_Crownstone" }) do
+            standing[#standing + 1] = string.format("%s %d/%d", unit.id, unit.hitpoints, unit.max_hitpoints)
+        end
+        table.sort(standing)
+        wesnoth.log("warn", "Hero AI structures " .. team .. ": " .. table.concat(standing, ", "))
+    end
     for _, team in ipairs { "sw", "ne" } do
         assert(bought[team] >= 2, "AI team " .. team .. " bought too little after the openers")
         assert(ranked[team] >= 2, "AI team " .. team .. " did not rank up")

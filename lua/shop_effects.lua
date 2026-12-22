@@ -140,7 +140,7 @@ local function attack_effects(unit, cfg)
     local crit = effects.crit_chance(unit, damage_type)
     if crit > 0 then
         specials[#specials + 1] = tags.cp_item_crit { id = "cp_item_crit", name = _ "Item critical hit",
-            description = stringx.vformat(_ "+$n% critical hit chance per strike. A critical hit deals double damage. The forecast does not include critical hits.", { n = crit }) }
+            description = stringx.vformat(_ "+$n% critical hit chance per strike. A critical hit deals double damage. Works only against heroes and creeps. The forecast does not include critical hits.", { n = crit }) }
     end
     if effects.has_control(unit, "slow", damage_type) then
         specials[#specials + 1] = tags.slow {

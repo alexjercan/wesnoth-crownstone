@@ -155,6 +155,26 @@ local function aura_creep(id, x, y, hp, side)
     units.to_map(unit, x, y)
 end
 
+local function split_fixture(list)
+    for _, spec in ipairs(list) do
+        local id, x, y = table.unpack(spec)
+        assert(not units.get(x, y), "Tower split fixture hex is occupied: " .. id)
+        aura_creep(id, x, y, 10)
+    end
+end
+
+-- Enemy heroes and creeps within range of a tower.
+local function split_targets(id)
+    local tower = assert(units.get(id), "Missing tower " .. id)
+    local count = 0
+    for _, unit in ipairs(units.find_on_map { tag.filter_location { x = tower.x, y = tower.y, radius = 3 } }) do
+        if (unit.variables.cp_hero or unit.variables.cp_lane) and wesnoth.sides.is_enemy(unit.side, tower.side) then
+            count = count + 1
+        end
+    end
+    return count
+end
+
 local function setup_restoration()
     local combat = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_combat.lua")
     local function burn(unit)
@@ -394,9 +414,34 @@ function actions.cp_test_before_refresh()
         assert(#nearby == 1 and nearby[1].type == "CP_Base_Tower", "Duelist must face one guard pulse")
         assert(units.get("enemy_overlap").hitpoints == 48, "Damage fired on the target's turn")
         aura_creep("enemy_lethal", 33, 6, 8)
+        -- The HP warning shows the share with the current positions.
+        local interface = wesnoth.interface
+        local displayed, viewing = interface.get_displayed_unit, interface.get_viewing_side
+        interface.get_displayed_unit = function() return duelist end
+        interface.get_viewing_side = function() return 1, true end
+        local ok, report = pcall(interface.game_display.unit_status)
+        interface.get_displayed_unit, interface.get_viewing_side = displayed, viewing
+        assert(ok, report)
+        local tips = {}
+        for element in wml.child_range(report, "element") do tips[#tips + 1] = tostring(element.tooltip) end
+        local text = table.concat(tips, "\n")
+        assert(text:find("Tower aura: -8 HP", 1, true), "The HP warning must show the split share: " .. text)
         aura_creep("enemy_outer", 35, 29, 16)
         assert(is_protected("ne_south_inner_tower"), "Damage test requires a protected inner tower")
         aura_creep("enemy_protected", 33, 19, 30)
+        -- The south Outer Tower splits 8 as 3/3/2: two targets at distance 1, one at 2.
+        split_fixture({ { "split_near", 34, 27 }, { "split_far", 35, 30 } })
+        assert(split_targets("ne_south_outer_tower") == 3, "Unexpected targets near the south Outer Tower")
+    elseif side == 8 and turn == 3 then
+        -- 8 among four targets, with one on the range edge and one just outside it.
+        split_fixture({ { "split_a", 35, 29 }, { "split_b", 35, 30 }, { "split_edge", 35, 31 }, { "split_d", 33, 28 },
+            { "split_out", 35, 32 } })
+        assert(split_targets("ne_south_outer_tower") == 4, "Unexpected targets near the south Outer Tower")
+    elseif side == 8 and turn == 4 then
+        -- More targets than damage points: nine targets share 8 damage.
+        split_fixture({ { "crowd_1", 34, 27 }, { "crowd_2", 34, 28 }, { "crowd_3", 35, 27 }, { "crowd_4", 35, 29 },
+            { "crowd_5", 36, 27 }, { "crowd_6", 36, 28 }, { "crowd_7", 33, 28 }, { "crowd_8", 34, 29 }, { "crowd_9", 36, 29 } })
+        assert(split_targets("ne_south_outer_tower") == 9, "Unexpected targets near the south Outer Tower")
     elseif side == 7 and turn == 3 then
         local outer = units.get("sw_south_outer_tower")
         assert(outer.hitpoints == outer.max_hitpoints - 3, "Native rest healing stacked with tower recovery")
@@ -1110,15 +1155,24 @@ function actions.cp_test_refresh()
                 units.get(id):erase()
             end
         else
-            assert(units.get("enemy_overlap").hitpoints == 24, "Overlapping towers should deal only the 24 HP guard pulse")
+            -- North guard: 24 among the creep, the lethal creep and the Duelist, 8 each. South guard: 24
+            -- among the two creeps, 12 each. Inner tower: 16 among the two creeps, 8 each.
+            assert(units.get("enemy_overlap").hitpoints == 36,
+                "Overlapping towers should deal only the largest 12 HP share: " .. units.get("enemy_overlap").hitpoints)
             local duelist = units.get("guard_pulse_duelist")
-            assert(duelist and duelist.hitpoints == 4, "A full-health Duelist must survive one guard pulse at 4 HP")
+            assert(duelist and duelist.hitpoints == 20, "The Duelist must take a third of the guard pulse: " .. duelist.hitpoints)
             assert(duelist.variables.cp_took_damage, "Guard pulse did not interrupt hero recovery")
             assert(not units.get("enemy_lethal"), "Tower pulse was not lethal to a second enemy")
             assert(units.get("enemy_protected").hitpoints == 14, "A protected enemy inner tower did not deal 16 damage")
             local poisoned = units.get("enemy_outer")
-            assert(poisoned.hitpoints == 8 and not poisoned.status.poisoned and not poisoned.status.slowed,
-                "Poison should deal only the outer tower pulse, with no lingering status")
+            assert(poisoned.hitpoints == 13 and not poisoned.status.poisoned and not poisoned.status.slowed,
+                "Poison should deal only the 3 HP outer tower share, with no lingering status: " .. poisoned.hitpoints)
+            local split = {}
+            for _, id in ipairs { "split_near", "split_far" } do
+                split[#split + 1] = units.get(id).hitpoints
+                units.get(id):erase()
+            end
+            assert(table.concat(split, ",") == "7,8", "The Outer Tower must split 8 as 3/3/2: " .. table.concat(split, ","))
             for _, id in ipairs { "enemy_overlap", "enemy_protected", "enemy_outer", "guard_pulse_duelist",
                 "aura_overlap_inner" } do
                 units.get(id):erase()
@@ -1128,6 +1182,23 @@ function actions.cp_test_refresh()
         end
     elseif turn == 3 and side == 7 then
         assert(hero(1).hitpoints == 12, "An allied tower should not heal a hero")
+    elseif turn == 3 and side == 8 then
+        local split = {}
+        for _, id in ipairs { "split_a", "split_b", "split_edge", "split_d", "split_out" } do
+            split[#split + 1] = units.get(id).hitpoints
+            units.get(id):erase()
+        end
+        assert(table.concat(split, ",") == "8,8,8,8,10",
+            "The Outer Tower must split 8 as 2/2/2/2 and skip the target out of range: " .. table.concat(split, ","))
+    elseif turn == 4 and side == 8 then
+        local crowd = {}
+        for index = 1, 9 do
+            local unit = units.get("crowd_" .. index)
+            crowd[#crowd + 1] = unit.hitpoints
+            unit:erase()
+        end
+        assert(table.concat(crowd, ",") == "9,9,9,9,9,9,9,9,10",
+            "Nine targets must share 8 damage, and the last target must take none: " .. table.concat(crowd, ","))
     elseif turn == 5 then
         for _, lane in ipairs { "north", "south" } do
             check_wave(side, lane, 1, { 5, 0, 0 })

@@ -61,9 +61,12 @@ function health.elements(info)
         result[#result + 1] = tags.element {
             image = TOWER_IMAGE,
             tooltip = tooltip(vformat(_ "Tower aura: -$hp HP", { hp = info.tower }), {
-                vformat(_ "Takes $hp damage at the start of the enemy army's turn if it stays within 3 hexes of the tower.",
+                vformat(info.tower_estimate
+                    and _ "Takes up to $hp damage at the start of the enemy army's turn if it stays within 3 hexes of the tower."
+                    or _ "Takes $hp damage at the start of the enemy army's turn if it stays within 3 hexes of the tower.",
                     { hp = info.tower }),
-                _ "Resistance does not reduce it. Only the strongest tower aura applies.",
+                _ "The tower splits its damage among all enemy heroes and creeps in range. This share uses the current positions and the units you can see.",
+                _ "Resistance does not reduce it. Only the largest share from all towers applies.",
             }),
         }
     end

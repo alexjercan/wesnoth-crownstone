@@ -543,7 +543,7 @@
         {
           "id": "critical_strike",
           "title": "Critical Strike",
-          "description": "Each hit has a chance to deal double damage. Item critical chance adds to this chance, up to 100%.",
+          "description": "Each hit has a chance to deal double damage, only against heroes and creeps. Item critical chance adds to this chance, up to 100%.",
           "icon": "attacks/sword-steel.png",
           "ranks": [
             {

@@ -618,11 +618,29 @@ local function cleansed_before_turn(unit)
     return false
 end
 
+-- Enemy heroes and creeps of TOWER that its pulse can damage. Give VIEWER to
+-- count only the targets that this side can see.
+local function tower_targets(tower, viewer)
+    local list = {}
+    for _, unit in ipairs(wesnoth.units.find_on_map {}) do
+        if (unit.variables.cp_hero or unit.variables.cp_lane) and not unit.status.invulnerable
+            and wesnoth.sides.is_enemy(unit.side, tower.side) and tower_in_range(unit, tower)
+            and visible_to(unit, viewer) then
+            list[#list + 1] = unit
+        end
+    end
+    return list
+end
+
+-- This unit's largest share of a visible tower pulse, with the current positions.
 local function tower_threat(unit, viewer)
     local damage = 0
+    if unit.status.invulnerable then return nil end
     for _, tower in ipairs(wesnoth.units.find_on_map { ability = TOWER_ABILITY }) do
         if wesnoth.sides.is_enemy(unit.side, tower.side) and tower_in_range(unit, tower) and visible_to(tower, viewer) then
-            damage = math.max(damage, tower_pulses[tower.type])
+            local targets = tower_targets(tower, viewer)
+            if not visible_to(unit, viewer) then targets[#targets + 1] = unit end
+            damage = math.max(damage, towers_data.share(tower, targets, unit.id))
         end
     end
     return damage > 0 and damage or nil
@@ -647,7 +665,8 @@ local health_status = wesnoth.require("~add-ons/wesnoth-crownstone/lua/health_st
 local function health_info(unit, viewer, full)
     local vars = unit.variables
     local seer = not full and viewer or nil
-    local info = { hero = vars.cp_hero, tower = tower_threat(unit, seer) }
+    -- A player view counts only the targets it can see, so the share is an upper estimate.
+    local info = { hero = vars.cp_hero, tower = tower_threat(unit, seer), tower_estimate = seer ~= nil }
     if (vars.cp_burn_turns or 0) > 0 then
         info.burn = { damage = vars.cp_burn_damage or 2, ticks = vars.cp_burn_turns, brand = vars.cp_burn_damage ~= nil }
     end
@@ -777,6 +796,19 @@ local function apply_pulses(side, cleanses)
     local viewer, full = wesnoth.interface.get_viewing_side()
     local animator, audible_heal
     local recoveries, hits = {}, {}
+    -- Each tower of this side splits its pulse among its targets. Use the
+    -- positions before the pulse. A target takes only its largest share.
+    local shares = {}
+    for _, tower in ipairs(towers) do
+        if tower.side == side then
+            for _, entry in ipairs(towers_data.split(tower, tower_targets(tower))) do
+                local id = entry.target.id
+                if entry.share > 0 and entry.share > (shares[id] and shares[id].damage or 0) then
+                    shares[id] = { tower = tower, damage = entry.share }
+                end
+            end
+        end
+    end
     local function animate(unit, flag, amount, color)
         if full or visible_to(unit, viewer) then
             animator = animator or wesnoth.units.create_animator()
@@ -807,15 +839,9 @@ local function apply_pulses(side, cleanses)
                 heal = heal + hero_recovery(unit, fx, fy)
             end
             queue_recovery(unit, heal, healers)
-            local attacker, damage = nil, 0
-            for _, tower in ipairs(towers) do
-                local pulse = tower_pulses[tower.type]
-                if tower.side == side and pulse > damage and tower_in_range(unit, tower)
-                    and wesnoth.sides.is_enemy(unit.side, tower.side) then
-                    attacker, damage = tower, pulse
-                end
-            end
-            if attacker and not unit.status.invulnerable then
+            local share = shares[unit.id]
+            if share then
+                local attacker, damage = share.tower, share.damage
                 local burn = attacker.side == 7
                 animate(unit, burn and "cp_burn_pulse" or "cp_poison_pulse",
                     -math.min(damage, unit.hitpoints), burn and { 255, 125, 45 } or { 175, 233, 85 })

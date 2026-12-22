@@ -63,6 +63,17 @@ local function fighter(name, side, hex, ranks, hits, kind)
 end
 
 local function creep(hex, side) return fighter(CREEP, side or 8, hex, nil, false, "creep") end
+
+-- Enemy heroes and creeps within range of a tower.
+local function towers_share_count(tower)
+    local count = 0
+    for _, unit in ipairs(units.find_on_map { tag.filter_location { x = tower.x, y = tower.y, radius = 3 } }) do
+        if (unit.variables.cp_hero or unit.variables.cp_lane) and wesnoth.sides.is_enemy(unit.side, tower.side) then
+            count = count + 1
+        end
+    end
+    return count
+end
 local function lost(unit) return 1000 - unit.hitpoints end
 
 -- Full basic attack profile -------------------------------------------------
@@ -865,6 +876,315 @@ local function check_hold_ground_and_command()
 end
 
 -- Grand Rally ranks 0-5 give radius 1, 2, 3, 4, 5, 5 in the rule, the forecast and the overlay.
+-- Heroes and creeps deal 25% of their weapon damage to structures, rounded down
+-- per strike. Critical hits and vampirism do not work against structures.
+local function has_structure_special(unit)
+    for special in wml.child_range(unit.attacks[1].specials, "damage") do
+        if special.id == "cp_structure_damage" then return true end
+    end
+    return false
+end
+
+local function check_structure_damage()
+    for _, case in ipairs {
+        { "CP_Outer_Tower", 10, 2 }, { "CP_Inner_Tower", 11, 2 }, { "CP_Base_Tower", 7, 1 },
+        { "CP_Barracks", 12, 3 }, { "CP_Crownstone", 3, 0 },
+    } do
+        local structure_type, damage, expected = table.unpack(case)
+        local structure = spawn(structure_type, 7, at("s"), nil, "neutral")
+        resist(structure)
+        -- A physical hero, a magical hero and a creep.
+        for _, attacker in ipairs { fighter("Duelist", 2, at()), fighter("Pyromancer", 2, at("ne")),
+            fighter(CREEP, 8, at("n", "n"), nil, true, "creep") } do
+            weapon(attacker, damage, 2)
+            local _, _, strike = wesnoth.simulate_combat(attacker, 1, structure)
+            same(strike.damage, expected, string.format("%s damage %d against %s", attacker.type, damage, structure_type))
+        end
+        clear()
+    end
+    -- Item damage comes first, then the quarter: (10 + 2) * 0.25 = 3, not 10 * 0.25 + 2.
+    local hero = fighter("Duelist", 2, at())
+    local tower = spawn("CP_Outer_Tower", 7, at("s"), nil, "neutral")
+    resist(tower)
+    hp(tower, 1000)
+    weapon(hero, 10, 2)
+    equip(hero, "blade")
+    local _, _, strike = wesnoth.simulate_combat(hero, 1, tower)
+    same(strike.damage, 3, "Item damage must apply before the quarter")
+    -- The forecast and the real strikes agree.
+    local log = attack(hero, tower)
+    same(list(log.attacker), "3,3", "Real strikes against a tower differ from the forecast")
+    same(lost(tower), 6, "Tower HP loss differs from the strikes")
+    assert(tower.variables.cp_took_damage, "A strike with damage did not stop the tower recovery")
+    clear()
+    -- A strike that deals 0 leaves no damage marker, so the structure still recovers.
+    hero = fighter("Duelist", 2, at())
+    local crownstone = spawn("CP_Crownstone", 7, at("s"), nil, "neutral")
+    resist(crownstone)
+    hp(crownstone, 1000)
+    weapon(hero, 3, 2)
+    log = attack(hero, crownstone)
+    same(list(log.attacker) .. "/" .. lost(crownstone), "0,0/0", "A quarter of 3 must deal 0")
+    assert(not crownstone.variables.cp_took_damage, "A 0 damage strike marked the Crownstone as damaged")
+    -- A protected structure takes no damage.
+    crownstone.status.invulnerable = true
+    weapon(hero, 20, 2)
+    attack(hero, crownstone)
+    same(lost(crownstone), 0, "A protected structure took damage")
+    clear()
+    -- A hero with a critical chance and vampirism, on a roll that is a critical hit.
+    hero = fighter("Duelist", 2, at())
+    tower = spawn("CP_Outer_Tower", 7, at("s"), nil, "neutral")
+    resist(tower)
+    hp(tower, 1000)
+    weapon(hero, 20, 2)
+    equip(hero, "keen-fang", "siphon-vial")
+    hero.hitpoints = 500
+    with_roll(1, function() attack(hero, tower) end)
+    same(1000 - tower.hitpoints, 10, "A critical hit applied against a structure")
+    same(hero.hitpoints, 500, "Vampirism healed from a structure")
+    -- The same on a lethal hit.
+    tower.hitpoints = 5
+    with_roll(1, function() attack(hero, tower) end)
+    assert(not tower.valid, "The lethal hit did not destroy the tower")
+    same(hero.hitpoints, 500, "Vampirism healed from a lethal hit on a structure")
+    clear()
+    -- The same roll is a critical hit against a creep, and vampirism heals.
+    hero = fighter("Duelist", 2, at())
+    local target = creep(at("s"), 7)
+    weapon(hero, 20, 2)
+    equip(hero, "keen-fang", "siphon-vial")
+    hero.hitpoints = 500
+    with_roll(1, function() attack(hero, target) end)
+    same(lost(target), 80, "The control roll was not a critical hit against a creep")
+    same(hero.hitpoints, 506, "Vampirism did not heal against a creep")
+    clear()
+    -- Critical Strike skill ranks with no items: 10% per rank, and 50% at rank 5
+    -- (Killing Frenzy). Count the critical rolls: a structure gets none, so it
+    -- also shows no critical hit.
+    local function crit_rolls(value, action)
+        local random, count = mathx.random, 0
+        mathx.random = function(low, high)
+            if low == 100 and not high then count = count + 1; return value end
+            return random(low, high)
+        end
+        local ok, err = pcall(action)
+        mathx.random = random
+        assert(ok, err)
+        return count
+    end
+    for rank = 1, 5 do
+        local label = "Critical Strike rank " .. rank
+        hero = fighter("Duelist", 2, at(), { critical_strike = rank })
+        weapon(hero, 20, 2)
+        same(combat.critical_chance(hero, "blade"), 10 * rank, label .. " chance")
+        tower = spawn("CP_Outer_Tower", 7, at("s"), nil, "neutral")
+        resist(tower)
+        hp(tower, 1000)
+        local rolls = crit_rolls(1, function() attack(hero, tower) end)
+        same(lost(tower) .. "/" .. rolls, "10/0", label .. " against a tower: HP loss/critical rolls")
+        tower.hitpoints = 5
+        rolls = crit_rolls(1, function() attack(hero, tower) end)
+        assert(not tower.valid, label .. ": the lethal hit did not destroy the tower")
+        same(rolls, 0, label .. " rolled a critical hit on a lethal hit against a tower")
+        -- The same rolls are critical hits against a creep and a hero.
+        target = creep(at("n"), 7)
+        rolls = crit_rolls(1, function() attack(hero, target) end)
+        same(lost(target) .. "/" .. rolls, "80/2", label .. " against a creep: HP loss/critical rolls")
+        local foe = fighter("Vanguard", 1, at("se"), nil, false)
+        rolls = crit_rolls(1, function() attack(hero, foe) end)
+        same(lost(foe) .. "/" .. rolls, "80/2", label .. " against a hero: HP loss/critical rolls")
+        clear()
+    end
+    -- Killing Frenzy edge: a roll of 50 is critical against a creep, 51 is not.
+    for _, case in ipairs { { 50, 80 }, { 51, 40 } } do
+        hero = fighter("Duelist", 2, at(), { critical_strike = 5 })
+        weapon(hero, 20, 2)
+        target = creep(at("n"), 7)
+        crit_rolls(case[1], function() attack(hero, target) end)
+        same(lost(target), case[2], "Killing Frenzy roll " .. case[1] .. " against a creep")
+        clear()
+    end
+    -- A save from before this rule gets the special when it loads.
+    local gameplay_rules = wml.variables.cp_rules
+    hero = spawn("Duelist", 2, at())
+    local lane = spawn(CREEP, 8, at("s"), nil, "creep")
+    for _, unit in ipairs { hero, lane } do
+        unit:remove_modifications { id = "cp_combat_auras" }
+        unit:add_modification("object", { id = "cp_combat_auras" })
+        assert(not has_structure_special(unit), "The old save fixture kept the special")
+    end
+    hero.variables.cp_rules, wml.variables.cp_rules = 2, 2
+    wesnoth.game_events.fire("preload")
+    assert(has_structure_special(hero) and has_structure_special(lane), "A loaded save did not get the structure special")
+    same(wml.variables.cp_rules, gameplay_rules, "The save was not marked as migrated")
+    clear()
+end
+
+-- The quarter rounds down before time of day and Slow. The engine then rounds
+-- time of day and Slow to the nearest value, with ties toward the base damage.
+local function check_structure_order()
+    local area = "cp_test_structure_tod"
+    local function light(bonus)
+        wesnoth.wml_actions.remove_time_area { id = area }
+        if bonus then
+            local hex = at()
+            wesnoth.wml_actions.time_area { id = area, x = hex.x, y = hex.y, radius = 3,
+                tag.time { id = "cp_test_tod", name = "test", lawful_bonus = bonus } }
+        end
+    end
+    local function run(name, bonus, slowed, damage, expected, control)
+        light(bonus)
+        local label = string.format("%s damage %d, bonus %d, slowed %s", name, damage, bonus, tostring(slowed))
+        local hero = fighter(name, 2, at())
+        weapon(hero, damage, 2)
+        hero.status.slowed = slowed
+        -- Time of day and Slow apply to this fixture: a creep takes the full value.
+        local target = creep(at("n"), 7)
+        local _, _, strike = wesnoth.simulate_combat(hero, 1, target)
+        same(strike.damage, control, label .. " against a creep")
+        target:erase()
+        local tower = spawn("CP_Outer_Tower", 7, at("s"), nil, "neutral")
+        resist(tower)
+        hp(tower, 1000)
+        _, _, strike = wesnoth.simulate_combat(hero, 1, tower)
+        same(strike.damage, expected, label .. " forecast against a tower")
+        local log = attack(hero, tower)
+        same(list(log.attacker) .. "/" .. lost(tower), expected .. "," .. expected .. "/" .. 2 * expected,
+            label .. " real strikes against a tower")
+        clear()
+    end
+    local ok, err = pcall(function()
+        -- Lawful at +25%: 10 -> 2 -> 2.5 -> 2. Scaling first would give 12 -> 3.
+        run("Lightkeeper", 25, false, 10, 2, 12)
+        -- A quarter of 3 is 0, and 0 stays 0. Scaling first would give 4 -> 1.
+        run("Lightkeeper", 25, false, 3, 0, 4)
+        -- Lawful at -25%: 20 -> 5 -> 3.75 -> 4. Scaling first would give 15 -> 3.
+        run("Lightkeeper", -25, false, 20, 4, 15)
+        -- Chaotic at night (+25%) and at day (-25%).
+        run("Frostcaller", -25, false, 10, 2, 12)
+        run("Frostcaller", 25, false, 20, 4, 15)
+        -- Slow: 12 -> 3 -> 1.5 -> 2. Halving first would give 6 -> 1.
+        run("Duelist", 0, true, 12, 2, 6)
+        run("Duelist", 0, true, 10, 1, 5)
+        run("Duelist", 0, true, 3, 0, 2)
+    end)
+    light(nil)
+    clear()
+    assert(ok, err)
+end
+
+-- The HP warning shows the share of the split, with the units that the viewer can see.
+local function check_tower_warning()
+    local interface = wesnoth.interface
+    local displayed, viewing = interface.get_displayed_unit, interface.get_viewing_side
+    local shown, viewer, full
+    interface.get_displayed_unit = function() return shown end
+    interface.get_viewing_side = function() return viewer, full end
+    local function warning(unit, side, all)
+        shown, viewer, full = unit, side, all
+        local tips = {}
+        for element in wml.child_range(interface.game_display.unit_status(), "element") do
+            tips[#tips + 1] = tostring(element.tooltip)
+        end
+        return table.concat(tips, "\n")
+    end
+    local ok, err = pcall(function()
+        local tower = spawn("CP_Outer_Tower", 8, at(), nil, "neutral")
+        local hero = fighter("Vanguard", 1, at("s"))
+        local ally = creep(at("n"), 7)
+        local outside = creep(at("s", "s", "s", "s"), 7)
+        wesnoth.sides.remove_fog(1, { tower.loc, hero.loc, ally.loc, outside.loc }, true)
+        local text = warning(hero, 1, true)
+        assert(text:find("Tower aura: -4 HP", 1, true) and text:find("Takes 4 damage", 1, true),
+            "Two visible targets must share 8 damage: " .. text)
+        text = warning(hero, 1, false)
+        assert(text:find("Takes up to 4 damage", 1, true), "A player view must show an upper estimate: " .. text)
+        -- An enemy that cannot see the ally counts only the hero. Fog the map for side 2
+        -- and its allies, then clear only the hero and tower hexes.
+        local function seen(unit) return unit:matches { tag.filter_vision { side = 2, visible = true } } end
+        for _, side in ipairs(wesnoth.sides.find {}) do
+            if not wesnoth.sides.is_enemy(2, side.side) then side:place_fog({}, true) end
+        end
+        wesnoth.sides.remove_fog(2, { tower.loc, hero.loc }, true)
+        assert(seen(hero) and seen(tower) and not seen(ally), string.format(
+            "The fog fixture must hide only the ally from side 2: hero %s, tower %s, ally %s, fogged %s",
+            seen(hero), seen(tower), seen(ally), wesnoth.sides.is_fogged(2, ally.loc)))
+        text = warning(hero, 2, false)
+        assert(text:find("Tower aura: -8 HP", 1, true), "A hidden ally changed the enemy's warning: " .. text)
+        wesnoth.sides.remove_fog(2, { ally.loc }, true)
+        text = warning(hero, 2, false)
+        assert(text:find("Tower aura: -4 HP", 1, true), "A visible ally did not change the enemy's warning: " .. text)
+        -- Overlap: the Inner Tower gives the hero 6 of 16, more than 4 of 8.
+        local inner = spawn("CP_Inner_Tower", 8, at("s", "s"), nil, "neutral")
+        text = warning(hero, 1, true)
+        assert(text:find("Tower aura: -6 HP", 1, true), "Overlap must show the largest share: " .. text)
+        inner:erase()
+        -- Zero share: nine targets for 8 damage. The hero is last and takes nothing.
+        units.to_map(hero, at("s", "s", "s").x, at("s", "s", "s").y)
+        local crowd = {}
+        for _, dir in ipairs { "ne", "se", "s", "sw", "nw" } do crowd[#crowd + 1] = creep(at(dir), 7) end
+        crowd[#crowd + 1] = creep(at("n", "n"), 7)
+        crowd[#crowd + 1] = creep(at("s", "s"), 7)
+        assert(towers_share_count(tower) == 9, "The zero share fixture needs nine targets")
+        text = warning(hero, 1, true)
+        assert(not text:find("Tower aura", 1, true), "A zero share showed a tower warning: " .. text)
+    end)
+    interface.get_displayed_unit, interface.get_viewing_side = displayed, viewing
+    clear()
+    wesnoth.wml_actions.redraw { clear_shroud = true } -- Rebuild the fog that the fixture placed.
+    assert(ok, err)
+end
+
+-- The hero AI counts the hero once at the candidate hex, with its allies in range.
+local function check_tower_ai_risk()
+    local hero_ai = wesnoth.require(root .. "hero_ai.lua")
+    local tower = spawn("CP_Outer_Tower", 8, at(), nil, "neutral")
+    local hero = fighter("Vanguard", 1, at("s"))
+    local function risk(...)
+        local hex = at(...)
+        return hero_ai.test.tower_danger(hero_ai.test.context(1, hero), hex.x, hex.y)
+    end
+    same(risk("se"), 8, "A hero alone in range takes the whole pulse")
+    same(risk("s", "s", "s", "s"), 0, "A hex out of range has no tower risk")
+    creep(at("n"), 7)
+    same(risk("se"), 4, "An ally in range takes half the pulse")
+    same(risk("s"), 4, "The hero's own hex counted the hero twice")
+    creep(at("nw"), 7)
+    creep(at("ne"), 7)
+    same(risk("s", "s", "s"), 2, "Four targets share 8 damage")
+    clear()
+end
+
+-- Each tower splits its pulse evenly. The closest targets get the remainder,
+-- then the lowest x, then the lowest y. Targets out of range get nothing.
+local function check_tower_split()
+    local towers = wesnoth.require(root .. "towers.lua")
+    local center = at()
+    local function hex(id, ...)
+        local h = at(...)
+        return { id = id, x = h.x, y = h.y }
+    end
+    local inner = { type = "CP_Inner_Tower", x = center.x, y = center.y }
+    local targets = { hex("far", "n", "n"), hex("east", "ne"), hex("west", "nw"), hex("out", "s", "s", "s", "s") }
+    local shares = {}
+    for _, entry in ipairs(towers.split(inner, targets)) do shares[#shares + 1] = entry.target.id .. "=" .. entry.share end
+    same(table.concat(shares, ","), "west=6,east=5,far=5", "Split of 16 among three targets")
+    local outer = { type = "CP_Outer_Tower", x = center.x, y = center.y }
+    same(towers.share(outer, targets, "far"), 2, "Split of 8 among three targets, far target")
+    same(towers.share(outer, targets, "out"), 0, "A target out of range got a share")
+    local crowd = {}
+    for index, loc in ipairs(wesnoth.map.find { x = center.x, y = center.y, radius = 2 }) do
+        if index <= 10 then crowd[#crowd + 1] = { id = "c" .. index, x = loc.x, y = loc.y } end
+    end
+    local total, zero = 0, 0
+    for _, entry in ipairs(towers.split(outer, crowd)) do
+        total = total + entry.share
+        if entry.share == 0 then zero = zero + 1 end
+    end
+    same(total .. "/" .. zero, "8/2", "Ten targets share 8 damage")
+end
+
 local function check_grand_rally_radius()
     local overlay = wesnoth.require(root .. "aura_overlay.lua")
     for rank = 0, 5 do
@@ -900,7 +1220,8 @@ return function()
     for _, check in ipairs { check_full_profile, check_parry, check_duelist_profile, check_pyromancer, check_shieldbearer,
         check_percentages, check_archer, check_sweep_and_harvest, check_javelineer, check_intercept, check_cold_snap,
         check_guiding_light, check_item_control, check_rider, check_general, check_suppression, check_blessed_march,
-        check_migration, check_duplicates, check_hold_ground_and_command, check_grand_rally_radius } do
+        check_migration, check_duplicates, check_hold_ground_and_command, check_grand_rally_radius,
+        check_structure_damage, check_structure_order, check_tower_split, check_tower_warning, check_tower_ai_risk } do
         local ok, err = xpcall(check, debug and debug.traceback or function(e) return e end)
         if not ok then wesnoth.log("error", tostring(err)); clear() end
     end

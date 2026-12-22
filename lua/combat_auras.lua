@@ -13,6 +13,8 @@
 -- Weapon damage uses one special, because the engine adds before it multiplies:
 -- flat bonuses, then Shock, Woodland Marksman, Leadership, then Lance Charge
 -- with Winter Dread. auras.weapon_damage is the Lua mirror for splash damage.
+-- A separate special multiplies the result by 0.25 against structures. The
+-- engine rounds it down, before time of day and Slow.
 --
 -- 1.18 WFL notes: use wml_vars for WML unit variables. Lambdas with two
 -- arguments expose element members first, so all lambdas use named elements,
@@ -20,6 +22,7 @@
 -- "not" has the lowest precedence, so always put it in parentheses.
 -- Resistance formulas get no attacker or defender. Only filters see the weapons.
 
+local _ = wesnoth.textdomain("wesnoth-crownstone-pass")
 local tags = wml.tag
 local traits = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_traits.lua")
 local auras = {}
@@ -28,6 +31,9 @@ local FIELDS = { "leadership", "fortune", "blind", "dread", "formation", "guard"
 local SNAPSHOT = "cp_combat_snapshot"
 local HEAT_SPECIAL = "cp_searing_heat_"
 local ACCURACY_CAP, ACCURACY_FLOOR = 90, 20
+-- The fountain cannot take damage, so it is not in this list.
+auras.STRUCTURE_TYPES = "CP_Outer_Tower,CP_Inner_Tower,CP_Base_Tower,CP_Barracks,CP_Crownstone"
+auras.STRUCTURE_DAMAGE = 0.25
 auras.OBJECT, auras.FIELDS = OBJECT, FIELDS
 auras.HEAT_SPECIAL = HEAT_SPECIAL
 
@@ -209,6 +215,9 @@ function auras.object(unit_type)
         specials[#specials + 1] = tags.chance_to_hit { id = "cp_aura_accuracy_" .. role, active_on = role,
             add = auras.accuracy_formula(unit_type, role) }
     end
+    specials[#specials + 1] = tags.damage { id = "cp_structure_damage", name = _ "Reduced vs. structures",
+        description = _ "Deals 25% damage per strike against structures, rounded down.",
+        multiply = auras.STRUCTURE_DAMAGE, tags.filter_opponent { type = auras.STRUCTURE_TYPES } }
     return { id = OBJECT,
         tags.effect { apply_to = "attack", tags.set_specials(specials) },
         tags.effect { apply_to = "new_ability", tags.abilities(resistances()) },

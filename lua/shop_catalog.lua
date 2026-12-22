@@ -148,6 +148,7 @@ local function describe(entry)
             .. " in the two hexes next to both you and the target."
     end
     if e.control then rules[#rules + 1] = (CONTROL[e.control.kind]:gsub("$weapon", e.control.weapon)) end
+    if e.crit then rules[#rules + 1] = "Critical hits work only against heroes and creeps." end
     if e.vampirism then rules[#rules + 1] = "Vampirism works only against heroes and creeps. Only the highest vampirism applies." end
     if e.movement_points then rules[#rules + 1] = "Only the highest movement bonus from boots applies." end
     return table.concat(bonuses, "; ") .. "." .. (rules[1] and " " .. table.concat(rules, " ") or "")

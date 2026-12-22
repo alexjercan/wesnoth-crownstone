@@ -14,7 +14,7 @@ local creeps = wesnoth.require("~add-ons/wesnoth-crownstone/lua/creeps.lua")
 local ca = {}
 
 local towers = wesnoth.require("~add-ons/wesnoth-crownstone/lua/towers.lua")
-local PULSES, TOWER_RADIUS = towers.pulses, towers.RADIUS
+local TOWER_RADIUS = towers.RADIUS
 local STRUCTURES = { CP_Outer_Tower = true, CP_Inner_Tower = true, CP_Base_Tower = true,
     CP_Barracks = true, CP_Crownstone = true }
 local FOUNTAIN_RADIUS = 2
@@ -67,6 +67,14 @@ local function context(side, hero)
     for _, unit in ipairs(wesnoth.units.find_on_map { ability = "cp_tower_aura" }) do
         if wesnoth.sides.is_enemy(side, unit.side) then ctx.towers[#ctx.towers + 1] = unit end
     end
+    -- Allied heroes and creeps share each enemy tower pulse with this hero.
+    ctx.pulse_targets = {}
+    for _, unit in ipairs(wesnoth.units.find_on_map {}) do
+        if (unit.variables.cp_hero or unit.variables.cp_lane) and unit.id ~= hero.id and not unit.status.invulnerable
+            and not wesnoth.sides.is_enemy(side, unit.side) then
+            ctx.pulse_targets[#ctx.pulse_targets + 1] = unit
+        end
+    end
     local visible = wesnoth.units.find_on_map { wml.tag.filter_vision { side = side, visible = true } }
     table.sort(visible, function(a, b) return a.id < b.id end)
     for _, unit in ipairs(visible) do
@@ -81,12 +89,17 @@ local function context(side, hero)
     return ctx
 end
 
--- The strongest enemy tower pulse at a hex. Pulses hit at the start of the tower's army turn.
+-- The largest share of an enemy tower pulse at a hex, with the allies where
+-- they are now. Pulses hit at the start of the tower's army turn.
 local function tower_danger(ctx, x, y, ignore)
     local worst = 0
     for _, tower in ipairs(ctx.towers) do
         if (not ignore or tower.id ~= ignore.id) and distance(x, y, tower.x, tower.y) <= TOWER_RADIUS then
-            worst = math.max(worst, PULSES[tower.type] or 0)
+            local targets = { { id = "cp_ai_hex", x = x, y = y } }
+            for _, unit in ipairs(ctx.pulse_targets) do
+                if unit.x ~= x or unit.y ~= y then targets[#targets + 1] = unit end
+            end
+            worst = math.max(worst, towers.share(tower, targets, "cp_ai_hex"))
         end
     end
     return worst
@@ -106,6 +119,9 @@ local function hero_threat(ctx, x, y, ignore)
     end
     return total
 end
+
+-- Read-only helpers for tests/combat_rules.lua.
+ca.test = { context = context, tower_danger = tower_danger }
 
 local function danger(ctx, x, y, ignore)
     return tower_danger(ctx, x, y, ignore) + hero_threat(ctx, x, y, ignore)
