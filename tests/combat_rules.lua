@@ -69,6 +69,10 @@ local function towers_share_count(tower)
 end
 local function lost(unit) return 1000 - unit.hitpoints end
 
+-- A lane creep of the tower's team 2 hexes south of a tower at at("s"). Heroes
+-- deal 25% damage to a guarded tower.
+local function guard(tower) return creep(at("s", "s", "s"), tower.side) end
+
 -- Full basic attack profile -------------------------------------------------
 
 local function check_full_profile()
@@ -924,8 +928,8 @@ local function check_hold_ground_and_command()
 end
 
 -- Grand Rally ranks 0-5 give radius 1, 2, 3, 4, 5, 5 in the rule, the forecast and the overlay.
--- Heroes and creeps deal 25% of their weapon damage to towers, rounded down per
--- strike. Barracks and the Crownstone take full damage. Critical hits and
+-- Heroes deal 25% of their weapon damage to a guarded tower and creeps to every
+-- tower, rounded down per strike. Barracks and the Crownstone take full damage. Critical hits and
 -- vampirism do not work against any structure.
 local function has_structure_special(unit)
     for special in wml.child_range(unit.attacks[1].specials, "damage") do
@@ -942,6 +946,7 @@ local function check_structure_damage()
         local structure_type, damage, expected = table.unpack(case)
         local structure = spawn(structure_type, 7, at("s"), nil, "neutral")
         resist(structure)
+        guard(structure)
         -- A physical hero, a magical hero and a creep.
         for _, attacker in ipairs { fighter("Duelist", 2, at()), fighter("Pyromancer", 2, at("ne")),
             fighter(CREEP, 8, at("n", "n"), nil, true, "creep") } do
@@ -956,6 +961,7 @@ local function check_structure_damage()
     local tower = spawn("CP_Outer_Tower", 7, at("s"), nil, "neutral")
     resist(tower)
     hp(tower, 1000)
+    guard(tower)
     weapon(hero, 10, 2)
     equip(hero, "blade")
     local _, _, strike = wesnoth.simulate_combat(hero, 1, tower)
@@ -971,6 +977,7 @@ local function check_structure_damage()
     tower = spawn("CP_Base_Tower", 7, at("s"), nil, "neutral")
     resist(tower)
     hp(tower, 1000)
+    guard(tower)
     weapon(hero, 3, 2)
     _, _, strike = wesnoth.simulate_combat(hero, 1, tower)
     same(strike.damage, 1, "A quarter of 3 must forecast at least 1 damage")
@@ -1004,6 +1011,7 @@ local function check_structure_damage()
     tower = spawn("CP_Outer_Tower", 7, at("s"), nil, "neutral")
     resist(tower)
     hp(tower, 1000)
+    guard(tower)
     weapon(hero, 20, 2)
     equip(hero, "keen-fang", "siphon-vial")
     hero.hitpoints = 500
@@ -1063,6 +1071,7 @@ local function check_structure_damage()
         tower = spawn("CP_Outer_Tower", 7, at("s"), nil, "neutral")
         resist(tower)
         hp(tower, 1000)
+        guard(tower)
         local rolls = crit_rolls(1, function() attack(hero, tower) end)
         same(lost(tower) .. "/" .. rolls, "10/0", label .. " against a tower: HP loss/critical rolls")
         tower.hitpoints = 5
@@ -1103,6 +1112,88 @@ local function check_structure_damage()
     clear()
 end
 
+-- Hero weapons deal 25% damage to a tower while a hero or lane creep of its team
+-- is on the map within 3 hexes of it, and full damage otherwise. Creeps always
+-- deal 25%. Enemies, structures, camp creeps and fallen heroes do not guard.
+local function check_tower_exposure()
+    local tower, hero, lane
+    local function setup()
+        hero = fighter("Duelist", 2, at())
+        weapon(hero, 8, 3)
+        lane = fighter(CREEP, 8, at("s", "se"), nil, true, "creep")
+        weapon(lane, 8, 3)
+        tower = spawn("CP_Outer_Tower", 7, at("s"), nil, "neutral")
+        resist(tower)
+        hp(tower, 1000)
+    end
+    local function strikes(label, hero_damage, creep_damage)
+        local _, _, strike = wesnoth.simulate_combat(hero, 1, tower)
+        same(strike.damage, hero_damage, label .. ": hero forecast")
+        _, _, strike = wesnoth.simulate_combat(lane, 1, tower)
+        same(strike.damage, creep_damage, label .. ": creep forecast")
+    end
+    local function live(label, hero_damage)
+        local before = lost(tower)
+        local log = attack(hero, tower)
+        same(list(log.attacker) .. "/" .. (lost(tower) - before),
+            string.format("%d,%d,%d/%d", hero_damage, hero_damage, hero_damage, 3 * hero_damage), label .. ": hero strikes")
+        hero.attacks_left = 1
+    end
+    -- A tower with no defender: hero 8, creep 2.
+    setup()
+    strikes("Exposed", 8, 2)
+    live("Exposed", 8)
+    local log = attack(lane, tower)
+    same(list(log.attacker), "2,2,2", "Exposed: creep strikes")
+    -- An allied lane creep at distance 3 guards the tower, also with no moves or attacks left.
+    local defender = creep(at("s", "s", "s", "s"), 7)
+    defender.moves, defender.attacks_left = 0, 0
+    strikes("Guarded by a lane creep at distance 3", 2, 2)
+    live("Guarded by a lane creep", 2)
+    -- The last defender dies: the tower is exposed again.
+    defender:erase()
+    strikes("Defender died", 8, 2)
+    -- An allied hero from a player side guards the tower.
+    defender = spawn("Vanguard", 1, at("s", "s", "s"))
+    strikes("Guarded by an allied hero", 2, 2)
+    -- The defender moves out to distance 4.
+    defender:to_map(at("s", "s", "s", "s", "s").x, at("s", "s", "s", "s", "s").y)
+    strikes("Defender at distance 4", 8, 2)
+    defender:erase()
+    -- These units do not guard the tower.
+    local others = {
+        spawn("Vanguard", 2, at("sw")), creep(at("se"), 8),
+        spawn("CP_Inner_Tower", 7, at("s", "s", "s"), nil, "neutral"),
+    }
+    local camp = creep(at("s", "sw"), 7)
+    camp.variables.cp_camp = "test_camp"
+    others[#others + 1] = camp
+    strikes("Enemies, towers and camp creeps", 8, 2)
+    -- The usual modifiers apply to full damage: item damage, then Slow.
+    equip(hero, "blade")
+    strikes("Exposed with a blade", 10, 2)
+    hero.status.slowed = true
+    strikes("Exposed with a blade and Slow", 5, 2)
+    hero.status.slowed = false
+    -- A fallen hero is off the map. Its recall-list copy does not guard.
+    local fallen = spawn("Vanguard", 7, at("s", "s", "s", "s"))
+    fallen:to_recall()
+    strikes("Fallen hero", 10, 2)
+    fallen:erase()
+    clear()
+    -- Barracks and the Crownstone take full damage from heroes and creeps, guarded or not.
+    for _, structure_type in ipairs { "CP_Barracks", "CP_Crownstone" } do
+        setup()
+        tower:erase()
+        tower = spawn(structure_type, 7, at("s"), nil, "neutral")
+        resist(tower)
+        strikes(structure_type .. " unguarded", 8, 8)
+        guard(tower)
+        strikes(structure_type .. " guarded", 8, 8)
+        clear()
+    end
+end
+
 -- The quarter rounds down before time of day and Slow. The engine then rounds
 -- time of day and Slow to the nearest value, with ties toward the base damage.
 local function check_structure_order()
@@ -1129,6 +1220,7 @@ local function check_structure_order()
         local tower = spawn("CP_Outer_Tower", 7, at("s"), nil, "neutral")
         resist(tower)
         hp(tower, 1000)
+        guard(tower)
         _, _, strike = wesnoth.simulate_combat(hero, 1, tower)
         same(strike.damage, expected, label .. " forecast against a tower")
         local log = attack(hero, tower)
@@ -1303,7 +1395,7 @@ return function()
         check_percentages, check_archer, check_sweep_and_harvest, check_javelineer, check_intercept, check_cold_snap,
         check_guiding_light, check_item_control, check_rider, check_general, check_suppression, check_blessed_march,
         check_migration, check_duplicates, check_hold_ground_and_command, check_grand_rally_radius,
-        check_structure_damage, check_structure_order, check_tower_split, check_tower_warning, check_tower_ai_risk } do
+        check_structure_damage, check_tower_exposure, check_structure_order, check_tower_split, check_tower_warning, check_tower_ai_risk } do
         local ok, err = xpcall(check, debug and debug.traceback or function(e) return e end)
         if not ok then wesnoth.log("error", tostring(err)); clear() end
     end

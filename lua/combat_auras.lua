@@ -14,7 +14,9 @@
 -- flat bonuses, then Shock, Woodland Marksman, Leadership, then Lance Charge
 -- with Winter Dread. auras.weapon_damage is the Lua mirror for splash damage.
 -- Against towers, cp_structure_damage replaces the offense special and applies
--- max(1, cp_full / 4) before time of day and Slow.
+-- max(1, cp_full / 4) before time of day and Slow. A hero deals that only to a
+-- guarded tower (auras.GUARDED_FORMULA). Against an exposed tower, cp_tower_exposed
+-- applies cp_full.
 --
 -- 1.18 WFL notes: use wml_vars for WML unit variables. Lambdas with two
 -- arguments expose element members first, so all lambdas use named elements,
@@ -22,6 +24,7 @@
 -- "not" has the lowest precedence, so always put it in parentheses.
 -- Resistance formulas get no attacker or defender. Only filters see the weapons.
 
+local _ = wesnoth.textdomain "wesnoth-crownstone-pass"
 local tags = wml.tag
 local traits = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_traits.lua")
 local auras = {}
@@ -34,6 +37,15 @@ auras.STRUCTURE_TYPES = "CP_Outer_Tower,CP_Inner_Tower,CP_Barracks_Gate,CP_Base_
 auras.TOWER_TYPES = "CP_Outer_Tower,CP_Inner_Tower,CP_Barracks_Gate,CP_Base_Tower"
 -- Weapons deal this part of their damage to towers. Barracks and the Crownstone take full damage.
 auras.STRUCTURE_DAMAGE = 0.25
+-- Hero weapons deal full damage to a tower without a defender in this radius.
+auras.GUARD_RADIUS = 3
+-- Unit filter formula for a tower: a hero or lane creep allied to it is on the
+-- map within GUARD_RADIUS. Fallen heroes are off the map. Structures and camp
+-- creeps do not count.
+auras.GUARDED_FORMULA = string.format("(size(filter(filter(map(locations_in_radius(cp_tl, %d), 'cp_l', "
+    .. "unit_at(cp_l)), 'cp_u', cp_u != null()), 'cp_d', (cp_d.wml_vars.cp_hero or (cp_d.wml_vars.cp_lane "
+    .. "and (not cp_d.wml_vars.cp_camp))) and (not enemy_of(cp_ts, cp_d.side_number)))) > 0 "
+    .. "where cp_tl = loc, cp_ts = side_number)", auras.GUARD_RADIUS)
 auras.OBJECT, auras.FIELDS = OBJECT, FIELDS
 
 local function var(source, name)
@@ -190,28 +202,47 @@ end
 
 function auras.object(unit_type)
     local specials = { mode = "append" }
+    local hero = unit_type:match("^CP_Hero_") ~= nil
     local not_tower = tags.filter_opponent { tags["not"] { type = auras.TOWER_TYPES } }
     local is_tower = tags.filter_opponent { type = auras.TOWER_TYPES }
+    local guarded = tags.filter_opponent { type = auras.TOWER_TYPES, formula = auras.GUARDED_FORMULA }
+    local exposed = tags.filter_opponent { type = auras.TOWER_TYPES, tags["not"] { formula = auras.GUARDED_FORMULA } }
+    -- An empty name_inactive hides the label when no tower is the opponent.
+    local labels = {
+        cp_structure_damage = { name = _ "Guarded (25%)", name_inactive = "",
+            description = _ "A hero or lane creep of the tower's team is within 3 hexes of it. Deals 25% damage per strike, at least 1." },
+        cp_tower_exposed = { name = _ "Exposed (100%)", name_inactive = "",
+            description = _ "No hero or lane creep of the tower's team is within 3 hexes of it. Deals full damage." },
+    }
     for _, role in ipairs { "offense", "defense" } do
-        local function add_damage(id, tower)
-            local opponent = tower and is_tower or (role == "offense" and not_tower or nil)
+        local function add_damage(id, tower, opponent)
+            opponent = opponent or (tower and is_tower or (role == "offense" and not_tower or nil))
+            local label = hero and labels[id] or {}
             if role == "offense" and unit_type == "CP_Hero_Archer" then
                 for _, forest in ipairs { true, false } do
                     local location = tags.filter_location { terrain = traits.woodcraft_terrain }
                     specials[#specials + 1] = tags.damage { id = id, active_on = role,
+                        name = label.name, name_inactive = label.name_inactive, description = label.description,
                         add = auras.damage_formula(unit_type, role, forest, tower),
                         tags.filter_self { forest and location or tags["not"] { location } },
                         opponent }
                 end
             else
                 specials[#specials + 1] = tags.damage { id = id, active_on = role,
+                    name = label.name, name_inactive = label.name_inactive, description = label.description,
                     add = auras.damage_formula(unit_type, role, false, tower),
                     opponent }
             end
         end
         add_damage("cp_aura_damage_" .. role, false)
-        -- No name, so the special stays hidden in the sidebar.
-        if role == "offense" then add_damage("cp_structure_damage", true) end
+        -- Creeps keep the quarter against every tower, unnamed so it stays hidden.
+        -- Heroes deal it only to a guarded tower and full damage to an exposed one.
+        if role == "offense" and hero then
+            add_damage("cp_structure_damage", true, guarded)
+            add_damage("cp_tower_exposed", false, exposed)
+        elseif role == "offense" then
+            add_damage("cp_structure_damage", true)
+        end
         specials[#specials + 1] = tags.chance_to_hit { id = "cp_aura_accuracy_" .. role, active_on = role,
             add = auras.accuracy_formula(unit_type, role) }
     end
