@@ -319,35 +319,46 @@ local function check_inspect_attributes()
     a = inspect.attributes(unit)
     assert(a.item_recovery == 4 and a.ally_heal == 2 and not a.cleanse)
     local original, viewing = gui.show_dialog, wesnoth.interface.get_viewing_side
-    local show_count = 0
+    local show_count, slots, skills = 0, 3, 1
     gui.show_dialog = function(cfg)
-        local count, labels = 0, {}
+        local count, cards, labels = 0, 0, {}
         local function visit(node, kind)
             if node.linked_group == "inventory_slot" then count = count + 1 end
+            if node.linked_group == "skill_card" then cards = cards + 1 end
             if kind == "label" and node.label then labels[#labels + 1] = tostring(node.label) end
             local columns
             for _, child in ipairs(node) do
                 if child[1] == "row" and (kind == "grid" or kind == "definition") then
                     columns = columns or #child[2]
                     assert(#child[2] == columns, "Inspect GUI2 grid has inconsistent columns")
+                    assert(columns <= 4, "Inspect put too many cells in one row")
                 end
                 visit(child[2], child[1])
             end
         end
         visit(cfg)
-        assert(count == 3, "Inspect did not show all three inventory slots")
+        assert(count == slots, "Inspect showed the wrong number of inventory slots")
+        assert(cards == skills, "Inspect showed the wrong number of skill cards")
         local text = table.concat(labels, "\n")
         local function has(needle) return text:find(needle, 1, true) ~= nil end
-        assert(not has("Critical damage") and has("Combat resistances") and has("0%"),
+        assert(not has("Critical damage") and has("Combat resistances") and has("0%")
+                and has("Terrain defense") and has("Shallow water"),
             "Inspect should omit the fixed multiplier but keep zero resistances")
-        if show_count == 0 then
-            assert(has("Combat attributes") and has("Critical chance") and has("45%")
-                and has("Vampirism") and has("25%") and has("Self recovery here"))
+        if slots == 0 then
+            assert(has("Glancing Blows"), "Inspect lost a creep ability")
+            assert(not has("Learned skills") and not has("Inventory") and not has("Recovery"),
+                "Inspect showed hero sections for a creep")
+        elseif skills == 5 then
+            assert(has("Learned skills"))
+        elseif show_count == 0 then
+            assert(has("critical hit chance") and has("+45%") and has("vampirism") and has("+25%")
+                and has("Recovery") and has("+3 HP"), "Inspect lost a hero attribute")
+            assert(not has("Item critical hit"), "Inspect repeated a bonus as a weapon special")
             assert(has("Iron Constitution 2") and has("Iron Constitution 2") and has("Crownbreaker"),
                 "Inspect did not show the current learned rank or full inventory")
         else
-            assert(not has("Combat attributes") and not has("Critical chance") and not has("Vampirism")
-                and not has("Self recovery here") and has("No skills learned yet."),
+            assert(not has("critical hit chance") and not has("vampirism")
+                and not has("Recovery") and has("No skills learned yet."),
                 "Inspect displayed zero stats, or showed hidden enemy recovery")
         end
         show_count = show_count + 1
@@ -360,16 +371,46 @@ local function check_inspect_attributes()
         local enemy = spawn("Archer", 2, at("s"))
         wesnoth.sides.remove_fog(1, { unit.loc, enemy.loc }, true)
         inspect.show(unit, shop, 3)
+        skills = 0
         inspect.show(enemy, shop)
         assert(show_count == 2, "Visible enemy or allied Inspect did not open")
+        local creep = wesnoth.units.create { type = "CP_SW_Creep_1", side = 1, random_traits = false }
+        wesnoth.units.to_map(creep, at("n").x, at("n").y)
+        slots = 0
+        inspect.show(creep, shop)
+        creep:erase()
+        for _, branch in ipairs(wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_progression.lua").catalog[unit.type].branches) do
+            buy(unit, branch.id, 1)
+        end
+        slots, skills = 3, 5
+        inspect.show(unit, shop, 3)
+        assert(show_count == 4, "Creep or five-skill Inspect did not open")
         for _, side in ipairs(wesnoth.sides.find {}) do
             if not wesnoth.sides.is_enemy(1, side.side) then side:place_fog({}, true) end
         end
         inspect.show(enemy, shop)
-        assert(show_count == 2, "Inspect exposed a fogged enemy")
+        assert(show_count == 4, "Inspect exposed a fogged enemy")
     end)
     gui.show_dialog, wesnoth.interface.get_viewing_side = original, viewing
     assert(ok, err)
+    clear()
+end
+
+-- The terrain table must show the engine's defense, with Evasion included.
+local function check_inspect_terrain()
+    local inspect = wesnoth.require("~add-ons/wesnoth-crownstone/lua/inspect_unit.lua")
+    local function defenses(unit)
+        local result = {}
+        for _, entry in ipairs(inspect.terrain_defense(unit)) do result[tostring(entry.name)] = entry.defense or "none" end
+        return result
+    end
+    local unit = spawn("Duelist", 1, at())
+    local before = defenses(unit)
+    assert(before.Flat == 40 and before.Forest == 30 and before["Shallow water"] == 30, "Wrong Duelist terrain defense")
+    buy(unit, "evasion", 2)
+    for name, value in pairs(defenses(unit)) do assert(value == 50, "Evasion 2 is not in the defense for " .. name) end
+    local rider = wesnoth.units.create { type = "Cavalryman", side = 1, random_traits = false }
+    assert(defenses(rider).Mountains == "none" and defenses(rider).Flat == 40, "Wrong impassable terrain entry")
     clear()
 end
 
@@ -893,6 +934,7 @@ return function()
     check_stacked_mend()
     check_hero_effect_icons()
     check_inspect_attributes()
+    check_inspect_terrain()
     check_inspect_aura_visibility()
     fixture.finish()
 end

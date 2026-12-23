@@ -149,4 +149,10 @@ Equipped items appear in the bottom icon row of the unit panel, not on the map. 
 
 Saved inventories with removed items get the item that replaced them, such as Cloak for Ward Bead or Harvest Bow for Siege Bow. Replays recorded with an old catalog require the old add-on version.
 
-Right-click a visible unit, including an opponent, and select **Inspect Unit**. The dialog shows current stats, terrain defense on its hex, and resistances when attacking or defending. For a hero, it also shows all three equipment slots and item effects. This does not change the match. The weapon lines show base damage and strikes; use the attack forecast for a specific target.
+Right-click a visible unit, including an opponent, and select **Inspect Unit**. The top row shows its current stats and its terrain defense on its hex. Below it are three columns:
+
+- Attacks, recovery and active effects. The attack lines show damage and strikes before target effects; use the attack forecast for a specific target. Recovery on its hex shows only for your heroes and allied heroes.
+- Terrain defense: its current defense on each common terrain, with skills such as Evasion included. `--` means that it cannot enter the terrain.
+- Combat resistances when attacking and defending.
+
+For a hero, the bottom rows show its learned skills and its three equipment slots. Hover over a card for the full text. This does not change the match.

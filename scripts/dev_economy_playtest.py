@@ -382,8 +382,8 @@ def _wire_utility_slot_hooks(addon: Path) -> None:
         '        local description = item and item.effect_text\n'
         '        local tip = description or _ "Empty slot"\n'
         '        if item and item.duplicate_note then tip = tip .. "\\n" .. item.duplicate_note end\n'
-        '        cells[i] = card(item and item.image or "misc/blank-hex.png", item and bold(item.name) or tint("--", "#999999"),\n'
-        '            description, tip, "inventory_slot", 28, 99)\n'
+        '        cells[i] = card(item and item.image, item and bold(item.name) or tint(_ "Empty slot", "#999999"),\n'
+        '            description, tip, "inventory_slot")\n'
         "    end\n"
         '    return card_section(_ "Inventory", cells)\n'
         "end\n",
@@ -405,12 +405,12 @@ def _wire_utility_slot_hooks(addon: Path) -> None:
         "            local tag = i == 4\n"
         "                and ('<span size=\"small\" color=\"#9ce7c9\" weight=\"bold\">' .. escape(_ \"Utility Slot\") .. '</span>\\n')\n"
         "                or ('<span size=\"small\" color=\"#aab9b5\">' .. escape(vformat(_ \"General $n\", { n = i })) .. '</span>\\n')\n"
-        '            title = tag .. (item and bold(item.name) or tint(i == 4 and _ "Utility only" or "--", "#999999"))\n'
+        '            title = tag .. (item and bold(item.name) or tint(i == 4 and _ "Utility only" or _ "Empty slot", "#999999"))\n'
         "        else\n"
-        '            title = item and bold(item.name) or tint("--", "#999999")\n'
+        '            title = item and bold(item.name) or tint(_ "Empty slot", "#999999")\n'
         "        end\n"
-        '        cells[i] = card(item and item.image or "misc/blank-hex.png", title,\n'
-        '            description, tip, "inventory_slot", utility_mode and 20 or 28, utility_mode and 80 or 99)\n'
+        '        cells[i] = card(item and item.image, title,\n'
+        '            description, tip, "inventory_slot")\n'
         "    end\n"
         '    return card_section(utility_mode and _ "Inventory (3 General + Utility)" or _ "Inventory", cells)\n'
         "end\n",
