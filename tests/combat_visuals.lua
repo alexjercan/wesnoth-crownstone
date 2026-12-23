@@ -82,8 +82,14 @@ local function check_creep_animations()
             local specials = wml.get_child(wml.get_child(unit.__cfg, "attack"), "specials") or {}
             assert(#specials == 1 and specials[1][1] == "damage"
                 and specials[1][2].id == "cp_creep_hero_damage", "Inherited stock weapon specials on " .. id)
-            assert(not wml.get_child(cfg, "variation") and not wml.get_child(cfg, "abilities")
-                and not wml.get_child(cfg, "trait"), "Inherited stock variants or abilities on " .. id)
+            assert(not wml.get_child(cfg, "variation") and not wml.get_child(cfg, "trait"),
+                "Inherited stock variants on " .. id)
+            -- Only the Glancing Blows entry, no stock abilities.
+            local abilities = {}
+            for ability in wml.child_range(cfg, "abilities") do
+                for i = 1, #ability do abilities[#abilities + 1] = ability[i][2].id end
+            end
+            assert(table.concat(abilities, ",") == "cp_creep_glancing", "Inherited stock abilities on " .. id)
             local weapon = unit.attacks[1].name
             local stock_cfg = type_cfg(stock)
             assert(cfg.die_sound and cfg.die_sound == stock_cfg.die_sound, "Wrong death sound for " .. id)

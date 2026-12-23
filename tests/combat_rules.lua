@@ -1222,6 +1222,62 @@ local function check_tower_exposure()
     clear()
 end
 
+-- Towers and lane creeps explain their damage rules in the ability list. Other
+-- units get no such entry, and weapons show no damage-reduction special.
+local function check_damage_notes()
+    local function abilities(type_id)
+        local unit_type = wesnoth.unit_types[type_id]
+        assert(unit_type, "Unknown unit type " .. type_id)
+        local set = {}
+        for _, id in ipairs(unit_type.abilities) do set[id] = true end
+        return set
+    end
+    local creeps = {}
+    for _, team in ipairs { "SW", "NE" } do
+        for tier = 0, 2 do
+            creeps[#creeps + 1] = string.format("CP_%s_Creep_%d", team, tier)
+            creeps[#creeps + 1] = string.format("CP_%s_Ranged_%d", team, tier)
+        end
+    end
+    local towers_list = { "CP_Outer_Tower", "CP_Inner_Tower", "CP_Barracks_Gate", "CP_Base_Tower" }
+    for _, id in ipairs(towers_list) do
+        local set = abilities(id)
+        assert(set.cp_tower_guard and set.cp_tower_aura and set.cp_structure_recovery, id .. " abilities")
+        assert(not set.cp_creep_glancing, id .. " has the creep entry")
+    end
+    for _, id in ipairs(creeps) do
+        local set, count = abilities(id), 0
+        for _ in pairs(set) do count = count + 1 end
+        -- Only this entry: the stock abilities of the undead creeps stay removed.
+        assert(set.cp_creep_glancing and count == 1, id .. " abilities")
+    end
+    local others = { "CP_Barracks", "CP_Crownstone", "CP_Fountain", "CP_Camp_Goblin", "CP_Camp_Bat",
+        "CP_Camp_Wolf", "CP_Camp_Gryphon" }
+    for _, unit_type in pairs(wesnoth.unit_types) do
+        if tostring(unit_type.id):match("^CP_Hero_") then others[#others + 1] = unit_type.id end
+    end
+    for _, id in ipairs(others) do
+        local set = abilities(id)
+        assert(not set.cp_tower_guard and not set.cp_creep_glancing, id .. " has a damage entry")
+    end
+    -- Live units on both teams, and no named damage special on their weapons.
+    for side, team in ipairs { "SW", "NE" } do
+        local tower = spawn("CP_Outer_Tower", 6 + side, at("s"), nil, "neutral")
+        assert(tower:matches { ability = "cp_tower_guard" }, team .. " tower lacks the entry")
+        for i, id in ipairs { string.format("CP_%s_Creep_2", team), string.format("CP_%s_Ranged_2", team) } do
+            local unit = creep(at(i == 1 and "n" or "ne"), 6 + side)
+            unit:transform(id)
+            assert(unit:matches { ability = "cp_creep_glancing" }, id .. " lacks the entry")
+            for _, attack in ipairs(unit.attacks) do
+                for _, special in ipairs(attack.specials) do
+                    same(special[2].name, nil, id .. " shows a weapon special")
+                end
+            end
+        end
+        clear()
+    end
+end
+
 -- The quarter rounds down before time of day and Slow. The engine then rounds
 -- time of day and Slow to the nearest value, with ties toward the base damage.
 local function check_structure_order()
@@ -1423,7 +1479,7 @@ return function()
         check_percentages, check_archer, check_sweep_and_harvest, check_javelineer, check_intercept, check_cold_snap,
         check_guiding_light, check_item_control, check_rider, check_general, check_suppression, check_blessed_march,
         check_migration, check_duplicates, check_hold_ground_and_command, check_grand_rally_radius,
-        check_structure_damage, check_tower_exposure, check_structure_order, check_tower_split, check_tower_warning, check_tower_ai_risk } do
+        check_structure_damage, check_tower_exposure, check_damage_notes, check_structure_order, check_tower_split, check_tower_warning, check_tower_ai_risk } do
         local ok, err = xpcall(check, debug and debug.traceback or function(e) return e end)
         if not ok then wesnoth.log("error", tostring(err)); clear() end
     end
