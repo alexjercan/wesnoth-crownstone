@@ -27,6 +27,7 @@
 local _ = wesnoth.textdomain "wesnoth-crownstone-pass"
 local tags = wml.tag
 local traits = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_traits.lua")
+local towers = wesnoth.require("~add-ons/wesnoth-crownstone/lua/towers.lua")
 local auras = {}
 local OBJECT = "cp_combat_auras"
 local FIELDS = { "leadership", "fortune", "blind", "dread", "formation", "guard", "rime", "beacon", "intercept" }
@@ -37,8 +38,8 @@ auras.STRUCTURE_TYPES = "CP_Outer_Tower,CP_Inner_Tower,CP_Barracks_Gate,CP_Base_
 auras.TOWER_TYPES = "CP_Outer_Tower,CP_Inner_Tower,CP_Barracks_Gate,CP_Base_Tower"
 -- Weapons deal this part of their damage to towers. Barracks and the Crownstone take full damage.
 auras.STRUCTURE_DAMAGE = 0.25
--- Hero weapons deal full damage to a tower without a defender in this radius.
-auras.GUARD_RADIUS = 3
+-- Hero weapons deal full damage to a tower without a defender in its aura radius.
+auras.GUARD_RADIUS = towers.RADIUS
 -- Unit filter formula for a tower: a hero or lane creep allied to it is on the
 -- map within GUARD_RADIUS. Fallen heroes are off the map. Structures and camp
 -- creeps do not count.
