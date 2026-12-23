@@ -29,7 +29,7 @@ The main smoke test runs `tests/combat_forecast.lua`, `tests/combat_rules.lua`, 
 | Item | Proof | Status |
 | --- | --- | --- |
 | Full basic attack profile | `rules: check_full_profile`: 2-, 3-, 5- and 6-strike weapons, offense and retaliation. Each strike rolls the same crit and drains the same amount. Distinct extra-strike items add; a second Twinfang does not. Physical items do not change magical weapons, and the reverse. | Pass |
-| Parry | `rules: check_parry`: a miss gives one extra strike with normal hit and crit, at rank 1 and 4, both directions. No Parry on a landed strike, a ranged attacker, a target without a melee reply, or a dead foe. `rules: check_duelist_profile`: terrain 30%, flat 40%, Evasion 40/50/60/70%, no new passable terrain. | Pass |
+| Parry | `rules: check_parry`: a miss gives one extra strike with normal hit and crit, at rank 1 and 4, both directions. No Parry on a landed strike, a ranged attacker, a target without a melee reply, or a dead foe. `rules: check_duelist_profile`: flat 40%, all other passable terrain and mixed hexes 30%, also after an old save loads, Evasion 40/50/60/70%, no new passable terrain. | Pass |
 | Sustain and temporary buffs | `scenario_smoke.lua` restoration fixture: Radiant Mend and Frost Mend heal 2/4/6/8, rank 4 cleanses, overlap and same-side cases. `shop_regression.lua`: stacked heals and item-only recovery. No global heal cap. | Pass |
 | Scaled Pyromancer | `rules: check_pyromancer`: Flame Mastery on all strikes, Searing Heat before the first landed strike, magical resistance -20% on offense and defense, no mark from splash, Fireburst only on offense, Burn 6+6 from 10 damage at rank 4, also 6+6 on a critical hit, stored ticks do not change. The per-level damage table at levels 0/6/11/20 is a balance task. | Pass; balance table needs playtest |
 | Duelist power curve | Profiles are checked in `check_duelist_profile` and `check_full_profile`. Kill probability and item timing by level need live play. | Needs playtest |
@@ -57,7 +57,7 @@ The main smoke test runs `tests/combat_forecast.lua`, `tests/combat_rules.lua`, 
 ## Decisions
 
 - Legacy hero mode is removed. Heroes from older saves get their XP back.
-- Mixed terrain such as forest on grass uses the best defense of its parts. A rank-0 Duelist gets 40% there.
+- The Duelist's 30% on non-flat terrain is a cap. A rank-0 Duelist gets 30% on mixed hexes such as forest on grass, a ford or a bridge. Decorations on flat keep 40%. For the other smallfoot heroes, mixed terrain uses the best defense of its parts.
 - Shield Lock and Reserve Orders each keep a pool. The pools add up. Damage uses Reserve Orders first, then Shield Lock.
 - The assist pool remainder goes to the lowest side numbers. A dead helper gets its XP on respawn. The test fixture has two heroes per team, so the three-way split has no test.
 - The economy playtest variant "main" keeps its 70/30 split and turns off the live pool.

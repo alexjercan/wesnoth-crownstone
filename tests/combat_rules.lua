@@ -140,18 +140,65 @@ local function check_parry()
 end
 
 local function check_duelist_profile()
-    local terrain = { "Gg", "Mm", "Hh", "Ss", "Ww", "Hh^Fp", "Uu", "Aa", "Ds", "Ch", "Tb", "Wwr" }
+    local flat = { "Gg", "Re", "Rr", "Rrc", "Urb", "Gg^Efm", "Rr^Es", "Gg^Qhh" }
+    -- Pure terrain, then mixed hexes: the flat part does not raise the defense.
+    local rough = { "Mm", "Hh", "Ss", "Ww", "Uu", "Aa", "Ds", "Ch", "Tb", "Wwr",
+        "Gg^Fds", "Gg^Fp", "Gg^Fet", "Rb^Fdw", "Gg^Qhhf", "Hh^Fp", "Gg^Vh", "Gg^Tf", "Rr^Dr", "Wwf", "Ww^Bw|", "Uh" }
+    local function check(hero, rank, label)
+        for _, code in ipairs(flat) do
+            same(hero:defense_on(code), rank == 0 and 40 or 30 + 10 * rank, label .. " defense on " .. code)
+        end
+        for _, code in ipairs(rough) do
+            same(hero:defense_on(code), 30 + 10 * rank, label .. " defense on " .. code)
+        end
+        -- Every hex of the loaded map: only the flat movement type gives 40%.
+        for _, loc in ipairs(wesnoth.map.find {}) do
+            local code = wesnoth.current.map[loc]
+            if hero:movement_on(code) <= 20 then
+                local defense = hero:defense_on(code)
+                assert(defense == 30 + 10 * rank or rank == 0 and defense == 40 and not code:match("%^F")
+                    and code:match("^[GRU]"), label .. " defense on map hex " .. code .. " is " .. defense)
+            end
+        end
+        assert(hero:movement_on("Qxua") > 20, label .. " can enter impassable terrain")
+        same(hero:movement_on("Gg^Fds") .. "/" .. hero:movement_on("Mm") .. "/" .. hero:movement_on("Ww"), "2/3/3",
+            label .. " movement costs")
+    end
     for rank = 0, 4 do
         local hero = spawn("Duelist", 1, at())
         if rank > 0 then buy(hero, "evasion", rank) end
-        for _, code in ipairs(terrain) do
-            same(hero:defense_on(code), rank == 0 and (code == "Gg" and 40 or 30) or 30 + 10 * rank,
-                "Duelist defense at rank " .. rank .. " on " .. code)
-        end
-        -- Mixed terrain uses the best defense of its parts, so forest on grass counts as flat.
-        same(hero:defense_on("Gg^Fds"), rank == 0 and 40 or 30 + 10 * rank, "Duelist defense on forest on grass")
-        assert(hero:movement_on("Qxua") > 20, "Evasion made impassable terrain passable")
+        check(hero, rank, "Duelist rank " .. rank)
         clear()
+    end
+    -- The native forecast: a 70% hit chance on forest on grass.
+    local hex, foe = at(), spawn("Vanguard", 2, at("s"))
+    local duelist, code = spawn("Duelist", 1, hex), wesnoth.current.map[hex]
+    wesnoth.current.map[hex] = "Gg^Fds"
+    local chance = forecast(foe, duelist).a_cth
+    wesnoth.current.map[hex] = code
+    same(chance, 70, "Hit chance against a Duelist in a forest on grass")
+    clear()
+    -- A save from before the cap stores the old values in the unit.
+    local gameplay_rules = wml.variables.cp_rules
+    for _, rank in ipairs { 0, 2 } do
+        local source = spawn("Duelist", 1, at())
+        if rank > 0 then buy(source, "evasion", rank) end
+        source.variables.cp_hero_rank = rank -- buy() adds levels without their skills.
+        local cfg = source.__cfg
+        local defense = wml.get_child(cfg, "defense")
+        for name, value in pairs(defense) do
+            if type(value) == "number" then defense[name] = math.abs(value) end
+        end
+        cfg.id, cfg.underlying_id = nil, nil
+        clear()
+        local saved = units.create(cfg)
+        saved:to_map(hex.x, hex.y)
+        if rank == 0 then same(saved:defense_on("Gg^Fds"), 40, "The old save fixture has the new defense") end
+        saved.variables.cp_rules, wml.variables.cp_rules = 7, 7
+        wesnoth.game_events.fire("preload")
+        check(units.get(hex.x, hex.y), rank, "Loaded Duelist rank " .. rank)
+        same(wml.variables.cp_rules, gameplay_rules, "The save was not marked as migrated")
+        units.get(hex.x, hex.y):erase()
     end
     local hero = spawn("Duelist", 1, at())
     buy(hero, "blade_mastery", 4)
