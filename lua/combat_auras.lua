@@ -24,7 +24,6 @@
 -- "not" has the lowest precedence, so always put it in parentheses.
 -- Resistance formulas get no attacker or defender. Only filters see the weapons.
 
-local _ = wesnoth.textdomain "wesnoth-crownstone-pass"
 local tags = wml.tag
 local traits = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_traits.lua")
 local towers = wesnoth.require("~add-ons/wesnoth-crownstone/lua/towers.lua")
@@ -208,36 +207,26 @@ function auras.object(unit_type)
     local is_tower = tags.filter_opponent { type = auras.TOWER_TYPES }
     local guarded = tags.filter_opponent { type = auras.TOWER_TYPES, formula = auras.GUARDED_FORMULA }
     local exposed = tags.filter_opponent { type = auras.TOWER_TYPES, tags["not"] { formula = auras.GUARDED_FORMULA } }
-    -- An empty name_inactive hides the label when no tower is the opponent.
-    local labels = {
-        cp_structure_damage = { name = _ "Guarded (25%)", name_inactive = "",
-            description = _ "A hero or lane creep of the tower's team is within 3 hexes of it. Deals 25% damage per strike, at least 1." },
-        cp_tower_exposed = { name = _ "Exposed (100%)", name_inactive = "",
-            description = _ "No hero or lane creep of the tower's team is within 3 hexes of it. Deals full damage." },
-    }
     for _, role in ipairs { "offense", "defense" } do
         local function add_damage(id, tower, opponent)
             opponent = opponent or (tower and is_tower or (role == "offense" and not_tower or nil))
-            local label = hero and labels[id] or {}
             if role == "offense" and unit_type == "CP_Hero_Archer" then
                 for _, forest in ipairs { true, false } do
                     local location = tags.filter_location { terrain = traits.woodcraft_terrain }
                     specials[#specials + 1] = tags.damage { id = id, active_on = role,
-                        name = label.name, name_inactive = label.name_inactive, description = label.description,
                         add = auras.damage_formula(unit_type, role, forest, tower),
                         tags.filter_self { forest and location or tags["not"] { location } },
                         opponent }
                 end
             else
                 specials[#specials + 1] = tags.damage { id = id, active_on = role,
-                    name = label.name, name_inactive = label.name_inactive, description = label.description,
                     add = auras.damage_formula(unit_type, role, false, tower),
                     opponent }
             end
         end
         add_damage("cp_aura_damage_" .. role, false)
-        -- Creeps keep the quarter against every tower, unnamed so it stays hidden.
-        -- Heroes deal it only to a guarded tower and full damage to an exposed one.
+        -- No names, so the specials stay hidden. Creeps deal the quarter to every
+        -- tower. Heroes deal it only to a guarded tower and full damage to an exposed one.
         if role == "offense" and hero then
             add_damage("cp_structure_damage", true, guarded)
             add_damage("cp_tower_exposed", false, exposed)

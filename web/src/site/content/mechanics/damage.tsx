@@ -7,7 +7,7 @@ export function Damage() {
             <ol>
                 <li><strong>Base:</strong> take the weapon damage, with permanent skill and item bonuses.</li>
                 <li><strong>Add:</strong> add flat bonuses for this fight, such as item damage against creeps, or the Steady Aim hit streak.</li>
-                <li><strong>Multiply:</strong> apply Shock, Woodland Marksman and Leadership, then Lance Charge and Winter Dread. Drop the fraction after each step. Creep weapons deal 25% damage against heroes. Hero weapons deal 25% damage against a guarded tower and full damage against an exposed tower. Creep weapons always deal 25% damage against towers. Barracks and the Crownstone take full damage. A tower is guarded while a hero or lane creep of its team is within 3 hexes of it. The forecast shows Guarded (25%) or Exposed (100%) on hero weapons.</li>
+                <li><strong>Multiply:</strong> apply Shock, Woodland Marksman and Leadership, then Lance Charge and Winter Dread. Drop the fraction after each step. Creep weapons deal 25% damage against heroes. Hero weapons deal 25% damage against a guarded tower and full damage against an exposed tower. Creep weapons always deal 25% damage against towers. Barracks and the Crownstone take full damage. A tower is guarded while a hero or lane creep of its team is within 3 hexes of it. The attack forecast shows the resulting damage.</li>
                 <li><strong>Day/night and resistance:</strong> multiply by both, then round once to the nearest whole number. A half rounds toward the value before this step.</li>
                 <li><strong>Slow:</strong> a slowed attacker deals half damage.</li>
                 <li><strong>Minimum:</strong> a strike that hits deals at least 1 damage.</li>

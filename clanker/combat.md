@@ -4,19 +4,19 @@ The native attack forecast, the sidebar resistances, and the real strikes use th
 
 ## Auras
 
-`lua/combat_auras.lua` adds the hidden object `cp_combat_auras` to each hero and creep. The object holds these WFL effects. Only the two tower effects have names:
+`lua/combat_auras.lua` adds the hidden object `cp_combat_auras` to each hero and creep. The object holds these unnamed WFL effects:
 
 | Effect | Type | Applies |
 | --- | --- | --- |
 | `cp_aura_damage_offense`, `cp_aura_damage_defense` | `[damage] add` | Creep-only item damage, Steady Aim, Shock, Woodland Marksman, Leadership, Lance Charge, Winter Dread. On offense against a hero: Intercept |
 | `cp_aura_accuracy_offense`, `cp_aura_accuracy_defense` | `[chance_to_hit] add` | Aimed Shot (offense only), Good Fortune, Guiding Light, Pinpoint Throw, Blinding Light |
-| `cp_structure_damage` | `[damage] add` | 25% damage against towers (minimum 1). For heroes only against a guarded tower, named **Guarded (25%)** |
-| `cp_tower_exposed` | `[damage] add` | Heroes only: full damage against an exposed tower, named **Exposed (100%)**. Barracks and the Crownstone always take full damage |
+| `cp_structure_damage` | `[damage] add` | 25% damage against towers (minimum 1). For heroes only against a guarded tower |
+| `cp_tower_exposed` | `[damage] add` | Heroes only: full damage against an exposed tower. Barracks and the Crownstone always take full damage |
 | `cp_rework_physical`, `cp_rework_magical` | `[resistance]` abilities | Formation, Guard Aura, Rime Armor, Beacon, and the Searing Heat penalty |
 
 `traits.auras()` in `lua/hero_traits.lua` is the reference rule. The WFL formulas must give the same values. The smoke test compares them field by field.
 
-The unnamed effects do not show in the unit panel. The tower effects set an empty `name_inactive`, so the panel shows only the active one in the attack forecast. A tower is guarded while a hero or lane creep (not a camp creep) of its team is on the map within 3 hexes of it (`auras.GUARDED_FORMULA`). The check reads live positions with no fog, so the status changes when the last defender leaves or dies, and needs no saved state. The forecast includes auras from fogged or hidden enemy sources. It does not show which unit is the source.
+The effects are unnamed, so the unit panel and the attack forecast do not list them. The forecast damage includes them. A tower is guarded while a hero or lane creep (not a camp creep) of its team is on the map within 3 hexes of it (`auras.GUARDED_FORMULA`). The check reads live positions with no fog, so the status changes when the last defender leaves or dies, and needs no saved state. The forecast includes auras from fogged or hidden enemy sources. It does not show which unit is the source.
 
 ### Live values and the combat snapshot
 

@@ -1192,6 +1192,34 @@ local function check_tower_exposure()
         strikes(structure_type .. " guarded", 8, 8)
         clear()
     end
+    -- The tower specials are hidden: no name or description, also after a save
+    -- with the old named specials loads.
+    local function named(unit)
+        for _, attack in ipairs(unit.attacks) do
+            for special in wml.child_range(attack.specials, "damage") do
+                local id = tostring(special.id)
+                if (id == "cp_structure_damage" or id == "cp_tower_exposed")
+                    and (special.name or special.name_inactive or special.description) then
+                    return id
+                end
+            end
+        end
+    end
+    local gameplay_rules = wml.variables.cp_rules
+    setup()
+    for _, unit in ipairs { hero, lane } do
+        same(named(unit), nil, unit.type .. " has a named tower special")
+    end
+    hero:remove_modifications { id = "cp_combat_auras" }
+    hero:add_modification("object", { id = "cp_combat_auras", tag.effect { apply_to = "attack", tag.set_specials {
+        mode = "append", tag.damage { id = "cp_structure_damage", name = "Guarded (25%)", add = 0 } } } })
+    same(named(hero), "cp_structure_damage", "The old save fixture has no named special")
+    hero.variables.cp_rules, wml.variables.cp_rules = 6, 6
+    wesnoth.game_events.fire("preload")
+    same(named(hero), nil, "A loaded save kept a named tower special")
+    strikes("Exposed after the save loads", 8, 2)
+    same(wml.variables.cp_rules, gameplay_rules, "The save was not marked as migrated")
+    clear()
 end
 
 -- The quarter rounds down before time of day and Slow. The engine then rounds
