@@ -52,7 +52,7 @@ return {
                     skills = { "iron_constitution", "hold_ground", "anchor_stance", "iron_constitution", "sweeping_spear", "hold_ground", "sweeping_spear", "intercept", "sweeping_spear", "iron_constitution", "sweeping_spear", "iron_constitution", "sweeping_spear", "anchor_stance", "anchor_stance", "anchor_stance", "intercept", "intercept", "intercept", "hold_ground", "hold_ground" },
                     items = {
                         "cp254-wooden-shield",
-                        "cp254-iron-rivet",
+                        "cp254-iron-orb",
                         "cp254-bulwark-shield",
                         "cp254-padded-vest",
                         "cp254-bastion-shield",
@@ -69,7 +69,7 @@ return {
                 spellward = {
                     name = "Spell ward",
                     skills = { "iron_constitution", "hold_ground", "iron_constitution", "hold_ground", "sweeping_spear", "iron_constitution", "sweeping_spear", "iron_constitution", "sweeping_spear", "hold_ground", "sweeping_spear", "hold_ground", "sweeping_spear", "intercept", "intercept", "intercept", "intercept", "anchor_stance", "anchor_stance", "anchor_stance", "anchor_stance" },
-                    items = { "cp254-cloak", "cp254-iron-rivet", "cp254-spellguard-cloak", "cp254-marching-boots", "cp254-wardwalker-boots", "cp254-blade", "cp254-breaker-blade" },
+                    items = { "cp254-cloak", "cp254-aether-orb", "cp254-spellguard-cloak", "cp254-marching-boots", "cp254-wardwalker-boots", "cp254-blade", "cp254-breaker-blade" },
                 },
                 wavebreaker = {
                     name = "Wave breaker",
@@ -132,7 +132,7 @@ return {
                             node = 1,
                             cond = "dying",
                             yes = { "cp254-wooden-shield", "cp254-bulwark-shield" },
-                            no = { "cp254-crimson-blade" },
+                            no = { "cp254-twinfang-blade" },
                         },
                     },
                 },
@@ -150,7 +150,9 @@ return {
                             node = 1,
                             cond = "behind",
                             yes = { "cp254-wooden-shield", "cp254-bulwark-shield" },
-                            no = { "cp254-crimson-blade" },
+                            no = {
+                                { node = 2, cond = "solo_lane", yes = { "cp254-slayer-bow" }, no = { "cp254-crimson-blade" } },
+                            },
                         },
                     },
                 },
@@ -200,7 +202,7 @@ return {
                     skills = { "ember_brand", "flame_mastery", "ember_brand", "searing_heat", "ember_brand", "fireburst", "fireburst", "ember_brand", "fireburst", "flame_mastery", "fireburst", "flame_mastery", "fireburst", "flame_mastery", "searing_heat", "searing_heat", "searing_heat", "spellshield", "spellshield", "spellshield", "spellshield" },
                     items = {
                         "cp254-oak-staff",
-                        "cp254-iron-rivet",
+                        "cp254-oak-staff",
                         "cp254-starshard-staff",
                         "cp254-soulleech-staff",
                         "cp254-eclipse-staff",
@@ -228,7 +230,14 @@ return {
                 spellshield = {
                     name = "Spellshield duelist",
                     skills = { "ember_brand", "spellshield", "ember_brand", "spellshield", "fireburst", "ember_brand", "fireburst", "spellshield", "fireburst", "ember_brand", "fireburst", "spellshield", "fireburst", "flame_mastery", "flame_mastery", "flame_mastery", "flame_mastery", "searing_heat", "searing_heat", "searing_heat", "searing_heat" },
-                    items = { "cp254-oak-staff", "cp254-cloak", "cp254-snare-staff", "cp254-iron-rivet", "cp254-spellguard-cloak", "cp254-starshard-staff" },
+                    items = {
+                        "cp254-oak-staff",
+                        "cp254-cloak",
+                        "cp254-snare-staff",
+                        "cp254-iron-rivet",
+                        "cp254-spellguard-cloak",
+                        { node = 1, cond = "dying", yes = { "cp254-spellguard-cloak" }, no = { "cp254-starshard-staff" } },
+                    },
                 },
             },
         },
@@ -274,7 +283,7 @@ return {
                     skills = { "shock", "shield_lock", "shock", "shield_lock", "shock", "aftershock", "aftershock", "shock", "aftershock", "shield_lock", "aftershock", "shield_lock", "aftershock", "fortitude", "fortitude", "fortitude", "fortitude", "guard_aura", "guard_aura", "guard_aura", "guard_aura" },
                     items = {
                         "cp254-blade",
-                        "cp254-iron-rivet",
+                        "cp254-padded-vest",
                         "cp254-breaker-blade",
                         "cp254-twinfang-blade",
                         {
@@ -410,7 +419,17 @@ return {
                 guarded = {
                     name = "Pierce guard",
                     skills = { "second_wind", "lance_charge", "second_wind", "lance_charge", "momentum", "second_wind", "momentum", "lance_charge", "momentum", "lance_charge", "momentum", "second_wind", "momentum", "trailblazer", "trailblazer", "trailblazer", "trailblazer", "recon", "recon", "recon", "recon" },
-                    items = { "cp254-wooden-shield", "cp254-iron-rivet", "cp254-bulwark-shield", "cp254-padded-vest", "cp254-bastion-shield", "cp254-blade", "cp254-crimson-blade", "cp254-marching-boots", "cp254-ironclad-greaves" },
+                    items = {
+                        "cp254-wooden-shield",
+                        "cp254-iron-orb",
+                        "cp254-bulwark-shield",
+                        "cp254-padded-vest",
+                        "cp254-bastion-shield",
+                        "cp254-blade",
+                        "cp254-crimson-blade",
+                        "cp254-marching-boots",
+                        { node = 1, cond = "ranged_heavy", yes = { "cp254-fleetstep-boots" }, no = { "cp254-ironclad-greaves" } },
+                    },
                 },
             },
         },
@@ -625,7 +644,18 @@ return {
                 mender = {
                     name = "Radiant mender",
                     skills = { "radiant_mend", "beacon", "radiant_mend", "blessed_march", "radiant_mend", "blinding_light", "radiant_mend", "blinding_light", "blinding_light", "beacon", "blinding_light", "beacon", "blinding_light", "beacon", "blessed_march", "blessed_march", "blessed_march", "guiding_light", "guiding_light", "guiding_light", "guiding_light" },
-                    items = { "cp254-oak-staff", "cp254-field-dressing", "cp254-field-dressing", "cp254-healing-charm", "cp254-menders-staff", "cp254-wooden-shield", "cp254-healing-charm", "cp254-banner-buckler", "cp254-marching-boots", "cp254-ironclad-greaves" },
+                    items = {
+                        "cp254-oak-staff",
+                        "cp254-field-dressing",
+                        "cp254-field-dressing",
+                        "cp254-healing-charm",
+                        "cp254-menders-staff",
+                        "cp254-wooden-shield",
+                        "cp254-healing-charm",
+                        "cp254-banner-buckler",
+                        "cp254-marching-boots",
+                        { node = 1, cond = "ranged_heavy", yes = { "cp254-fleetstep-boots" }, no = { "cp254-ironclad-greaves" } },
+                    },
                 },
                 beacon = {
                     name = "Beacon ward",
