@@ -329,24 +329,49 @@ function plan.resync(hero)
     if vars.cp_ai_guide_path == signature then return end
     vars.cp_ai_guide_path = signature
     if (vars.cp_ai_shop_step or 0) == 0 then return end
-    local by_id, slots, best = shop.catalog.by_id, shop.inventory(hero), nil
+    local by_id, slots, saved, best = shop.catalog.by_id, shop.inventory(hero), decisions(hero), nil
+    local held = {}
+    for i = 1, shop.capacity do
+        if slots[i] and by_id[slots[i]] then held[#held + 1] = slots[i] end
+    end
+    -- Recipes first, so that they claim their own components.
+    local function price(id) return by_id[id].purchase_gold or by_id[id].recipe.total_gold end
+    table.sort(held, function(a, b)
+        if price(a) ~= price(b) then return price(a) > price(b) end
+        return a < b
+    end)
     for _, path in ipairs(paths(guide.items)) do
-        local owned, matched, count, last = {}, {}, 0, 0
-        local function own(id)
-            owned[id] = (owned[id] or 0) + 1
+        local entry = { path = path, matched = {}, direct = 0, agreed = 0, last = 0 }
+        -- The components of a held recipe only stand for the steps before it, never
+        -- for a later separate purchase.
+        local function use(id, step)
+            entry.matched[step] = true
+            entry.last = math.max(entry.last, step)
             for _, ingredient in ipairs(by_id[id].recipe and by_id[id].recipe.ingredients or {}) do
-                for _ = 1, ingredient.count do own(ingredient.id) end
+                local left = ingredient.count
+                for i = step - 1, 1, -1 do
+                    if left > 0 and path.items[i] == ingredient.id and not entry.matched[i] then
+                        left = left - 1
+                        use(ingredient.id, i)
+                    end
+                end
             end
         end
-        for i = 1, shop.capacity do
-            if slots[i] and by_id[slots[i]] then own(slots[i]) end
-        end
-        for i, id in ipairs(path.items) do
-            if (owned[id] or 0) > 0 then
-                owned[id], matched[i], count, last = owned[id] - 1, true, count + 1, i
+        for _, id in ipairs(held) do
+            for i, listed in ipairs(path.items) do
+                if listed == id and not entry.matched[i] then
+                    entry.direct = entry.direct + 1
+                    use(id, i)
+                    break
+                end
             end
         end
-        if not best or count > best.count then best = { path = path, matched = matched, count = count, last = last } end
+        for _, node in ipairs(path.nodes) do
+            if saved[node.node] == node.branch then entry.agreed = entry.agreed + 1 end
+        end
+        -- The held items choose the branches. The saved branches break a tie.
+        if not best or entry.direct > best.direct
+            or entry.direct == best.direct and entry.agreed > best.agreed then best = entry end
     end
     -- The first step that the hero still needs. A missing component before the last
     -- held item was sold, unless a missing recipe still uses it.

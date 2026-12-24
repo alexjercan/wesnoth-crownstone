@@ -150,6 +150,10 @@ local function check_path_change()
     same(resync({ shield, blade, breaker }, { "blade", "blade" }, 9), "breaker-blade", "Sold component bought again")
     same(resync({ blade, { node = 1, cond = "ahead", yes = { shield }, no = { breaker } }, blade },
         { "breaker-blade" }, 2), "blade", "Branch of a held item")
+    -- The Cloak inside a Spellguard Cloak is not the separate Cloak of the yes branch.
+    local cloak, guard, boots = "cp254-cloak", "cp254-spellguard-cloak", "cp254-marching-boots"
+    local branches = { guard, { node = 1, cond = "ahead", yes = { cloak, breaker }, no = { boots, "cp254-ironclad-greaves" } } }
+    same(resync(branches, { "spellguard-cloak", "marching-boots" }, 2), "ironclad-greaves", "Component inside a recipe")
     same(resync({ blade }, {}, 0), "blade", "Fresh hero")
     -- Recipes count each copy of an ingredient, and full slots never cost a listed item.
     for id, item in pairs(shop.catalog.by_id) do
