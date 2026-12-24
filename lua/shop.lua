@@ -48,6 +48,8 @@ local function sale_value(item)
     return full_price(item) // 2
 end
 
+shop.sale_value = sale_value
+
 local function store_inventory(hero, slots)
     local stored = {}
     for i = 1, CAPACITY do stored["slot" .. i] = slots[i] end

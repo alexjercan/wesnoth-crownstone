@@ -102,10 +102,21 @@ local function check_full_inventory_quote()
     hero.variables.cp_shop_inventory = {
         slot1 = "cp254-blade", slot2 = "cp254-wooden-shield", slot3 = "cp254-wooden-shield",
     }
-    assert(plan.next_price(hero) == nil, "AI planned a shop trip for a purchase with no free slot")
+    local shield = shop.catalog.by_id["cp254-wooden-shield"]
+    assert(plan.next_price(hero) == shop.quote(hero, "cp254-blade").net_price - shop.sale_value(shield),
+        "AI did not quote a purchase that sells a spare item")
 
     hero.variables.cp_ai_shop_step = 2
     assert(plan.next_price(hero) == 44, "AI did not quote Breaker Blade with credit for the held Blade")
+
+    -- No spare item: the hero skips Keen Fang and Duelist's Edge and saves for Stormfang.
+    hero.variables.cp_shop_inventory = {
+        slot1 = "cp254-breaker-blade", slot2 = "cp254-ironclad-greaves", slot3 = "cp254-twinfang-blade",
+    }
+    hero.variables.cp_ai_shop_step, hero.variables.cp_ai_choices = 6, "1=no;"
+    assert(plan.next_item(hero) == "cp254-keen-fang", "The skirmisher path changed; update this case")
+    assert(plan.next_price(hero) == shop.quote(hero, "cp254-stormfang-blade").net_price,
+        "A full inventory hid the price of the next recipe")
 end
 
 -- A saved hero with an older item path finds its place from the items it holds.

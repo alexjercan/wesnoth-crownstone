@@ -180,7 +180,8 @@ function plan.prepare(side)
     if not plan.active(side) then return end
     local hero = wesnoth.units.find_on_map { side = side, canrecruit = true }[1]
     if hero and hero.variables.cp_hero then
-        plan.resync(hero)
+        -- Decide an open if node now, so the hero has a price to go home for.
+        if plan.resync(hero) then plan.items(hero, true) end
         plan.decide_lane(side, hero)
     end
     for ai_cfg in wml.child_range(wesnoth.sides[side].__cfg, "ai") do
@@ -319,7 +320,8 @@ end
 
 -- A saved hero can hold a step number of an older item path. Find its place on
 -- the current path from the items that it holds. Held items later on the path go
--- into cp_ai_shop_skip, so the hero does not buy them again.
+-- into cp_ai_shop_skip, so the hero does not buy them again. Returns true if the
+-- hero moved to a new path.
 function plan.resync(hero)
     local guide = plan.guide(hero)
     if not guide then return end
@@ -373,11 +375,12 @@ function plan.resync(hero)
     log(string.format("side %d %s guide path changed: step %d to %d", hero.side, hero.type, vars.cp_ai_shop_step, step))
     vars.cp_ai_shop_step, vars.cp_ai_choices = step, table.concat(choices)
     vars.cp_ai_shop_skip = skip[1] and table.concat(skip, ",") or nil
+    return true
 end
 
--- The step of the next purchase.
-local function next_step(hero)
-    local step, skip = (hero.variables.cp_ai_shop_step or 0) + 1, {}
+-- The step of the next purchase after a step, by default the last one done.
+local function next_step(hero, after)
+    local step, skip = (after or hero.variables.cp_ai_shop_step or 0) + 1, {}
     for index in tostring(hero.variables.cp_ai_shop_skip or ""):gmatch("%d+") do skip[tonumber(index)] = true end
     while skip[step] do step = step + 1 end
     return step
@@ -419,20 +422,11 @@ function plan.next_item(hero, decide)
     return plan.items(hero, decide)[next_step(hero)]
 end
 
--- Net price of the next item, after credit for held ingredients.
-function plan.next_price(hero)
-    local id = plan.next_item(hero)
-    if not id then return end
-    local quote, reason = shop.quote(hero, id)
-    if not quote or reason == "inventory_full" then return end
-    return quote.net_price
-end
-
--- Make room for item_id: sell the cheapest held item that is not one of its
--- direct ingredients, not on the rest of the list, and not a finished item of the
--- list. Without a sale, the hero skips the component and buys the recipe later
--- with credit for what it holds. Returns true if sold.
-local function make_room(hero, item_id, list, step)
+-- The slot to sell to make room for item_id: the cheapest held item that is not
+-- one of its direct ingredients, not on the rest of the list, and not a finished
+-- item of the list. Without one, the hero skips the component and buys the recipe
+-- later with credit for what it holds.
+local function spare_slot(hero, item_id, list, step)
     local item, keep = shop.catalog.by_id[item_id], {}
     for _, ingredient in ipairs(item.recipe and item.recipe.ingredients or {}) do keep[ingredient.id] = true end
     for i, listed in ipairs(list) do
@@ -446,9 +440,28 @@ local function make_room(hero, item_id, list, step)
             if not best_price or price < best_price then best, best_price = i, price end
         end
     end
-    if not best then return false end
-    local sold = slots[best]
-    local ok = shop.sell(hero.id, best, sold)
+    return best, slots[best]
+end
+
+-- Gold for the next purchase that shop() would make, after credit for held
+-- ingredients and a sale that frees a slot.
+function plan.next_price(hero)
+    local list, step = plan.items(hero), next_step(hero)
+    while list[step] do
+        local quote, reason = shop.quote(hero, list[step])
+        if not quote then return end
+        if reason ~= "inventory_full" then return quote.net_price end
+        local slot, sold = spare_slot(hero, list[step], list, step)
+        if slot then return math.max(0, quote.net_price - shop.sale_value(shop.catalog.by_id[sold])) end
+        step = next_step(hero, step)
+    end
+end
+
+-- Sell the spare item for item_id. Returns true if sold.
+local function make_room(hero, item_id, list, step)
+    local slot, sold = spare_slot(hero, item_id, list, step)
+    if not slot then return false end
+    local ok = shop.sell(hero.id, slot, sold)
     if ok then log(string.format("side %d %s sold %s for %s", hero.side, hero.type, sold, item_id)) end
     return ok
 end
