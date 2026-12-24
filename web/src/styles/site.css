@@ -1849,17 +1849,27 @@ thead th {
 }
 
 .guide-final {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.4rem;
-    margin-top: 0.8rem;
-    font-size: 0.9rem;
-    color: #6b5a3e;
+    margin-top: 1rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--gold);
 }
 
-.guide-final img {
-    image-rendering: pixelated;
+.guide-final-branches {
+    padding-left: 0.75rem;
+    border-left: 2px solid var(--gold);
+}
+
+.guide-loadout {
+    display: grid;
+    gap: 0.25rem 0.75rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr));
+    margin: 0 0 0.5rem;
+    padding: 0;
+    list-style: none;
+}
+
+.guide-final-icon {
+    flex: none;
 }
 
 /* Picks 1-10 in the first column, 11-20 in the second. */

@@ -182,9 +182,27 @@ for (const [heroId, entry] of Object.entries(guideData.heroes)) {
     const file = path.join(DIST, route, "index.html");
     if (!fs.existsSync(file)) continue;
     const doc = htmlParser.parse(fs.readFileSync(file, "utf8"));
-    const cards = doc.querySelectorAll(".guide-card").map((card) => card.id);
+    const guideCards = doc.querySelectorAll(".guide-card");
+    const cards = guideCards.map((card) => card.id);
     const expected = entry.guides.map((guide) => `guide-${guide.id}`);
     if (cards.join(",") !== expected.join(",")) errors.push(`${route}: guide cards ${cards.join(",")}, expected ${expected.join(",")}`);
+    for (const card of guideCards) {
+        const builds = card.querySelectorAll(".guide-final .guide-loadout");
+        const itemNames = builds.map((build) => build.querySelectorAll("a span").map((name) => name.text.trim()));
+        if (!itemNames.length || itemNames.some((names) => names.length !== 3 || names.some((name) => !name))) {
+            errors.push(`${route}#${card.id}: each final build must name three items`);
+        }
+        if (heroId === "CP_Hero_Archer" && card.id === "guide-hunter") {
+            const hunterBuilds = [
+                ["Stormfang Blade", "Bulwark Shield", "Breaker Blade"],
+                ["Stormfang Blade", "Crimson Reaver", "Breaker Blade"],
+                ["Stormfang Blade", "Breaker Blade", "Crimson Blade"],
+            ];
+            if (JSON.stringify(itemNames) !== JSON.stringify(hunterBuilds)) {
+                errors.push(`${route}#${card.id}: missing or incorrect conditional final build`);
+            }
+        }
+    }
 }
 // Item pages list each hero once under In build guides.
 for (const file of walk(path.join(DIST, "item"))) {

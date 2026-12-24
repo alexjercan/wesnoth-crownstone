@@ -206,7 +206,11 @@
             "padded-vest",
             "bastion-shield",
             "blade",
+            "padded-vest",
             "breaker-blade",
+            "keen-fang",
+            "duelists-edge",
+            "crownbreaker",
             {
               "if": "ranged_heavy",
               "then": [
@@ -220,8 +224,8 @@
             }
           ],
           "tips": [
-            "Wooden Shield and Iron Orb give 15 points of physical resistance while you save for Bulwark Shield.",
-            "Breaker Blade stops heroes you Daze from initiating attacks on their next turn. Fleetstep Boots help you reach ranged threats. Take Ironclad Greaves when you need more HP."
+            "Buy Bastion Shield first for physical resistance and recovery. Breaker Blade gives you Daze before you can afford Crownbreaker.",
+            "Crownbreaker keeps Daze, adds critical hits and frees the boot slot for Fleetstep against ranged teams or Ironclad Greaves for more HP."
           ]
         },
         {
@@ -261,8 +265,8 @@
             "breaker-blade"
           ],
           "tips": [
-            "Cloak and Aether Orb give 11 points of magical resistance while you save for Spellguard Cloak.",
-            "Spellguard Cloak and Wardwalker Boots give 25 points of magical resistance together. The boots also cover physical attacks."
+            "Cloak and Aether Orb give 11 points of magical resistance early. Spellguard Cloak and Wardwalker Boots raise the finished build to 25 points.",
+            "Stop at Breaker Blade to Daze threats to your carry while keeping both defensive slots. Use Physical front line for the Crownbreaker path."
           ]
         },
         {
@@ -297,7 +301,11 @@
             "iron-rivet",
             "harvest-bow",
             "blade",
+            "blade",
+            "twinfang-blade",
+            "siphon-vial",
             "crimson-blade",
+            "crimson-reaver",
             {
               "if": "magic_heavy",
               "then": [
@@ -311,8 +319,8 @@
             }
           ],
           "tips": [
-            "One Harvest Bow adds Harvest Cleave to Sweeping Spear against flank creeps. A second bow adds creep damage, HP and vision. Harvest Cleave applies once.",
-            "Crimson Blade heals you from direct spear hits. Use it to stay in lane while Sweeping Spear clears the flanks."
+            "Use one Harvest Bow for flank damage. Twinfang Blade adds another Sweeping Spear strike and Crimson Blade heals you on direct hits.",
+            "Crimson Reaver keeps the extra strike and raises vampirism to 30%. Fill the slot it frees with the armor that matches the enemy weapon damage."
           ]
         }
       ]
@@ -367,25 +375,47 @@
           ],
           "items": [
             "blade",
+            "blade",
             "twinfang-blade",
-            "hunters-bow",
+            "blade",
+            "keen-fang",
             "duelists-edge",
             "stormfang-blade",
-            "slayer-bow",
             {
               "if": "dying",
               "then": [
                 "wooden-shield",
-                "bulwark-shield"
+                "bulwark-shield",
+                "blade",
+                "breaker-blade"
               ],
               "else": [
-                "twinfang-blade"
+                {
+                  "if": "ahead",
+                  "then": [
+                    "blade",
+                    "blade",
+                    "twinfang-blade",
+                    "siphon-vial",
+                    "crimson-blade",
+                    "crimson-reaver",
+                    "padded-vest",
+                    "breaker-blade"
+                  ],
+                  "else": [
+                    "blade",
+                    "padded-vest",
+                    "breaker-blade",
+                    "siphon-vial",
+                    "crimson-blade"
+                  ]
+                }
               ]
             }
           ],
           "tips": [
-            "Stormfang Blade and Twinfang Blade give two extra strikes together. Each landed shot on offense can trigger Chain Arrow.",
-            "Take Bulwark Shield instead of the second extra strike if you die often."
+            "Two Blades give +4 damage per strike while you save for Twinfang Blade. Stormfang spends 16 gold to combine Twinfang Blade and Duelist's Edge.",
+            "Get Breaker Blade for Daze and Crimson Blade for direct-hit healing. If your team is ahead, build Crimson Reaver before Breaker Blade to add a second extra strike. If you die often, take Bulwark Shield before Breaker Blade."
           ]
         },
         {
@@ -417,9 +447,12 @@
           ],
           "items": [
             "hunters-bow",
+            "scouts-lens",
             "bounty-bow",
             "blade",
+            "blade",
             "twinfang-blade",
+            "keen-fang",
             "duelists-edge",
             "stormfang-blade",
             {
@@ -432,9 +465,11 @@
                 {
                   "if": "solo_lane",
                   "then": [
+                    "hunters-bow",
                     "slayer-bow"
                   ],
                   "else": [
+                    "siphon-vial",
                     "crimson-blade"
                   ]
                 }
@@ -442,8 +477,8 @@
             }
           ],
           "tips": [
-            "Bounty Bow costs 32 gold with Hunter's Bow in hand. Its extra gold repays that upgrade after 32 creep kills.",
-            "Add Slayer Bow if you still farm alone. The two bows give +7 damage per strike against creeps. If you have a lane partner, Crimson Blade gives you sustain in fights."
+            "Buy Bounty Bow before your first sword. Starting from Hunter's Bow, the upgrade needs 32 gold and pays back after 32 creep kills.",
+            "Stormfang gives Chain Arrow another shot. Add Slayer Bow if you still farm alone, Crimson Blade for direct-hit sustain with a lane partner, or Bulwark Shield if your team is behind."
           ]
         },
         {
@@ -482,16 +517,21 @@
             {
               "if": "ahead",
               "then": [
-                "duelists-edge"
+                "keen-fang",
+                "duelists-edge",
+                "crownbreaker",
+                "blade",
+                "twinfang-blade"
               ],
               "else": [
+                "blade",
                 "twinfang-blade"
               ]
             }
           ],
           "tips": [
-            "Fight from forest hexes. At Woodcraft 4 you stay hidden there until an enemy stands next to you.",
-            "Attack the diver first with Breaker Blade. Daze stops it from initiating combat on its next turn and applies once."
+            "Use forest defense, Daze and Bulwark Shield to survive dives. Attack the diver first with Breaker Blade.",
+            "If you are ahead, combine Breaker Blade with Duelist's Edge into Crownbreaker before taking Twinfang Blade. Otherwise take the extra strike sooner and keep the cheaper Daze sword."
           ]
         }
       ]
@@ -546,7 +586,9 @@
           "items": [
             "oak-staff",
             "oak-staff",
+            "keen-fang",
             "starshard-staff",
+            "siphon-vial",
             "soulleech-staff",
             "eclipse-staff",
             {
@@ -560,11 +602,12 @@
                 "bulwark-shield"
               ]
             },
+            "marching-boots",
             "ironclad-greaves"
           ],
           "tips": [
-            "Two Oak Staves give +4 magical damage per strike. Starshard Staff and Soulleech Staff each use one.",
-            "Combine the staves into Eclipse Staff when you need another equipment slot. Its 30% vampirism replaces the 25% from Soulleech Staff.",
+            "Two Oak Staves give +4 magical damage per strike. Keep both: Starshard Staff and Soulleech Staff each consume one.",
+            "Eclipse Staff costs 16 gold once both staves are held. It adds 25% critical hit chance and 30% vampirism in one slot. Use the other slots for matchup armor and Ironclad Greaves so you can stay in range.",
             "Each Fireburst splash also applies Ember Brand."
           ]
         },
@@ -604,16 +647,18 @@
             {
               "if": "ahead",
               "then": [
+                "keen-fang",
                 "starshard-staff"
               ],
               "else": [
+                "siphon-vial",
                 "soulleech-staff"
               ]
             }
           ],
           "tips": [
-            "Use Frostbite Staff to Slow the diver before it reaches you. Slow applies once.",
-            "Add Starshard Staff when ahead for critical hits. Use Soulleech Staff for healing if you need to stay in fights longer."
+            "Keep Frostbite Staff for Slow and Bulwark Shield for physical protection. This build gets both earlier than the Inferno path gets Eclipse Staff.",
+            "Add Starshard Staff when ahead for critical hits. Use Soulleech Staff when you need direct-hit healing against divers."
           ]
         },
         {
@@ -652,16 +697,18 @@
             {
               "if": "dying",
               "then": [
+                "cloak",
                 "spellguard-cloak"
               ],
               "else": [
+                "keen-fang",
                 "starshard-staff"
               ]
             }
           ],
           "tips": [
-            "Snare Staff and one Spellguard Cloak give 27 points of magical resistance. A second cloak adds 15 more points, 7 HP and 1 HP recovery per turn.",
-            "Use the second cloak if enemy magic keeps killing you. Starshard Staff gives you more damage when you can stay alive."
+            "Keep Snare Staff for Pin. It and one Spellguard Cloak give 27 points of magical resistance. A second cloak adds 15 more points, 7 HP and 1 HP recovery per turn.",
+            "Use the second cloak if enemy magic keeps killing you. Otherwise take Starshard Staff for critical hits. Choose Inferno when you can give up Pin and commit to Eclipse Staff."
           ]
         }
       ]
@@ -723,9 +770,8 @@
             "breaker-blade"
           ],
           "tips": [
-            "Shield Lock gives temporary HP each time an enemy attacks you, so stand where they must attack you first.",
-            "Buy Ironclad Greaves first to keep up with the wave and raise your max HP before fights.",
-            "Bulwark Shield and Breaker Blade give 23 points of physical resistance together. Daze a hero before it can attack your carry."
+            "Shield Lock gives temporary HP each time an enemy attacks you. Ironclad Greaves help you get in front of your allies.",
+            "Bulwark Shield and Breaker Blade give 23 points of physical resistance together. Keep those items for protection and Daze. Take Aftershock breaker for Stormfang Blade."
           ]
         },
         {
@@ -765,7 +811,7 @@
             "breaker-blade"
           ],
           "tips": [
-            "Spellguard Cloak and Wardwalker Boots give 25 points of magical resistance together. Keep the third slot for Breaker Blade to Daze threats to your carry."
+            "Spellguard Cloak and Wardwalker Boots give 25 points of magical resistance together. Breaker Blade adds Daze while keeping both defensive slots."
           ]
         },
         {
@@ -799,7 +845,12 @@
             "blade",
             "padded-vest",
             "breaker-blade",
+            "blade",
+            "blade",
             "twinfang-blade",
+            "keen-fang",
+            "duelists-edge",
+            "stormfang-blade",
             {
               "if": "magic_heavy",
               "then": [
@@ -813,8 +864,8 @@
             }
           ],
           "tips": [
-            "Padded Vest gives resistance and recovery before you turn it into Breaker Blade.",
-            "Use one Breaker Blade for Daze and Twinfang Blade for a third mace strike. Center your attack on a target near several enemies to spread Aftershock."
+            "Padded Vest gives recovery early. Breaker Blade turns it into Daze to stop enemy initiations.",
+            "Stormfang Blade keeps Twinfang Blade's third mace strike and adds critical hits. Use the third slot for Spellguard Cloak against casters or Ironclad Greaves to stay with the wave."
           ]
         }
       ]
@@ -868,7 +919,10 @@
           ],
           "items": [
             "blade",
+            "blade",
             "twinfang-blade",
+            "blade",
+            "keen-fang",
             "duelists-edge",
             "stormfang-blade",
             {
@@ -878,14 +932,16 @@
                 "bulwark-shield"
               ],
               "else": [
+                "siphon-vial",
                 "crimson-blade"
               ]
             },
+            "marching-boots",
             "ironclad-greaves"
           ],
           "tips": [
             "Stormfang Blade adds a fourth strike and 25 percentage points of critical hit chance. With Critical Strike 5 it gives you a 75% chance per strike.",
-            "Use Crimson Blade for direct-hit healing. Take Bulwark Shield instead if physical hits kill you before you can finish a target."
+            "Add Ironclad Greaves to reach wounded heroes and survive counterattacks. Crimson Blade heals on direct hits, while Bulwark Shield is stronger against physical burst."
           ]
         },
         {
@@ -917,8 +973,10 @@
           ],
           "items": [
             "blade",
-            "iron-rivet",
+            "siphon-vial",
             "crimson-blade",
+            "blade",
+            "keen-fang",
             "duelists-edge",
             "bloodfang-blade",
             "wooden-shield",
@@ -927,8 +985,8 @@
             "ironclad-greaves"
           ],
           "tips": [
-            "Parry and Evasion work together. Each melee miss can trigger an extra strike.",
-            "Finish Bloodfang Blade to raise Crimson Blade's vampirism from 25% to 30% and free a slot for defense."
+            "Siphon Vial gives healing before Crimson Blade. Parry and Evasion give you more chances to land healing strikes in melee.",
+            "Bloodfang Blade raises Crimson Blade's vampirism to 30% and adds 25% critical hit chance. Bulwark Shield and Ironclad Greaves help you survive the return hits."
           ]
         },
         {
@@ -961,14 +1019,15 @@
           "items": [
             "blade",
             "cloak",
+            "keen-fang",
             "duelists-edge",
             "spellguard-cloak",
             "marching-boots",
             "fleetstep-boots"
           ],
           "tips": [
-            "Fleetstep Boots give +2 movement to reach the back line. A second pair of boots does not add movement.",
-            "At Ghost Step 4 you ignore zones of control. Spellguard Cloak helps you survive the casters you dive."
+            "Fleetstep Boots give +2 movement to reach the back line. Ghost Step 4 lets you ignore zones of control.",
+            "Duelist's Edge gives you an earlier critical hit weapon and leaves room for both Fleetstep Boots and Spellguard Cloak. Use Parry brawler or Critical assassin if you can invest in a sword capstone."
           ]
         }
       ]
@@ -1022,10 +1081,14 @@
           ],
           "items": [
             "blade",
-            "iron-rivet",
+            "siphon-vial",
             "crimson-blade",
+            "blade",
+            "blade",
             "twinfang-blade",
             "crimson-reaver",
+            "blade",
+            "keen-fang",
             "duelists-edge",
             {
               "if": "magic_heavy",
@@ -1040,8 +1103,8 @@
             }
           ],
           "tips": [
-            "Crimson Reaver keeps the extra strike from Twinfang Blade and raises vampirism to 30%. Use the freed slot for Duelist's Edge to add critical hit chance. Only the highest vampirism applies.",
-            "Use Lance Charge on a target you can finish. Retaliation also deals more damage."
+            "Start with Crimson Blade for healing on direct hits. Use two Blades while you save for Twinfang Blade, then combine the swords for Crimson Reaver.",
+            "Crimson Reaver keeps the extra strike and gives 30% vampirism. Duelist's Edge adds a chance to finish harder targets in one attack. Choose the armor that matches the main threat."
           ]
         },
         {
@@ -1076,8 +1139,10 @@
             "iron-rivet",
             "slayer-bow",
             "blade",
-            "crimson-blade",
+            "blade",
             "twinfang-blade",
+            "siphon-vial",
+            "crimson-blade",
             "crimson-reaver",
             {
               "if": "pierce_heavy",
@@ -1093,7 +1158,7 @@
           ],
           "tips": [
             "Slayer Bow adds +5 damage per strike against creeps. Use those kills to trigger Momentum and reach the next target.",
-            "Take Bulwark Shield against pierce-heavy teams. Fleetstep Boots help you reach the next wave when you can stay alive."
+            "Crimson Reaver helps you sustain kill chains with an extra strike and 30% vampirism. Use Bulwark Shield against pierce-heavy teams or Fleetstep Boots to reach the next wave."
           ]
         },
         {
@@ -1130,6 +1195,7 @@
             "padded-vest",
             "bastion-shield",
             "blade",
+            "siphon-vial",
             "crimson-blade",
             "marching-boots",
             {
@@ -1144,7 +1210,7 @@
           ],
           "tips": [
             "Wooden Shield and Iron Orb give 15 points of physical resistance early. Bastion Shield brings that to 20 points and adds recovery.",
-            "Against ranged heroes, use Fleetstep Boots to close the gap. Take Ironclad Greaves for more HP against melee heroes."
+            "Keep Crimson Blade for healing and buy Fleetstep Boots to close on ranged heroes or Ironclad Greaves against melee. Use Momentum finisher for Crimson Reaver when you can delay armor."
           ]
         }
       ]
@@ -1200,7 +1266,12 @@
             "blade",
             "padded-vest",
             "breaker-blade",
+            "blade",
+            "blade",
             "twinfang-blade",
+            "keen-fang",
+            "duelists-edge",
+            "stormfang-blade",
             {
               "if": "magic_heavy",
               "then": [
@@ -1214,7 +1285,8 @@
             }
           ],
           "tips": [
-            "Breaker Blade gives Daze. Spend the next slot on Twinfang Blade to throw a third javelin and trigger Javelin Fan again on a hit."
+            "Keep Breaker Blade for early Daze. Combine Twinfang Blade and Duelist's Edge into Stormfang Blade for a third javelin and a chance to finish tougher targets.",
+            "Take Ironclad Greaves to keep up with the front line or Spellguard Cloak if you take mostly magical damage."
           ]
         },
         {
@@ -1249,7 +1321,9 @@
             "iron-rivet",
             "harvest-bow",
             "blade",
+            "blade",
             "twinfang-blade",
+            "keen-fang",
             "duelists-edge",
             "stormfang-blade",
             {
@@ -1265,7 +1339,8 @@
             }
           ],
           "tips": [
-            "Harvest Cleave and Javelin Fan can both hit flank creeps. Harvest Cleave applies once, so use the next slot to add strikes with Twinfang Blade."
+            "Harvest Cleave and Javelin Fan can both hit flank creeps. One Harvest Bow is enough to get Harvest Cleave.",
+            "Stormfang Blade adds an extra javelin to clear waves. Keep a slot for Ironclad Greaves to move between waves or Spellguard Cloak when enemy magic is the greater threat."
           ]
         },
         {
@@ -1301,11 +1376,15 @@
             "breaker-blade",
             "marching-boots",
             "fleetstep-boots",
+            "keen-fang",
+            "duelists-edge",
+            "crownbreaker",
             "wooden-shield",
             "bulwark-shield"
           ],
           "tips": [
-            "Use one pair of Fleetstep Boots to add 2 movement. Kite lets you move away after throwing, and Bulwark Shield covers physical hits when a diver catches you."
+            "Get Daze and Fleetstep Boots first. Throw at a diver and spend the movement from Kite to stay out of reach.",
+            "Crownbreaker keeps Daze and adds critical hits to punish pursuit. Use the slot it frees for Bulwark Shield against physical dives."
           ]
         }
       ]
@@ -1356,23 +1435,18 @@
             "field-dressing",
             "healing-charm",
             "banner-buckler",
+            "blade",
+            "padded-vest",
+            "breaker-blade",
+            "keen-fang",
+            "duelists-edge",
+            "crownbreaker",
             "marching-boots",
-            "ironclad-greaves",
-            {
-              "if": "divers",
-              "then": [
-                "blade",
-                "breaker-blade"
-              ],
-              "else": [
-                "blade",
-                "crimson-blade"
-              ]
-            }
+            "ironclad-greaves"
           ],
           "tips": [
-            "Two Field Dressings recover 2 HP per turn. Healing Charm trades 1 of that self-recovery for healing adjacent allies until you finish Banner Buckler.",
-            "Banner Buckler heals nearby allied creeps and heroes. Use Breaker Blade against divers so they cannot initiate combat on their next turn."
+            "Two Field Dressings recover 2 HP per turn. Finish Banner Buckler to keep adjacent creeps and heroes healthy while you push.",
+            "Breaker Blade Dazes divers before you finish the sword. Crownbreaker keeps that protection and frees a slot for Ironclad Greaves to keep up with your allies."
           ]
         },
         {
@@ -1414,8 +1488,8 @@
             "wardwalker-boots"
           ],
           "tips": [
-            "Spellguard Cloak and Wardwalker Boots add 25 points of magical resistance to you. Banner Buckler spends the third slot on healing nearby allies.",
-            "Formation 4 with Field Command gives allies 25% resistance to all damage types."
+            "Spellguard Cloak and Wardwalker Boots give you 25 points of magical resistance. Banner Buckler uses the other slot to heal nearby allies.",
+            "Formation 4 with Field Command gives allies 25% resistance to all damage types. Use Banner rush when you can trade some defense for Crownbreaker."
           ]
         }
       ]
@@ -1496,8 +1570,8 @@
             }
           ],
           "tips": [
-            "Mender's Staff and Banner Buckler together heal adjacent allies for 6 HP per turn and give you 4 HP of recovery.",
-            "Rush the staff when your team needs cleanse. A second source can add healing, but cleanse applies once."
+            "Rush Mender's Staff when your team needs cleanse. Mender's Staff and Banner Buckler heal adjacent allies for 6 HP per turn and give you 4 HP of recovery.",
+            "Keep the last slot for Spellguard Cloak against magic or Ironclad Greaves to stay near the heroes you heal. Use Frost lock for an Eclipse Staff option."
           ]
         },
         {
@@ -1531,13 +1605,29 @@
             "oak-staff",
             "cloak",
             "frostbite-staff",
-            "wooden-shield",
-            "bulwark-shield",
-            "healing-charm",
-            "menders-staff"
+            {
+              "if": "ahead",
+              "then": [
+                "oak-staff",
+                "keen-fang",
+                "starshard-staff",
+                "siphon-vial",
+                "soulleech-staff",
+                "eclipse-staff",
+                "wooden-shield",
+                "bulwark-shield"
+              ],
+              "else": [
+                "wooden-shield",
+                "bulwark-shield",
+                "healing-charm",
+                "menders-staff"
+              ]
+            }
           ],
           "tips": [
-            "Use Frostbite Staff to halve a diver's damage and movement with Slow. Add Mender's Staff so you can heal and cleanse your lane partner."
+            "Finish Frostbite Staff first to Slow divers. If your team is ahead, build Eclipse Staff for stronger direct attacks and sustain, then take Bulwark Shield.",
+            "Otherwise get Bulwark Shield before Mender's Staff. Keep Slow and gain adjacent healing and cleanse sooner than the Eclipse route."
           ]
         },
         {
@@ -1577,7 +1667,8 @@
             "banner-buckler"
           ],
           "tips": [
-            "Snare Staff limits a target to 1 movement point on its next turn. Spellguard Cloak adds resistance and HP to help you stay close enough to heal allies with Banner Buckler."
+            "Keep Snare Staff to limit a target to 1 movement point on its next turn. Spellguard Cloak helps you survive enemy magic while Banner Buckler heals allies.",
+            "Take this build when Pin and magical resistance help your team more than the damage and vampirism from Frost lock's Eclipse Staff."
           ]
         }
       ]
@@ -1635,23 +1726,39 @@
             "field-dressing",
             "healing-charm",
             "menders-staff",
-            "wooden-shield",
-            "healing-charm",
-            "banner-buckler",
-            "marching-boots",
             {
-              "if": "ranged_heavy",
+              "if": "ahead",
               "then": [
-                "fleetstep-boots"
+                "oak-staff",
+                "keen-fang",
+                "starshard-staff",
+                "siphon-vial",
+                "soulleech-staff",
+                "eclipse-staff",
+                "healing-charm",
+                "banner-buckler"
               ],
               "else": [
-                "ironclad-greaves"
+                "wooden-shield",
+                "healing-charm",
+                "banner-buckler",
+                {
+                  "if": "ranged_heavy",
+                  "then": [
+                    "marching-boots",
+                    "fleetstep-boots"
+                  ],
+                  "else": [
+                    "marching-boots",
+                    "ironclad-greaves"
+                  ]
+                }
               ]
             }
           ],
           "tips": [
-            "Mender's Staff and Banner Buckler together heal adjacent allies for 6 HP per turn.",
-            "Use Fleetstep Boots to keep up with allies against ranged teams. Take Ironclad Greaves when you need HP to stay beside them."
+            "Mender's Staff comes first for healing and cleanse. If your team is ahead, build Eclipse Staff for critical hits and 30% vampirism before adding Banner Buckler.",
+            "Otherwise buy Banner Buckler sooner so both items heal adjacent allies for 6 HP per turn. Then take Fleetstep Boots to keep up against ranged teams or Ironclad Greaves for HP."
           ]
         },
         {
@@ -1692,7 +1799,8 @@
             "wardwalker-boots"
           ],
           "tips": [
-            "Spellguard Cloak and Wardwalker Boots protect you while Beacon protects adjacent allies. Stay close so Mender's Staff can heal and cleanse them."
+            "Spellguard Cloak and Wardwalker Boots protect you while Beacon protects adjacent allies. Stay close so Mender's Staff can heal and cleanse them.",
+            "Keep the full ward set against casters. Take Radiant mender's Eclipse path when your team is ahead and can give up a defensive slot."
           ]
         },
         {
@@ -1734,7 +1842,8 @@
             "menders-staff"
           ],
           "tips": [
-            "Use Bulwark Shield to survive physical hits as you stay near your carry. Banner Buckler and Mender's Staff let you heal that ally from both items each turn."
+            "Buy Banner Buckler and Bulwark Shield to help allies and survive physical hits as you stay near your carry.",
+            "Finish Mender's Staff for a second healing source and cleanse. This route gives you armor and healing sooner than a damage capstone."
           ]
         }
       ]

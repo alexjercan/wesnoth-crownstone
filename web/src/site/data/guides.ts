@@ -42,6 +42,10 @@ export type GuideStep<T> =
     | { kind: "item"; item: T; price: number; credit: T[] }
     | { kind: "if"; condition: string; yes: GuideStep<T>[]; no: GuideStep<T>[] };
 
+export type GuideFinish<T> =
+    | { kind: "loadout"; items: T[] }
+    | { kind: "if"; condition: string; yes: GuideFinish<T>; no: GuideFinish<T> };
+
 export interface SkillPick {
     branch: string; // Branch id with hyphens.
     rank: number;
@@ -53,8 +57,7 @@ export interface Guide<T> {
     when: string;
     skills: SkillPick[];
     steps: GuideStep<T>[];
-    // Final slots when every "if" takes its "otherwise" branch.
-    finalSlots: T[];
+    finish: GuideFinish<T>;
     tips: string[];
     // Items that any branch of the path buys.
     items: Set<T>;
@@ -79,12 +82,12 @@ function conditionText(name: string, conditions: Record<string, Condition>): str
 }
 
 // Net prices follow lua/shop.lua: a recipe takes credit for held direct
-// ingredients. After an "if", the inventory continues from the "otherwise" branch.
+// ingredients. Each branch carries its own inventory through the remaining purchases.
 function buildSteps<T extends GuideItem>(
     raw: RawStep[], items: Map<string, T>, conditions: Record<string, Condition>, slots: (T | null)[], used: Set<T>,
-): { steps: GuideStep<T>[]; slots: (T | null)[] } {
+): { steps: GuideStep<T>[]; finish: GuideFinish<T> } {
     const steps: GuideStep<T>[] = [];
-    for (const step of raw) {
+    for (const [index, step] of raw.entries()) {
         if (typeof step === "string") {
             const item = items.get(step);
             if (!item) throw new Error(`${GUIDES_PATH}: unknown item ${step}`);
@@ -107,13 +110,15 @@ function buildSteps<T extends GuideItem>(
             used.add(item);
             steps.push({ kind: "item", item, price: item.price - credit.reduce((sum, part) => sum + part.price, 0), credit });
         } else {
-            const yes = buildSteps(step.then, items, conditions, slots, used);
-            const no = buildSteps(step.else, items, conditions, slots, used);
-            slots = no.slots;
-            steps.push({ kind: "if", condition: conditionText(step.if, conditions), yes: yes.steps, no: no.steps });
+            const condition = conditionText(step.if, conditions);
+            const rest = raw.slice(index + 1);
+            const yes = buildSteps([...step.then, ...rest], items, conditions, slots, used);
+            const no = buildSteps([...step.else, ...rest], items, conditions, slots, used);
+            steps.push({ kind: "if", condition, yes: yes.steps, no: no.steps });
+            return { steps, finish: { kind: "if", condition, yes: yes.finish, no: no.finish } };
         }
     }
-    return { steps, slots };
+    return { steps, finish: { kind: "loadout", items: slots.filter((slot): slot is T => slot !== null) } };
 }
 
 function pickRules(tree: RawTree, conditions: Record<string, Condition>, names: Map<string, string>): PickRule[] {
@@ -152,14 +157,14 @@ export function loadGuides<T extends GuideItem>(root: string, items: Map<string,
                 return { branch: branch.replaceAll("_", "-"), rank };
             });
             const used = new Set<T>();
-            const { steps, slots } = buildSteps(raw.items, items, data.conditions, Array<T | null>(SLOTS).fill(null), used);
+            const { steps, finish } = buildSteps(raw.items, items, data.conditions, Array<T | null>(SLOTS).fill(null), used);
             return {
                 id: raw.id,
                 name: raw.name,
                 when: raw.when,
                 skills,
                 steps,
-                finalSlots: slots.filter((slot): slot is T => slot !== null),
+                finish,
                 tips: raw.tips,
                 items: used,
             };

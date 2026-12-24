@@ -1,7 +1,7 @@
 // The build guides on a hero page: when to pick each guide, its item path with
 // "if" steps, its skill order and tips. Works without JavaScript.
 import { useBuild } from "../context.ts";
-import type { GuideStep } from "../data/guides.ts";
+import type { GuideFinish, GuideStep } from "../data/guides.ts";
 import type { Hero, Item } from "../data/site.ts";
 import { Gold, ItemIcon, StockImage } from "./common.tsx";
 
@@ -38,8 +38,33 @@ function Steps({ steps }: { steps: GuideStep<Item>[] }) {
     );
 }
 
-export function BuildGuides({ hero }: { hero: Hero }) {
+function FinalBuild({ finish }: { finish: GuideFinish<Item> }) {
     const { site } = useBuild();
+    if (finish.kind === "if") {
+        return (
+            <div class="guide-final-branches">
+                <p class="guide-branch"><strong>If {finish.condition}</strong></p>
+                <FinalBuild finish={finish.yes} />
+                <p class="guide-branch"><strong>Otherwise</strong></p>
+                <FinalBuild finish={finish.no} />
+            </div>
+        );
+    }
+    return (
+        <ul class="guide-loadout">
+            {finish.items.map((item) => (
+                <li>
+                    <a class="guide-item" href={site.itemUrl(item)}>
+                        <ItemIcon item={item} size={28} class="guide-final-icon" />
+                        <span>{item.name}</span>
+                    </a>
+                </li>
+            ))}
+        </ul>
+    );
+}
+
+export function BuildGuides({ hero }: { hero: Hero }) {
     const branches = new Map(hero.branches.map((branch) => [branch.id, branch]));
     return (
         <section class="build-guide parchment" id="build" aria-labelledby="build-title">
@@ -71,14 +96,10 @@ export function BuildGuides({ hero }: { hero: Hero }) {
                         <div class="build-panel">
                             <h4>Item path</h4>
                             <Steps steps={guide.steps} />
-                            <p class="guide-final">
-                                <span>Final slots:</span>
-                                {guide.finalSlots.map((item) => (
-                                    <a href={site.itemUrl(item)} title={item.name}>
-                                        <ItemIcon item={item} size={40} />
-                                    </a>
-                                ))}
-                            </p>
+                            <div class="guide-final">
+                                <h4>Final build</h4>
+                                <FinalBuild finish={guide.finish} />
+                            </div>
                         </div>
                         <div class="build-panel">
                             <h4>Skill order</h4>
