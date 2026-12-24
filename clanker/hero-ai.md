@@ -11,6 +11,8 @@ A Computer Player can control any hero slot. It plays a lane game. It picks a bu
 - [`lua/hero_ai_plan.lua`](../lua/hero_ai_plan.lua): draft, lanes, guide pick, lane decisions, shopping and the synced parts.
 - [`scripts/collect_ai_matches.py`](../scripts/collect_ai_matches.py) and [`scripts/train_ai_trees.py`](../scripts/train_ai_trees.py): match logs and the decision-tree trainer.
 - [`tests/hero_ai_match.lua`](../tests/hero_ai_match.lua): the 3v3 AI-vs-AI check.
+- [`tests/hero_ai_rules.lua`](../tests/hero_ai_rules.lua): fixed situations with one right decision. The smoke test runs them.
+- [`scripts/compare_hero_ai.py`](../scripts/compare_hero_ai.py) and [`tests/hero_ai_compare.lua`](../tests/hero_ai_compare.lua): matches between the working tree and an older commit.
 
 ## Draft and lanes
 
@@ -63,7 +65,9 @@ The AI logs each guide pick, item decision and lane change with its features, as
 
 ## Upgrades and items
 
-`choose_upgrade` takes the earliest unbought pick of the guide's skill order. At turn start, in `cp_refresh`, the hero buys the next items on its path that it can afford while it stands at its fountain. A recipe uses held ingredients. When no slot is free, it sells the cheapest held item that the next item and the rest of the path do not use. It skips an item that still has no slot.
+`choose_upgrade` takes the earliest unbought pick of the guide's skill order. At turn start, in `cp_refresh`, the hero buys the next items on its path that it can afford while it stands at its fountain. A recipe uses held ingredients. When no slot is free, it sells the cheapest held item that the path no longer uses. It never sells a finished item of the path. It skips an item that still has no slot, and later buys the recipe directly with credit for the parts it holds.
+
+A saved game can hold a step number from an older item path. Each hero stores a signature of its path in `cp_ai_guide_path`. When the path changes, `plan.resync` finds the hero's place on the new path from the items it holds. So you can reorder or extend a path freely. Keep the guide ids.
 
 ## Training the trees
 
@@ -80,24 +84,48 @@ The hand-written trees stay in use. To use the trained trees, review the output,
 
 ## Turn decisions
 
-Each action, the hero takes the first rule that applies:
+The hero decides again before each action, so new information always counts. Each decision has two steps. All values are in gold.
 
-1. Stay at the fountain until HP is 90%, if it came to heal or shop.
-2. Retreat when HP is below 40%. Above 25% HP, it rests near its outermost tower until HP is 80%. Below 25% HP, it walks to the fountain.
-3. Step off a hex where the visible enemies could kill it this turn.
-4. Attack. The order is last hits (kill chance at least 50%), kills on enemy heroes, structures, enemy heroes, then other creeps. It rejects attacks that leave it below 30% HP or with more than a 10% death chance.
-5. Chase an enemy hero at 40% HP or less.
-6. When idle, go to the fountain. It goes to shop if it can afford the next item, or to heal if HP is below 60%. With 30 spare gold it goes shopping before rules 4 and 5, except for last hits and hero kills.
-7. Follow the front allied creep in its lane. With no allied creeps, walk to the nearest enemy creep in its lane outside tower range. Otherwise wait at its outermost tower.
+**1. Pick an objective.** Each objective has a rate: its value divided by the turns to walk there and do the work. The hero takes the best rate.
 
-Creep weapons deal a quarter of their damage to heroes, and the AI counts creep danger the same way. Plain moves never end inside an enemy tower aura. An attack can end inside one only if the expected HP after the pulse and the visible enemy heroes stays at 30% or more.
+| Objective | Value and work |
+|---|---|
+| `farm` | The gold and XP of a visible enemy wave. Less when an allied hero is nearer. The hero's own lane counts 25% more. |
+| `lane` | Go with the front allied creep, or wait at the front tower for the next wave. |
+| `camp` | A neutral camp, also on the enemy side, minus the HP that it costs. A team remembers a camp that it saw empty until the next refill. Lake has no camps. |
+| `push` | A structure that can take damage. Allied heroes and creeps make the work shorter, so allies choose the same target. Defenders make it longer. A push without any allies counts half. |
+| `hunt` | A visible enemy hero that this hero and its near allies can kill in about two turns. |
+| `defend` | Enemies within 4 hexes of an own structure. More when the structure is damaged or the lane tree sends the hero there. |
+| `home` | Buy the next item if there is gold for it, and heal. |
+
+A hurt hero values everything except `home` less.
+
+**2. Score each hex in reach**, with and without an attack from it:
+
+`attack value + progress to the objective - risk on that hex`
+
+- **Attack value:** the engine forecast from that hex, with critical hits added. A hero kill is worth its gold, its XP and the time that the enemy loses. Damage to a structure counts in full, because it stays.
+- **Risk:** the chance to die before the next turn, times the cost of a death, plus the value of the lost HP. The last HP are worth much more than the first.
+- **Threats:** the hero's exact share of the tower pulse with the allies in range, enemy heroes that can reach the hex, the nearest lane creeps, and adjacent camp creeps. Heroes that went into the fog count from the hex where the team last saw them, and less each turn.
+
+So a strong chance interrupts a shop trip or a retreat, and a weak one does not. The log line `Hero AI act` shows each decision with its score, risk and objective. Start Wesnoth with `--log-info=wml` to see it.
+
+## Compare two versions
+
+`compare_hero_ai.py` plays the working tree against the hero AI of an older commit. The teams swap corners each match. The rules, items and guides are the same for both teams.
+
+```fish
+nix develop --command python3 scripts/compare_hero_ai.py --baseline 6a647fe --matches 16 --jobs 16 --turns 100
+```
+
+Results vary a lot between matches. Use at least 16 matches before you trust a difference.
 
 ## Limits
 
-- It sees only units outside fog. Hidden heroes can still deal large hits.
-- It does not plan around day and night, ganks, or ability timing.
+- It uses only what the team saw, plus the positions of structures. The sightings of heroes and empty camps are not in the save file, so a loaded game starts without them.
+- It does not plan around day and night or ability timing.
+- Allied heroes do not talk to each other. They meet because they see the same objectives.
 - Lane pressure counts only units that the side can see.
 - The trainer learns only the guide picks. Item steps and the lane tree stay hand-written.
-- The retreat or shop trip is stored in the hero variable `cp_ai_return` through the synced command `cp_hero_ai_return`, because AI evaluation must not change game state.
 - When a Computer Player takes a slot, Wesnoth adds the stock RCA stage. `cp_refresh` removes it so that only the hero action moves the hero.
 - Tests that script the economy or the heroes set `cp_hero_ai_off=yes` in a prestart event. Then AI slots draft the first free hero, and the stock RCA AI plays them as before.

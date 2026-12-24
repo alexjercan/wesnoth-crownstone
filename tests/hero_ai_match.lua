@@ -5,6 +5,8 @@ local ai_state = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_ai_state.
 local progression = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
 local CHECK_TURN = 45 -- Match HERO_AI_TURNS in scripts/smoke_test.py.
 local SIDES = { 1, 2, 3, 4, 5, 6 }
+-- A team can win before CHECK_TURN. Extra Crownstone HP keeps the match open.
+local EXTRA_HP = 5000
 
 local function hero_of(side)
     local hero = wesnoth.units.find_on_map { side = side, canrecruit = true }[1]
@@ -104,6 +106,50 @@ local function check_full_inventory_quote()
 
     hero.variables.cp_ai_shop_step = 2
     assert(plan.next_price(hero) == 44, "AI did not quote Breaker Blade with credit for the held Blade")
+end
+
+-- A saved hero with an older item path finds its place from the items it holds.
+local function check_path_change()
+    local entry = plan.guides.heroes.CP_Hero_Javelineer.guides.skirmisher
+    local original = entry.items
+    local function resync(items, held, step)
+        entry.items = items
+        local hero = wesnoth.units.create { type = "CP_Hero_Javelineer", side = 1, random_traits = false }
+        local slots = {}
+        for i, id in ipairs(held) do slots["slot" .. i] = "cp254-" .. id end
+        hero.variables.cp_ai_guide, hero.variables.cp_ai_shop_step = "skirmisher", step
+        hero.variables.cp_shop_inventory = slots
+        plan.resync(hero)
+        local first = plan.next_item(hero)
+        plan.resync(hero)
+        assert(plan.next_item(hero) == first, "A second resync moved the hero")
+        return first and first:gsub("^cp254%-", ""), hero.variables.cp_ai_shop_step, hero
+    end
+    local function same(got, expected, message)
+        assert(got == expected, message .. ": expected " .. tostring(expected) .. ", got " .. tostring(got))
+    end
+    local blade, breaker, shield = "cp254-blade", "cp254-breaker-blade", "cp254-wooden-shield"
+    same(resync({ blade, breaker, shield }, { "blade" }, 1), "breaker-blade", "Kept component")
+    same(resync({ blade, breaker, shield }, { "breaker-blade" }, 2), "wooden-shield", "Finished recipe")
+    -- The recipe moved behind the boots: buy the boots, then nothing twice.
+    local item, _, hero = resync({ "cp254-fleetstep-boots", blade, breaker }, { "breaker-blade" }, 2)
+    same(item, "fleetstep-boots", "Reordered path")
+    hero.variables.cp_ai_shop_step = 1
+    same(plan.next_item(hero), nil, "Held items bought again")
+    same(resync({ shield, blade, breaker }, { "blade", "blade" }, 9), "breaker-blade", "Sold component bought again")
+    same(resync({ blade, { node = 1, cond = "ahead", yes = { shield }, no = { breaker } }, blade },
+        { "breaker-blade" }, 2), "blade", "Branch of a held item")
+    same(resync({ blade }, {}, 0), "blade", "Fresh hero")
+    -- Recipes count each copy of an ingredient, and full slots never cost a listed item.
+    for id, item in pairs(shop.catalog.by_id) do
+        for _, ingredient in ipairs(item.recipe and item.recipe.ingredients or {}) do
+            local path = {}
+            for _ = 1, ingredient.count do path[#path + 1] = ingredient.id end
+            path[#path + 1] = id
+            same(resync(path, { (id:gsub("^cp254%-", "")) }, #path), nil, "Finished " .. id)
+        end
+    end
+    entry.items = original
 end
 
 local function sorted_roles(roles)
@@ -261,7 +307,12 @@ function wesnoth.wml_actions.cp_test_hero_ai_end_turn()
     local hero = wesnoth.units.find_on_map { side = side, canrecruit = true }[1]
     if turn == 1 then
         if side == 1 then
+            for _, unit in ipairs(wesnoth.units.find_on_map { type = "CP_Crownstone" }) do
+                unit:add_modification("object", { id = "cp_test_hp", wml.tag.effect { apply_to = "hitpoints",
+                    increase_total = EXTRA_HP, increase = EXTRA_HP } })
+            end
             check_guides()
+            check_path_change()
             check_full_inventory_quote()
             check_lane_tree()
             check_draft()
@@ -308,7 +359,7 @@ function wesnoth.wml_actions.cp_test_hero_ai_end_turn()
         check_build(unit)
         assert((status["outside_" .. check_side] or 0) >= 15, "AI hero stayed at the fountain")
     end
-    -- Siege progress for balance reviews. The match can end before this turn.
+    -- Siege progress for balance reviews.
     -- Destroyed structures are gone, so the share uses the full starting HP.
     local full = 0
     for type, count in pairs { CP_Outer_Tower = 2, CP_Inner_Tower = 2, CP_Barracks_Gate = 2, CP_Base_Tower = 2, CP_Barracks = 2,
@@ -320,8 +371,10 @@ function wesnoth.wml_actions.cp_test_hero_ai_end_turn()
         local standing, hp = {}, 0
         for _, unit in ipairs(wesnoth.units.find_on_map { side = team == "sw" and 7 or 8,
             type = "CP_Outer_Tower,CP_Inner_Tower,CP_Barracks_Gate,CP_Base_Tower,CP_Barracks,CP_Crownstone" }) do
-            standing[#standing + 1] = string.format("%s %d/%d", unit.id, unit.hitpoints, unit.max_hitpoints)
-            hp = hp + unit.hitpoints
+            local extra = unit.type == "CP_Crownstone" and EXTRA_HP or 0
+            local left = math.max(0, unit.hitpoints - extra)
+            standing[#standing + 1] = string.format("%s %d/%d", unit.id, left, unit.max_hitpoints - extra)
+            hp = hp + left
         end
         share[team] = hp / full
         table.sort(standing)

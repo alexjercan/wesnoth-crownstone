@@ -23,6 +23,8 @@ After changes to the [hero AI](hero-ai.md), shop, or progression, also run the A
 nix develop --command python3 scripts/smoke_test.py --hero-ai
 ```
 
+After changes to the hero AI policy, also [compare it](hero-ai.md#compare-two-versions) with the last committed version.
+
 After changes to the handbook, heroes, items or the [player website](website.md), rebuild the site and run its checks:
 
 ```fish

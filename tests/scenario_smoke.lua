@@ -1233,6 +1233,7 @@ function actions.cp_test_refresh()
                 check_hero_combat()
                 wesnoth.dofile("~add-ons/wesnoth-crownstone/tests/combat_forecast.lua")()
                 wesnoth.dofile("~add-ons/wesnoth-crownstone/tests/combat_rules.lua")()
+                wesnoth.dofile("~add-ons/wesnoth-crownstone/tests/hero_ai_rules.lua")()
                 wesnoth.dofile("~add-ons/wesnoth-crownstone/tests/combat_visuals.lua")()
                 check_terrain_parity()
                 for name, alignment in pairs { Frostcaller = "chaotic", Lightkeeper = "lawful", Archer = "neutral" } do

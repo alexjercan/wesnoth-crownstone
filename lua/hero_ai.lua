@@ -1,39 +1,43 @@
--- Crownstone Pass hero candidate action for AI-controlled hero sides (Wesnoth 1.18).
--- Evaluation only reads state. Execution uses engine AI actions and the synced
--- cp_hero_ai_return command from hero_ai_plan.lua.
--- Decision order, first match wins:
---   1. Retreat at low HP: rest at the own tower, or heal at the fountain when very
---      low. Step off lethal hexes.
---   2. Last-hit a creep.  3. Chase a weak enemy hero.  4. Push a structure.
---   5. Fight an enemy hero on a good trade.  Then trade hits with creeps.
---   6. When idle: go to the fountain to buy the next item, or rest if HP is low.
---      A hero with 30 spare gold also skips steps 4 and 5 to go shopping.
---   7. Lane: follow the front allied creep, or wait at the outermost own tower.
---      A lane decision (hero_ai_plan.decide_lane) can change the lane or send
---      the hero to a threatened base structure.
-local plan_lib = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_ai_plan.lua")
-local creeps = wesnoth.require("~add-ons/wesnoth-crownstone/lua/creeps.lua")
+-- Hero candidate action for AI-controlled hero sides (Wesnoth 1.18).
+-- Evaluation only reads state. Execution uses engine AI actions.
+--
+-- Each action has two steps. First the hero picks its best objective: farm a lane
+-- wave, clear a camp, push a structure, hunt a hero, defend, or go home to shop
+-- and heal. An objective has a rate: its value divided by the turns that it takes.
+-- Then the hero scores every reachable hex, with and without an attack from it:
+--   attack value + progress to the objective - risk on that hex
+-- So a strong attack always interrupts a shop trip or a retreat, and a weak one
+-- does not. Values are in gold. See clanker/hero-ai.md.
+local root = "~add-ons/wesnoth-crownstone/lua/"
+local plan_lib = wesnoth.require(root .. "hero_ai_plan.lua")
+local combat = wesnoth.require(root .. "hero_combat.lua")
+local creeps = wesnoth.require(root .. "creeps.lua")
+local camps = wesnoth.require(root .. "camps.lua")
+local towers = wesnoth.require(root .. "towers.lua")
 local ca = {}
 
-local towers = wesnoth.require("~add-ons/wesnoth-crownstone/lua/towers.lua")
 local TOWER_RADIUS = towers.RADIUS
-local STRUCTURES = { CP_Outer_Tower = true, CP_Inner_Tower = true, CP_Barracks_Gate = true,
-    CP_Base_Tower = true, CP_Barracks = true, CP_Crownstone = true }
 local FOUNTAIN_RADIUS = 2
-local RETREAT_HP, FOUNTAIN_HP, RESTED_HP, HEALED_HP = 0.4, 0.25, 0.8, 0.9
-local IDLE_HEAL_HP, CHASE_HP, FIGHT_HP, FLOOR_HP = 0.6, 0.4, 0.5, 0.3
-local LAST_HIT_CHANCE, CHASE_CHANCE = 0.5, 0.25
-local CREEP_HERO_DAMAGE = 0.25 -- Match cp_creep_hero_damage in units/creeps.cfg.
 local MAX_ACTIONS = 30
--- Attack priorities. Last hits and chases also outrank a shop trip when rich.
-local LAST_HIT, CHASE, PUSH, FIGHT, TRADE = 50000, 40000, 30000, 20000, 10000
-local RICH_SURPLUS = 30
+local WAVE_INTERVAL, CAMP_INTERVAL = 5, 10 -- Match gameplay.lua and camps.lua.
+local XP_VALUE = 0.8
+-- Gold, XP and map control of each structure.
+local STRUCTURES = { CP_Outer_Tower = 60, CP_Inner_Tower = 75, CP_Barracks_Gate = 75, CP_Barracks = 100,
+    CP_Base_Tower = 110, CP_Crownstone = 1000 }
 
 local chosen
-local budget_key, budget = nil, 0
+local budget_key, budget, refused = nil, 0, {}
+-- Camps that a team saw empty: team .. id -> turn. It only saves a second visit.
+local empty_camps = {}
+-- Enemy heroes as a team last saw them: team .. side -> unit copy, turn and hex.
+local sightings = {}
 
 local function distance(ax, ay, bx, by)
     return wesnoth.map.distance_between(ax, ay, bx, by)
+end
+
+local function key(x, y)
+    return x * 1000 + y
 end
 
 local function location(name)
@@ -66,12 +70,30 @@ local function first_alive(ids)
     end
 end
 
+local function level(unit)
+    return unit.variables.cp_hero_rank or 0
+end
+
+-- What the kill of a unit is worth: gold, XP, and lost time for the enemy.
+local function kill_value(unit)
+    if unit.variables.cp_hero then
+        local rank = level(unit)
+        return 4 * (rank + 1) + 8 * (1 + rank // 10) * XP_VALUE + 14 + 3 * rank
+    elseif unit.variables.cp_camp then
+        return (camps.bounty(unit) or 0) + (unit.type == "CP_Camp_Gryphon" and 8 or 4) * XP_VALUE
+    elseif unit.variables.cp_lane then
+        return (creeps.bounty(unit) or 0) + 4 * XP_VALUE + 1
+    end
+    return STRUCTURES[unit.type] or 0
+end
+
 local function context(side, hero)
     local team = wesnoth.sides[side].team_name
     local foe = opposing(team)
     local fx, fy = location(team .. "_fountain")
-    local ctx = { side = side, hero = hero, team = team, foe = foe, fx = fx, fy = fy,
-        lane = plan_lib.lane(side), towers = {}, heroes = {}, creeps = {}, structures = {}, allies = {} }
+    local ctx = { side = side, hero = hero, team = team, foe = foe, fx = fx, fy = fy, lane = plan_lib.lane(side),
+        towers = {}, heroes = {}, creeps = {}, camp_creeps = {}, structures = {}, allies = {}, friends = {},
+        own_structures = {}, occupied = {}, weapons = {} }
     -- A lane decision can send the hero to defend a base structure.
     ctx.defend = hero.variables.cp_ai_defend and wesnoth.units.get(hero.variables.cp_ai_defend)
     for _, unit in ipairs(wesnoth.units.find_on_map { ability = "cp_tower_aura" }) do
@@ -80,21 +102,46 @@ local function context(side, hero)
     -- Allied heroes and creeps share each enemy tower pulse with this hero.
     ctx.pulse_targets = {}
     for _, unit in ipairs(wesnoth.units.find_on_map {}) do
-        if (unit.variables.cp_hero or unit.variables.cp_lane) and unit.id ~= hero.id and not unit.status.invulnerable
-            and not wesnoth.sides.is_enemy(side, unit.side) then
-            ctx.pulse_targets[#ctx.pulse_targets + 1] = unit
+        if not wesnoth.sides.is_enemy(side, unit.side) and unit.id ~= hero.id then
+            if (unit.variables.cp_hero or unit.variables.cp_lane) and not unit.status.invulnerable then
+                ctx.pulse_targets[#ctx.pulse_targets + 1] = unit
+                if unit.variables.cp_hero then ctx.friends[#ctx.friends + 1] = unit
+                else ctx.allies[#ctx.allies + 1] = unit end
+            elseif STRUCTURES[unit.type] and not unit.status.invulnerable then
+                ctx.own_structures[#ctx.own_structures + 1] = unit
+            end
+        elseif STRUCTURES[unit.type] then
+            -- Structures never move, so fog does not hide where they are.
+            ctx.occupied[key(unit.x, unit.y)] = unit
+            if not unit.status.invulnerable then ctx.structures[#ctx.structures + 1] = unit end
         end
     end
     local visible = wesnoth.units.find_on_map { wml.tag.filter_vision { side = side, visible = true } }
     table.sort(visible, function(a, b) return a.id < b.id end)
     for _, unit in ipairs(visible) do
+        ctx.occupied[key(unit.x, unit.y)] = unit
         if wesnoth.sides.is_enemy(side, unit.side) and unit.hitpoints > 0 and not unit.status.invulnerable then
             if unit.variables.cp_hero then ctx.heroes[#ctx.heroes + 1] = unit
-            elseif unit.variables.cp_camp then -- The hero AI leaves neutral camps alone.
-            elseif unit.variables.cp_lane then ctx.creeps[#ctx.creeps + 1] = unit
-            elseif STRUCTURES[unit.type] then ctx.structures[#ctx.structures + 1] = unit end
-        elseif not wesnoth.sides.is_enemy(side, unit.side) and unit.variables.cp_lane == ctx.lane then
-            ctx.allies[#ctx.allies + 1] = unit
+            elseif unit.variables.cp_camp then ctx.camp_creeps[#ctx.camp_creeps + 1] = unit
+            elseif unit.variables.cp_lane then ctx.creeps[#ctx.creeps + 1] = unit end
+        end
+    end
+    -- Heroes that went into the fog are still a threat. Only use what the team saw.
+    -- A defeated hero comes back at its fountain.
+    ctx.hidden = {}
+    local turn, shown = wesnoth.current.turn, {}
+    local home_x, home_y = location(foe .. "_fountain")
+    for _, enemy in ipairs(ctx.heroes) do
+        shown[enemy.side] = true
+        sightings[team .. enemy.side] = { unit = enemy:clone(), turn = turn, x = enemy.x, y = enemy.y }
+    end
+    for enemy_side = 1, 6 do
+        local seen = sightings[team .. enemy_side]
+        if seen and seen.turn > turn then sightings[team .. enemy_side], seen = nil, nil end -- An earlier save.
+        if seen and wml.variables["cp_respawn_" .. enemy_side .. ".unit"] then
+            seen.turn, seen.x, seen.y = turn, home_x, home_y
+        elseif seen and not shown[enemy_side] then
+            ctx.hidden[#ctx.hidden + 1] = { unit = seen.unit, age = turn - seen.turn, x = seen.x, y = seen.y }
         end
     end
     return ctx
@@ -116,347 +163,578 @@ local function tower_danger(ctx, x, y, ignore)
     return worst
 end
 
--- A rough estimate of the damage that visible enemy heroes can deal at a hex next turn.
-local function hero_threat(ctx, x, y, ignore)
-    local total = 0
+-- Hexes that an enemy hero can attack next turn.
+local function attack_zone(ctx, enemy)
+    ctx.zones = ctx.zones or {}
+    local zone = ctx.zones[enemy.id]
+    if zone then return zone end
+    zone = {}
+    local runner = enemy:clone()
+    runner.moves = enemy.variables.cp_shop_pin_turn and 1 or enemy.max_moves
+    for _, loc in ipairs(wesnoth.paths.find_reach(runner, { ignore_units = true })) do
+        zone[key(loc[1], loc[2])] = true
+        for x, y in wesnoth.map.iter_adjacent(wesnoth.current.map, loc[1], loc[2]) do zone[key(x, y)] = true end
+    end
+    ctx.zones[enemy.id] = zone
+    return zone
+end
+
+-- Damage, strikes and critical chance of each weapon of an attacker against the
+-- hero. The engine forecast includes skills, items and time of day. It works at
+-- any distance, but only for units on the map.
+local function weapons(ctx, attacker, on_map)
+    local id = attacker.variables.cp_lane and attacker.type or attacker.id
+    local list = ctx.weapons[id]
+    if list then return list end
+    list = {}
+    for index, attack in ipairs(attacker.attacks) do
+        local damage, strikes = attack.damage * (100 - ctx.hero:resistance_against(attack.type, false)) / 100, attack.number
+        if on_map then
+            local _, _, stats = wesnoth.simulate_combat(attacker, index, ctx.hero)
+            damage, strikes = stats.damage, stats.num_blows
+        end
+        list[index] = { damage = damage, strikes = strikes,
+            crit = attacker.variables.cp_hero and combat.critical_chance(attacker, attack.type) / 100 or 0 }
+    end
+    ctx.weapons[id] = list
+    return list
+end
+
+-- Mean, variance and maximum of the damage of the best weapon with chance HIT.
+local function attack_damage(list, hit)
+    local mean, var, most = 0, 0, 0
+    for _, weapon in ipairs(list) do
+        local damage, strikes, crit = weapon.damage, weapon.strikes, weapon.crit
+        local average = strikes * hit * damage * (1 + crit)
+        if average > mean then
+            mean = average
+            var = strikes * damage ^ 2 * (hit * (1 + 3 * crit) - (hit * (1 + crit)) ^ 2)
+            most = strikes * damage * (crit > 0 and 2 or 1)
+        end
+    end
+    return mean, math.max(0, var), most
+end
+
+-- Damage that the hero can take on a hex before its next turn. IGNORE leaves out
+-- a target that the hero just killed.
+local function exposure(ctx, x, y, ignore)
+    ctx.exposures = ctx.exposures or {}
+    local id = key(x, y) .. (ignore and ignore.id or "")
+    local known = ctx.exposures[id]
+    if known then return known end
+    local hero = ctx.hero
+    local hit = 1 - hero:defense_on(wesnoth.current.map[{ x, y }]) / 100
+    local pulse = tower_danger(ctx, x, y, ignore)
+    local mean, var, most = pulse, 0, pulse
+    local function add(attacker, on_map, weight)
+        local m, v, limit = attack_damage(weapons(ctx, attacker, on_map), hit)
+        mean, var, most = mean + m * weight, var + v * weight, most + limit
+    end
+    -- Enemies divide their attacks between heroes that stand together.
+    local together = 0
+    for _, friend in ipairs(ctx.friends) do
+        if distance(x, y, friend.x, friend.y) <= 3 then together = together + 1 end
+    end
+    local focus = 0.9 / (1 + 0.25 * together)
     for _, enemy in ipairs(ctx.heroes) do
-        if (not ignore or enemy.id ~= ignore.id) and distance(x, y, enemy.x, enemy.y) <= enemy.max_moves + 1 then
-            local best = 0
-            for _, attack in ipairs(enemy.attacks) do
-                best = math.max(best, attack.damage * attack.number)
-            end
-            total = total + best * 0.6
+        if (not ignore or enemy.id ~= ignore.id) and attack_zone(ctx, enemy)[key(x, y)] then add(enemy, true, focus) end
+    end
+    for _, seen in ipairs(ctx.hidden) do
+        local moves = seen.unit.max_moves
+        if distance(x, y, seen.x, seen.y) <= (seen.age + 1) * moves + 1 then
+            add(seen.unit, false, focus / (1 + math.min(3, 0.6 * seen.age)))
         end
     end
-    return total
-end
-
--- Read-only helpers for tests/combat_rules.lua.
-ca.test = { context = context, tower_danger = tower_danger }
-
-local function danger(ctx, x, y, ignore)
-    return tower_danger(ctx, x, y, ignore) + hero_threat(ctx, x, y, ignore)
-end
-
--- A rough estimate of the damage that the four strongest nearby enemy creeps
--- can deal next turn. Use it only to decide a retreat.
-local function creep_threat(ctx, x, y)
-    local hits = {}
+    local near = {}
     for _, creep in ipairs(ctx.creeps) do
-        if distance(x, y, creep.x, creep.y) <= creep.max_moves + 1 then
-            local best = 0
-            for _, attack in ipairs(creep.attacks) do best = math.max(best, attack.damage * attack.number) end
-            -- Creep weapons deal a quarter of their damage to heroes. Assume half the strikes hit.
-            hits[#hits + 1] = best * CREEP_HERO_DAMAGE * 0.5
+        if (not ignore or creep.id ~= ignore.id) and distance(x, y, creep.x, creep.y) <= creep.max_moves + 1 then
+            near[#near + 1] = creep
         end
     end
-    table.sort(hits, function(a, b) return a > b end)
-    local total = 0
-    for i = 1, math.min(6, #hits) do total = total + hits[i] end
-    return total
+    table.sort(near, function(a, b)
+        local da, db = distance(x, y, a.x, a.y), distance(x, y, b.x, b.y)
+        if da ~= db then return da < db end
+        return a.id < b.id
+    end)
+    for i = 1, math.min(5, #near) do add(near[i], true, 0.7) end
+    for _, creep in ipairs(ctx.camp_creeps) do
+        if (not ignore or creep.id ~= ignore.id) and distance(x, y, creep.x, creep.y) == 1 then add(creep, true, 1) end
+    end
+    known = { mean = mean, var = var, most = most }
+    ctx.exposures[id] = known
+    return known
 end
 
-local function reach_of(hero)
-    local reach = {}
-    for _, loc in ipairs(wesnoth.paths.find_reach(hero)) do
-        local x, y = loc[1], loc[2]
-        local occupant = wesnoth.units.get(x, y)
-        if not occupant or occupant.id == hero.id then
-            reach[#reach + 1] = { x = x, y = y, moves = loc[3] }
+-- Chance that the exposure kills a hero with HP left. Normal approximation.
+local function lethal(danger, hp)
+    if danger.most < hp then return 0 end
+    if danger.var <= 0 then return danger.mean >= hp and 1 or 0 end
+    local z = (danger.mean - hp + 0.5) / math.sqrt(danger.var)
+    return 1 / (1 + math.exp(-1.7 * z))
+end
+
+-- The cost of a hero's death, and of a full HP bar.
+local function death_cost(hero)
+    local rank = level(hero)
+    return kill_value(hero) + 8 * (1 + rank // 4)
+end
+
+local function health_value(hero)
+    return 22 + level(hero)
+end
+
+-- The value of HP left. The last HP are worth much more than the first.
+local function health(hero, hp)
+    local missing = 1 - math.max(0, math.min(1, hp / hero.max_hitpoints))
+    return health_value(hero) * 1.6 * (1 - missing ^ 2)
+end
+
+-- Exact chance that STRIKES hits of DAMAGE with critical hits deal HP or more.
+local function strike_kill(strikes, damage, hit, crit, hp)
+    local dist = { [0] = 1 }
+    for _ = 1, strikes do
+        local after = {}
+        for dealt, p in pairs(dist) do
+            for _, step in ipairs { { 0, 1 - hit }, { damage, hit * (1 - crit) }, { damage * 2, hit * crit } } do
+                if step[2] > 0 then
+                    local total = math.min(hp, dealt + step[1])
+                    after[total] = (after[total] or 0) + p * step[2]
+                end
+            end
         end
+        dist = after
     end
-    return reach
+    return dist[hp] or 0
 end
 
--- Weapon outcomes from the hero's current hex. Terrain at the attack hex is ignored.
-local function best_weapon(hero, target, score)
-    local best
-    for weapon = 1, #hero.attacks do
-        local att, def = wesnoth.simulate_combat(hero, weapon, target)
-        local outcome = {
-            weapon = weapon, kill = def.hp_chance[0] or 0, death = att.hp_chance[0] or 0,
-            dealt = target.hitpoints - def.average_hp, hp_after = att.average_hp,
-        }
-        outcome.score = score(outcome)
-        if not best or outcome.score > best.score then best = outcome end
-    end
-    return best
+-- Run FN with the hero on a hex that it did not move to. A copy of the hero is not
+-- enough: the engine finds no unit on the hex and gives wrong damage and hit
+-- chances. The hero always goes back, and nothing can see the change.
+local function placed_at(hero, hex, fn)
+    local x, y = hero.x, hero.y
+    if hex.x == x and hex.y == y then return fn() end
+    hero.loc = { hex.x, hex.y }
+    local ok, result = pcall(fn)
+    hero.loc = { x, y }
+    if not ok then error(result, 0) end
+    return result
 end
 
--- The safest reachable hex adjacent to a target. Prefer low danger, then
--- good defense, then the most remaining movement.
-local function attack_hex(ctx, reach, hero, target, ignore)
-    local best, best_key
-    for _, hex in ipairs(reach) do
-        if distance(hex.x, hex.y, target.x, target.y) == 1 then
-            local risk = danger(ctx, hex.x, hex.y, ignore)
-            local defense = hero:defense_on(wesnoth.current.map[{ hex.x, hex.y }])
-            local key = { risk, -defense, -hex.moves, hex.x, hex.y }
-            local better = not best_key
-            if not better then
-                for i = 1, #key do
-                    if key[i] ~= best_key[i] then
-                        better = key[i] < best_key[i]
-                        break
+-- Outcome of an attack from the hero's hex, with the terrain, time of day, auras and
+-- tower guards there. Critical hits are not in the engine forecast.
+local function forecast(ctx, target, weapon)
+    local att, def, aw = wesnoth.simulate_combat(ctx.hero, weapon, target)
+    local result = { weapon = weapon, death = att.hp_chance[0] or 0, kill = def.hp_chance[0] or 0,
+        dealt = target.hitpoints - def.average_hp, hp = att.hp_chance, hp_after = att.average_hp }
+    local mobile = target.variables.cp_hero or target.variables.cp_lane
+    local crit = mobile and combat.critical_chance(ctx.hero, ctx.hero.attacks[weapon].type) / 100 or 0
+    if crit > 0 then
+        local kill = strike_kill(math.tointeger(aw.num_blows) or 0, aw.damage, aw.chance_to_hit / 100, crit, target.hitpoints)
+        result.kill = math.max(result.kill, kill * (1 - result.death))
+        result.dealt = math.min(target.hitpoints, result.dealt * (1 + crit))
+    end
+    return result
+end
+
+-- The hero's average damage per turn against a target, without terrain changes.
+local function power(unit, target)
+    local best = 0
+    for _, attack in ipairs(unit.attacks) do
+        local damage = attack.damage
+        if target.variables.cp_lane then damage = damage + (unit.variables.cp_creep_damage or 0) end
+        local hit = STRUCTURES[target.type] and 0.7
+            or 1 - target:defense_on(wesnoth.current.map[{ target.x, target.y }]) / 100
+        local resist = target:resistance_against(attack.type, false)
+        best = math.max(best, attack.number * damage * hit * (100 - resist) / 100)
+    end
+    return math.max(best, 1)
+end
+
+-- The neighbours of each hex as keys, and the terrain of each hex. The map is fixed.
+local neighbours, terrain = {}, {}
+local function adjacent(id)
+    local list = neighbours[id]
+    if not list then
+        list = {}
+        local x, y = id // 1000, id % 1000
+        for nx, ny in wesnoth.map.iter_adjacent(wesnoth.current.map, x, y) do list[#list + 1] = key(nx, ny) end
+        neighbours[id], terrain[id] = list, wesnoth.current.map[{ x, y }]
+    end
+    return list
+end
+
+-- Movement cost to every hex from START hexes, or to them when BACKWARD is set.
+-- Structures and camp creeps block. Other units move, so they do not.
+local function travel(ctx, start, backward)
+    local hero, limit = ctx.hero, ctx.hero.max_moves
+    ctx.costs, ctx.terrain_costs = ctx.costs or {}, ctx.terrain_costs or {}
+    local costs, terrain_costs = ctx.costs, ctx.terrain_costs
+    local function cost(id)
+        local value = costs[id]
+        if value then return value end
+        local unit = ctx.occupied[id]
+        if unit and unit.max_moves == 0 and unit.id ~= hero.id then value = 99
+        else
+            adjacent(id)
+            local code = terrain[id]
+            value = terrain_costs[code] or hero:movement_on(code)
+            terrain_costs[code] = value
+        end
+        costs[id] = value
+        return value
+    end
+    local dist, buckets, last = {}, { [0] = {} }, 0
+    for _, loc in ipairs(start) do
+        local id = key(loc[1], loc[2])
+        dist[id] = 0
+        table.insert(buckets[0], id)
+    end
+    local at = 0
+    while at <= last do
+        for _, id in ipairs(buckets[at] or {}) do
+            if dist[id] == at then
+                for _, near in ipairs(adjacent(id)) do
+                    local enter = costs[near] or cost(near)
+                    if enter <= limit then
+                        local total = at + (backward and cost(id) or enter)
+                        if not dist[near] or total < dist[near] then
+                            dist[near] = total
+                            buckets[total] = buckets[total] or {}
+                            table.insert(buckets[total], near)
+                            if total > last then last = total end
+                        end
                     end
                 end
             end
-            if better then best, best_key = hex, key end
         end
+        at = at + 1
     end
-    return best, best_key and best_key[1]
+    return dist
 end
 
-local function attack_plan(ctx, reach)
-    local hero = ctx.hero
-    local floor = hero.max_hitpoints * FLOOR_HP
+local function ring(x, y, inner, outer)
+    local hexes = {}
+    for _, loc in ipairs(wesnoth.map.find { x = x, y = y, radius = outer }) do
+        if distance(loc[1], loc[2], x, y) >= inner then hexes[#hexes + 1] = { loc[1], loc[2] } end
+    end
+    return hexes
+end
+
+local function closest(dist, hexes)
     local best
-    local function consider(target, priority, outcome, safety_ignore)
-        if not outcome then return end
-        local likely_kill = outcome.kill >= LAST_HIT_CHANCE
-        local hex, risk = attack_hex(ctx, reach, hero, target, likely_kill and safety_ignore or nil)
-        if not hex or outcome.death > 0.1 or outcome.hp_after - risk < floor then return end
-        local score = priority + outcome.score
-        if not best or score > best.score then
-            best = { mode = "attack", x = hex.x, y = hex.y, target = target, weapon = outcome.weapon, score = score,
-                priority = priority }
-        end
-    end
-    for _, creep in ipairs(ctx.creeps) do
-        local outcome = best_weapon(hero, creep, function(o)
-            return o.kill * 100 + o.dealt - (hero.hitpoints - o.hp_after)
-        end)
-        if outcome.kill >= LAST_HIT_CHANCE then
-            -- 2. Last hit.
-            consider(creep, LAST_HIT + (creeps.bounty(creep) or 0) * 10, outcome)
-        elseif outcome.hp_after >= hero.max_hitpoints * FIGHT_HP then
-            -- Trade hits with creeps to set up later last hits.
-            consider(creep, TRADE, outcome)
-        end
-    end
-    for _, enemy in ipairs(ctx.heroes) do
-        local outcome = best_weapon(hero, enemy, function(o)
-            return o.kill * 200 + o.dealt - (hero.hitpoints - o.hp_after)
-        end)
-        if outcome.kill >= CHASE_CHANCE then
-            -- 3. Chase down a hero that this attack can kill.
-            consider(enemy, CHASE, outcome, enemy)
-        elseif outcome.dealt >= hero.hitpoints - outcome.hp_after
-            and outcome.hp_after >= hero.max_hitpoints * FIGHT_HP then
-            -- 5. Fight on a good trade.
-            consider(enemy, FIGHT, outcome)
-        end
-    end
-    for _, structure in ipairs(ctx.structures) do
-        -- 4. Push. Structures do not retaliate, so the hex safety check decides.
-        local outcome = best_weapon(hero, structure, function(o) return o.kill * 100 + o.dealt end)
-        consider(structure, PUSH, outcome, structure)
+    for _, loc in ipairs(hexes) do
+        local d = dist[key(loc[1], loc[2])]
+        if d and (not best or d < best) then best = d end
     end
     return best
 end
 
--- Move along the route to a goal. Stop at the furthest safe, free hex in
--- reach that satisfies stop(hex), or the nearest one if nearest is set.
--- Return nil when no hex improves on the current one.
-local function move_toward(ctx, reach, gx, gy, safe, stop, nearest)
-    local hero = ctx.hero
-    local free = {}
-    for _, hex in ipairs(reach) do free[hex.x .. ":" .. hex.y] = hex end
-    local path = wesnoth.paths.find_path(hero, gx, gy, { ignore_units = true })
-    local target
-    local first, last, step = #path, 2, -1
-    if nearest then first, last, step = 2, #path, 1 end
-    for i = first, last, step do
-        local x, y = path[i][1], path[i][2]
-        local hex = free[x .. ":" .. y]
-        if hex and safe(x, y) and (not stop or stop(x, y)) then
-            target = hex
-            break
-        end
+-- Allied heroes that are nearer to a place than this hero. They get it first.
+local function rivals(ctx, x, y)
+    local here, count = distance(ctx.hero.x, ctx.hero.y, x, y), 0
+    for _, friend in ipairs(ctx.friends) do
+        local d = distance(friend.x, friend.y, x, y)
+        if d < here or (d == here and friend.side < ctx.side) then count = count + 1 end
     end
-    if not target then
-        -- No route hex in reach: take the safe hex closest to the goal.
-        local here = distance(hero.x, hero.y, gx, gy)
-        for _, hex in ipairs(reach) do
-            local d = distance(hex.x, hex.y, gx, gy)
-            if d < here and safe(hex.x, hex.y) and (not stop or stop(hex.x, hex.y)) then
-                target, here = hex, d
-            end
-        end
-    end
-    if target and (target.x ~= hero.x or target.y ~= hero.y) then
-        return { mode = "move", x = target.x, y = target.y }
-    end
+    return count
 end
 
-local function at_fountain(ctx, x, y)
-    return distance(x, y, ctx.fx, ctx.fy) <= FOUNTAIN_RADIUS
-end
+-- Objectives with a value, the turns of work on arrival, and goal hexes.
+local function objectives(ctx)
+    local hero, turn = ctx.hero, wesnoth.current.turn
+    local from = travel(ctx, { { hero.x, hero.y } })
+    local list = {}
+    -- A hurt hero cannot fight for long, so its other plans are worth less.
+    local fit = math.max(0.1, math.min(1, (hero.hitpoints / hero.max_hitpoints - 0.15) / 0.45))
+    local function add(kind, value, work, goals, wait)
+        if kind ~= "home" then value = value * fit end
+        local cost = closest(from, goals)
+        if not cost or value <= 0 then return end
+        local turns = math.max(cost / hero.max_moves, wait or 0)
+        list[#list + 1] = { kind = kind, rate = value / (turns + math.max(work, 0.5)), goals = goals, turns = turns }
+    end
 
--- Rest within two hexes of the outermost own tower in the lane, where hero
--- regeneration heals without the long walk to the fountain. Return the move,
--- and true when the hero already rests there. Return nothing if no spot is safe.
-local function rest(ctx, reach)
-    local hero = ctx.hero
-    local tower = first_alive(lane_order(ctx.team, ctx.lane))
-    if not tower then return end
-    local function safe(x, y)
-        return tower_danger(ctx, x, y) == 0
-            and danger(ctx, x, y) + creep_threat(ctx, x, y) < hero.hitpoints * 0.5
-    end
-    local function near(x, y) return distance(x, y, tower.x, tower.y) <= 2 end
-    if near(hero.x, hero.y) and safe(hero.x, hero.y) then return nil, true end
-    return move_toward(ctx, reach, tower.x, tower.y, safe, near)
-end
-
-local function retreat(ctx, reach)
-    local function safe(x, y) return tower_danger(ctx, x, y) == 0 end
-    local plan = move_toward(ctx, reach, ctx.fx, ctx.fy, safe)
-    if plan then plan.mode = "retreat" end
-    return plan
-end
-
--- 7. Lane: stay one or two hexes behind the front allied creep. Without a
--- wave, wait within two hexes of the outermost own tower in the lane.
-local function lane(ctx, reach)
-    local hero = ctx.hero
-    if ctx.defend then
-        -- Base defense: stand within two hexes of the threatened structure.
-        local goal = ctx.defend
-        local function safe(x, y) return tower_danger(ctx, x, y) == 0 end
-        local function near(x, y) return distance(x, y, goal.x, goal.y) <= 2 end
-        if near(hero.x, hero.y) then return end
-        return move_toward(ctx, reach, goal.x, goal.y, safe, near)
-    end
-    local objective = first_alive(lane_order(ctx.foe, ctx.lane))
-    local front, front_distance
-    if objective then
-        for _, creep in ipairs(ctx.allies) do
-            local d = distance(creep.x, creep.y, objective.x, objective.y)
-            if not front_distance or d < front_distance then front, front_distance = creep, d end
-        end
-    end
-    local function safe(x, y)
-        return tower_danger(ctx, x, y) == 0 and hero_threat(ctx, x, y) < hero.hitpoints * 0.6
-    end
-    -- Heroes easily survive creep hits. Without allied creeps, meet the enemy
-    -- wave in this lane outside tower range instead of waiting at home.
-    local goal = front
-    if not goal then
-        local nearest
+    -- Farm: the visible enemy wave in each lane, else the place where waves meet.
+    for _, lane in ipairs { "north", "south" } do
+        local bias = lane == ctx.lane and 1.25 or 1
+        local wave, near, near_cost = {}, nil, nil
         for _, creep in ipairs(ctx.creeps) do
-            if creep.variables.cp_lane == ctx.lane and tower_danger(ctx, creep.x, creep.y) == 0 then
-                local d = distance(hero.x, hero.y, creep.x, creep.y)
-                if not nearest or d < nearest then goal, nearest = creep, d end
+            if creep.variables.cp_lane == lane then
+                wave[#wave + 1] = creep
+                local d = from[key(creep.x, creep.y)] or closest(from, ring(creep.x, creep.y, 1, 1))
+                if d and (not near_cost or d < near_cost) then near, near_cost = creep, d end
             end
         end
-    end
-    goal = goal or first_alive(lane_order(ctx.team, ctx.lane))
-    if not goal then return end
-    if distance(hero.x, hero.y, goal.x, goal.y) <= 2 and safe(hero.x, hero.y) then return end
-    return move_toward(ctx, reach, goal.x, goal.y, safe, function(x, y)
-        return not front or distance(x, y, objective.x, objective.y) >= front_distance
-    end)
-end
-
--- Move toward a weak enemy hero that is out of reach this turn.
-local function pursue(ctx, reach)
-    local hero = ctx.hero
-    if hero.hitpoints < hero.max_hitpoints * FIGHT_HP then return end
-    for _, enemy in ipairs(ctx.heroes) do
-        if enemy.hitpoints <= enemy.max_hitpoints * CHASE_HP
-            and distance(hero.x, hero.y, enemy.x, enemy.y) <= hero.max_moves * 2 then
-            local plan = move_toward(ctx, reach, enemy.x, enemy.y, function(x, y)
-                return tower_danger(ctx, x, y) == 0
-            end)
-            if plan then plan.mode = "chase" return plan end
+        local objective = first_alive(lane_order(ctx.foe, lane))
+        local front, front_distance
+        for _, creep in ipairs(ctx.allies) do
+            if objective and creep.variables.cp_lane == lane then
+                local d = distance(creep.x, creep.y, objective.x, objective.y)
+                if not front_distance or d < front_distance then front, front_distance = creep, d end
+            end
+        end
+        if near then
+            local value = 0
+            for _, creep in ipairs(wave) do value = value + kill_value(creep) end
+            local share = 1 + 0.7 * rivals(ctx, near.x, near.y)
+            add("farm", bias * value / share, #wave * 0.8 / share, ring(near.x, near.y, 1, 1))
+        end
+        local meet = front
+        if not meet then
+            local bx, by = location(lane .. "_bend")
+            local tower = first_alive(lane_order(ctx.team, lane))
+            if bx and tower and tower.id:match("outer_tower$") then
+                meet = tower
+            else meet = tower end
+        end
+        if meet then
+            -- A wave spawns every 5 turns and needs about 5 turns to the front.
+            local wait = turn < 8 and 8 - turn or 0
+            local share = 1 + 0.7 * rivals(ctx, meet.x, meet.y)
+            add("lane", bias * 22 / share, 3, ring(meet.x, meet.y, 1, 2), wait)
         end
     end
+
+    -- Camps: visible creeps, or a camp that nobody saw empty since the last refill.
+    local living = {}
+    for _, creep in ipairs(ctx.camp_creeps) do
+        local id = creep.variables.cp_camp
+        living[id] = living[id] or {}
+        table.insert(living[id], creep)
+    end
+    for _, camp in ipairs(wesnoth.sides[camps.SIDE] and camps.layout() or {}) do
+        local memory = ctx.team .. camp.id
+        local units, seen = living[camp.id], true
+        for _, hex in ipairs(camp.hexes) do
+            if wesnoth.sides.is_fogged(ctx.side, { hex[1], hex[2] }) then seen = false end
+        end
+        if units then empty_camps[memory] = nil
+        elseif seen then empty_camps[memory] = turn end
+        local emptied = empty_camps[memory]
+        local filled = not emptied or turn // CAMP_INTERVAL > emptied // CAMP_INTERVAL
+        if units or (not seen and filled) then
+            local value, work, goals = 0, 0, {}
+            local gryphons = camp.kind == "gryphons"
+            if units then
+                for _, unit in ipairs(units) do
+                    value = value + kill_value(unit)
+                    work = work + math.max(1, unit.hitpoints / power(hero, unit))
+                    for _, loc in ipairs(ring(unit.x, unit.y, 1, 1)) do goals[#goals + 1] = loc end
+                end
+            else
+                value = gryphons and 28 or 15
+                work = gryphons and 6 or 4
+                for _, hex in ipairs(camp.hexes) do
+                    for _, loc in ipairs(ring(hex[1], hex[2], 1, 1)) do goals[#goals + 1] = loc end
+                end
+            end
+            -- A camp hurts. Weak heroes leave the gryphons alone.
+            local pain = (gryphons and 14 or 5) * work / hero.hitpoints * health_value(hero)
+            local x, y = camp.hexes[1][1], camp.hexes[1][2]
+            add("camp", (value - pain * 0.5) / (1 + 2 * rivals(ctx, x, y)), work, goals)
+        end
+    end
+
+    -- Push: a structure that can take damage. Allies near it make the work shorter.
+    local growth = 1 + turn / 60
+    for _, structure in ipairs(ctx.structures) do
+        local damage, cover, guards = power(hero, structure), 0, 0
+        local reach = math.max(6, distance(hero.x, hero.y, structure.x, structure.y) + 4)
+        for _, friend in ipairs(ctx.friends) do
+            if distance(friend.x, friend.y, structure.x, structure.y) <= reach then
+                damage, cover = damage + power(friend, structure), cover + 1
+            end
+        end
+        for _, creep in ipairs(ctx.allies) do
+            if distance(creep.x, creep.y, structure.x, structure.y) <= 5 then
+                damage, cover = damage + 2, cover + 1
+            end
+        end
+        for _, unit in ipairs(ctx.creeps) do
+            if distance(unit.x, unit.y, structure.x, structure.y) <= TOWER_RADIUS then guards = guards + 1 end
+        end
+        for _, unit in ipairs(ctx.heroes) do
+            if distance(unit.x, unit.y, structure.x, structure.y) <= TOWER_RADIUS + 1 then guards = guards + 3 end
+        end
+        local work = structure.hitpoints / damage + guards
+        local pulse = (towers.pulses[structure.type] or 0) / (1 + cover)
+        local pain = pulse * work / hero.hitpoints * health_value(hero)
+        add("push", STRUCTURES[structure.type] * growth * (cover > 0 and 1 or 0.5) - pain, work, ring(structure.x, structure.y, 1, 1))
+    end
+
+    -- Hunt: a visible enemy hero that this hero and its allies can kill soon.
+    for _, enemy in ipairs(ctx.heroes) do
+        local damage = power(hero, enemy)
+        for _, friend in ipairs(ctx.friends) do
+            if distance(friend.x, friend.y, enemy.x, enemy.y) <= friend.max_moves + 1 then
+                damage = damage + 0.7 * power(friend, enemy)
+            end
+        end
+        local work = enemy.hitpoints / damage
+        local pulse = tower_danger(ctx, enemy.x, enemy.y)
+        if work <= 2.5 then
+            local chance = math.max(0.1, 1 - 0.3 * work) * (pulse > 0 and 0.5 or 1)
+            add("hunt", kill_value(enemy) * chance, work, ring(enemy.x, enemy.y, 1, 1))
+        end
+    end
+
+    -- Defend: enemies at a structure that they can damage.
+    for _, structure in ipairs(ctx.own_structures) do
+        local threat, near, near_distance = 0, nil, nil
+        for _, group in ipairs { ctx.creeps, ctx.heroes } do
+            for _, enemy in ipairs(group) do
+                local d = distance(enemy.x, enemy.y, structure.x, structure.y)
+                if d <= 4 then
+                    threat = threat + (enemy.variables.cp_hero and 3 or 1)
+                    if not near or d < near_distance then near, near_distance = enemy, d end
+                end
+            end
+        end
+        if near then
+            local need = math.min(1, threat / 6) * (1.5 - structure.hitpoints / structure.max_hitpoints)
+            local value = math.min(300, STRUCTURES[structure.type]) * growth * need
+            if ctx.defend and ctx.defend.id == structure.id then value = value * 1.5 end
+            add("defend", value, 2, ring(near.x, near.y, 1, 1))
+        end
+    end
+
+    -- Home: buy items and heal at the fountain. The way back costs time too.
+    local gold, price = wesnoth.sides[ctx.side].gold, plan_lib.next_price(hero)
+    local shop = price and gold >= price and gold * 1.3 or 0
+    local missing = 1 - hero.hitpoints / hero.max_hitpoints
+    local heal = missing ^ 2 * health_value(hero) * 3
+    local fountain = ring(ctx.fx, ctx.fy, 0, FOUNTAIN_RADIUS)
+    local way = closest(from, fountain) or 0
+    add("home", shop + heal, 1 + missing * 2 + 0.6 * way / hero.max_moves, fountain)
+
+    table.sort(list, function(a, b)
+        if a.rate ~= b.rate then return a.rate > b.rate end
+        if a.kind ~= b.kind then return a.kind < b.kind end
+        return key(a.goals[1][1], a.goals[1][2]) < key(b.goals[1][1], b.goals[1][2])
+    end)
+    return list
 end
 
--- 6. Shop trip: a hero with no attack or chase this turn is idle. It goes
--- back if it can afford the next item or needs healing. A rich hero, with 30
--- gold to spare after the next item, goes back unless it can last-hit or chase.
--- Return the trip mode: "shop" to buy, or "heal" to rest and recover.
-local function wants_fountain(ctx)
+local function reach_of(hero)
+    local reach = { { x = hero.x, y = hero.y } }
+    if hero.moves == 0 then return reach end
+    for _, loc in ipairs(wesnoth.paths.find_reach(hero)) do
+        local x, y = loc[1], loc[2]
+        if not wesnoth.units.get(x, y) and not refused[key(x, y)] then reach[#reach + 1] = { x = x, y = y } end
+    end
+    table.sort(reach, function(a, b) return key(a.x, a.y) < key(b.x, b.y) end)
+    return reach
+end
+
+-- Cost of ending the turn on a hex with an HP distribution.
+local function risk(ctx, hex, hp_chance, death, ignore)
     local hero = ctx.hero
-    local price = plan_lib.next_price(hero)
-    if price ~= nil and wesnoth.sides[ctx.side].gold >= price then return "shop" end
-    if hero.hitpoints < hero.max_hitpoints * IDLE_HEAL_HP then return "heal" end
+    local danger = exposure(ctx, hex.x, hex.y, ignore)
+    local dead, left = death, 0
+    local expected = danger.mean * 0.7
+    for hp, chance in pairs(hp_chance) do
+        if hp > 0 and chance > 0 then
+            dead = dead + chance * lethal(danger, hp)
+            left = left + chance * health(hero, hp - expected)
+        end
+    end
+    return dead * death_cost(hero) * 1.5 + math.max(0, health(hero, hero.hitpoints) - left), dead
 end
 
-local function rich(ctx)
-    local price = plan_lib.next_price(ctx.hero)
-    return price ~= nil and wesnoth.sides[ctx.side].gold >= price + RICH_SURPLUS
+local function attack_value(ctx, target, result)
+    local value = kill_value(target)
+    local dealt = result.dealt / target.hitpoints
+    if STRUCTURES[target.type] then
+        -- Damage to a structure stays, so every point counts.
+        local growth = 1 + wesnoth.current.turn / 60
+        return growth * (result.kill * value * 0.5 + result.dealt / target.max_hitpoints * value)
+    end
+    if target.variables.cp_hero then
+        return result.kill * value + (1 - result.kill) * dealt * value * 0.45
+    end
+    -- A creep that is hurt but alive often goes to someone else.
+    return result.kill * value + (1 - result.kill) * dealt * value * (target.variables.cp_camp and 0.5 or 0.25)
+end
+
+local function targets(ctx)
+    local list = {}
+    for _, group in ipairs { ctx.heroes, ctx.creeps, ctx.camp_creeps, ctx.structures } do
+        for _, unit in ipairs(group) do list[#list + 1] = unit end
+    end
+    return list
 end
 
 local function decide(ctx)
     local hero = ctx.hero
-    local hp = hero.hitpoints / hero.max_hitpoints
-    local here_fountain = at_fountain(ctx, hero.x, hero.y)
-    local mode = hero.variables.cp_ai_return
-    -- 1. Heal at the fountain. The turn refresh clears the return flag once healed.
-    if here_fountain and (mode or hp < HEALED_HP) then return end
-    local reach = hero.moves > 0 and reach_of(hero) or { { x = hero.x, y = hero.y, moves = 0 } }
-    local new_mode = not mode and hp < RETREAT_HP and "heal"
-    if mode or new_mode then
-        if hero.moves == 0 then return end
-        local plan, resting
-        if (mode or new_mode) == "heal" and hp >= FOUNTAIN_HP then plan, resting = rest(ctx, reach) end
-        if resting then return end
-        plan = plan or retreat(ctx, reach)
-        if plan and new_mode then plan.mark_return = new_mode end
-        return plan
+    local goals = objectives(ctx)
+    local goal = goals[1]
+    local remaining = goal and travel(ctx, goal.goals, true) or {}
+    local start = remaining[key(hero.x, hero.y)]
+    local function progress(hex)
+        local now = remaining[key(hex.x, hex.y)]
+        if not start or not now then return 0 end
+        return goal.rate * (start - now) / hero.max_moves
     end
-    -- On a hex where the next enemy turn could kill the hero, fall back
-    -- toward the fountain to the nearest hex that is not lethal.
-    local function survivable(x, y)
-        return danger(ctx, x, y) + creep_threat(ctx, x, y) < hero.hitpoints
-    end
-    if hero.moves > 0 and not survivable(hero.x, hero.y) then
-        local plan = move_toward(ctx, reach, ctx.fx, ctx.fy, survivable, nil, true)
-        if plan then
-            plan.mode = "fall back"
-            return plan
+    local alive = { [hero.hitpoints] = 1 }
+    local best
+    for _, hex in ipairs(reach_of(hero)) do
+        local base = progress(hex)
+        local stay = hex.x == hero.x and hex.y == hero.y
+        local cost, dead = risk(ctx, hex, alive, 0)
+        -- A small bonus for the current hex stops moves that gain nothing.
+        local score = base - cost + (stay and 0.1 or 0)
+        if not best or score > best.score then
+            best = { mode = stay and "stay" or "move", x = hex.x, y = hex.y, score = score, dead = dead }
+        end
+        if hero.attacks_left > 0 then
+            for _, target in ipairs(targets(ctx)) do
+                if distance(hex.x, hex.y, target.x, target.y) == 1 then
+                    local results = placed_at(hero, hex, function()
+                        local list = {}
+                        for weapon = 1, #hero.attacks do list[weapon] = forecast(ctx, target, weapon) end
+                        return list
+                    end)
+                    for weapon, result in ipairs(results) do
+                        local with, dead_with = risk(ctx, hex, result.hp, result.death)
+                        local without, dead_without = risk(ctx, hex, result.hp, result.death, target)
+                        local attack_risk = result.kill * without + (1 - result.kill) * with
+                        local total = base + attack_value(ctx, target, result) - attack_risk
+                        if total > best.score then
+                            best = { mode = "attack", x = hex.x, y = hex.y, target = target, weapon = weapon, score = total,
+                                kill = result.kill, dead = result.kill * dead_without + (1 - result.kill) * dead_with }
+                        end
+                    end
+                end
+            end
         end
     end
-    local attack = hero.attacks_left > 0 and attack_plan(ctx, reach)
-    if attack and (attack.priority >= CHASE or not (hero.moves > 0 and rich(ctx))) then return attack end
-    if hero.moves == 0 then return attack end
-    local chase = pursue(ctx, reach)
-    if chase then return chase end
-    local trip_mode = wants_fountain(ctx)
-    if trip_mode then
-        -- At the fountain, wait for the next turn refresh to buy.
-        if here_fountain then return end
-        local trip, resting
-        if trip_mode == "heal" then trip, resting = rest(ctx, reach) end
-        if resting then return end
-        trip = trip or retreat(ctx, reach)
-        if trip then
-            -- Commit to the trip so that a new target next turn does not turn the hero around.
-            trip.mode, trip.mark_return = trip_mode, trip_mode
-            return trip
-        end
-    end
-    return attack or lane(ctx, reach)
+    best.seen, best.unseen = #ctx.heroes, #ctx.hidden
+    best.risk = exposure(ctx, best.x, best.y).mean
+    best.goal, best.rate = goal and goal.kind or "none", goal and goal.rate or 0
+    return best, goals
 end
+
+-- Read-only helpers for tests/hero_ai_rules.lua and tests/combat_rules.lua.
+ca.test = { context = context, tower_danger = tower_danger, decide = decide, forecast = forecast, placed_at = placed_at, objectives = objectives,
+    exposure = exposure }
 
 function ca:evaluation()
     chosen = nil
     local side = wesnoth.current.side
     if not plan_lib.active(side) then return 0 end
-    local key = wesnoth.current.turn .. ":" .. side
-    if key ~= budget_key then budget_key, budget = key, 0 end
+    local turn_key = wesnoth.current.turn .. ":" .. side
+    if turn_key ~= budget_key then budget_key, budget, refused = turn_key, 0, {} end
     if budget >= MAX_ACTIONS then return 0 end
     local hero = wesnoth.units.find_on_map { side = side, canrecruit = true }[1]
     if not hero or not hero.variables.cp_hero or (hero.moves == 0 and hero.attacks_left == 0) then return 0 end
-    chosen = decide(context(side, hero))
-    if chosen then
-        chosen.unit = hero
-        return 100000
-    end
-    return 0
+    local action = decide(context(side, hero))
+    wesnoth.log("info", string.format("Hero AI act turn %d side %d %s hp %d/%d at %d,%d: %s %d,%d %s score %.1f kill %.2f dead %.2f risk %.0f seen %d+%d goal %s %.1f",
+        wesnoth.current.turn, side, hero.type, hero.hitpoints, hero.max_hitpoints, hero.x, hero.y, action.mode, action.x, action.y,
+        action.target and action.target.id or "", action.score, action.kill or 0, action.dead, action.risk, action.seen, action.unseen, action.goal, action.rate))
+    if action.mode == "stay" then return 0 end
+    action.unit = hero
+    chosen = action
+    return 100000
 end
 
 function ca:execution()
@@ -465,28 +743,22 @@ function ca:execution()
     if not action then return end
     budget = budget + 1
     local hero = action.unit
-    if action.mark_return then
-        -- Keep the retreat or shop trip until prepare() clears it, even if
-        -- regeneration lifts HP above the threshold or a new target appears.
-        wesnoth.sync.invoke_command("cp_hero_ai_return", { mode = action.mark_return })
+    if hero.x ~= action.x or hero.y ~= action.y then
+        if not ai.check_move(hero, action.x, action.y).ok then
+            refused[key(action.x, action.y)] = true
+            return
+        end
+        -- Not a full move: new units on the way change the next decision.
+        ai.move(hero, action.x, action.y)
     end
-    if action.mode == "attack" then
-        if hero.x ~= action.x or hero.y ~= action.y then
-            if not ai.check_move(hero, action.x, action.y).ok then
-                budget = MAX_ACTIONS
-                return
-            end
-            ai.move(hero, action.x, action.y)
-        end
-        local target = action.target
-        if hero.valid and target.valid and hero.x == action.x and hero.y == action.y
-            and ai.check_attack(hero, target, action.weapon).ok then
+    local target = action.target
+    if target and hero.valid and target.valid and hero.x == action.x and hero.y == action.y then
+        if ai.check_attack(hero, target, action.weapon).ok then
             ai.attack(hero, target, action.weapon)
+        else
+            refused[key(action.x, action.y)] = true
+            budget = budget + 5
         end
-    elseif ai.check_move(hero, action.x, action.y).ok then
-        ai.move_full(hero, action.x, action.y)
-    else
-        budget = MAX_ACTIONS
     end
 end
 

@@ -6,8 +6,6 @@ local shop_effects = wesnoth.require("~add-ons/wesnoth-crownstone/lua/shop_effec
 local guides = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_guides.lua")
 local ai_state = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_ai_state.lua")
 local plan = {}
-local FOUNTAIN_RADIUS = 2 -- Match gameplay.lua.
-local HEALED_HP, RESTED_HP = 0.9, 0.8 -- Match hero_ai.lua.
 
 -- Guides, skill orders and item steps come from data/hero-guides.json through
 -- the generated lua/hero_guides.lua. Each hero picks one guide per match.
@@ -181,16 +179,10 @@ end
 function plan.prepare(side)
     if not plan.active(side) then return end
     local hero = wesnoth.units.find_on_map { side = side, canrecruit = true }[1]
-    local mode = hero and hero.variables.cp_ai_return
-    if mode then
-        local fountain = wesnoth.current.map.special_locations[wesnoth.sides[side].team_name .. "_fountain"]
-        local at_fountain = wesnoth.map.distance_between(hero.x, hero.y, fountain.x, fountain.y) <= FOUNTAIN_RADIUS
-        if (at_fountain and hero.hitpoints >= hero.max_hitpoints * HEALED_HP)
-            or (mode == "heal" and hero.hitpoints >= hero.max_hitpoints * RESTED_HP) then
-            hero.variables.cp_ai_return = nil
-        end
+    if hero and hero.variables.cp_hero then
+        plan.resync(hero)
+        plan.decide_lane(side, hero)
     end
-    if hero and hero.variables.cp_hero then plan.decide_lane(side, hero) end
     for ai_cfg in wml.child_range(wesnoth.sides[side].__cfg, "ai") do
         for stage in wml.child_range(ai_cfg, "stage") do
             if stage.id == "main_loop" then
@@ -199,16 +191,6 @@ function plan.prepare(side)
             end
         end
     end
-end
-
--- AI evaluation cannot change game state. The hero candidate action starts a
--- retreat ("heal") or a shop trip ("shop") through this synced command, so all
--- clients store the same flag. prepare() clears it.
-function wesnoth.custom_synced_commands.cp_hero_ai_return(cfg)
-    local side = wesnoth.current.side
-    if not plan.active(side) or (cfg.mode ~= "heal" and cfg.mode ~= "shop") then return end
-    local hero = wesnoth.units.find_on_map { side = side, canrecruit = true }[1]
-    if hero and hero.variables.cp_hero then hero.variables.cp_ai_return = cfg.mode end
 end
 
 -- Info level stays off screen. The AI test enables it with --log-info=wml.
@@ -277,6 +259,7 @@ function plan.choose_guide(side, hero)
     local features = plan.features(side)
     local choice = weighted(leaf(hero_guides.pick, features))
     hero.variables.cp_ai_guide = choice.choice
+    hero.variables.cp_ai_guide_path = plan.signature(hero_guides.guides[choice.choice])
     log(string.format("side %d %s guide %s: %s", side, hero.type, choice.choice, ai_state.describe(features)))
     return hero_guides.guides[choice.choice]
 end
@@ -287,6 +270,119 @@ local function decisions(hero)
     return map
 end
 
+-- A number that changes when the item path of a guide changes.
+function plan.signature(guide)
+    local hash = 7
+    local function add(text)
+        for i = 1, #text do hash = (hash * 31 + text:byte(i)) % 1000000007 end
+    end
+    local function walk(steps)
+        for _, step in ipairs(steps) do
+            if type(step) == "string" then add(step .. ",")
+            else
+                add("(" .. step.node .. step.cond .. "?")
+                walk(step.yes)
+                add(":")
+                walk(step.no)
+                add(")")
+            end
+        end
+    end
+    walk(guide.items)
+    return hash
+end
+
+-- Every way through the if nodes: { items, nodes }. A node stores its branch and
+-- the number of items before it.
+local function paths(steps)
+    local result = { { items = {}, nodes = {} } }
+    for _, step in ipairs(steps) do
+        local extended = {}
+        for _, path in ipairs(result) do
+            for _, branch in ipairs(type(step) == "string" and { "item" } or { "yes", "no" }) do
+                local tails = branch == "item" and { { items = { step }, nodes = {} } } or paths(step[branch])
+                for _, tail in ipairs(tails) do
+                    local items, nodes = { table.unpack(path.items) }, { table.unpack(path.nodes) }
+                    if branch ~= "item" then nodes[#nodes + 1] = { node = step.node, branch = branch, at = #path.items } end
+                    for _, node in ipairs(tail.nodes) do
+                        nodes[#nodes + 1] = { node = node.node, branch = node.branch, at = node.at + #path.items }
+                    end
+                    for _, id in ipairs(tail.items) do items[#items + 1] = id end
+                    extended[#extended + 1] = { items = items, nodes = nodes }
+                end
+            end
+        end
+        result = extended
+    end
+    return result
+end
+
+-- A saved hero can hold a step number of an older item path. Find its place on
+-- the current path from the items that it holds. Held items later on the path go
+-- into cp_ai_shop_skip, so the hero does not buy them again.
+function plan.resync(hero)
+    local guide = plan.guide(hero)
+    if not guide then return end
+    local vars, signature = hero.variables, plan.signature(guide)
+    if vars.cp_ai_guide_path == signature then return end
+    vars.cp_ai_guide_path = signature
+    if (vars.cp_ai_shop_step or 0) == 0 then return end
+    local by_id, slots, best = shop.catalog.by_id, shop.inventory(hero), nil
+    for _, path in ipairs(paths(guide.items)) do
+        local owned, matched, count, last = {}, {}, 0, 0
+        local function own(id)
+            owned[id] = (owned[id] or 0) + 1
+            for _, ingredient in ipairs(by_id[id].recipe and by_id[id].recipe.ingredients or {}) do
+                for _ = 1, ingredient.count do own(ingredient.id) end
+            end
+        end
+        for i = 1, shop.capacity do
+            if slots[i] and by_id[slots[i]] then own(slots[i]) end
+        end
+        for i, id in ipairs(path.items) do
+            if (owned[id] or 0) > 0 then
+                owned[id], matched[i], count, last = owned[id] - 1, true, count + 1, i
+            end
+        end
+        if not best or count > best.count then best = { path = path, matched = matched, count = count, last = last } end
+    end
+    -- The first step that the hero still needs. A missing component before the last
+    -- held item was sold, unless a missing recipe still uses it.
+    local items, step = best.path.items, #best.path.items
+    for i, id in ipairs(items) do
+        local needed = not best.matched[i]
+        if needed and i < best.last and not by_id[id].recipe then
+            needed = false
+            for later = i + 1, #items do
+                if not best.matched[later] then
+                    for _, ingredient in ipairs(by_id[items[later]].recipe and by_id[items[later]].recipe.ingredients or {}) do
+                        needed = needed or ingredient.id == id
+                    end
+                end
+            end
+        end
+        if needed then step = i - 1; break end
+    end
+    local skip, choices = {}, {}
+    for i = step + 1, #items do
+        if best.matched[i] then skip[#skip + 1] = i end
+    end
+    for _, node in ipairs(best.path.nodes) do
+        if node.at < math.max(step, best.last) then choices[#choices + 1] = node.node .. "=" .. node.branch .. ";" end
+    end
+    log(string.format("side %d %s guide path changed: step %d to %d", hero.side, hero.type, vars.cp_ai_shop_step, step))
+    vars.cp_ai_shop_step, vars.cp_ai_choices = step, table.concat(choices)
+    vars.cp_ai_shop_skip = skip[1] and table.concat(skip, ",") or nil
+end
+
+-- The step of the next purchase.
+local function next_step(hero)
+    local step, skip = (hero.variables.cp_ai_shop_step or 0) + 1, {}
+    for index in tostring(hero.variables.cp_ai_shop_skip or ""):gmatch("%d+") do skip[tonumber(index)] = true end
+    while skip[step] do step = step + 1 end
+    return step
+end
+
 -- The item list with the stored if decisions. The list stops at the first
 -- undecided if node. With decide (synced only), an undecided node that holds
 -- the next purchase is decided from the current features and stored, so each
@@ -294,8 +390,7 @@ end
 function plan.items(hero, decide)
     local guide = plan.guide(hero)
     if not guide then return {} end
-    local map, list, features = decisions(hero), {}, nil
-    local next_step = (hero.variables.cp_ai_shop_step or 0) + 1
+    local map, list, features, wanted = decisions(hero), {}, nil, next_step(hero)
     local function walk(steps)
         for _, step in ipairs(steps) do
             if type(step) == "string" then
@@ -303,7 +398,7 @@ function plan.items(hero, decide)
             else
                 local branch = map[step.node]
                 if not branch then
-                    if not decide or #list >= next_step then return false end
+                    if not decide or #list >= wanted then return false end
                     features = features or plan.features(hero.side)
                     branch = ai_state.test(guides.conditions, step.cond, features) and "yes" or "no"
                     map[step.node] = branch
@@ -321,7 +416,7 @@ end
 
 -- The next item on the list, or nil when the list is done or waits for a decision.
 function plan.next_item(hero, decide)
-    return plan.items(hero, decide)[(hero.variables.cp_ai_shop_step or 0) + 1]
+    return plan.items(hero, decide)[next_step(hero)]
 end
 
 -- Net price of the next item, after credit for held ingredients.
@@ -334,11 +429,15 @@ function plan.next_price(hero)
 end
 
 -- Make room for item_id: sell the cheapest held item that is not one of its
--- direct ingredients and not on the rest of the list. Returns true if sold.
-local function make_room(hero, item_id, rest)
+-- direct ingredients, not on the rest of the list, and not a finished item of the
+-- list. Without a sale, the hero skips the component and buys the recipe later
+-- with credit for what it holds. Returns true if sold.
+local function make_room(hero, item_id, list, step)
     local item, keep = shop.catalog.by_id[item_id], {}
     for _, ingredient in ipairs(item.recipe and item.recipe.ingredients or {}) do keep[ingredient.id] = true end
-    for _, later in ipairs(rest) do keep[later] = true end
+    for i, listed in ipairs(list) do
+        if i > step or shop.catalog.by_id[listed].recipe then keep[listed] = true end
+    end
     local slots, best, best_price = shop.inventory(hero), nil, nil
     for i = 1, shop.capacity do
         local held = slots[i] and shop.catalog.by_id[slots[i]]
@@ -364,11 +463,11 @@ function plan.shop(side)
     local bought = false
     while true do
         local list = plan.items(hero, true)
-        local step = (hero.variables.cp_ai_shop_step or 0) + 1
+        local step = next_step(hero)
         local id = list[step]
         if not id then break end
         local ok, reason = shop.apply(hero.id, id)
-        if not ok and reason == "inventory_full" and make_room(hero, id, { table.unpack(list, step + 1) }) then
+        if not ok and reason == "inventory_full" and make_room(hero, id, list, step) then
             ok, reason = shop.apply(hero.id, id)
         end
         if ok then bought = true end
