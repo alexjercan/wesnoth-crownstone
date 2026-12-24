@@ -12,7 +12,7 @@ This setup provides a reproducible, isolated local playtest for **3 general inve
   - [`dev/gui/fountain_shop_utility.cfg`](../dev/gui/fountain_shop_utility.cfg)
 - **Verification suite:** [`scripts/test_utility_slot_playtest.py`](../scripts/test_utility_slot_playtest.py) and [`tests/utility_slot_playtest.lua`](../tests/utility_slot_playtest.lua)
 
-All hooks are gated on `cp_utility_slot_playtest == true` inside the disposable temporary profile. Public `Crownstone_Pass`, old saves, existing economy playtest variants (`baseline`, `main`, `income1`), and all 28 catalog prices stay unchanged.
+All hooks are gated on `cp_utility_slot_playtest == true` inside the disposable temporary profile. Public `Crownstone_Pass`, the other economy playtest variants (`baseline`, `main`, `income1`), and all 28 catalog prices stay unchanged.
 
 ---
 

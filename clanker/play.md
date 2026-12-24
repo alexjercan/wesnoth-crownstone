@@ -8,7 +8,7 @@ Each player must install the same checkout as `wesnoth-crownstone` in their Wesn
 2. Leave the fixed **Crownstone Heroes** faction and its placeholder leader selected in the lobby.
 3. Play 1v1, 2v2, or 3v3. Leave at least one player on each team and set unused hero slots to **Nobody**. Southwest uses slots 1, 3, and 5; northeast uses 2, 4, and 6. The scenario runs the army sides.
 
-Standard matches use the hero catalog and the 41-item shop on the [player website](website.md). Saved matches migrate on load: removed skills and items become their replacements. Replays need the add-on revision that recorded them.
+Standard matches use the hero catalog and the 41-item shop on the [player website](website.md). Older saves and replays have no guarantees.
 
 ## Crownstone Lake
 
@@ -146,8 +146,6 @@ Each copy takes one slot. Each copy adds its bonuses, such as damage, strikes, c
 The attack forecast includes item changes to damage, strikes, resistances, creep damage, Vampirism, and native Slow. It does not roll critical hits or show next-turn control effects. Daze stops the target from initiating combat on its next turn. Pin limits its next turn to 1 movement point, including refunds. Daze, Slow, and Pin apply only when you initiate combat.
 
 Equipped items appear in the bottom icon row of the unit panel, not on the map. Hover over an icon to read its name and effects.
-
-Saved inventories with removed items get the item that replaced them, such as Cloak for Ward Bead or Harvest Bow for Siege Bow. Replays recorded with an old catalog require the old add-on version.
 
 Right-click a visible unit, including an opponent, and select **Inspect Unit**. The top row shows its current stats and its terrain defense on its hex. Below it are three columns:
 

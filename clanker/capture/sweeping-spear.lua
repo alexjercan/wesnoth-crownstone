@@ -31,7 +31,6 @@ function actions.cp_capture_sweeping_spear(cfg)
     local flank = assert(({ 2, 3, 5, 6, 6 })[rank], "Unknown Sweeping Spear rank")
     local other = rank == 5 and 4 or 0
     local function log(message) std_print("ABILITY DEMO sweeping-spear " .. message) end
-    assert(wml.variables.cp_hero_rework == true, "Rework must be enabled")
     for _, unit in ipairs(units.find_on_map {}) do unit:erase() end
     for _, side in ipairs(wesnoth.sides) do side.fog, side.shroud = false, false end
     for _, hex in ipairs(wesnoth.map.find { x = x, y = y, radius = 5 }) do
@@ -41,7 +40,7 @@ function actions.cp_capture_sweeping_spear(cfg)
 
     local hero = units.create { type = "CP_Hero_Vanguard", side = 1, random_traits = false, facing = "n" }
     hero.variables.cp_hero = true
-    progression.initialize(hero, true)
+    progression.initialize(hero)
     local function buy(branch, count)
         for _ = 1, count do
             unlock(hero, branch)
@@ -56,7 +55,7 @@ function actions.cp_capture_sweeping_spear(cfg)
         buy("anchor_stance", 2)
         buy("sweeping_spear", 1)
     end
-    assert(hero.variables.cp_hero_rework and progression.rank(hero, "sweeping_spear") == rank)
+    assert(progression.rank(hero, "sweeping_spear") == rank)
     -- Isolate one guaranteed hit without changing damage, resistance, or art.
     hero:add_modification("object", { id = "cp_capture_one_hit",
         tag.effect { apply_to = "attack", name = "spear", set_attacks = 1,

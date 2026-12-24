@@ -1,5 +1,4 @@
 -- Item order, prices and effects. The website reads this file for the item pages.
--- IDs use cp254- so that IDs from older saves cannot resolve to new items.
 --
 -- Effects are bonuses of one copy. Every copy adds its bonuses, except that
 -- boots share the highest movement_points, vampirism uses the highest value, and
@@ -161,18 +160,4 @@ for _, entry in ipairs(items) do
     by_id[entry.id] = entry
 end
 
--- Items from older saves become the item that replaced them.
-local replaced = {
-    ["cp254-ward-bead"] = "cp254-cloak", ["cp254-spellguard-shield"] = "cp254-spellguard-cloak",
-    ["cp254-siege-bow"] = "cp254-harvest-bow", ["cp254-harrier-bow"] = "cp254-bounty-bow",
-    ["cp254-frostbite-bow"] = "cp254-frostbite-staff",
-    ["wooden-shield"] = "cp254-wooden-shield", ["iron-rivet"] = "cp254-iron-rivet", ["ward-bead"] = "cp254-cloak",
-    ["whetstone"] = "cp254-blade", ["hunters-cord"] = "cp254-hunters-bow", ["field-dressing"] = "cp254-field-dressing",
-    ["scout-lens"] = "cp254-scouts-lens", ["reinforced-shield"] = "cp254-bulwark-shield",
-    ["spellguard-shield"] = "cp254-spellguard-cloak", ["bastion-shield"] = "cp254-bastion-shield",
-    ["militia-edge"] = "cp254-breaker-blade", ["dueling-edge"] = "cp254-duelists-edge",
-    ["field-satchel"] = "cp254-healing-charm", ["scout-kit"] = "cp254-marching-boots",
-    ["wayfinder-kit"] = "cp254-wayfinder-boots",
-}
-
-return { items = items, by_id = by_id, replaced = replaced }
+return { items = items, by_id = by_id }

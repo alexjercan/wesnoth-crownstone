@@ -31,7 +31,7 @@ local function hero(id, kind, side, x, y, hp)
     local unit = units.create { id = id, type = "CP_Hero_" .. kind, side = side, canrecruit = id == "aura_source",
         random_traits = false, facing = side == 1 and "ne" or "sw", upkeep = "loyal" }
     unit.variables.cp_hero = true
-    progression.initialize(unit, true)
+    progression.initialize(unit)
     unit.hitpoints = hp or unit.max_hitpoints
     unit.variables.cp_took_damage = true -- No safe-turn regeneration on the comparison refresh.
     unit.resting = false
@@ -77,7 +77,6 @@ local function buffer(id, hp, maximum, amount)
 end
 
 function actions.cp_capture_general_clear()
-    assert(wml.variables.cp_hero_rework == true)
     for _, u in ipairs(units.find_on_map {}) do u:erase() end
     assert(wesnoth.sides[1].controller == "human" and wesnoth.sides[2].controller == "human")
     for _, side in ipairs(wesnoth.sides) do

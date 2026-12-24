@@ -42,7 +42,7 @@ end
 local function archer(rank)
     local unit = units.create { type = "CP_Hero_Archer", side = 1, random_traits = false, facing = "n" }
     unit.variables.cp_hero = true
-    progression.initialize(unit, true)
+    progression.initialize(unit)
     units.to_map(unit, x, y)
     buy(unit, "chain_arrow", rank)
     assert(progression.rank(unit, "chain_arrow") == rank)
@@ -131,7 +131,6 @@ local function strike(unit, primary, decoy, neighbor, expected)
 end
 
 function actions.cp_capture_chain_arrow(cfg)
-    assert(wml.variables.cp_hero_rework == true, "Rework must be enabled")
     local rank = assert(tonumber(cfg.rank))
     assert(rank >= 1 and rank <= 5 and rank % 1 == 0)
     for _, unit in ipairs(units.find_on_map {}) do unit:erase() end

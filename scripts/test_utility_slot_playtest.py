@@ -72,31 +72,27 @@ GUI_EVENTS = """
                 -- then non-Utility Wooden Shield (row 2) / Blade (row 3) -> General slots full (Utility slot only),
                 -- then Padded Vest (row 7) -> General slots full (Utility slot only),
                 -- then buy Marching Boots into Utility slot 4 via Enter/Buy.
-                local ok, reason = shop.interact(hero.id, function(view)
-                    mark("OPEN shop_buy_utility")
-                    return ui.choose(view)
+                mark("OPEN shop_buy_utility")
+                local bought = false
+                ui.open(assert(shop.status(hero.id)), function(choice)
+                    assert(not bought, "Unexpected second shop transaction")
+                    local ok, reason = shop.transact(hero.id, choice)
+                    assert(ok, tostring(reason))
+                    effects.refresh(hero)
+                    local inv = shop.inventory(hero)
+                    assert(inv[4] == "cp254-marching-boots", "Expected Marching Boots in slot 4")
+                    bought = true
+                    mark("PASS shop_buy_utility")
+                    return shop.status(hero.id)
                 end)
-                assert(ok, "Expected utility slot purchase to succeed, got " .. tostring(reason))
-                effects.refresh(hero)
-                local inv = shop.inventory(hero)
-                assert(inv[4] == "cp254-marching-boots", "Expected Marching Boots in slot 4, got " .. tostring(inv[4]))
-                mark("PASS shop_buy_utility")
+                assert(bought, "Shop closed without a purchase")
 
-                -- Stage 2: Open shop again with all 4 slots filled so screenshot shows 4 filled slots,
-                -- then press Escape to cancel cleanly.
-                ok, reason = shop.interact(hero.id, function(view)
-                    mark("OPEN shop_four_filled")
-                    return ui.choose(view)
-                end)
-                assert(not ok and reason == "cancelled", "Expected cancel on 4-filled shop")
-                mark("PASS shop_four_filled")
-
-                -- Stage 3: Open Inspect Unit with 4 equipped items.
+                -- Stage 2: Open Inspect Unit with 4 equipped items.
                 mark("OPEN inspect_four_filled")
                 inspect.show(hero, shop, 0)
                 mark("PASS inspect_four_filled")
 
-                -- Stage 4: Open Inspect Unit with empty Utility slot, then re-equip all 4 items
+                -- Stage 3: Open Inspect Unit with empty Utility slot, then re-equip all 4 items
                 -- so the live map and sidebar render all 4 badges.
                 assert(shop.sell(hero.id, 4, "cp254-marching-boots"))
                 effects.refresh(hero)
@@ -355,10 +351,8 @@ def run_gui_800x600(output_dir: Path | None) -> None:
                 xdo("mousemove", "585", "533", "click", "1")
                 _wait_for(lambda: marker("PASS shop_buy_utility"), "utility slot purchase")
 
-                _wait_for(lambda: marker("OPEN shop_four_filled"), "4-filled shop dialog")
                 shot("03-shop-four-filled")
                 xdo("key", "Escape")
-                _wait_for(lambda: marker("PASS shop_four_filled"), "4-filled shop cancel")
 
                 _wait_for(lambda: marker("OPEN inspect_four_filled"), "Inspect Unit (4 filled)")
                 shot("04-inspect-four-filled")

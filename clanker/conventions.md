@@ -33,7 +33,7 @@ nix develop --command npm --prefix web run check
 
 After map changes, regenerate the map and check that Wesnoth loads it. Verify any affected paths and named locations.
 
-After changes to the Pass map, structures or creep routing, run the Pass base checks. They check the base geometry, then play three short matches: a siege through each lane into both bases, and a map without barracks gates that must keep the old unlock order:
+After changes to the Pass map, structures or creep routing, run the Pass base checks. They check the base geometry, a siege through each lane into both bases, and the siege order on a map without barracks gates:
 
 ```fish
 nix develop --command python3 scripts/test_pass_map.py

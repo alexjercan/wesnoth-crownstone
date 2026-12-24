@@ -19,5 +19,5 @@ Healing cannot exceed the HP restored. When heals share a refresh, credit each R
 ## Data and verification
 
 - `scoreboard.player_row(side)` returns a detached row for one enrolled slot, or `nil`. Use it for match results. `scoreboard.team_rows(viewing_side)` continues to return only the viewing player's team.
-- Totals live in synchronized `cp_scoreboard.slot_*` WML variables. Missing counters in older saves read as zero; the game does not reconstruct past events. Rank comes from the live unit or saved respawn configuration. A pending native-drain sample exists only within an engine attack command; the measured total is stored before that command ends.
+- Totals live in synchronized `cp_scoreboard.slot_*` WML variables. Unset counters start at zero. Rank comes from the live unit or saved respawn configuration. A pending native-drain sample exists only within an engine attack command; the measured total is stored before that command ends.
 - Run `python3 scripts/test_scoreboard.py` to check the totals in Wesnoth and compare them against the engine's replay of the same match.

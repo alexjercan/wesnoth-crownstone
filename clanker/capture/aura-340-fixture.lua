@@ -47,7 +47,7 @@ local function put(id, kind, side, x, y, flag)
     local unit = units.create { type = kind, id = id, side = side, random_traits = false, name = id,
         canrecruit = id == "General" or id == "Shieldbearer" or id == "Enemy General" }
     if flag then unit.variables[flag] = true end
-    if flag == "cp_hero" then progression.initialize(unit, true) end
+    if flag == "cp_hero" then progression.initialize(unit) end
     units.to_map(unit, x, y)
     if flag then auras.attach(unit) end
     return unit
@@ -107,7 +107,7 @@ function wesnoth.wml_actions.cp_aura_fixture_start()
     frost.variables.cp_upgrade_rime_armor = 1
     frost.variables.cp_upgrade_winter_dread = 5
     enemy.variables.cp_upgrade_leadership = 4
-    enemy.variables.cp_upgrade_grand_rally = 2
+    enemy.variables.cp_upgrade_grand_rally = 1
     recipient = put("Creep", "Spearman", 1, 14, 11, "cp_lane")
     put("Hero", "CP_Hero_Archer", 1, 16, 10, "cp_hero")
     tower = put("Structure", "CP_Outer_Tower", 1, 15, 11)
@@ -133,14 +133,10 @@ function aura_case(case, serial)
         local x, y = interface.get_selected_hex()
         assert(x == unit.x and y == unit.y, "Fixture could not select " .. case)
     elseif case == "radius-two" then
-        general.variables.cp_upgrade_grand_rally = 2
+        general.variables.cp_upgrade_grand_rally = 1
     elseif case == "no-passive" then
         general.variables.cp_upgrade_leadership = 0
-    elseif case == "legacy" then
-        general.variables.cp_hero_rework = false
-        general.variables.cp_upgrade_grand_rally = 1
     elseif case == "restore-general" then
-        general.variables.cp_hero_rework = true
         general.variables.cp_upgrade_leadership = 1
         general.variables.cp_upgrade_grand_rally = 5
     elseif case == "relocate" then
@@ -190,22 +186,19 @@ function aura_case(case, serial)
         control = true
     elseif case == "resume" then
         control = false
-    elseif case == "light" or case == "rime" or case == "vanguard" or case == "legacy-light" or case == "legacy-frost" then
-        local light = case == "light" or case == "legacy-light"
-        local legacy = case == "legacy-light" or case == "legacy-frost"
+    elseif case == "light" or case == "rime" or case == "vanguard" then
+        local light = case == "light"
         local kind = light and "Lightkeeper" or case == "vanguard" and "Vanguard" or "Frostcaller"
         for _, unit in ipairs({ matrix_source, matrix_ally, matrix_enemy, matrix_creep }) do unit:erase() end
         matrix_source = put("Matrix source", "CP_Hero_" .. kind, 1, 17, 14, "cp_hero")
         matrix_ally = put("Matrix ally", "CP_Hero_Archer", 1, 17, 15, "cp_hero")
         matrix_creep = put("Matrix creep", "Spearman", 1, 17, 13, "cp_lane")
         matrix_enemy = put("Matrix enemy", "Spearman", 2, 16, 14, "cp_lane")
-        matrix_source.variables.cp_hero_rework = not legacy
         if case == "vanguard" then
             matrix_source.variables.cp_upgrade_intercept = 4
         else
-            matrix_source.variables[legacy and "cp_upgrade_sanctuary"
-                or light and "cp_upgrade_beacon" or "cp_upgrade_rime_armor"] = 4
-            matrix_source.variables[light and "cp_upgrade_blinding_light" or "cp_upgrade_winter_dread"] = legacy and 4 or 5
+            matrix_source.variables[light and "cp_upgrade_beacon" or "cp_upgrade_rime_armor"] = 4
+            matrix_source.variables[light and "cp_upgrade_blinding_light" or "cp_upgrade_winter_dread"] = 5
         end
         units.select(matrix_source, false, false)
     elseif case == "matrix-ally" or case == "matrix-enemy" or case == "matrix-creep" then

@@ -1,6 +1,5 @@
 --! #textdomain wesnoth-crownstone-pass
 
-local _ = wesnoth.textdomain("wesnoth-crownstone-pass")
 local catalog = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/shop_catalog.lua")
 local CAPACITY = 3
 local FOUNTAIN_RADIUS = 2 -- Match the Fountain Shop menu in gameplay.lua.
@@ -11,13 +10,12 @@ function shop.item(id)
 end
 
 -- A detached, sparse array of item IDs. Iterate from 1 to capacity, not with ipairs.
--- Unit variables are part of the hero's save and respawn snapshot. An item from
--- an older save reads as its replacement.
+-- Unit variables are part of the hero's save and respawn snapshot.
 function shop.inventory(unit)
     local stored, slots = unit.variables.cp_shop_inventory or {}, {}
     for i = 1, CAPACITY do
         local id = stored["slot" .. i]
-        slots[i] = catalog.replaced[id] or id
+        slots[i] = id
     end
     return slots
 end
@@ -157,24 +155,6 @@ function shop.transact(hero_id, choice)
     if choice.action == "buy" then return shop.apply(hero_id, choice.item_id) end
     if choice.action == "sell" then return shop.sell(hero_id, choice.slot, choice.item_id) end
     return false, "cancelled"
-end
-
--- Call from a synced menu event. choose(view) runs on the owner only and returns
--- a selection or nil to cancel. It must not change game state.
-function shop.interact(hero_id, choose)
-    if wesnoth.current.synced_state ~= "synced" then return false, "not_synced" end
-    local hero, player = context(hero_id)
-    if not hero then return false, player end
-    local side = hero.side
-    if player.controller == "ai" then return false, "cancelled" end
-    local choice = wesnoth.sync.evaluate_single(_ "Fountain Shop", function()
-        local view = shop.status(hero_id)
-        return view and choose(view) or {}
-    end, function() return {} end, side)
-    if wesnoth.current.side ~= side then return false, "wrong_side" end
-    local applied, reason = shop.transact(hero_id, choice)
-    -- Older replays contain only one selection per opening.
-    return applied, reason, choice.keep_open == true
 end
 
 return shop

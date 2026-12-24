@@ -25,7 +25,7 @@ local function hero(kind, id, side, x, y)
     local unit = units.create { type = "CP_Hero_" .. kind, id = id, name = kind, side = side, canrecruit = false,
         facing = side == 1 and "n" or "s", random_traits = false }
     unit.variables.cp_hero = true
-    progression.initialize(unit, true)
+    progression.initialize(unit)
     units.to_map(unit, x, y)
     unit.resting = false
     return unit

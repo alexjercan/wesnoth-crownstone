@@ -29,7 +29,7 @@ local function spawn(kind, id, side, dx, dy)
     local unit = units.create { type = "CP_Hero_" .. kind, id = id, name = id, side = side,
         canrecruit = side == 1, random_traits = false, facing = side == 1 and "n" or "s" }
     unit.variables.cp_hero = true
-    progression.initialize(unit, true)
+    progression.initialize(unit)
     units.to_map(unit, x + dx, y + dy)
     unit.resting = false
     evidence("%s %s side %d at %d,%d HP %d", id, kind, side, unit.x, unit.y, unit.hitpoints)
@@ -66,7 +66,6 @@ end
 function actions.cp_pyro_setup(cfg)
     case = cfg.case
     rank = tonumber(cfg.rank)
-    assert(wml.variables.cp_hero_rework == true)
     for _, unit in ipairs(units.find_on_map {}) do unit:erase() end
     for _, side in ipairs(wesnoth.sides) do side.fog, side.shroud = false, false end
     for _, hex in ipairs(wesnoth.map.find { x = x, y = y, radius = 7 }) do

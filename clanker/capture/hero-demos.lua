@@ -41,7 +41,7 @@ end
 local function hero(kind, hex, side)
     local unit = units.create { type = "CP_Hero_" .. kind, side = side or 1, random_traits = false, facing = "n" }
     unit.variables.cp_hero = true
-    progression.initialize(unit, true)
+    progression.initialize(unit)
     units.to_map(unit, hex.x, hex.y)
     return unit
 end
@@ -257,7 +257,6 @@ cases.lightkeeper = function(log)
 end
 
 function actions.cp_capture_hero_demo(cfg)
-    assert(wml.variables.cp_hero_rework == true, "Rework must be enabled")
     local setup = assert(cases[cfg.demo], "Unknown ability demo")
     local function log(message) std_print("ABILITY DEMO " .. cfg.demo .. " " .. message) end
     for _, unit in ipairs(units.find_on_map {}) do unit:erase() end

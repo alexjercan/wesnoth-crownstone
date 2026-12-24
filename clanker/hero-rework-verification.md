@@ -1,5 +1,7 @@
 # Hero rework verification
 
+> Historical record. This report documents the development of the opt-in hero rework.
+
 Audit baseline: `a87281d`, staged opt-in rework on Wesnoth 1.18.8. The catalog generator and both smoke modes passed. The audit compares `data/hero-rework.json` to the Lua and WML used in matches. A passing smoke test is not full branch coverage.
 
 ## Release blockers

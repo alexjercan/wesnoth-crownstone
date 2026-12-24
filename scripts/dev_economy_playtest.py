@@ -121,9 +121,9 @@ def _wire_utility_slot_hooks(addon: Path) -> None:
     shop_catalog = addon / "lua/shop_catalog.lua"
     _replace_once(
         shop_catalog,
-        "return { items = items, by_id = by_id, replaced = replaced }\n",
+        "return { items = items, by_id = by_id }\n",
         'local utility_playtest = wesnoth.require("~add-ons/wesnoth-crownstone/dev/lua/utility_slot_playtest.lua")\n'
-        "return utility_playtest.tag_catalog({ items = items, by_id = by_id, replaced = replaced })\n",
+        "return utility_playtest.tag_catalog({ items = items, by_id = by_id })\n",
     )
 
     shop = addon / "lua/shop.lua"
@@ -332,8 +332,8 @@ def _wire_utility_slot_hooks(addon: Path) -> None:
     )
     _replace_once(
         shop_ui,
-        "            for i = 1, 3 do\n",
-        "            for i = 1, cap do\n",
+        "        for i = 1, 3 do\n",
+        "        for i = 1, cap do\n",
     )
     _replace_once(
         shop_ui,
@@ -355,11 +355,6 @@ def _wire_utility_slot_hooks(addon: Path) -> None:
         "            dialog.availability.label = offer.available and \"\"\n"
         "                or tint(reasons[offer.reason] or _ \"Unavailable\", color.blocked)\n"
         "            dialog.details.label = details(offer, items, owned, utility_mode)\n",
-    )
-    _replace_once(
-        shop_ui,
-        "    if slot >= 1 and slot <= 3 then return sale(slot), selected_index end\n",
-        "    if slot >= 1 and slot <= cap then return sale(slot), selected_index end\n",
     )
 
     inspect_unit = addon / "lua/inspect_unit.lua"

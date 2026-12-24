@@ -79,12 +79,11 @@ function control.cleanse_heat(unit)
     vars.cp_searing_heat_turn = nil
 end
 
--- Also removes the immunity variables of older saves.
 function control.clear(unit)
     local vars = unit.variables
-    for _, name in ipairs { "cp_shop_control_hit", "cp_shop_slow_turn", "cp_shop_slow_immune", "cp_shop_pin_turn",
-        "cp_shop_pin_immune", "cp_shop_daze_turn", "cp_shop_daze_display_turn", "cp_searing_heat",
-        "cp_searing_heat_turn", "cp_searing_heat_immune" } do vars[name] = nil end
+    for _, name in ipairs { "cp_shop_control_hit", "cp_shop_slow_turn", "cp_shop_pin_turn",
+        "cp_shop_daze_turn", "cp_shop_daze_display_turn", "cp_searing_heat",
+        "cp_searing_heat_turn" } do vars[name] = nil end
 end
 
 -- Turn refresh runs after Wesnoth renews movement and attacks. Run after
@@ -109,8 +108,6 @@ function control.end_turn(side)
         local vars = unit.variables
         if vars.cp_shop_daze_display_turn == turn then vars.cp_shop_daze_display_turn = nil end
         for _, name in ipairs { "cp_shop_slow", "cp_shop_pin", "cp_searing_heat" } do
-            -- Older saves can still hold an immunity.
-            vars[name .. "_immune"] = nil
             -- Wesnoth has already cleared the native Slow flag before this event.
             if vars[name .. "_turn"] == turn then vars[name .. "_turn"] = nil end
         end

@@ -25,7 +25,7 @@ local function spawn(kind, id, side, row)
         canrecruit = true, random_traits = false, facing = row < y and "s" or "n" }
     if kind:match("^CP_Hero_") then
         unit.variables.cp_hero = true
-        progress.initialize(unit, true)
+        progress.initialize(unit)
     end
     units.to_map(unit, x, row)
     unit.resting = false
@@ -56,7 +56,7 @@ end
 function actions.cp_archer_setup(cfg)
     case, rank = cfg.case, cfg.rank
     assert(wesnoth.current.side == 1 and wesnoth.current.turn == 2)
-    assert(wml.variables.cp_hero_rework and #units.find_on_map {} == 0)
+    assert(#units.find_on_map {} == 0)
     for _, side in ipairs(wesnoth.sides) do
         assert(side.controller == (side.side <= 2 and "human" or "null"))
     end

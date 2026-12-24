@@ -44,7 +44,7 @@ local function place(kind, hex, side)
         facing = side == 1 and "n" or "s" }
     if side == 1 then
         unit.variables.cp_hero = true
-        progression.initialize(unit, true)
+        progression.initialize(unit)
     else
         unit.variables.cp_lane = "north"
         auras.attach(unit)
@@ -58,7 +58,7 @@ local function distance(a, b)
 end
 
 function actions.cp_capture_hero_demo(cfg)
-    assert(cfg.demo == "shieldbearer" and wml.variables.cp_hero_rework == true)
+    assert(cfg.demo == "shieldbearer")
     local amounts = assert(expected[rank], "Unknown Aftershock rank")
     local function log(message) std_print("ABILITY DEMO shieldbearer " .. message) end
     for _, unit in ipairs(units.find_on_map {}) do unit:erase() end

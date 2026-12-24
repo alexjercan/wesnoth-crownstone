@@ -18,7 +18,7 @@ local function place(id, kind, side, x, y, leader)
     local unit = units.create { id = id, name = kind, type = "CP_Hero_" .. kind, side = side,
         canrecruit = leader or false, facing = side == 1 and "ne" or "sw", random_traits = false, upkeep = "loyal" }
     unit.variables.cp_hero = true
-    progression.initialize(unit, true)
+    progression.initialize(unit)
     units.to_map(unit, x, y)
     unit.resting = false
     log("board %s %s side %d (%d,%d) HP %d/%d moves %d/%d actions %d",
@@ -97,7 +97,6 @@ function actions.cp_capture_frost_prestart()
     actions.modify_side { side = "1,2", suppress_end_turn_confirmation = true, scroll_to_leader = false }
     for _, hex in ipairs(wesnoth.map.find {}) do wesnoth.interface.remove_item(hex.x, hex.y) end
     actions.terrain { x = "7-23", y = "3-13", terrain = "Gg" }
-    wml.variables.cp_hero_rework = true
 end
 
 local function setup()

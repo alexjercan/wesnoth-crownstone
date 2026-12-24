@@ -59,10 +59,6 @@ def stage(out, branch, rank, take, ref):
     [/lua]
     [event]
         name=prestart
-        [set_variable]
-            name=cp_hero_rework
-            value=yes
-        [/set_variable]
         [cp_duelist_capture_clear]
         [/cp_duelist_capture_clear]
         [modify_turns]

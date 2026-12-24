@@ -660,8 +660,7 @@ local function check_no_item_overlay(unit)
     assert(not table.concat(unit.overlays, ","):find("items/", 1, true), "Items must not appear on the map unit")
 end
 
--- Drive the chooser callbacks in the headless engine. The real GUI exercises
--- this same chooser inside the owner-only sync callback.
+-- Drive the live dialog callbacks in the headless engine.
 local function with_test_shop_dialog(run, inspect)
     local function widget()
         return setmetatable({}, { __index = function(t, key)
@@ -671,28 +670,30 @@ local function with_test_shop_dialog(run, inspect)
         end })
     end
     local calls, original = 0, gui.show_dialog
-    gui.show_dialog = function(_, preshow, postshow)
+    gui.show_dialog = function(_, preshow)
         calls = calls + 1
         assert(calls == 1, "Opened a second shop dialog")
         local dialog = widget()
         dialog.catalog.add_item, dialog.catalog.focus = widget, function() end
         preshow(dialog)
-        local result = inspect(dialog)
-        postshow(dialog)
-        return result
+        inspect(dialog)
     end
-    local ok, choice = pcall(run)
+    local ok, err = pcall(run)
     gui.show_dialog = original
-    assert(ok, choice)
+    assert(ok, err)
     assert(calls == 1, "Did not open the shop dialog")
-    return choice
 end
 
-local function choose_in_test_dialog(unit, inspect)
+local function inspect_shop_dialog(unit, inspect)
     local view = assert(shop.status(unit.id))
-    local choice = with_test_shop_dialog(function() return shop_ui.choose(view) end,
-        function(dialog) return inspect(dialog, view) end)
-    assert(wesnoth.sides[unit.side].gold == view.gold, "Chooser changed gold")
+    local choice
+    with_test_shop_dialog(function()
+        shop_ui.open(view, function(selection)
+            assert(not choice, "A click submitted more than one transaction")
+            choice = selection
+        end)
+    end, function(dialog) inspect(dialog, view) end)
+    assert(wesnoth.sides[unit.side].gold == view.gold, "Preview changed gold")
     check_inventory(unit, view.slots)
     return choice
 end
@@ -728,14 +729,13 @@ local function check_shop_session(unit)
         dialog.slot_1_sell.on_button_click()
         assert(tostring(dialog.gold.label):find("74 gold", 1, true))
         assert(tostring(dialog.slot_1_name.label) == "Empty")
-        return -2
     end)
     check_inventory(unit, {})
     assert(wesnoth.sides[unit.side].gold == 74)
 end
 
 local function check_shop_choice(unit, id, available, net_price, ingredients, cancel)
-    local choice = choose_in_test_dialog(unit, function(dialog, view)
+    local choice = inspect_shop_dialog(unit, function(dialog, view)
         local index
         for i, offer in ipairs(view.offers) do
             if offer.item.id == id then index = i; break end
@@ -760,8 +760,7 @@ local function check_shop_choice(unit, id, available, net_price, ingredients, ca
         for entry in details:gmatch("\n(Slot [^\n]+)") do entries[#entries + 1] = entry end
         assert((details:find(heading, 1, true) ~= nil) == (#ingredients > 0), "Wrong ingredient heading for " .. id)
         assert(table.concat(entries, "\n") == table.concat(ingredients, "\n"), "Wrong ingredient slots for " .. id)
-        -- Also simulate a Buy result for blocked offers to exercise the return guard.
-        return cancel and -2 or 1
+        if not cancel then dialog.accept_offer.on_button_click() end
     end)
     if available and not cancel then
         assert(choice and choice.action == "buy" and choice.item_id == id, "Wrong shop choice for " .. id)
@@ -771,7 +770,7 @@ local function check_shop_choice(unit, id, available, net_price, ingredients, ca
 end
 
 local function check_sell_choice(unit, slot, id, payout)
-    local choice = choose_in_test_dialog(unit, function(dialog, view)
+    local choice = inspect_shop_dialog(unit, function(dialog, view)
         local prefix = "slot_" .. slot
         local button = dialog[prefix .. "_sell"]
         local item = shop.catalog.by_id[id]
@@ -779,7 +778,7 @@ local function check_sell_choice(unit, slot, id, payout)
         assert(tostring(dialog[prefix .. "_name"].label) == (item and item.name or "Empty"), "Wrong sale target label")
         assert(button.visible == (id and "visible" or "hidden"), "Wrong sale button visibility")
         if id then assert(tostring(button.label) == "Sell: " .. payout .. " gold", "Wrong sale value label") end
-        return 10 + slot
+        button.on_button_click()
     end)
     if id then
         assert(choice and choice.action == "sell" and choice.slot == slot and choice.item_id == id
@@ -852,8 +851,6 @@ local function check_shop(unit)
         end
         error("Missing offer for " .. id)
     end
-    local ok, reason = shop.interact(unit.id, function() error("AI opened the player shop") end)
-    assert(not ok and reason == "cancelled" and player.gold == 100)
     check_shop_session(unit)
     unit.variables.cp_shop_inventory = nil
     player.gold = 100

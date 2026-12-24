@@ -34,7 +34,7 @@ local function spawn(id, kind, side, hex, facing)
         facing = facing, upkeep = "loyal" }
     if kind:find("CP_Hero_", 1, true) then
         unit.variables.cp_hero = true
-        progression.initialize(unit, true)
+        progression.initialize(unit)
     end
     units.to_map(unit, hex.x, hex.y)
     unit.resting = false
@@ -65,7 +65,6 @@ local function check_forecast()
 end
 
 function actions.cp_javelineer_stage(cfg)
-    assert(wml.variables.cp_hero_rework == true)
     proof, control = cfg.proof, cfg.take == "control"
     rank = control and 0 or 4
     for _, unit in ipairs(units.find_on_map {}) do unit:erase() end

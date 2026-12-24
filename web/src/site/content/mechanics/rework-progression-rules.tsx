@@ -12,7 +12,6 @@ export function ReworkProgressionRules() {
                 <li>Flat damage applies before percentage bonuses. A positive percentage bonus always adds at least 1. Splash starts from the non-critical strike damage before the primary target's resistance, then applies its percentage and each victim's resistance. Splash hits only heroes and creeps, never rolls a critical hit and never heals by vampirism.</li>
                 <li>Critical chance from heroes and items adds, up to 100%. Each landed strike rolls once and a critical hit doubles the damage to the primary target.</li>
                 <li>Statuses refresh on each landed hit. The strongest same-name status applies. Cleanse removes negative statuses, also at full HP. Temporary HP is lost first. Shield Lock and Reserve Orders add up and keep their own pools.</li>
-                <li>Saved matches migrate on load. A removed skill keeps its rank in the skill that replaced it. A hero with skills that do not map gets its XP back and chooses again.</li>
             </ul>
         </>
     );

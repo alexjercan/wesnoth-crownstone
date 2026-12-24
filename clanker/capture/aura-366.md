@@ -1,5 +1,7 @@
 # General, Shieldbearer, and aura feedback (#366)
 
+> Historical record. The coverage matrix describes the catalogs at the time of this capture.
+
 ## Why the clips had no coverage
 
 The handbook clips predated the aura UI in `4d5d677`. The General and Guard Aura drivers archived `cbe274a` and forced the Default theme. Leadership used the older `6e2599e` demo and a tight combat crop. A live Crownstone match uses `CP_Equipment`. Its reports drive the range overlay only while the player selects a visible allied source. Hovering over a source, selecting a recipient, and opening an attack forecast are not equivalent to selecting the source.

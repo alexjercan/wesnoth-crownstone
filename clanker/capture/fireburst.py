@@ -17,13 +17,6 @@ REF = "HEAD"
 INPUTS = ("_main.cfg", "scenarios", "data", "eras", "gui", "images", "lua", "maps", "units")
 EVENTS = """
     [event]
-        name=prestart
-        [set_variable]
-            name=cp_hero_rework
-            value=yes
-        [/set_variable]
-    [/event]
-    [event]
         name=side 1 turn 2
         [lua]
             code=<<wesnoth.dofile("~add-ons/wesnoth-crownstone/capture/fireburst.lua")>>

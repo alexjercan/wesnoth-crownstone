@@ -18,7 +18,7 @@ The sidebar checks inspect the actual `report_clock` and `unit_xp_effects` retur
 
 ## Result
 
-The Wesnoth 1.18.8 reports-only run passed 31 checks. All 17 layout markers skipped the sorted clock update. The selected General showed 90, 18, and 36 hexes for rework rank 5, rework rank 2, and legacy Grand Rally, respectively. Rally without a passive gave no marks. Shieldbearer showed six, or four after fog and shroud clipped two neighboring hexes. Frostcaller showed six mixed and 30 hostile hexes at Winter Dread rank 5, and six mixed hexes at rank 4. Hotseat switched from 90 marks for side 1 to zero on handoff and 18 for side 2 after selection.
+The original Wesnoth 1.18.8 reports-only run passed 31 checks and included comparison cases from the former aura catalog. All 17 layout markers skipped the sorted clock update. The selected General showed 90, 18, and 36 hexes for rework rank 5, rework rank 2, and legacy Grand Rally, respectively. Rally without a passive gave no marks. Shieldbearer showed six, or four after fog and shroud clipped two neighboring hexes. Frostcaller showed six mixed and 30 hostile hexes at Winter Dread rank 5, and six mixed hexes at rank 4. Hotseat switched from 90 marks for side 1 to zero on handoff and 18 for side 2 after selection.
 
 The full run passed 50 report checks and 19 screenshot comparisons, with no engine Lua errors. The clipped Shieldbearer changed 14,456 map pixels, compared with 21,437 without clipping. The two clipped hex centers and the source center did not change. Fogged, shrouded, hidden, removed, enemy, and hotseat handoff cases matched their unmarked map controls exactly. The reselected General after relocation and the selected side 2 General changed 339,869 and 69,984 map pixels, respectively.
 

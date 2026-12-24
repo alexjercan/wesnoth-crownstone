@@ -79,26 +79,12 @@ local function details(offer, items, owned)
     return table.concat(lines, "\n")
 end
 
--- Older synced menus still submit one choice through the dialog return code.
-local function disable_transaction_returns(cfg)
-    for _, child in ipairs(cfg) do
-        local tag, data = child[1], child[2]
-        if tag == "button" and (tonumber(data.return_value) or 0) > 0 then
-            data.return_value = nil
-        end
-        disable_transaction_returns(data)
-    end
-end
-
-local function show(view, selected_index, transact)
-    if not view.offers[1] then return nil end
+function shop_ui.open(view, transact)
     local cfg = wml.get_child(wml.load(dialog_path), "resolution")
-    if transact then disable_transaction_returns(cfg) end
 
     local items, owned = {}, {}
     for _, offer in ipairs(view.offers) do items[offer.item.id] = offer.item end
 
-    local selected
     local function purchase(offer)
         if offer and offer.available then return { action = "buy", item_id = offer.item.id } end
     end
@@ -152,44 +138,26 @@ local function show(view, selected_index, transact)
             preview()
         end
 
-        if transact then
-            local function submit(choice)
-                if not choice then return end
-                local updated = transact(choice)
-                if updated then
-                    view = updated
-                    refresh()
-                end
-            end
-            dialog.accept_offer.on_button_click = function()
-                submit(purchase(view.offers[dialog.catalog.selected_index]))
-            end
-            for i = 1, 3 do
-                dialog["slot_" .. i .. "_sell"].on_button_click = function() submit(sale(i)) end
+        local function submit(choice)
+            if not choice then return end
+            local updated = transact(choice)
+            if updated then
+                view = updated
+                refresh()
             end
         end
+        dialog.accept_offer.on_button_click = function()
+            submit(purchase(view.offers[dialog.catalog.selected_index]))
+        end
+        for i = 1, 3 do
+            dialog["slot_" .. i .. "_sell"].on_button_click = function() submit(sale(i)) end
+        end
         dialog.catalog.on_modified = preview
-        dialog.catalog.selected_index = selected_index or 1
+        dialog.catalog.selected_index = 1
         dialog.catalog:focus()
         refresh()
     end
-    local result = gui.show_dialog(cfg, preshow, function(dialog)
-        selected_index = dialog.catalog.selected_index
-        selected = view.offers[selected_index]
-    end)
-    if transact then return end
-    if result == 1 then return purchase(selected), selected_index end
-    local slot = result - 10
-    if slot >= 1 and slot <= 3 then return sale(slot), selected_index end
-    return nil, selected_index
-end
-
-function shop_ui.choose(view, selected_index)
-    return show(view, selected_index)
-end
-
-function shop_ui.open(view, transact)
-    show(view, 1, transact)
+    gui.show_dialog(cfg, preshow)
 end
 
 return shop_ui

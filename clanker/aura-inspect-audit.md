@@ -1,5 +1,7 @@
 # Combat aura UI audit (#337-340)
 
+> Historical record. This audit compares both aura catalogs before the hero and item rework.
+
 Inspect Unit reports combat auras from sources visible to the viewing side at the inspected hex. It does not show source IDs, ranks, locations, hidden-source counts, or a full matchup total. Attack means initiating combat; retaliation means striking back; defense means being attacked. Values are modifiers before matchup-dependent caps and rounding.
 
 | Effect | Effective value and scope |

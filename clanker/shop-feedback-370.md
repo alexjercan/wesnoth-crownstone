@@ -1,6 +1,6 @@
 # Shop effect feedback audit (#370)
 
-Scope: all 28 live `cp254-` items. Legacy inventory still resolves as before. No catalog, price, recipe, effect value, or item targeting changes.
+> Historical record. This audit tested the 28-item catalog before the [hero and item rework](hero-item-rework-spec.md).
 
 ## Item and effect matrix
 
@@ -56,4 +56,4 @@ The inventory in Inspect Unit lists each equipped item's rules and stacking limi
 | [Drain and critical damage](media/shop-feedback-370-strike.mp4) | Native green `1` and heal sound, one native red `14` strike number, then a distinct red `-14 bonus`. |
 | [Pin, Daze, and Slow](media/shop-feedback-370-status.mp4) | Native Slow and custom control cue, then [Inspect Unit](media/shop-feedback-370-inspect.webp) and the [sidebar tooltip](media/shop-feedback-370-sidebar.webp). The engine can overlap a map caption and XP when both appear on the same unit. The status report retains the debuff names. |
 
-Reproduce the clips with [`clanker/capture/shop-feedback-370.py`](capture/shop-feedback-370.py). Run it in `nix develop` with `heal`, `strike`, or `status` and a new output directory. Set `--ffmpeg` to a build with `x11grab`, libx264 and AAC. The output also contains the engine log and input checksums.
+The capture fixture is available at Git revision `005402f` in `clanker/capture/shop-feedback-370.py`.

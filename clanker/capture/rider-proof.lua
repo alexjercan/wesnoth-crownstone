@@ -54,7 +54,7 @@ function actions.cp_rider_proof_setup(cfg)
     rider = units.create { type = "CP_Hero_Rider", id = "rider_proof", side = 1, canrecruit = true,
         random_traits = false, upkeep = "loyal", facing = "ne" }
     rider.variables.cp_hero = true
-    progression.initialize(rider, true)
+    progression.initialize(rider)
     if case == "momentum" then
         -- Identical prerequisites. Trailblazer does not alter grass cost; Recon adds one move to both boards.
         buy("trailblazer", 4)

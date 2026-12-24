@@ -33,7 +33,6 @@ end
 function wesnoth.wml_actions.cp_capture_javelin_fan(cfg)
     local rank = cfg.rank
     local flank = assert(({ [1] = 3, [4] = 10, [5] = 10 })[rank], "Unknown capture rank")
-    assert(wml.variables.cp_hero_rework == true, "Rework must be enabled")
     for _, unit in ipairs(units.find_on_map {}) do unit:erase() end
     for _, side in ipairs(wesnoth.sides) do
         side.fog, side.shroud = false, false
@@ -45,7 +44,7 @@ function wesnoth.wml_actions.cp_capture_javelin_fan(cfg)
 
     local hero = units.create { type = "CP_Hero_Javelineer", side = 1, random_traits = false, facing = "n" }
     hero.variables.cp_hero = true
-    progression.initialize(hero, wml.variables.cp_hero_rework == true)
+    progression.initialize(hero)
     local function buy(branch, count)
         for _ = 1, count do
             unlock(hero, branch)
@@ -60,7 +59,7 @@ function wesnoth.wml_actions.cp_capture_javelin_fan(cfg)
         buy("set_javelin", 2)
         buy("javelin_fan", 1)
     end
-    assert(hero.variables.cp_hero_rework and progression.rank(hero, "javelin_fan") == rank)
+    assert(progression.rank(hero, "javelin_fan") == rank)
     -- Isolate one strike and remove hit RNG. Keep live weapon damage and target HP.
     hero:add_modification("object", { id = "cp_capture_one_hit",
         tag.effect { apply_to = "attack", name = "javelin", set_attacks = 1,

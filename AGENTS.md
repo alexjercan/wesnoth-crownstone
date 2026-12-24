@@ -2,7 +2,7 @@
 
 Follow the [project conventions and verification steps](clanker/conventions.md). Keep project documentation, including Markdown guides and HTML design pages, in [`clanker/`](clanker/). Do not create a `docs/` directory.
 
-Support fresh matches and saves made with the current version. Do not add migrations, legacy code paths, or compatibility tests for saves from older versions.
+Support fresh matches, current saves, and current replays. Older saves and replays have no guarantees. Do not add migrations, compatibility paths, compatibility tests, or version gates for them. Do not add internal rules, schema, or protocol version fields. Keep version metadata that external tools require.
 
 ## Player-facing effect text
 

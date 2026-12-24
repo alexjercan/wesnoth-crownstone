@@ -148,16 +148,11 @@ function feed.describe(entry, markup, with_gold)
         text = stringx.vformat(_ "$victim died", {
             victim = paint(feed.hero_name(entry.victim_type), entry.victim_side, markup),
         })
-    elseif entry.kind == "denied" then
-        -- New entries are neutral only. The other causes are in logs from older saves.
-        local formats = {
-            creep = _ "$victim died to a creep", tower = _ "$victim died to a tower",
-            crownstone = _ "$victim died to the Crownstone", neutral = _ "$victim died to a neutral",
-        }
-        text = stringx.vformat(formats[entry.cause] or _ "$victim died", {
+    elseif entry.kind == "denied" and entry.cause == "neutral" then
+        text = stringx.vformat(_ "$victim died to a neutral", {
             victim = paint(feed.hero_name(entry.victim_type), entry.victim_side, markup),
         })
-    else
+    elseif entry.kind == "structure" then
         local structure = stringx.vformat(_ "$lane $structure", {
             lane = LANES[entry.lane] or "", structure = STRUCTURES[entry.victim_type] or entry.victim_type,
         })
@@ -169,6 +164,8 @@ function feed.describe(entry, markup, with_gold)
         else
             text = stringx.vformat(_ "$structure destroyed by creeps", { structure = structure })
         end
+    else
+        return
     end
     text = tostring(text)
     if with_gold and entry.gold then
@@ -372,11 +369,14 @@ function feed.open_log()
         cell(label(_ "Gold", "default_bold"), "right"),
     } }
     for _, entry in ipairs(feed.entries()) do
-        rows[#rows + 1] = tags.row {
-            cell(label(tostring(entry.turn)), "right"),
-            cell(label(feed.describe(entry, true), nil, true)),
-            cell(label(entry.gold and ("+" .. entry.gold) or "-"), "right"),
-        }
+        local description = feed.describe(entry, true)
+        if description then
+            rows[#rows + 1] = tags.row {
+                cell(label(tostring(entry.turn)), "right"),
+                cell(label(description, nil, true)),
+                cell(label(entry.gold and ("+" .. entry.gold) or "-"), "right"),
+            }
+        end
     end
     if #rows == 1 then
         rows[#rows + 1] = tags.row { cell(tags.spacer {}), cell(label(_ "No events yet.")), cell(tags.spacer {}) }

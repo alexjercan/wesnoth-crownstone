@@ -27,7 +27,7 @@ local function spawn(id, kind, side, hex, facing)
         name = kind:gsub("^CP_Hero_", ""), random_traits = false, facing = facing, upkeep = "loyal" }
     if kind:match("^CP_Hero_") then
         unit.variables.cp_hero = true
-        progression.initialize(unit, true)
+        progression.initialize(unit)
     end
     units.to_map(unit, hex.x, hex.y)
     unit.moves = unit.max_moves
@@ -95,7 +95,7 @@ end
 
 function actions.cp_duelist_capture_setup(cfg)
     branch, rank, take = cfg.branch, cfg.rank, cfg.take
-    assert(wml.variables.cp_hero_rework and wesnoth.current.turn == 2 and wesnoth.current.side == 1)
+    assert(wesnoth.current.turn == 2 and wesnoth.current.side == 1)
     assert(wesnoth.schedule.get_time_of_day(nil).id == "morning")
     assert(#units.find_on_map {} == 0, "A draft, wave or respawn entered the proof board")
     for _, side in ipairs(wesnoth.sides) do

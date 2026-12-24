@@ -1,16 +1,13 @@
 """Drive Shop #352 on Wesnoth 1.18 with Xvfb, xdotool and ImageMagick.
 
 Example: python3 tests/shop_native_352.py --output /tmp/shop-native --resolution 800x600
-Pass --baseline-ref REV to capture the old dialog from a Git snapshot.
 """
 
 import argparse
 from contextlib import contextmanager
-import io
 import os
 from pathlib import Path
 import subprocess
-import tarfile
 import tempfile
 import time
 
@@ -18,8 +15,8 @@ ROOT = Path(__file__).resolve().parents[1]
 ADDON_FILES = ("_main.cfg", "eras", "gui", "images", "lua", "maps", "units")
 # Screenshot-derived hit targets with a 1:1 engine scale and no window manager.
 TARGETS = {
-    "800x600": {"buy": (587, 556), "sell_first": (142, 510), "shield": (148, 125), "details": (665, 370)},
-    "1280x900": {"buy": (923, 790), "sell_first": (265, 741), "shield": (260, 190), "details": (980, 500)},
+    "800x600": {"buy": (587, 556), "sell_first": (142, 510), "catalog": (148, 125), "details": (665, 370)},
+    "1280x900": {"buy": (923, 790), "sell_first": (265, 741), "catalog": (260, 190), "details": (980, 500)},
 }
 FIXTURE = '''
 [multiplayer]
@@ -75,15 +72,6 @@ FIXTURE = '''
                 local function mark(text)
                     wesnoth.log("warning", "SHOP_NATIVE " .. text, true)
                 end
-                local function interact(stage, succeeds)
-                    assert(wesnoth.current.synced_state == "synced")
-                    local ok, reason = shop.interact(hero.id, function(view)
-                        mark("OPEN " .. stage)
-                        return ui.choose(view)
-                    end)
-                    assert(ok == succeeds, stage .. ": " .. tostring(reason))
-                    if not succeeds then assert(reason == "cancelled") end
-                end
                 local function check(stage, gold, first, second, third)
                     local inventory = shop.inventory(hero)
                     assert(player.gold == gold, stage .. ": wrong gold " .. player.gold)
@@ -93,17 +81,29 @@ FIXTURE = '''
                     mark("PASS " .. stage)
                 end
 
-                interact("blocked", false)
+                mark("OPEN blocked")
+                ui.open(assert(shop.status(hero.id)), function()
+                    error("Blocked offer submitted a transaction")
+                end)
                 check("blocked", 11, shield, rivet, orb)
-                if BASELINE_ONLY then return end
                 player.gold = 12
-                interact("combine", true)
-                check("combine", 0, bulwark, nil, nil)
-                interact("sell", true)
-                check("sell", 26, nil, nil, nil)
-                interact("buy", true)
-                check("buy", 6, shield, nil, nil)
-                interact("final", false)
+
+                local actions = {
+                    { "combine", 0, bulwark },
+                    { "sell", 26 },
+                    { "buy", 6, shield },
+                }
+                local count = 0
+                mark("OPEN transactions")
+                ui.open(assert(shop.status(hero.id)), function(choice)
+                    local ok, reason = shop.transact(hero.id, choice)
+                    assert(ok, tostring(reason))
+                    count = count + 1
+                    local result = assert(actions[count], "Unexpected transaction")
+                    check(table.unpack(result, 1, 5))
+                    return shop.status(hero.id)
+                end)
+                assert(count == #actions, "Transaction session closed early")
                 check("final", 6, shield, nil, nil)
             >>
         [/lua]
@@ -127,18 +127,12 @@ def running(command, **kwargs):
                     process.wait()
 
 
-def stage(profile, baseline_ref):
+def stage(profile):
     addon = profile / "data/add-ons/wesnoth-crownstone"
     (addon / "scenarios").mkdir(parents=True)
-    if baseline_ref:
-        archive = subprocess.check_output(["git", "-C", str(ROOT), "archive", baseline_ref, "--", *ADDON_FILES])
-        with tarfile.open(fileobj=io.BytesIO(archive)) as source:
-            source.extractall(addon, filter="data")
-    else:
-        for path in ADDON_FILES:
-            (addon / path).symlink_to(ROOT / path)
-    fixture = FIXTURE.replace("BASELINE_ONLY", "true" if baseline_ref else "false")
-    (addon / "scenarios/shop_native_352.cfg").write_text(fixture)
+    for path in ADDON_FILES:
+        (addon / path).symlink_to(ROOT / path)
+    (addon / "scenarios/shop_native_352.cfg").write_text(FIXTURE)
 
 
 def wait_for(condition, description, timeout=30):
@@ -155,14 +149,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--resolution", choices=TARGETS, default="800x600")
-    parser.add_argument("--baseline-ref")
     args = parser.parse_args()
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=True)
     log_path = output / "wesnoth.log"
     with tempfile.TemporaryDirectory(prefix="shop-native-352-") as name:
         profile = Path(name)
-        stage(profile, args.baseline_ref)
+        stage(profile)
         env = {**os.environ, "SDL_AUDIODRIVER": "dummy"}
         display_file = profile / "display"
         with display_file.open("wb") as display, running(
@@ -212,19 +205,14 @@ def main():
                         raise RuntimeError(f"Unexpected engine size: {geometry}")
                     # Wait for the first dialog frame before attempting the disabled button.
                     time.sleep(0.6)
-                    if not args.baseline_ref:
-                        blocked_buy()
+                    blocked_buy()
                     shot("01-inventory-full")
                     select_bulwark()
-                    if not args.baseline_ref:
-                        blocked_buy()
+                    blocked_buy()
                     shot("02-insufficient-gold")
                     xdo("key", "Escape")
                     wait_for(lambda: marker("PASS blocked"), "blocked cancel")
-                    if args.baseline_ref:
-                        print(f"Baseline capture and cancel passed: {output}")
-                        return
-                    wait_for(lambda: marker("OPEN combine"), "combine dialog")
+                    wait_for(lambda: marker("OPEN transactions"), "transaction session")
                     time.sleep(0.6)
                     select_bulwark()
                     shot("03-combine")
@@ -233,17 +221,16 @@ def main():
                         shot("04-combine-scrolled")
                     target("buy")
                     wait_for(lambda: marker("PASS combine"), "combine purchase")
-                    wait_for(lambda: marker("OPEN sell"), "sell dialog")
                     shot("05-after-combine")
                     target("sell_first")
                     wait_for(lambda: marker("PASS sell"), "first slot sale")
-                    wait_for(lambda: marker("OPEN buy"), "ordinary buy dialog")
                     time.sleep(0.6)
-                    target("shield")
+                    target("catalog")
+                    xdo("key", "--repeat", "41", "--delay", "20", "Up")
+                    xdo("key", "Down")
                     shot("06-after-sale-shield-selected")
                     target("buy")
                     wait_for(lambda: marker("PASS buy"), "ordinary shield purchase")
-                    wait_for(lambda: marker("OPEN final"), "final dialog")
                     shot("07-after-buy")
                     xdo("key", "Escape")
                     wait_for(lambda: marker("PASS final"), "final cancel")

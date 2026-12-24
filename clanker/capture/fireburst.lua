@@ -32,7 +32,7 @@ local function spawn(kind, hex, side, is_hero)
         facing = side == 1 and "n" or "s" }
     if is_hero then
         unit.variables.cp_hero = true
-        progression.initialize(unit, true)
+        progression.initialize(unit)
     else
         unit.variables.cp_lane = "north"
         auras.attach(unit)
@@ -54,7 +54,6 @@ function actions.cp_capture_fireburst(cfg)
     local rank = assert(tonumber(cfg.rank))
     local splash = assert(({ 2, 3, 4, 5, 7 })[rank], "Unexpected Fireburst rank")
     local function log(message) std_print("FIREBURST " .. rank .. " " .. message) end
-    assert(wml.variables.cp_hero_rework == true, "Rework must be enabled")
     for _, unit in ipairs(units.find_on_map {}) do unit:erase() end
     for _, side in ipairs(wesnoth.sides) do side.fog, side.shroud = false, false end
     for _, hex in ipairs(wesnoth.map.find { x = x, y = y, radius = 5 }) do

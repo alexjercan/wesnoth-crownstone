@@ -23,7 +23,7 @@ The effects are unnamed, so the unit panel and the attack forecast do not list t
 - Before combat, the formulas read live positions. The forecast for a move-and-attack uses the attack-from hex, because the engine moves the unit there for the preview.
 - At `pre attack`, `cp_pre_attack` stores the aura values of both units in `cp_combat_snapshot` and `cp_snap_<field>` unit variables. During that combat, the formulas read only the snapshot. A source that dies, moves away, or arrives does not change the running combat.
 - At `attack end`, `cp_attack_end` clears the snapshot. The live values apply again.
-- Respawn clears all combat state and removes `cp_battle_effects` and `cp_shock_strike` objects from older versions.
+- Respawn clears combat state.
 
 ### Rounding
 
@@ -71,10 +71,6 @@ Sweeping Spear, Chain Arrow, Fireburst, Aftershock, and Javelin Fan hit other un
 
 The victim's resistance is its live defending resistance. Formation, Guard Aura, Rime Armor, Beacon, Searing Heat, skills and items count.
 
-## Old saves
-
-Units created before this change have no `cp_combat_auras` object. Heroes get it when they respawn, and creeps get it when they spawn. On load, `hero_progression.lua` maps removed skills to their replacements, and the shop maps removed items to the items that replaced them.
-
 ## Tests
 
 `tests/combat_forecast.lua` runs from the smoke test. It checks:
@@ -88,4 +84,4 @@ Units created before this change have no `cp_combat_auras` object. Heroes get it
 - Secondary damage with Guard Aura on the victim.
 - Unchanged unit stats and no combat state after combat or respawn.
 
-`tests/combat_rules.lua` also runs from the smoke test. It checks the section 5 rules of [the rework spec](hero-item-rework-spec.md) in real synced fights: the full attack profile with items on offense and retaliation, Parry, Searing Heat, Intercept, Cold Snap, Guiding Light, item control, guarded and exposed tower damage, and migration. `tests/scoreboard.lua` checks the assist pool.
+`tests/combat_rules.lua` also runs from the smoke test. It checks the section 5 rules of [the rework spec](hero-item-rework-spec.md) in real synced fights: the full attack profile with items on offense and retaliation, Parry, Searing Heat, Intercept, Cold Snap, Guiding Light, item control, and guarded and exposed tower damage. `tests/scoreboard.lua` checks the assist pool.
