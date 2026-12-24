@@ -1,5 +1,7 @@
 # #356: Shop, rank-up, and stats loopback
 
+> Historical record from the verification run at `63cc268`.
+
 **Pass for the tested path.** Two human Wesnoth 1.18.8 clients and playback of the host save matched at all 29 checkpoints through turn 4. No Lua runtime error or out-of-sync report occurred in the successful run. This did not verify the scoreboard UI.
 
 ## Revision and display
@@ -29,14 +31,14 @@ No duplicate cherry-picks, master changes, or scoreboard visual worker changes w
 
 ## Reproduce
 
-Start from the isolated verification branch. Stage the tested revision with the [fixture](../tests/loopback_356/zz_Crownstone_356.cfg) after the shared scenario macros. For example, in Fish:
+Export the tested add-on revision and the original fixture from Git. The original fixture records the `rework` field shown in the historical trace. Use Fish.
 
 ```fish
 set run (mktemp -d /tmp/claude-1000/cp356.XXXXXX)
 mkdir -p $run/export $run/A/data/add-ons $run/B/data/add-ons $run/R/data/add-ons $run/R/saves $run/evidence
 git archive 63cc268 > $run/source.tar
 tar -xf $run/source.tar -C $run/export
-cp tests/loopback_356/zz_Crownstone_356.cfg $run/export/scenarios/
+git show 1524bf2:tests/loopback_356/zz_Crownstone_356.cfg > $run/export/scenarios/zz_Crownstone_356.cfg
 chmod -R a-w $run/export
 for client in A B R
     ln -s $run/export $run/$client/data/add-ons/wesnoth_moba
@@ -63,7 +65,7 @@ The fixture enables the hero rework, stages the arena and one-XP shortfall, lift
 
 ## Evidence and limits
 
-The [normalized trace](../tests/loopback_356/run.checkpoints) records all 29 lines once. Its SHA-256, also the hash of each peer and replay trace, is `116ad45ad738d48d72d52d5d221edb26f77abe2de067dbf94c4a19849e575303`. Local evidence is under `/tmp/claude-1000/cp356.XNmPk3/`: `evidence/{A,B,replay,server}.log`, combat forecasts, both mandatory dialogs after Escape, and `A/saves/CP356-live-T4.gz`.
+The [historical trace](../tests/loopback_356/run.checkpoints) records all 29 lines from the successful run. Its SHA-256, also the hash of each peer and replay trace from that run, is `116ad45ad738d48d72d52d5d221edb26f77abe2de067dbf94c4a19849e575303`. Local evidence is under `/tmp/claude-1000/cp356.XNmPk3/`: `evidence/{A,B,replay,server}.log`, combat forecasts, both mandatory dialogs after Escape, and `A/saves/CP356-live-T4.gz`.
 
 Two preflight setup errors were fixed before measuring: the old fixture map path needed `dev/maps/`, and CLI playback needed a save basename rather than an absolute path. Neither required a production change. `python3 scripts/smoke_test.py` and `python3 scripts/test_scoreboard.py` also passed on Wesnoth 1.18.8.
 
