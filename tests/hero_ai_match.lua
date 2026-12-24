@@ -117,6 +117,14 @@ local function check_full_inventory_quote()
     assert(plan.next_item(hero) == "cp254-keen-fang", "The skirmisher path changed; update this case")
     assert(plan.next_price(hero) == shop.quote(hero, "cp254-stormfang-blade").net_price,
         "A full inventory hid the price of the next recipe")
+
+    -- The held Blade is part of Breaker Blade, so the hero does not sell it for a Padded Vest.
+    hero.variables.cp_shop_inventory = {
+        slot1 = "cp254-blade", slot2 = "cp254-ironclad-greaves", slot3 = "cp254-twinfang-blade",
+    }
+    hero.variables.cp_ai_shop_step = 1
+    assert(plan.next_price(hero) == shop.quote(hero, "cp254-breaker-blade").net_price,
+        "AI planned to sell a component of its next recipe")
 end
 
 -- A saved hero with an older item path finds its place from the items it holds.

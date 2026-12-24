@@ -448,16 +448,23 @@ function plan.next_item(hero, decide)
 end
 
 -- The slot to sell to make room for item_id: the cheapest held item that is not
--- one of its direct ingredients, not on the rest of the list, and not a finished
--- item of the list. Without one, the hero skips the component and buys the recipe
+-- one of its direct ingredients, not on the rest of the list or a component of a
+-- recipe there, and not a finished item of the list. Without one, the hero skips the component and buys the recipe
 -- later with credit for what it holds.
 local function spare_slot(hero, item_id, list, step)
     local item, keep = shop.catalog.by_id[item_id], {}
     for _, ingredient in ipairs(item.recipe and item.recipe.ingredients or {}) do keep[ingredient.id] = true end
-    for i, listed in ipairs(list) do
-        if i > step or shop.catalog.by_id[listed].recipe then keep[listed] = true end
+    local slots, best, best_price, held_ids = shop.inventory(hero), nil, nil, {}
+    for i = 1, shop.capacity do
+        if slots[i] then held_ids[slots[i]] = true end
     end
-    local slots, best, best_price = shop.inventory(hero), nil, nil
+    for i, listed in ipairs(list) do
+        local recipe = shop.catalog.by_id[listed].recipe
+        if i > step or recipe then keep[listed] = true end
+        if i > step and recipe and not held_ids[listed] then
+            for _, ingredient in ipairs(recipe.ingredients) do keep[ingredient.id] = true end
+        end
+    end
     for i = 1, shop.capacity do
         local held = slots[i] and shop.catalog.by_id[slots[i]]
         if held and not keep[held.id] then
