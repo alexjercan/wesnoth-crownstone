@@ -81,7 +81,7 @@ The six-turn day/night cycle starts at dawn. Lightkeeper deals 25% more damage i
 - Every fifth wave adds one melee creep of the next tier, up to tier 2.
 - Creep weapons deal 25% of normal damage per strike against heroes. The attack forecast includes this modifier.
 - Each player starts with 30 gold and gets 1 gold at the start of their turn from turn 2.
-- A hero earns 5, 3, or 1 gold for an enemy creep kill at tier 0, 1, or 2. An enemy hero kill pays 20 gold plus 2 per level of the defeated hero. Any tower pays 25 gold, and a barracks pays 35. The Crownstone ends the match without paying gold. Creep and structure kills by your army do not pay you.
+- A hero earns 5, 3, or 1 gold for an enemy creep kill at tier 0, 1, or 2. An enemy hero kill pays 4 gold x (level of the defeated hero + 1): 4 gold at level 0 and 88 at level 21. Any tower pays 25 gold, and a barracks pays 35. The Crownstone ends the match without paying gold. Creep and structure kills by your army do not pay you.
 - A hero kill of an enemy hero also pays an assist pool to the allied heroes that helped: 40% of the kill gold and 50% of the kill XP, shared evenly. The killer keeps the full reward. If a tower or lane creep of your team kills the enemy hero, the heroes that helped share the same pool. Creep and structure kills pay only the killer.
 - Crownstone Pass has 8 neutral camps in the forest, 4 on each side of the river. Goblins, bats, and wolves are easy camps. Gryphons are the hard camp. All camps are on the map from match start. Camp creeps do not move. They attack the enemies next to them on their turn. They deal full damage to heroes. Lane creeps and towers ignore them.
 - A hero kill of a camp creep pays 2 gold for a Goblin or Bat, 3 for a Wolf, and 8 for a Gryphon. It counts as a creep last hit. The killer gets all the gold and XP.
@@ -98,7 +98,7 @@ A hero earns a kill or creep last hit only for dealing the lethal damage. An ene
 
 ## Kill announcements
 
-Each hero death and each destroyed tower or barracks adds one short chat line with the turn, the hero names, the gold paid to the killer, and any titles. For example: `T13 Duelist killed General +34 gold · Double Kill`. A tower or lane creep kill names the team: `T13 Northeast tower killed General`. It has no titles and no banner. A hero that dies to a neutral creep gets a `Denied` line. A hero that dies without a source gets a line such as `General died`. A structure that creeps destroy says `destroyed by creeps`.
+Each hero death and each destroyed tower or barracks adds one short chat line with the turn, the hero names, the gold paid to the killer, and any titles. For example: `T13 Duelist killed General +36 gold · Double Kill`. A tower or lane creep kill names the team: `T13 Northeast tower killed General`. It has no titles and no banner. A hero that dies to a neutral creep gets a `Denied` line. A hero that dies without a source gets a line such as `General died`. A structure that creeps destroy says `destroyed by creeps`.
 
 A banner in the middle of the map shows the big moments. It does not stop play:
 

@@ -1538,7 +1538,7 @@ function actions.cp_test_end_turn()
         local opponent = hero(2)
         opponent.variables.cp_shop_pin_immune = turn + 1
         opponent.variables.cp_shop_slow_immune = turn + 1
-        kill_as(opponent.id, hero(1), 24)
+        kill_as(opponent.id, hero(1), 12)
     end
     if turn == 1 and side == 8 then
             local killer, opponent = hero(1), hero(2)
@@ -1566,7 +1566,7 @@ function actions.cp_test_end_turn()
             opponent.variables.cp_burn_previous_halo = "halo/illuminates-aura.png"
             opponent.halo = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_combat.lua").BURN_HALO
             kill_as(opponent.id, killer)
-            assert(wesnoth.sides[1].gold == gold + 20 and not units.get(defeated_hero), "Hero death or bounty failed")
+            assert(wesnoth.sides[1].gold == gold + 4 and not units.get(defeated_hero), "Hero death or bounty failed")
             assert(has_respawn_statue(2) and wml.variables["cp_respawn_2.turn"] == 2,
                 "Dead hero did not leave a statue with the expected respawn turn")
             assert(is_protected("ne_north_base_tower") and is_protected("ne_south_base_tower"), "Base guards start protected")

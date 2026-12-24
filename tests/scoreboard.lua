@@ -279,7 +279,11 @@ local function check_team_kill_assists()
     local southwest, northeast = creep(7), creep(8)
     place_near(southwest, helper.x, helper.y, 3)
     place_near(northeast, victim.x, victim.y, 3)
-    victim.variables.cp_hero_rank = 2
+    for level, gold in pairs { [0] = 4, [1] = 8, [8] = 36, [9] = 40, [10] = 44, [19] = 80, [20] = 84, [21] = 88 } do
+        victim.variables.cp_hero_rank = level
+        assert(progression.hero_bounty(victim) == gold, "Wrong hero bounty at level " .. level)
+    end
+    victim.variables.cp_hero_rank = 0 -- The pool is 1 gold. The first helper gets it.
     state["cp_scoreboard.hits_3"] = nil
     state["cp_scoreboard.hits_3.slot_2"] = now - 8
     state["cp_scoreboard.support_2.slot_4"] = now
@@ -293,7 +297,7 @@ local function check_team_kill_assists()
     for slot, old in pairs(before) do
         assert(row(slot).assists == old.assists + 1 and row(slot).kills == old.kills, "Wrong team kill credit for slot " .. slot)
     end
-    assert(wesnoth.sides[2].gold == gold2 + 5 and wesnoth.sides[4].gold == gold4 + 4, "Wrong team kill gold shares")
+    assert(wesnoth.sides[2].gold == gold2 + 1 and wesnoth.sides[4].gold == gold4, "Wrong team kill gold shares")
     assert(state["cp_respawn_2.unit.experience"] == xp2 + pool - pool // 2 and helper.experience == xp4 + pool // 2,
         "A helper that waits to respawn lost its team kill XP")
 
@@ -475,7 +479,7 @@ function actions.cp_test_scoreboard()
         state["cp_scoreboard.slot_2.kill_streak"] = 2
         local helper, killer_gold = hero(3), wesnoth.sides[1].gold
         local helper_gold, helper_xp, helper_earned = wesnoth.sides[3].gold, helper.experience, row(3).gold_earned
-        local bounty = 20 + 2 * progression.hero_rank(d)
+        local bounty = 4 * (progression.hero_rank(d) + 1)
         kill(d, a)
         -- The killer keeps the full bounty. The pool is 40% of the gold and 50% of the 8 XP.
         assert(wesnoth.sides[1].gold == killer_gold + bounty, "The assist pool reduced the killer's bounty")
@@ -523,7 +527,7 @@ function actions.cp_test_scoreboard()
         pair(a, d, "2")
         a.hitpoints = 1
         local taken, dealt, earned = row(2).damage_taken, row(1).hero_damage_dealt, row(1).gold_earned
-        local bounty = 20 + 2 * progression.hero_rank(a)
+        local bounty = 4 * (progression.hero_rank(a) + 1)
         -- A high-level killer must not move XP off the dead hero.
         local level, killer_xp = d.level, d.experience
         d.level, a.experience = 15, 5
@@ -555,8 +559,8 @@ function actions.cp_test_scoreboard()
         scoreboard.damage(hero(1), victim, 1)
         scoreboard.damage(hero(3), victim, 1)
         state.cp_stats_taken_before_pulse = row(4).damage_taken
-        -- A pool of 9 gold does not divide evenly. Slot 1 gets the remainder.
-        victim.variables.cp_hero_rank = 2
+        -- A pool of 3 gold does not divide evenly. Slot 1 gets the remainder.
+        victim.variables.cp_hero_rank = 1
         state.cp_test_pulse_xp = progression.kill_xp(progression.xp_level(victim)) // 2
         for _, slot in ipairs { 1, 3 } do
             state["cp_test_pulse_gold_" .. slot] = wesnoth.sides[slot].gold
@@ -576,7 +580,7 @@ function actions.cp_test_scoreboard()
         assert(scoreboard.team_kills(1) == 1 and scoreboard.team_kills(2) == 0, "A tower kill did not count once for its team")
         assert(state["cp_scoreboard.slot_1.kill_streak"] == 3, "A team kill changed the streak of a helper")
         local xp = state.cp_test_pulse_xp
-        for slot, want in pairs { [1] = { 5, xp - xp // 2 }, [3] = { 4, xp // 2 } } do
+        for slot, want in pairs { [1] = { 2, xp - xp // 2 }, [3] = { 1, xp // 2 } } do
             local gold = wesnoth.sides[slot].gold - state["cp_test_pulse_gold_" .. slot]
             local bonus = hero(slot).experience - state["cp_test_pulse_xp_" .. slot]
             assert(gold == want[1] and bonus == want[2],

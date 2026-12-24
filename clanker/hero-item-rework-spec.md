@@ -285,7 +285,7 @@ Stats are final working design (not old effects or deltas relative to the old it
 ### 4.1 Retain the current core economy
 
 - 30g starting gold, +1g passive income beginning turn 2 (also while dead); no village gold or upkeep/death gold loss. Exclusive credited last-hit gold and kill XP for creeps and structures. No proximity-based/shared creep bounty, no shared creep XP, no comeback payment or lane-bounty normalization.
-- Hero kill reward `20 + 2 * victim_hero_level` gold. Victim XP-level tiers: hero levels 0–9 / 10–19 / 20 are XP-level 1 / 2 / 3. Killing blow XP = 4 for XP-level 0 (creeps), otherwise `8 * XP_level`. Preserve existing non-lethal combat XP (1/2/3 vs hero by XP-level; 1/2 vs structure; 0 vs creep) for surviving heroes. Reward credited secondary kills to the appropriate hero under existing rules (Cold Snap specifically credits the allied striking hero, not Frostcaller).
+- Hero kill reward `4 * (victim_hero_level + 1)` gold. Victim XP-level tiers: hero levels 0–9 / 10–19 / 20 are XP-level 1 / 2 / 3. Killing blow XP = 4 for XP-level 0 (creeps), otherwise `8 * XP_level`. Preserve existing non-lethal combat XP (1/2/3 vs hero by XP-level; 1/2 vs structure; 0 vs creep) for surviving heroes. Reward credited secondary kills to the appropriate hero under existing rules (Cold Snap specifically credits the allied striking hero, not Frostcaller).
 
 | Target | Kill XP | Gold Bounty | Notes |
 | --- | ---: | ---: | --- |
@@ -296,9 +296,9 @@ Stats are final working design (not old effects or deltas relative to the old it
 | Inner / Guard Tower | 16 | 25g | — |
 | Barracks | 8 | 35g | Optional objective |
 | Crownstone | 16 | 0g | Ends match immediately |
-| Hero (Lvl 0–9) | 8 | 20g–38g | `20 + 2 * Lvl` |
-| Hero (Lvl 10–19) | 16 | 40g–58g | `20 + 2 * Lvl` |
-| Hero (Lvl 20) | 24 | 60g | `20 + 2 * 20` |
+| Hero (Lvl 0–9) | 8 | 4g–40g | `4 * (Lvl + 1)` |
+| Hero (Lvl 10–19) | 16 | 44g–80g | `4 * (Lvl + 1)` |
+| Hero (Lvl 20–21) | 24 | 84g–88g | `4 * (Lvl + 1)` |
 
 ### 4.2 Hero-only assist reward — reviewed trial
 

@@ -279,19 +279,19 @@ local function run_main_checks()
         assert(wesnoth.sides[5].gold - g5 == s5_exp, label .. ": assist2 gold mismatch, got " .. (wesnoth.sides[5].gold - g5))
         assert(scoreboard.player_row(5).gold_earned - ge5 == s5_exp, label .. ": assist2 scoreboard gold mismatch")
         assert(scoreboard.player_row(5).assists - a5 == (#assisters >= 2 and 1 or 0), label .. ": assist2 count mismatch")
-        assert(exp_killer + s3_exp + s5_exp == 20 + 2 * victim_rank, label .. ": bounty conservation failed")
+        assert(exp_killer + s3_exp + s5_exp == 4 * (victim_rank + 1), label .. ": bounty conservation failed")
     end
 
-    -- 0 assists, Rank 5 (30g), Lv1 -> killer 30g, +8 hero kill XP
-    run_bounty_case("0_assists_r5", 5, {}, 30, 0, 8)
-    -- 1 assist, Rank 5 (30g), Lv1 -> pool=9, killer 21g, assist 9g
-    run_bounty_case("1_assist_r5", 5, { h3 }, 21, 9, 8)
-    -- 2 assists, Rank 2 (24g), Lv1 -> pool=7, each assist=3, residue 1 -> killer 18g
-    run_bounty_case("2_assists_r2_rem", 2, { h3, h5 }, 18, 3, 8)
-    -- 2 assists, Rank 5 (30g), Lv1 -> pool=9, each assist=4, residue 1 -> killer 22g
-    run_bounty_case("2_assists_r5_rem", 5, { h3, h5 }, 22, 4, 8)
-    -- 2 assists, Rank 15 (50g), Lv2 -> pool=15, each assist=7, residue 1 -> killer 36g, +16 hero kill XP
-    run_bounty_case("2_assists_r15_rem", 15, { h3, h5 }, 36, 7, 16)
+    -- 0 assists, Rank 5 (24g), Lv1 -> killer 24g, +8 hero kill XP
+    run_bounty_case("0_assists_r5", 5, {}, 24, 0, 8)
+    -- 1 assist, Rank 5 (24g), Lv1 -> pool=7, killer 17g, assist 7g
+    run_bounty_case("1_assist_r5", 5, { h3 }, 17, 7, 8)
+    -- 2 assists, Rank 2 (12g), Lv1 -> pool=3, each assist=1, residue 1 -> killer 10g
+    run_bounty_case("2_assists_r2_rem", 2, { h3, h5 }, 10, 1, 8)
+    -- 2 assists, Rank 5 (24g), Lv1 -> pool=7, each assist=3, residue 1 -> killer 18g
+    run_bounty_case("2_assists_r5_rem", 5, { h3, h5 }, 18, 3, 8)
+    -- 2 assists, Rank 15 (64g), Lv2 -> pool=19, each assist=9, residue 1 -> killer 46g, +16 hero kill XP
+    run_bounty_case("2_assists_r15_rem", 15, { h3, h5 }, 46, 9, 16)
     log_pass("hero_bounty_splits_ok")
 
     -- 6. Delayed attribution hero kill (living caster splits 70/30; dead/no player killer pays 0).
@@ -305,8 +305,8 @@ local function run_main_checks()
     h2.variables.cp_burn_source = h1.id
     local g1b, g3b = wesnoth.sides[1].gold, wesnoth.sides[3].gold
     hero_combat.burn_turn(2)
-    assert(wesnoth.sides[1].gold - g1b == 21 and wesnoth.sides[3].gold - g3b == 9,
-        "Living-caster delayed Burn hero kill must split 21/9")
+    assert(wesnoth.sides[1].gold - g1b == 17 and wesnoth.sides[3].gold - g3b == 7,
+        "Living-caster delayed Burn hero kill must split 17/7")
 
     -- No player killer (dead/absent caster ID -> source nil) pays 0 to killer and 0 to assist.
     h2 = respawn_immediately(2)
@@ -333,7 +333,7 @@ local function run_main_checks()
     local g1e, g3e, a3e = wesnoth.sides[1].gold, wesnoth.sides[3].gold, scoreboard.player_row(3).assists
     native_attack(h1, h2)
     h1 = units.get(h1.id)
-    assert(wesnoth.sides[1].gold - g1e == 30 and wesnoth.sides[3].gold == g3e and scoreboard.player_row(3).assists == a3e,
+    assert(wesnoth.sides[1].gold - g1e == 24 and wesnoth.sides[3].gold == g3e and scoreboard.player_row(3).assists == a3e,
         "Expired assist (>8 side-turns) must not receive split or assist credit")
     log_pass("expired_assist_ok")
 
@@ -395,7 +395,7 @@ local function run_control_checks()
     local t1_gained = total_hero_xp(h1) - xp_t1_before
     assert(t1_gained == 4, "Control variant T1 Burn creep kill must grant 4 XP; got " .. t1_gained)
 
-    -- Hero bounty with 1 assist uses the live pool (killer 30g, assist 40% = 12g, assist count +1).
+    -- Hero bounty with 1 assist uses the live pool (killer 24g, assist 40% = 9g, assist count +1).
     h2.variables.cp_hero_rank = 5
     h2.hitpoints = 1
     place_adjacent(h2, h1)
@@ -403,8 +403,8 @@ local function run_control_checks()
     scoreboard.damage(h3, h2, 5)
     local g1, g3, a3 = wesnoth.sides[1].gold, wesnoth.sides[3].gold, scoreboard.player_row(3).assists
     native_attack(h1, h2)
-    assert(wesnoth.sides[1].gold - g1 == 30, "Control variant killer bounty must stay 30g")
-    assert(wesnoth.sides[3].gold - g3 == 12, "Control variant assist gold must be 12g; got " .. (wesnoth.sides[3].gold - g3))
+    assert(wesnoth.sides[1].gold - g1 == 24, "Control variant killer bounty must be 24g")
+    assert(wesnoth.sides[3].gold - g3 == 9, "Control variant assist gold must be 9g; got " .. (wesnoth.sides[3].gold - g3))
     assert(scoreboard.player_row(3).assists - a3 == 1, "Control variant assist count must still increment")
     log_pass("control_isolation_ok")
 end

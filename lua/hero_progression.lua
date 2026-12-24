@@ -202,6 +202,11 @@ function progression.xp_level(unit)
     return unit.variables.cp_hero and 1 + progression.hero_rank(unit) // 10 or XP_LEVEL[unit.type] or unit.level
 end
 
+-- Gold for the kill of HERO. The assist pool is a part of the same value.
+function progression.hero_bounty(hero)
+    return 4 * (progression.hero_rank(hero) + 1)
+end
+
 function progression.kill_xp(level)
     local base = wesnoth.game_config.kill_experience
     return level == 0 and base // 2 or base * level

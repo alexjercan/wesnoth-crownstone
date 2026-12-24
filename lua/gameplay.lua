@@ -1082,7 +1082,7 @@ function actions.cp_death()
     local paid
     if killer and killer.variables.cp_hero and army_for(killer.side) ~= army_for(victim.side) then
         local momentum = hero_combat.momentum(killer, victim)
-        local bounty = victim.variables.cp_hero and (20 + 2 * progression.hero_rank(victim)) or structure_gold[victim.type]
+        local bounty = victim.variables.cp_hero and progression.hero_bounty(victim) or structure_gold[victim.type]
         if victim.variables.cp_camp then
             bounty = camps.bounty(victim) + shop_effects.creep_gold(killer)
         elseif victim.variables.cp_lane then
@@ -1111,7 +1111,7 @@ function actions.cp_death()
     end
     -- Only a hero kill or a team kill of an enemy hero has helpers.
     if helpers and helpers[1] then
-        pay_assists(helpers, 20 + 2 * progression.hero_rank(victim), progression.kill_xp(progression.xp_level(victim)))
+        pay_assists(helpers, progression.hero_bounty(victim), progression.kill_xp(progression.xp_level(victim)))
     end
     kill_feed.record(killer, victim, streak, paid, team_kill)
     if armies[victim.side] and victim:matches { type = STRUCTURE_TYPES } then hide_ruin(victim) end

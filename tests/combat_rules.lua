@@ -622,7 +622,7 @@ local function check_cold_snap()
     target.hitpoints, ally.experience = 110, 0
     attack(ally, target)
     assert(not target.valid and ally.experience == 8, "Cold Snap did not pay the striking ally")
-    same(wesnoth.sides[1].gold - gold, 20, "Cold Snap kill gold")
+    same(wesnoth.sides[1].gold - gold, 4, "Cold Snap kill gold")
     wesnoth.sides[1].gold = gold
     clear()
 
