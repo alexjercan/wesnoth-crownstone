@@ -181,7 +181,7 @@ function plan.prepare(side)
     local hero = wesnoth.units.find_on_map { side = side, canrecruit = true }[1]
     if hero and hero.variables.cp_hero then
         -- Decide an open if node now, so the hero has a price to go home for.
-        if plan.resync(hero) then plan.items(hero, true) end
+        plan.items(hero, true)
         plan.decide_lane(side, hero)
     end
     for ai_cfg in wml.child_range(wesnoth.sides[side].__cfg, "ai") do
@@ -260,7 +260,6 @@ function plan.choose_guide(side, hero)
     local features = plan.features(side)
     local choice = weighted(leaf(hero_guides.pick, features))
     hero.variables.cp_ai_guide = choice.choice
-    hero.variables.cp_ai_guide_path = plan.signature(hero_guides.guides[choice.choice])
     log(string.format("side %d %s guide %s: %s", side, hero.type, choice.choice, ai_state.describe(features)))
     return hero_guides.guides[choice.choice]
 end
@@ -271,144 +270,9 @@ local function decisions(hero)
     return map
 end
 
--- A number that changes when the item path of a guide changes.
-function plan.signature(guide)
-    local hash = 7
-    local function add(text)
-        for i = 1, #text do hash = (hash * 31 + text:byte(i)) % 1000000007 end
-    end
-    local function walk(steps)
-        for _, step in ipairs(steps) do
-            if type(step) == "string" then add(step .. ",")
-            else
-                add("(" .. step.node .. step.cond .. "?")
-                walk(step.yes)
-                add(":")
-                walk(step.no)
-                add(")")
-            end
-        end
-    end
-    walk(guide.items)
-    return hash
-end
-
--- Every way through the if nodes: { items, nodes }. A node stores its branch and
--- the number of items before it.
-local function paths(steps)
-    local result = { { items = {}, nodes = {} } }
-    for _, step in ipairs(steps) do
-        local extended = {}
-        for _, path in ipairs(result) do
-            for _, branch in ipairs(type(step) == "string" and { "item" } or { "yes", "no" }) do
-                local tails = branch == "item" and { { items = { step }, nodes = {} } } or paths(step[branch])
-                for _, tail in ipairs(tails) do
-                    local items, nodes = { table.unpack(path.items) }, { table.unpack(path.nodes) }
-                    if branch ~= "item" then nodes[#nodes + 1] = { node = step.node, branch = branch, at = #path.items } end
-                    for _, node in ipairs(tail.nodes) do
-                        nodes[#nodes + 1] = { node = node.node, branch = node.branch, at = node.at + #path.items }
-                    end
-                    for _, id in ipairs(tail.items) do items[#items + 1] = id end
-                    extended[#extended + 1] = { items = items, nodes = nodes }
-                end
-            end
-        end
-        result = extended
-    end
-    return result
-end
-
--- A saved hero can hold a step number of an older item path. Find its place on
--- the current path from the items that it holds. Held items later on the path go
--- into cp_ai_shop_skip, so the hero does not buy them again. Returns true if the
--- hero moved to a new path.
-function plan.resync(hero)
-    local guide = plan.guide(hero)
-    if not guide then return end
-    local vars, signature = hero.variables, plan.signature(guide)
-    if vars.cp_ai_guide_path == signature then return end
-    vars.cp_ai_guide_path = signature
-    if (vars.cp_ai_shop_step or 0) == 0 then return end
-    local by_id, slots, saved, best = shop.catalog.by_id, shop.inventory(hero), decisions(hero), nil
-    local held = {}
-    for i = 1, shop.capacity do
-        if slots[i] and by_id[slots[i]] then held[#held + 1] = slots[i] end
-    end
-    -- Recipes first, so that they claim their own components.
-    local function price(id) return by_id[id].purchase_gold or by_id[id].recipe.total_gold end
-    table.sort(held, function(a, b)
-        if price(a) ~= price(b) then return price(a) > price(b) end
-        return a < b
-    end)
-    for _, path in ipairs(paths(guide.items)) do
-        local entry = { path = path, matched = {}, direct = 0, agreed = 0, last = 0 }
-        -- The components of a held recipe only stand for the steps before it, never
-        -- for a later separate purchase.
-        local function use(id, step)
-            entry.matched[step] = true
-            entry.last = math.max(entry.last, step)
-            for _, ingredient in ipairs(by_id[id].recipe and by_id[id].recipe.ingredients or {}) do
-                local left = ingredient.count
-                for i = step - 1, 1, -1 do
-                    if left > 0 and path.items[i] == ingredient.id and not entry.matched[i] then
-                        left = left - 1
-                        use(ingredient.id, i)
-                    end
-                end
-            end
-        end
-        for _, id in ipairs(held) do
-            for i, listed in ipairs(path.items) do
-                if listed == id and not entry.matched[i] then
-                    entry.direct = entry.direct + 1
-                    use(id, i)
-                    break
-                end
-            end
-        end
-        for _, node in ipairs(path.nodes) do
-            if saved[node.node] == node.branch then entry.agreed = entry.agreed + 1 end
-        end
-        -- The held items choose the branches. The saved branches break a tie.
-        if not best or entry.direct > best.direct
-            or entry.direct == best.direct and entry.agreed > best.agreed then best = entry end
-    end
-    -- The first step that the hero still needs. A missing component before the last
-    -- held item was sold, unless a missing recipe still uses it.
-    local items, step = best.path.items, #best.path.items
-    for i, id in ipairs(items) do
-        local needed = not best.matched[i]
-        if needed and i < best.last and not by_id[id].recipe then
-            needed = false
-            for later = i + 1, #items do
-                if not best.matched[later] then
-                    for _, ingredient in ipairs(by_id[items[later]].recipe and by_id[items[later]].recipe.ingredients or {}) do
-                        needed = needed or ingredient.id == id
-                    end
-                end
-            end
-        end
-        if needed then step = i - 1; break end
-    end
-    local skip, choices = {}, {}
-    for i = step + 1, #items do
-        if best.matched[i] then skip[#skip + 1] = i end
-    end
-    for _, node in ipairs(best.path.nodes) do
-        if node.at < math.max(step, best.last) then choices[#choices + 1] = node.node .. "=" .. node.branch .. ";" end
-    end
-    log(string.format("side %d %s guide path changed: step %d to %d", hero.side, hero.type, vars.cp_ai_shop_step, step))
-    vars.cp_ai_shop_step, vars.cp_ai_choices = step, table.concat(choices)
-    vars.cp_ai_shop_skip = skip[1] and table.concat(skip, ",") or nil
-    return true
-end
-
--- The step of the next purchase after a step, by default the last one done.
-local function next_step(hero, after)
-    local step, skip = (after or hero.variables.cp_ai_shop_step or 0) + 1, {}
-    for index in tostring(hero.variables.cp_ai_shop_skip or ""):gmatch("%d+") do skip[tonumber(index)] = true end
-    while skip[step] do step = step + 1 end
-    return step
+-- The step of the next purchase.
+local function next_step(hero)
+    return (hero.variables.cp_ai_shop_step or 0) + 1
 end
 
 -- The item list with the stored if decisions. The list stops at the first
@@ -485,7 +349,7 @@ function plan.next_price(hero)
         if reason ~= "inventory_full" then return quote.net_price end
         local slot, sold = spare_slot(hero, list[step], list, step)
         if slot then return math.max(0, quote.net_price - shop.sale_value(shop.catalog.by_id[sold])) end
-        step = next_step(hero, step)
+        step = step + 1
     end
 end
 

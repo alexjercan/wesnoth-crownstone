@@ -67,8 +67,6 @@ The AI logs each guide pick, item decision and lane change with its features, as
 
 `choose_upgrade` takes the earliest unbought pick of the guide's skill order. At turn start, in `cp_refresh`, the hero buys the next items on its path that it can afford while it stands at its fountain. A recipe uses held ingredients. When no slot is free, it sells the cheapest held item that the path no longer uses. It never sells a finished item of the path or a component of a recipe still to come. It skips an item that still has no slot, and later buys the recipe directly with credit for the parts it holds. The price that sends a hero home to shop follows the same rules.
 
-A saved game can hold a step number from an older item path. Each hero stores a signature of its path in `cp_ai_guide_path`. When the path changes, `plan.resync` finds the hero's place on the new path from the items it holds. So you can reorder or extend a path freely. Keep the guide ids.
-
 ## Training the trees
 
 The hand-written trees come from the item, hero and skill analysis in the guides. The trainer can learn the guide-pick trees from AI-vs-AI matches:

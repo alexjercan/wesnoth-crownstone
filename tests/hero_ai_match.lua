@@ -127,54 +127,6 @@ local function check_full_inventory_quote()
         "AI planned to sell a component of its next recipe")
 end
 
--- A saved hero with an older item path finds its place from the items it holds.
-local function check_path_change()
-    local entry = plan.guides.heroes.CP_Hero_Javelineer.guides.skirmisher
-    local original = entry.items
-    local function resync(items, held, step)
-        entry.items = items
-        local hero = wesnoth.units.create { type = "CP_Hero_Javelineer", side = 1, random_traits = false }
-        local slots = {}
-        for i, id in ipairs(held) do slots["slot" .. i] = "cp254-" .. id end
-        hero.variables.cp_ai_guide, hero.variables.cp_ai_shop_step = "skirmisher", step
-        hero.variables.cp_shop_inventory = slots
-        plan.resync(hero)
-        local first = plan.next_item(hero)
-        plan.resync(hero)
-        assert(plan.next_item(hero) == first, "A second resync moved the hero")
-        return first and first:gsub("^cp254%-", ""), hero.variables.cp_ai_shop_step, hero
-    end
-    local function same(got, expected, message)
-        assert(got == expected, message .. ": expected " .. tostring(expected) .. ", got " .. tostring(got))
-    end
-    local blade, breaker, shield = "cp254-blade", "cp254-breaker-blade", "cp254-wooden-shield"
-    same(resync({ blade, breaker, shield }, { "blade" }, 1), "breaker-blade", "Kept component")
-    same(resync({ blade, breaker, shield }, { "breaker-blade" }, 2), "wooden-shield", "Finished recipe")
-    -- The recipe moved behind the boots: buy the boots, then nothing twice.
-    local item, _, hero = resync({ "cp254-fleetstep-boots", blade, breaker }, { "breaker-blade" }, 2)
-    same(item, "fleetstep-boots", "Reordered path")
-    hero.variables.cp_ai_shop_step = 1
-    same(plan.next_item(hero), nil, "Held items bought again")
-    same(resync({ shield, blade, breaker }, { "blade", "blade" }, 9), "breaker-blade", "Sold component bought again")
-    same(resync({ blade, { node = 1, cond = "ahead", yes = { shield }, no = { breaker } }, blade },
-        { "breaker-blade" }, 2), "blade", "Branch of a held item")
-    -- The Cloak inside a Spellguard Cloak is not the separate Cloak of the yes branch.
-    local cloak, guard, boots = "cp254-cloak", "cp254-spellguard-cloak", "cp254-marching-boots"
-    local branches = { guard, { node = 1, cond = "ahead", yes = { cloak, breaker }, no = { boots, "cp254-ironclad-greaves" } } }
-    same(resync(branches, { "spellguard-cloak", "marching-boots" }, 2), "ironclad-greaves", "Component inside a recipe")
-    same(resync({ blade }, {}, 0), "blade", "Fresh hero")
-    -- Recipes count each copy of an ingredient, and full slots never cost a listed item.
-    for id, item in pairs(shop.catalog.by_id) do
-        for _, ingredient in ipairs(item.recipe and item.recipe.ingredients or {}) do
-            local path = {}
-            for _ = 1, ingredient.count do path[#path + 1] = ingredient.id end
-            path[#path + 1] = id
-            same(resync(path, { (id:gsub("^cp254%-", "")) }, #path), nil, "Finished " .. id)
-        end
-    end
-    entry.items = original
-end
-
 local function sorted_roles(roles)
     local copy = {}
     for _, role in ipairs(roles) do copy[#copy + 1] = role end
@@ -335,7 +287,6 @@ function wesnoth.wml_actions.cp_test_hero_ai_end_turn()
                     increase_total = EXTRA_HP, increase = EXTRA_HP } })
             end
             check_guides()
-            check_path_change()
             check_full_inventory_quote()
             check_lane_tree()
             check_draft()
