@@ -23,7 +23,7 @@ return function()
         for _, branch in ipairs(spec.branches) do
             assert(description:find(tostring(branch.title), 1, true), id .. " Help lacks " .. branch.id)
         end
-        assert(not description:find("Inherited", 1, true), id .. " Help includes a legacy perk")
+        assert(not description:find("Inherited", 1, true), id .. " Help includes an inherited perk")
         hero.experience = 1000
         -- Hero rank before the pick: regular ranks at levels 1/3/5/7, signature at 5/7/9/11/13.
         local gates = { [4] = { 0, 2, 4, 6 }, [5] = { 4, 6, 8, 10, 12 } }

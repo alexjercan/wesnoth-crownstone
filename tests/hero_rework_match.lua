@@ -8,8 +8,6 @@ function actions.cp_test_hero_rework()
     local side, turn = wesnoth.current.side, wesnoth.current.turn
     if side ~= 1 and side ~= 2 then return end
     local hero = assert(wesnoth.units.find_on_map { side = side, canrecruit = true }[1])
-    assert(wml.variables.cp_hero_rework == true, "Scenario did not enable the revised hero catalog")
-    assert(hero.variables.cp_hero_rework == true, "Draft did not use the revised hero catalog")
     local compact = wesnoth.scenario.id == "Crownstone_Pass_1v1"
     if turn == 1 then
         if compact then

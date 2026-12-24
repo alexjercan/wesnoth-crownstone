@@ -398,7 +398,6 @@ function actions.cp_test_utility_slot_playtest()
         -- Verify draft 30g + baseline economy on Turn 1.
         assert(wesnoth.sides[1].gold == 30, "Expected 30g starting gold, got " .. wesnoth.sides[1].gold)
         assert(wesnoth.sides[2].gold == 30, "Expected 30g starting gold for side 2, got " .. wesnoth.sides[2].gold)
-        assert(wml.variables.cp_hero_rework == true, "Expected cp_hero_rework == true")
         mark("draft_30g_baseline")
 
         check_catalog_and_tagging()

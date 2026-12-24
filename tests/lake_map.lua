@@ -99,7 +99,7 @@ function actions.cp_lake_verify_refresh(cfg)
     local side, turn = wesnoth.current.side, wesnoth.current.turn
     if side <= 6 then
         local hero = units.find_on_map { side = side, canrecruit = true }[1]
-        assert(hero and hero.variables.cp_hero_rework, "Active slot did not draft")
+        assert(hero and hero.variables.cp_hero, "Active slot did not draft")
         if turn == 1 then
             local marker = locations[tostring(side)]
             assert(hero.x == marker.x and hero.y == marker.y, "Wrong spawn location")
@@ -114,7 +114,7 @@ function actions.cp_lake_verify_refresh(cfg)
             assert((hero ~= nil) == (i <= enabled), "Wrong active hero count")
         end
     elseif turn == 5 then
-        assert(state.cp_no_outer_towers and state.cp_hero_rework)
+        assert(state.cp_no_outer_towers)
         initial[side] = {}
         for _, lane in ipairs(lanes) do
             local creeps = units.find_on_map { side = side, wml.tag.filter_wml { wml.tag.variables { cp_lane = lane } } }

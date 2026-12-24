@@ -14,7 +14,6 @@ local scoreboard = wesnoth.require(root .. "scoreboard.lua")
 local shop_effects = wesnoth.require(root .. "shop_effects.lua")
 local control = wesnoth.require(root .. "shop_control.lua")
 local support = wesnoth.require(root .. "hero_rework_support.lua")
-local creeps = wesnoth.require(root .. "creeps.lua")
 local rank = traits.rank
 local directions = { "n", "ne", "se", "s", "sw", "nw" }
 local combat = {}
@@ -56,15 +55,6 @@ local function pair()
     return units.get(ctx.x1, ctx.y1), units.get(ctx.x2, ctx.y2)
 end
 
-local function restore_creep_weapon_art(unit)
-    if not unit.variables.cp_lane then return end
-    local attack = unit.attacks[1]
-    -- Older saves can retain the generic attack ID, which cannot match the stock animation.
-    if not attack or (attack.name ~= "impact" and attack.name ~= "pierce") then return end
-    local weapon = wesnoth.unit_types[unit.type].attacks[1]
-    attack.name, attack.description, attack.icon = weapon.name, weapon.description, weapon.icon
-end
-
 -- Freeze both combatants' aura values for this combat. The forecast before
 -- this point used the same values from live positions.
 function actions.cp_pre_attack()
@@ -72,12 +62,6 @@ function actions.cp_pre_attack()
     if not attacker or not defender then return end
     combat.clear_combat_state(attacker)
     combat.clear_combat_state(defender)
-    creeps.restore_level(attacker)
-    creeps.restore_level(defender)
-    creeps.remove_stock_special(attacker)
-    creeps.remove_stock_special(defender)
-    restore_creep_weapon_art(attacker)
-    restore_creep_weapon_art(defender)
     attack_moves = { id = attacker.id, moves = attacker.moves }
     direct_kill = nil
     auras.snapshot(attacker, traits.auras(attacker))
@@ -390,7 +374,6 @@ local function harm(unit, amount, source, absent_source_id, show_hit)
     end
     local hero_source = source and source.variables.cp_hero
     if hero_source then
-        creeps.restore_level(unit)
         local xp = progression.kill_xp(progression.xp_level(unit))
         source.experience = source.experience + xp
         progression.show_xp(source, xp)
@@ -1007,18 +990,6 @@ function actions.cp_attack_end()
     if kite > 0 and alive(attacker) and attack_moves.id == attacker.id then
         refund_moves(attacker, math.min(attacker.max_moves, attack_moves.moves + kite))
     end
-end
-
--- Saved games keep their event WML, so these former actions must exist.
-function actions.cp_offensive_hit() end
-function actions.cp_consume_cinderfield() actions.allow_undo {} end
-
--- Remove traps of the former Cinderfield skill from an old save.
-function combat.remove_cinderfields()
-    for _, field in ipairs(wml.array_access.get("cp_cinderfields")) do
-        wesnoth.interface.remove_item(field.x, field.y, "cp_cinderfield_marker")
-    end
-    wml.variables.cp_cinderfields = nil
 end
 
 return combat

@@ -15,7 +15,7 @@ local shop_effects = wesnoth.require("~add-ons/wesnoth-crownstone/lua/shop_effec
 local damage_types = { "blade", "pierce", "impact", "fire", "cold", "arcane" }
 
 local fixture = wesnoth.require("~add-ons/wesnoth-crownstone/tests/combat_fixture.lua")
-local at, spawn, buy, clear, object, specials = fixture.at, fixture.spawn, fixture.buy, fixture.clear, fixture.object, fixture.specials
+local at, spawn, buy, clear, object = fixture.at, fixture.spawn, fixture.buy, fixture.clear, fixture.object
 local force, toughen, forecast, describe = fixture.force, fixture.toughen, fixture.forecast, fixture.describe
 local expect_same, fingerprint, expect_clean = fixture.expect_same, fixture.fingerprint, fixture.expect_clean
 local attack, expect_strikes, equip = fixture.attack, fixture.expect_strikes, fixture.equip
@@ -205,9 +205,8 @@ local function check_creep_damage()
         tag.resistance { pierce = -75 } } })
     assert(hero:resistance_against("pierce", true) == 75, "Pierce resistance fixture")
     creep = spawn("CP_NE_Ranged_0", 2, at("s"), nil, "creep")
-    creep.attacks[1].name = "pierce"
     local retaliation = confirm_combat(hero, creep, 8, 1, "Creep retaliation against a resistant hero")
-    assert(retaliation == "bow", "An older creep weapon cannot match its stock animation")
+    assert(retaliation == "bow", "The Zombie Archer must retaliate with its bow")
 
     creep = spawn("CP_SW_Creep_0", 1, at(), nil, "creep")
     local barracks = spawn("CP_Barracks", 2, at("se"), nil, "neutral")
@@ -222,13 +221,11 @@ local function check_creep_damage()
 
     local corpse = spawn("CP_NE_Creep_0", 8, at(), nil, "creep")
     local victim = spawn("CP_SW_Creep_0", 7, at("s"), nil, "creep")
-    -- Simulate a saved corpse from the stock-animation regression.
-    specials(corpse, "cp_test_saved_plague", { tag.plague { id = "plague" } })
     force(corpse, true)
     victim.hitpoints = 1
     local x, y = victim.x, victim.y
     attack(corpse, victim)
-    assert(not victim.valid and not units.get(x, y), "A saved creep kill spawned a Walking Corpse")
+    assert(not victim.valid and not units.get(x, y), "A creep kill spawned a Walking Corpse")
     clear()
 end
 
@@ -904,14 +901,6 @@ local function check_hero_effect_icons()
         unit.variables.cp_shop_pin_turn, unit.variables.cp_shop_daze_turn, unit.variables.cp_frozen_crossing = nil, nil, nil
         lists = rows()
         assert(#lists == 1 and #lists[1] == 2, "Leadership stayed after its source left")
-
-        -- Item icons from an older save go away when it loads. Items stay.
-        local hero = wesnoth.units.find_on_map { side = 1, canrecruit = true }[1]
-        hero:add_modification("object", { id = "cp_shop_effects", tag.effect { apply_to = "overlay",
-            add = "misc/blank-hex.png~BLIT(items/cp254-blade.png~SCALE(10,10),60,19)" } })
-        hero.variables.cp_rules, wml.variables.cp_rules = nil, nil
-        wesnoth.game_events.fire("preload")
-        assert(not table.concat(hero.overlays, ","):find("items/", 1, true), "An older save kept item icons on the map")
     end)
     interface.get_displayed_unit, interface.get_viewing_side = displayed, viewing
     assert(ok, err)

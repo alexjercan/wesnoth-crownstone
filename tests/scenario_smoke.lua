@@ -298,7 +298,6 @@ function actions.cp_test_before_refresh()
     if side == 1 and turn == 3 then
         local healer = units.create { type = "CP_Hero_Lightkeeper", side = 7, id = "restoration_item_healer" }
         healer.variables.cp_hero = true
-        healer.variables.cp_hero_rework = true
         healer.variables.cp_shop_inventory = { slot1 = "cp254-banner-buckler" }
         local recipient = units.create { type = "CP_Hero_Rider", side = 1, id = "restoration_item_ally", hitpoints = 10 }
         recipient.variables.cp_hero = true
@@ -316,7 +315,6 @@ function actions.cp_test_before_refresh()
             assert(not units.get(x, y), "Occupied Mend fixture hex")
             local healer = units.create { type = type_id, id = id, side = 7, random_traits = false }
             healer.variables.cp_hero = true
-            healer.variables.cp_hero_rework = true
             healer.variables["cp_upgrade_" .. branch] = rank
             units.to_map(healer, x, y)
         end
@@ -1189,10 +1187,7 @@ function actions.cp_test_refresh()
         local unit = hero(side)
         if side == 1 then check_day_night(turn) end
         local night = (turn - 1) % #phases >= 4
-        local rework = unit.variables.cp_hero_rework == true
-        local branch = rework and "aimed_shot" or "mobility"
-        local mobility = unit.variables.cp_upgrade_mobility or 0
-        assert(unit.vision == 5 + mobility - (night and 2 or 0), "Wrong hero vision on turn " .. turn)
+        assert(unit.vision == 5 - (night and 2 or 0), "Wrong hero vision on turn " .. turn)
         if side == 1 and turn == 5 then
             local scout = assert(units.get("pursuit_test"))
             assert(scout.vision == 1, "Night vision fell below its minimum")
@@ -1200,15 +1195,15 @@ function actions.cp_test_refresh()
         elseif side == 2 and turn == 5 then
             local progression = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
             unit.experience = 28
-            assert(progression.purchase(unit, branch) and unit.vision == (rework and 3 or 4),
+            assert(progression.purchase(unit, "aimed_shot") and unit.vision == 3,
                 "First night upgrade changed sight incorrectly")
-            -- Regular rank 2 needs level 3, so the rework hero takes a second branch.
-            assert(progression.purchase(unit, rework and "steady_aim" or branch) and unit.vision == (rework and 3 or 5),
+            -- Rank 2 of a skill needs level 3, so the hero takes a second branch.
+            assert(progression.purchase(unit, "steady_aim") and unit.vision == 3,
                 "Second night upgrade changed sight incorrectly")
         elseif side == 2 and turn == 6 then
             local progression = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/hero_progression.lua")
             assert(unit.id == defeated_hero and progression.hero_rank(unit) == 2
-                and progression.rank(unit, branch) == (rework and 1 or 2) and unit.experience == 6 and unit.max_experience == 14, "Night respawn did not preserve the upgraded hero")
+                and progression.rank(unit, "aimed_shot") == 1 and unit.experience == 6 and unit.max_experience == 14, "Night respawn did not preserve the upgraded hero")
             assert(unit.__cfg.image == wesnoth.unit_types[unit.type].image, "Respawn changed the hero sprite")
             check_inventory(unit, { "cp254-bastion-shield", "cp254-bulwark-shield" })
             check_no_item_overlay(unit)
@@ -1261,12 +1256,10 @@ function actions.cp_test_refresh()
                 objects[item.id] = (objects[item.id] or 0) + 1
             end
             local vars = unit.variables
-            assert(objects.cp_combat_auras == 1 and not objects.cp_battle_effects and not vars.cp_battle_effects
-                and not vars.cp_combat_snapshot and not vars.cp_snap_resistance and not vars.cp_shock_chain
-                and not vars.cp_before_attack_moves and unit:resistance_against("blade", false) == respawn_blade,
+            assert(objects.cp_combat_auras == 1 and not vars.cp_combat_snapshot
+                and unit:resistance_against("blade", false) == respawn_blade,
                 "Respawn kept stale combat state: " .. table.concat({ tostring(objects.cp_combat_auras),
-                    tostring(objects.cp_battle_effects), tostring(vars.cp_combat_snapshot), tostring(vars.cp_snap_resistance),
-                    unit:resistance_against("blade", false), respawn_blade }, " "))
+                    tostring(vars.cp_combat_snapshot), unit:resistance_against("blade", false), respawn_blade }, " "))
             shop_regression.assert_no_control(unit)
             assert(unit.moves == unit.max_moves and unit.attacks_left == unit.max_attacks,
                 "Pending shop controls restricted the respawned hero")
@@ -1537,8 +1530,6 @@ function actions.cp_test_end_turn()
     end
     if turn == 5 and side == 8 then
         local opponent = hero(2)
-        opponent.variables.cp_shop_pin_immune = turn + 1
-        opponent.variables.cp_shop_slow_immune = turn + 1
         kill_as(opponent.id, hero(1), 12)
     end
     if turn == 1 and side == 8 then
@@ -1546,16 +1537,9 @@ function actions.cp_test_end_turn()
             local gold = wesnoth.sides[1].gold
             defeated_hero = opponent.id
             -- A hero that dies during combat is saved with its combat state.
-            -- Respawn must not keep it, or an object from an older version.
+            -- Respawn must not keep it.
             respawn_blade = opponent:resistance_against("blade", false)
-            opponent:add_modification("object", { id = "cp_battle_effects",
-                tag.effect { apply_to = "resistance", tag.resistance { blade = -25 } } })
-            opponent.variables.cp_battle_effects = true
             opponent.variables.cp_combat_snapshot = 1
-            opponent.variables.cp_snap_resistance = 25
-            opponent.variables.cp_shock_chain = 2
-            opponent.variables.cp_before_attack_moves = 3
-            assert(opponent:resistance_against("blade", false) == respawn_blade + 25, "Stale respawn fixture not applied")
             opponent.experience = 6
             opponent.status.poisoned, opponent.status.petrified = true, true
             opponent.status.unhealable, opponent.status.uncovered = true, true

@@ -206,7 +206,7 @@ local function equip(unit, ...)
     shop_effects.refresh(unit)
 end
 
-local fixture = { at = at, spawn = spawn, buy = buy, clear = clear, object = object, specials = specials, force = force, toughen = toughen, forecast = forecast, describe = describe, expect_same = expect_same, fingerprint = fingerprint, expect_clean = expect_clean, attack = attack, expect_strikes = expect_strikes, equip = equip }
+local fixture = { at = at, spawn = spawn, buy = buy, clear = clear, object = object, force = force, toughen = toughen, forecast = forecast, describe = describe, expect_same = expect_same, fingerprint = fingerprint, expect_clean = expect_clean, attack = attack, expect_strikes = expect_strikes, equip = equip }
 
 -- Neutral camps fill the forest from match start. Take their creeps off the
 -- map during the fixture, so a free test area exists, and put them back after.

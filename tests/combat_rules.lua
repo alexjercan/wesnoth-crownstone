@@ -178,28 +178,6 @@ local function check_duelist_profile()
     wesnoth.current.map[hex] = code
     same(chance, 70, "Hit chance against a Duelist in a forest on grass")
     clear()
-    -- A save from before the cap stores the old values in the unit.
-    local gameplay_rules = wml.variables.cp_rules
-    for _, rank in ipairs { 0, 2 } do
-        local source = spawn("Duelist", 1, at())
-        if rank > 0 then buy(source, "evasion", rank) end
-        source.variables.cp_hero_rank = rank -- buy() adds levels without their skills.
-        local cfg = source.__cfg
-        local defense = wml.get_child(cfg, "defense")
-        for name, value in pairs(defense) do
-            if type(value) == "number" then defense[name] = math.abs(value) end
-        end
-        cfg.id, cfg.underlying_id = nil, nil
-        clear()
-        local saved = units.create(cfg)
-        saved:to_map(hex.x, hex.y)
-        if rank == 0 then same(saved:defense_on("Gg^Fds"), 40, "The old save fixture has the new defense") end
-        saved.variables.cp_rules, wml.variables.cp_rules = 7, 7
-        wesnoth.game_events.fire("preload")
-        check(units.get(hex.x, hex.y), rank, "Loaded Duelist rank " .. rank)
-        same(wml.variables.cp_rules, gameplay_rules, "The save was not marked as migrated")
-        units.get(hex.x, hex.y):erase()
-    end
     local hero = spawn("Duelist", 1, at())
     buy(hero, "blade_mastery", 4)
     equip(hero, "twinfang-blade")
@@ -890,28 +868,6 @@ local function check_blessed_march()
     clear()
 end
 
--- Heroes from an older save keep skills that have a replacement. Others get their XP back.
-local function check_migration()
-    local gameplay_rules = wml.variables.cp_rules
-    local hero = spawn("Duelist", 1, at())
-    hero.variables.cp_rules, hero.variables.cp_hero_rank = nil, 3
-    hero.variables.cp_upgrade_flurry, hero.variables.cp_upgrade_riposte = 2, 1
-    hero.variables.cp_shop_inventory = { slot1 = "cp254-harrier-bow" }
-    hero.experience = 5
-    local other = spawn("Duelist", 1, at("s"))
-    other.variables.cp_rules, other.variables.cp_hero_rank, other.variables.cp_upgrade_old_skill = nil, 2, 2
-    other.experience = 3
-    wml.variables.cp_rules = nil
-    wesnoth.game_events.fire("preload")
-    same(progression.rank(hero, "blade_mastery") .. progression.rank(hero, "parry") .. hero.level .. hero.experience, "2135",
-        "Renamed skills did not keep their ranks")
-    same(hero.attacks[1].damage, 7, "A migrated skill has no effect")
-    same(hero.variables.cp_creep_damage, 2, "Harrier Bow did not become Bounty Bow")
-    same(other.level .. "/" .. other.experience, "0/25", "Removed skills did not return 22 XP")
-    same(wml.variables.cp_rules, gameplay_rules, "The save was not marked as migrated")
-    clear()
-end
-
 -- Every copy adds its stats, except boot movement, vampirism and named effects.
 local function check_duplicates()
     local shop_effects = wesnoth.require(root .. "shop_effects.lua")
@@ -979,19 +935,6 @@ local function check_duplicates()
     same(plain(bare.a_blows) .. "x" .. plain(bare.a_dmg) .. "/" .. plain(forecast(hero, foe).a_dmg), "5x9/7",
         "Forecast with duplicate items")
     clear()
-
-    -- A save from before this rule has the stats of one shield.
-    local rules, saved = wml.variables.cp_rules, spawn("Vanguard", 1, at())
-    equip(saved)
-    local hp_before, blade_before = saved.max_hitpoints, saved:resistance_against("blade", false)
-    equip(saved, "wooden-shield")
-    saved.variables.cp_shop_inventory = { slot1 = "cp254-wooden-shield", slot2 = "cp254-wooden-shield" }
-    saved.variables.cp_rules, wml.variables.cp_rules = 8, 8
-    wesnoth.game_events.fire("preload")
-    same(saved.max_hitpoints - hp_before .. "/" .. plain(saved:resistance_against("blade", false) - blade_before), "6/20",
-        "An older save did not get the stats of both shields")
-    same(wml.variables.cp_rules, rules, "The older save was not marked as migrated")
-    clear()
 end
 
 -- Hold Ground: 40% of 57 missing HP at rank 4. The tooltip and the turn start share one rule.
@@ -1027,13 +970,6 @@ end
 -- Heroes deal 25% of their weapon damage to a guarded tower and creeps to every
 -- tower, rounded down per strike. Barracks and the Crownstone take full damage. Critical hits and
 -- vampirism do not work against any structure.
-local function has_structure_special(unit)
-    for special in wml.child_range(unit.attacks[1].specials, "damage") do
-        if special.id == "cp_structure_damage" then return true end
-    end
-    return false
-end
-
 local function check_structure_damage()
     for _, case in ipairs {
         { "CP_Outer_Tower", 10, 2 }, { "CP_Inner_Tower", 11, 2 }, { "CP_Base_Tower", 7, 1 },
@@ -1192,20 +1128,6 @@ local function check_structure_damage()
         same(lost(target), case[2], "Killing Frenzy roll " .. case[1] .. " against a creep")
         clear()
     end
-    -- A save from before this rule gets the special when it loads.
-    local gameplay_rules = wml.variables.cp_rules
-    hero = spawn("Duelist", 2, at())
-    local lane = spawn(CREEP, 8, at("s"), nil, "creep")
-    for _, unit in ipairs { hero, lane } do
-        unit:remove_modifications { id = "cp_combat_auras" }
-        unit:add_modification("object", { id = "cp_combat_auras" })
-        assert(not has_structure_special(unit), "The old save fixture kept the special")
-    end
-    hero.variables.cp_rules, wml.variables.cp_rules = 2, 2
-    wesnoth.game_events.fire("preload")
-    assert(has_structure_special(hero) and has_structure_special(lane), "A loaded save did not get the structure special")
-    same(wml.variables.cp_rules, gameplay_rules, "The save was not marked as migrated")
-    clear()
 end
 
 -- Hero weapons deal 25% damage to a tower while a hero or lane creep of its team
@@ -1288,8 +1210,7 @@ local function check_tower_exposure()
         strikes(structure_type .. " guarded", 8, 8)
         clear()
     end
-    -- The tower specials are hidden: no name or description, also after a save
-    -- with the old named specials loads.
+    -- The tower specials are hidden: no name or description.
     local function named(unit)
         for _, attack in ipairs(unit.attacks) do
             for special in wml.child_range(attack.specials, "damage") do
@@ -1301,20 +1222,10 @@ local function check_tower_exposure()
             end
         end
     end
-    local gameplay_rules = wml.variables.cp_rules
     setup()
     for _, unit in ipairs { hero, lane } do
         same(named(unit), nil, unit.type .. " has a named tower special")
     end
-    hero:remove_modifications { id = "cp_combat_auras" }
-    hero:add_modification("object", { id = "cp_combat_auras", tag.effect { apply_to = "attack", tag.set_specials {
-        mode = "append", tag.damage { id = "cp_structure_damage", name = "Guarded (25%)", add = 0 } } } })
-    same(named(hero), "cp_structure_damage", "The old save fixture has no named special")
-    hero.variables.cp_rules, wml.variables.cp_rules = 6, 6
-    wesnoth.game_events.fire("preload")
-    same(named(hero), nil, "A loaded save kept a named tower special")
-    strikes("Exposed after the save loads", 8, 2)
-    same(wml.variables.cp_rules, gameplay_rules, "The save was not marked as migrated")
     clear()
 end
 
@@ -1574,7 +1485,7 @@ return function()
     for _, check in ipairs { check_full_profile, check_parry, check_duelist_profile, check_pyromancer, check_shieldbearer,
         check_percentages, check_archer, check_sweep_and_harvest, check_javelineer, check_intercept, check_cold_snap,
         check_guiding_light, check_item_control, check_rider, check_general, check_suppression, check_blessed_march,
-        check_migration, check_duplicates, check_hold_ground_and_command, check_grand_rally_radius,
+        check_duplicates, check_hold_ground_and_command, check_grand_rally_radius,
         check_structure_damage, check_tower_exposure, check_damage_notes, check_structure_order, check_tower_split, check_tower_warning, check_tower_ai_risk } do
         local ok, err = xpcall(check, debug and debug.traceback or function(e) return e end)
         if not ok then wesnoth.log("error", tostring(err)); clear() end

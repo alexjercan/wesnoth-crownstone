@@ -14,7 +14,6 @@ local shop = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/shop.lua")
 local shop_control = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/shop_control.lua")
 local shop_effects = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/shop_effects.lua")
 local shop_ui = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/shop_ui.lua")
-local preserve = wesnoth.require("~add-ons/wesnoth-crownstone/lua/unit_state.lua")
 local combat_auras = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/combat_auras.lua")
 local inspect_ui = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/inspect_unit.lua")
 local scoreboard = wesnoth.dofile("~add-ons/wesnoth-crownstone/lua/scoreboard.lua")
@@ -34,7 +33,6 @@ local TOWER_RADIUS, tower_pulses = towers_data.RADIUS, towers_data.pulses
 local FOUNTAIN_RADIUS = 2
 local FOUNTAIN_HEAL = 10
 local TOWER_ABILITY = "cp_tower_aura"
--- Match types, not the ability: older saves keep the former tower ability.
 local STRUCTURE_TYPES = "CP_Outer_Tower,CP_Inner_Tower,CP_Barracks_Gate,CP_Base_Tower,CP_Barracks,CP_Crownstone"
 local STRUCTURE_RECOVERY = 2
 local AURA_EDGES = "structures/aura-edges.png"
@@ -147,8 +145,7 @@ end
 -- The active team sees the standing enemy structures, but no hex around them.
 -- The waiting team does not: an enemy that walks over its own tower during
 -- its turn must stay hidden. Each side turn start sets both views again. Only
--- hero sides get the lift. Old saves have lifts on the creep sides too, so
--- remove them there.
+-- hero sides get the lift.
 -- reset_view fogs the whole view of a side again, also the hexes its units
 -- see. The redraw with clear_shroud gives every side the view of its units
 -- back, so a structure that a waiting unit sees stays visible.
@@ -164,7 +161,6 @@ local function reveal_structures()
             else
                 actions.reset_fog { x = unit.x, y = unit.y, reset_view = true, heroes }
             end
-            actions.reset_fog { x = unit.x, y = unit.y, tags.filter_side { side = creep_sides } }
         end
     end
     actions.redraw { clear_shroud = true }
@@ -237,22 +233,6 @@ end
 function actions.cp_open_shop()
     local hero = wesnoth.units.find_on_map { side = wesnoth.current.side, canrecruit = true }[1]
     if not hero then return end
-
-    -- Saved menus can still invoke this action as a synced event.
-    if wesnoth.current.synced_state == "synced" then
-        local selected_index
-        repeat
-            local applied, _, keep_open = shop.interact(hero.id, function(view)
-                local choice
-                choice, selected_index = shop_ui.choose(view, selected_index)
-                if choice then choice.keep_open = true end
-                return choice
-            end)
-            if not applied then return end
-            refresh_shop_equipment(hero)
-        until not keep_open
-        return
-    end
 
     if not wesnoth.current.user_can_invoke_commands then return end
     local view = shop.status(hero.id)
@@ -479,12 +459,6 @@ local function put_at_fountain(hero, side)
     return true
 end
 
-local OLD_HERO_STATE = { "cp_rescue_moves", "cp_ghost_revealed", "cp_shock_chain", "cp_heavy_footing_used",
-    "cp_riposte_pending", "cp_riposte_damage", "cp_riposte_strikes_left", "cp_guiding_used", "cp_ember_brand_used",
-    "cp_fireburst_brand_used", "cp_backdraft_used", "cp_crossing_hit", "cp_before_attack_moves",
-    "cp_shop_combat_kill", "cp_shop_refund_target", "cp_battle_effects", "cp_temporary_hp_side",
-    "cp_snap_resistance" }
-
 -- Remove timed effects and temporary HP. Keep skills, items, XP and permanent HP.
 local function clear_timed_state(hero)
     hero_combat.clear_combat_state(hero)
@@ -492,27 +466,6 @@ local function clear_timed_state(hero)
     hero_combat.clear_burn(hero)
     rework_support.clear(hero)
     shop_control.clear(hero)
-    -- State of older versions, which a hero that died in combat can keep.
-    for _, name in ipairs(OLD_HERO_STATE) do hero.variables[name] = nil end
-    preserve(hero, function() hero:remove_modifications({ id = "cp_battle_effects" }, "object") end)
-end
-
--- Bring a hero from an older save to the current skills and items.
-local function migrate_hero(hero)
-    if hero.variables.cp_rules == progression.RULES then return end
-    -- The former temporary HP has no pool, so remove its object here.
-    local buffer = hero.variables.cp_temporary_hp
-    if buffer then
-        local hp = math.max(1, hero.hitpoints - buffer)
-        preserve(hero, function() hero:remove_modifications({ id = "cp_temporary_hp" }, "object") end)
-        hero.variables.cp_temporary_hp = nil
-        hero.hitpoints = math.min(hp, hero.max_hitpoints)
-    end
-    clear_timed_state(hero)
-    progression.migrate(hero)
-    shop_effects.refresh(hero)
-    update_night_vision(hero)
-    hero_traits.update_woodcraft_vision(hero)
 end
 
 local function respawn_hero(side, turn)
@@ -520,13 +473,12 @@ local function respawn_hero(side, turn)
     if not state[key .. ".turn"] or state[key .. ".turn"] > turn then return end
     local cfg = state[key .. ".unit"]
     local hero = wesnoth.units.create(cfg)
-    migrate_hero(hero)
     -- A hero killed by a WML effect during combat is saved with its combat snapshot.
     clear_timed_state(hero)
     combat_auras.attach(hero)
     update_night_vision(hero)
     hero.hitpoints = hero.max_hitpoints
-    -- Older saves can hold negative XP from a combat death.
+    -- Assist XP can arrive while a max-level hero is dead.
     progression.clamp_xp(hero)
     hero.moves = hero.max_moves
     hero.attacks_left = hero.max_attacks
@@ -948,42 +900,14 @@ local function apply_pulses(side, cleanses)
     end
 end
 
--- Correct units from older saves as soon as a save loads, not at the next turn.
-local function update_old_units()
-    if state.cp_rules == progression.RULES then return end
-    for _, unit in ipairs(wesnoth.units.find_on_map {}) do
-        if unit.variables.cp_hero then
-            migrate_hero(unit)
-        elseif unit.variables.cp_lane then
-            clear_timed_state(unit)
-            preserve(unit, function()
-                unit:remove_modifications { id = combat_auras.OBJECT }
-                combat_auras.attach(unit)
-            end)
-        end
-    end
-    hero_combat.remove_cinderfields()
-    state.cp_rules = progression.RULES
-end
-wesnoth.game_events.add { name = "preload", first_time_only = false, action = update_old_units }
-
 function actions.cp_before_refresh()
     scoreboard.before_refresh(wesnoth.current.side)
-    update_old_units()
     -- The engine heals resting units right after this event. Nothing rests here.
     for _, unit in ipairs(wesnoth.units.find_on_map { side = wesnoth.current.side }) do
         unit.resting = false
         progression.clamp_xp(unit)
     end
     reveal_structures()
-    for _, unit in ipairs(wesnoth.units.find_on_map { side = "7,8" }) do
-        creeps.restore_level(unit)
-        creeps.remove_stock_special(unit)
-    end
-    -- Older saves can contain stock units spawned by the inherited Plague.
-    for _, unit in ipairs(wesnoth.units.find_on_map { side = 8, type = "Walking Corpse" }) do
-        unit:erase()
-    end
 end
 
 function actions.cp_refresh()

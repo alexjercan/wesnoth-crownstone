@@ -150,7 +150,6 @@ local function run_main_checks()
     local h5 = units.find_on_map { side = 5, canrecruit = true }[1]
     local h6 = units.find_on_map { side = 6, canrecruit = true }[1]
     assert(h1 and h2 and h3 and h4 and h5 and h6, "Expected all 6 heroes drafted in 3v3")
-    assert(h1.variables.cp_hero_rework == true, "Expected cp_hero_rework enabled")
     check_duelist_and_shop(h1)
 
     -- Move h1 to an open central hex for controlled combat checks.
@@ -196,10 +195,9 @@ local function run_main_checks()
     h1.experience = 0
     h1.max_experience = 50
     local tough2 = spawn_test_creep(2, 200, h1)
-    tough2.level = 2 -- Simulate a creep already on the map in an older save.
     native_attack(h1, tough2)
     h1 = units.get(h1.id)
-    assert(tough2.level == 0, "Combat must restore the creep level in older saves")
+    assert(tough2.level == 0, "A T2 creep must have level 0")
     assert(h1.experience == 0, "Combat vs T2 creep must grant zero XP; got " .. h1.experience)
     tough2:erase()
     local tough1 = spawn_test_creep(1, 200, h1)

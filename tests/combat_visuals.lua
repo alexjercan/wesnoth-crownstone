@@ -79,6 +79,7 @@ local function check_creep_animations()
             local cfg = type_cfg(id)
             local unit = units.create { type = id, random_traits = false }
             assert(#unit.attacks == 1 and unit.attacks[1].range == range, "Wrong lane weapon for " .. id)
+            assert(unit.level == 0, "Lane creeps must have level 0: " .. id)
             local specials = wml.get_child(wml.get_child(unit.__cfg, "attack"), "specials") or {}
             assert(#specials == 1 and specials[1][1] == "damage"
                 and specials[1][2].id == "cp_creep_hero_damage", "Inherited stock weapon specials on " .. id)

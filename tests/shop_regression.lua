@@ -287,7 +287,6 @@ local function after_end_turn(side, turn)
         mended.variables.cp_safe_turns, mended.variables.cp_took_damage = 4, nil
         local mender = probe("mender", "CP_Hero_Lightkeeper", 20, 27)
         mender.side = 7
-        mender.variables.cp_hero_rework = true
         mender.variables.cp_upgrade_radiant_mend = 1
         local interface = wesnoth.interface
         local displayed, viewing = interface.get_displayed_unit, interface.get_viewing_side

@@ -111,7 +111,7 @@ def check_geometry():
 
 
 def run(lane, public_addon):
-    """Play the scenario with scripted checks. LANE is north, south or legacy."""
+    """Play the scenario with scripted checks. LANE is north, south or no_gates."""
     events = f"""
     # Keep the stock RCA AI. These checks script the siege themselves.
     [event]
@@ -146,8 +146,8 @@ def run(lane, public_addon):
         for name in ("_main.cfg", "eras", "gui", "images", "lua", "units"):
             (addon / name).symlink_to(public_addon / name)
         shutil.copytree(public_addon / "maps", addon / "maps")
-        if lane == "legacy":
-            # A map from before the barracks gates: no gate markers.
+        if lane == "no_gates":
+            # The siege path of a map without barracks gates, as on Crownstone Lake.
             path = addon / "maps/Crownstone_Pass.map"
             text = re.sub(r"(sw|ne)_(north|south)_gate ", "", path.read_text(encoding="utf-8"))
             assert "_gate" not in text
@@ -163,11 +163,11 @@ def run(lane, public_addon):
         command = ["wesnoth", "--nogui", "--userdata-dir", str(profile / "userdata"),
                    "--userconfig-dir", str(profile / "config"), "--usercache-dir", str(profile / "cache"),
                    "--multiplayer", "--scenario", "Crownstone_Pass", "--era", "Crownstone_Pass_Era",
-                   "--turns", "4" if lane == "legacy" else "16"]
+                   "--turns", "4" if lane == "no_gates" else "16"]
         for i in range(1, 7):
             command.extend(("--controller", f"{i}:{'ai' if i <= 2 else 'null'}"))
         result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=300)
-    expected = "Crownstone Pass legacy checks passed" if lane == "legacy" else "Crownstone Pass siege checks passed"
+    expected = "Crownstone Pass no-gate checks passed" if lane == "no_gates" else "Crownstone Pass siege checks passed"
     if has_engine_error(result.stdout) or expected not in result.stdout:
         raise SystemExit(f"{lane}:\n{result.stdout[-6000:]}")
     lines = [line.split("warning wml: ")[-1] for line in result.stdout.splitlines() if "Pass siege " in line]
@@ -182,7 +182,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     check_geometry()
     if not args.geometry_only:
-        lanes = ("north", "south", "legacy")
+        lanes = ("north", "south", "no_gates")
         with ThreadPoolExecutor(max_workers=3) as pool:
             for evidence in pool.map(run, lanes, (args.public_addon.resolve(),) * len(lanes)):
                 print(evidence)

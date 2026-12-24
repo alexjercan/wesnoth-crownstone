@@ -2,7 +2,7 @@
 
 -- Isolated 3-general + 1-Utility inventory slot playtest hooks (todo #449).
 -- All gameplay and UI changes are gated on wml.variables.cp_utility_slot_playtest == true,
--- leaving public Crownstone_Pass, old saves, and economy playtest variants untouched.
+-- leaving public Crownstone_Pass and economy playtest variants untouched.
 
 local _ = wesnoth.textdomain("wesnoth-crownstone-pass")
 local vformat = stringx.vformat

@@ -191,7 +191,7 @@ local function siege_end(side, turn, lane)
     end
 end
 
-local function legacy_checks(side, turn)
+local function no_gate_checks(side, turn)
     if side ~= 7 or turn ~= 2 then return end
     local prefix = "ne_north"
     kill(prefix .. "_outer_tower")
@@ -205,12 +205,12 @@ local function legacy_checks(side, turn)
     kill("ne_north_base_tower")
     kill("ne_south_base_tower")
     structure("ne_crownstone", "CP_Crownstone", false)
-    wesnoth.log("warn", "Crownstone Pass legacy checks passed")
+    wesnoth.log("warn", "Crownstone Pass no-gate checks passed")
 end
 
 function actions.cp_pass_verify_refresh(cfg)
     local side, turn = wesnoth.current.side, wesnoth.current.turn
-    local legacy = cfg.lane == "legacy"
+    local no_gates = cfg.lane == "no_gates"
     -- Side 9 owns the neutral camps. These checks are for the heroes and armies.
     if side > 8 then return end
     if side <= 6 then
@@ -225,9 +225,9 @@ function actions.cp_pass_verify_refresh(cfg)
         end
         hero.moves, hero.attacks_left = 0, 0
     elseif turn == 1 then
-        if side == 7 then check_start(not legacy) end
-    elseif legacy then
-        legacy_checks(side, turn)
+        if side == 7 then check_start(not no_gates) end
+    elseif no_gates then
+        no_gate_checks(side, turn)
     else
         siege_refresh(side, turn, cfg.lane)
     end
@@ -235,5 +235,5 @@ end
 
 function actions.cp_pass_verify_end(cfg)
     local side, turn = wesnoth.current.side, wesnoth.current.turn
-    if side >= 7 and side <= 8 and cfg.lane ~= "legacy" then siege_end(side, turn, cfg.lane) end
+    if side >= 7 and side <= 8 and cfg.lane ~= "no_gates" then siege_end(side, turn, cfg.lane) end
 end
