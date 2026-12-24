@@ -4,6 +4,7 @@ local units = wesnoth.units
 local root = "~add-ons/wesnoth-crownstone/lua/"
 local ai = wesnoth.require(root .. "hero_ai.lua").test
 local plan = wesnoth.require(root .. "hero_ai_plan.lua")
+local auras = wesnoth.require(root .. "combat_auras.lua")
 local fixture = wesnoth.require("~add-ons/wesnoth-crownstone/tests/combat_fixture.lua")
 local at, spawn, clear, force = fixture.at, fixture.spawn, fixture.clear, fixture.force
 local CREEP, ALLY = "CP_NE_Creep_0", "CP_SW_Creep_0"
@@ -115,14 +116,28 @@ local function check_memory()
     clear()
 end
 
--- A healthy hero without gold has work: lanes, pushes and, on Pass, camps.
+-- A healthy hero without gold has work: lanes, open towers and, on Pass, camps.
 local function check_objectives()
     local gold = wesnoth.sides[1].gold
     wesnoth.sides[1].gold = 0
     local archer = hero("Archer", 1, at())
     local action, goals = decide(archer)
     assert(action.mode == "move" and action.goal ~= "home", "An idle hero: " .. text(action))
-    assert(goal(goals, "lane") and goal(goals, "push"), "No lane or push goal")
+    assert(goal(goals, "lane"), "No lane goal")
+    -- The tests run on turn 1. Opening Guard makes the only open towers a bad goal for one hero.
+    assert(not goal(goals, "push"), "A lone hero wants to push a tower with Opening Guard")
+    for _, tower in ipairs(units.find_on_map { ability = "cp_opening_guard", side = 8 }) do
+        tower:remove_modifications({ id = "cp_opening_guard" }, "object")
+        tower.variables.cp_test_reopen = true
+    end
+    _, goals = decide(archer)
+    assert(goal(goals, "push"), "No push goal without Opening Guard")
+    for _, tower in ipairs(units.find_on_map { side = 8 }) do
+        if tower.variables.cp_test_reopen then
+            tower.variables.cp_test_reopen = nil
+            auras.add_opening_guard(tower)
+        end
+    end
     assert((goal(goals, "camp") ~= nil) == (wesnoth.sides[9] ~= nil), "Wrong camp goals for this map")
     wesnoth.sides[1].gold = gold
     clear()
@@ -162,6 +177,14 @@ local function check_push()
     end
     local alone = push()
     assert(alone > 0, "An open tower is no goal")
+    -- Opening Guard makes the tower a slow target, and the forecast counts it.
+    auras.add_opening_guard(tower)
+    assert(push() < alone / 2, "Opening Guard did not make the push worse")
+    local ctx = ai.context(1, archer)
+    local function dealt() return ai.placed_at(archer, at("s"), function() return ai.forecast(ctx, tower, 1).dealt end) end
+    local slow = dealt()
+    tower:remove_modifications({ id = "cp_opening_guard" }, "object")
+    assert(slow < dealt() / 2, "The forecast ignored Opening Guard")
     hero("Vanguard", 3, at("s", "s", "s", "s"))
     creep(at("s", "s", "s"), 7)
     assert(push() > alone, "Allies did not make the push better")

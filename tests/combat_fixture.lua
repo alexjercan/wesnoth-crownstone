@@ -212,14 +212,15 @@ local fixture = { at = at, spawn = spawn, buy = buy, clear = clear, object = obj
 -- map during the fixture, so a free test area exists, and put them back after.
 local parked = {}
 
-function fixture.start()
+-- RADIUS is the size of the free test area around at().
+function fixture.start(radius)
     for _, unit in ipairs(units.find_on_map { side = 9 }) do
         if unit.variables.cp_camp then
             parked[#parked + 1] = { unit = unit, x = unit.x, y = unit.y }
             unit:extract()
         end
     end
-    center = free_center(6)
+    center = free_center(radius or 6)
     record_events()
 end
 

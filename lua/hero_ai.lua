@@ -14,6 +14,7 @@ local combat = wesnoth.require(root .. "hero_combat.lua")
 local creeps = wesnoth.require(root .. "creeps.lua")
 local camps = wesnoth.require(root .. "camps.lua")
 local towers = wesnoth.require(root .. "towers.lua")
+local auras = wesnoth.require(root .. "combat_auras.lua")
 local ca = {}
 
 local TOWER_RADIUS = towers.RADIUS
@@ -538,7 +539,7 @@ local function objectives(ctx)
     -- Push: a structure that can take damage. Allies near it make the work shorter.
     local growth = 1 + turn / 60
     for _, structure in ipairs(ctx.structures) do
-        local damage, cover, guards = power(hero, structure), 0, 0
+        local damage, chip, cover, guards = power(hero, structure), 0, 0, 0
         local reach = math.max(6, distance(hero.x, hero.y, structure.x, structure.y) + 4)
         for _, friend in ipairs(ctx.friends) do
             if distance(friend.x, friend.y, structure.x, structure.y) <= reach then
@@ -547,7 +548,7 @@ local function objectives(ctx)
         end
         for _, creep in ipairs(ctx.allies) do
             if distance(creep.x, creep.y, structure.x, structure.y) <= 5 then
-                damage, cover = damage + 2, cover + 1
+                chip, cover = chip + 2, cover + 1
             end
         end
         for _, unit in ipairs(ctx.creeps) do
@@ -556,7 +557,14 @@ local function objectives(ctx)
         for _, unit in ipairs(ctx.heroes) do
             if distance(unit.x, unit.y, structure.x, structure.y) <= TOWER_RADIUS + 1 then guards = guards + 3 end
         end
-        local work = structure.hitpoints / damage + guards
+        local hp, slow = structure.hitpoints, 0
+        if auras.has_opening_guard(structure) then
+            -- Heroes deal a part of their damage until Opening Guard ends.
+            local rate = damage * auras.STRUCTURE_DAMAGE + chip
+            slow = math.min(hp / rate, math.max(0, auras.OPENING_END - turn))
+            hp = hp - slow * rate
+        end
+        local work = slow + hp / (damage + chip) + guards
         local pulse = (towers.pulses[structure.type] or 0) / (1 + cover)
         local pain = pulse * work / hero.hitpoints * health_value(hero)
         add("push", STRUCTURES[structure.type] * growth * (cover > 0 and 1 or 0.5) - pain, work, ring(structure.x, structure.y, 1, 1))

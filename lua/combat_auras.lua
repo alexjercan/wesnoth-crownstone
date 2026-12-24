@@ -15,8 +15,8 @@
 -- with Winter Dread. auras.weapon_damage is the Lua mirror for splash damage.
 -- Against towers, cp_structure_damage replaces the offense special and applies
 -- max(1, cp_full / 4) before time of day and Slow. A hero deals that only to a
--- guarded tower (auras.GUARDED_FORMULA). Against an exposed tower, cp_tower_exposed
--- applies cp_full.
+-- guarded tower (auras.GUARDED_FORMULA) or a tower with Opening Guard. Against
+-- any other tower, cp_tower_exposed applies cp_full.
 --
 -- 1.18 WFL notes: use wml_vars for WML unit variables. Lambdas with two
 -- arguments expose element members first, so all lambdas use named elements,
@@ -25,7 +25,9 @@
 -- Resistance formulas get no attacker or defender. Only filters see the weapons.
 
 local tags = wml.tag
+local _ = wesnoth.textdomain "wesnoth-crownstone-pass"
 local traits = wesnoth.require("~add-ons/wesnoth-crownstone/lua/hero_traits.lua")
+local preserve = wesnoth.require("~add-ons/wesnoth-crownstone/lua/unit_state.lua")
 local towers = wesnoth.require("~add-ons/wesnoth-crownstone/lua/towers.lua")
 local auras = {}
 local OBJECT = "cp_combat_auras"
@@ -47,6 +49,10 @@ auras.GUARDED_FORMULA = string.format("(size(filter(filter(map(locations_in_radi
     .. "and (not cp_d.wml_vars.cp_camp))) and (not enemy_of(cp_ts, cp_d.side_number)))) > 0 "
     .. "where cp_tl = loc, cp_ts = side_number)", auras.GUARD_RADIUS)
 auras.OBJECT, auras.FIELDS = OBJECT, FIELDS
+-- The first tower of each lane has this ability until the turn OPENING_END.
+-- Hero weapons deal it STRUCTURE_DAMAGE, guarded or not.
+auras.OPENING_END = 8
+local OPENING = "cp_opening_guard"
 
 local function var(source, name)
     return string.format("if(%s.wml_vars.%s, %s.wml_vars.%s, 0)", source, name, source, name)
@@ -205,8 +211,10 @@ function auras.object(unit_type)
     local hero = unit_type:match("^CP_Hero_") ~= nil
     local not_tower = tags.filter_opponent { tags["not"] { type = auras.TOWER_TYPES } }
     local is_tower = tags.filter_opponent { type = auras.TOWER_TYPES }
-    local guarded = tags.filter_opponent { type = auras.TOWER_TYPES, formula = auras.GUARDED_FORMULA }
-    local exposed = tags.filter_opponent { type = auras.TOWER_TYPES, tags["not"] { formula = auras.GUARDED_FORMULA } }
+    local guarded = tags.filter_opponent { type = auras.TOWER_TYPES, formula = auras.GUARDED_FORMULA,
+        tags["or"] { ability = OPENING } }
+    local exposed = tags.filter_opponent { type = auras.TOWER_TYPES, tags["not"] { formula = auras.GUARDED_FORMULA },
+        tags["not"] { ability = OPENING } }
     for _, role in ipairs { "offense", "defense" } do
         local function add_damage(id, tower, opponent)
             opponent = opponent or (tower and is_tower or (role == "offense" and not_tower or nil))
@@ -226,7 +234,7 @@ function auras.object(unit_type)
         end
         add_damage("cp_aura_damage_" .. role, false)
         -- No names, so the specials stay hidden. Creeps deal the quarter to every
-        -- tower. Heroes deal it only to a guarded tower and full damage to an exposed one.
+        -- tower. Heroes deal it only to a guarded tower or one with Opening Guard.
         if role == "offense" and hero then
             add_damage("cp_structure_damage", true, guarded)
             add_damage("cp_tower_exposed", false, exposed)
@@ -252,6 +260,23 @@ end
 -- Call before the unit is on the map, or keep its runtime state yourself.
 function auras.attach(unit)
     if not auras.has_object(unit) then unit:add_modification("object", auras.object(unit.type)) end
+end
+
+function auras.add_opening_guard(tower)
+    tower:add_modification("object", { id = OPENING, tags.effect { apply_to = "new_ability", tags.abilities {
+        tags.dummy { id = OPENING, name = _ "Opening Guard",
+            description = _ "Takes 25% damage per strike from heroes through turn 7, even with no defender nearby. Does not stack with Siege Guard. At least 1 damage per strike." },
+    } } })
+end
+
+function auras.has_opening_guard(unit)
+    return unit:matches { ability = OPENING }
+end
+
+function auras.end_opening_guard()
+    for _, tower in ipairs(wesnoth.units.find_on_map { ability = OPENING }) do
+        preserve(tower, function() tower:remove_modifications({ id = OPENING }, "object") end)
+    end
 end
 
 function auras.snapshot(unit, values)

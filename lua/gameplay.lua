@@ -122,7 +122,7 @@ end
 
 local function structure(side, id, type_id)
     local unit = wesnoth.units.create { id = id, type = type_id, side = side, random_traits = false, upkeep = "loyal" }
-    unit.status.invulnerable = type_id ~= "CP_Outer_Tower"
+    unit.status.invulnerable = true
     if side == 8 and tower_pulses[type_id] then
         unit:add_modification("object", {
             id = "cp_undead_lighthouse",
@@ -135,6 +135,17 @@ local function structure(side, id, type_id)
         })
     end
     put_at(unit, id, true)
+end
+
+-- The first tower of a lane can be attacked from the start.
+local function open_first_tower(id)
+    local tower = wesnoth.units.get(id)
+    tower.status.invulnerable = false
+    if wesnoth.current.turn < combat_auras.OPENING_END then combat_auras.add_opening_guard(tower) end
+end
+
+function actions.cp_end_opening()
+    if wesnoth.current.turn >= combat_auras.OPENING_END then combat_auras.end_opening_guard() end
 end
 
 local function unlock(id)
@@ -345,9 +356,10 @@ function actions.cp_setup()
             local prefix = team .. "_" .. lane
             structure(side, prefix .. "_inner_tower", "CP_Inner_Tower")
             if state.cp_no_outer_towers then
-                unlock(prefix .. "_inner_tower")
+                open_first_tower(prefix .. "_inner_tower")
             else
                 structure(side, prefix .. "_outer_tower", "CP_Outer_Tower")
+                open_first_tower(prefix .. "_outer_tower")
             end
             if gates then structure(side, prefix .. "_gate", "CP_Barracks_Gate") end
             structure(side, prefix .. "_base_tower", "CP_Base_Tower")

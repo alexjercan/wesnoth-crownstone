@@ -39,6 +39,12 @@ After changes to the Pass map, structures or creep routing, run the Pass base ch
 nix develop --command python3 scripts/test_pass_map.py
 ```
 
+After changes to tower damage or match setup, run the Opening Guard checks on both maps:
+
+```fish
+nix develop --command python3 scripts/test_opening_guard.py
+```
+
 ## Zombie archer sprite
 
 The [sprite recipe](../images/units/zombie-archer.py) overlays stock skeleton archer bow pixels on the stock walking corpse. To regenerate it, run `python3 images/units/zombie-archer.py CORE_IMAGES` with ImageMagick 7 on `PATH`. `CORE_IMAGES` is the Wesnoth 1.18.8 `data/core/images` directory.

@@ -10,13 +10,13 @@ The native attack forecast, the sidebar resistances, and the real strikes use th
 | --- | --- | --- |
 | `cp_aura_damage_offense`, `cp_aura_damage_defense` | `[damage] add` | Creep-only item damage, Steady Aim, Shock, Woodland Marksman, Leadership, Lance Charge, Winter Dread. On offense against a hero: Intercept |
 | `cp_aura_accuracy_offense`, `cp_aura_accuracy_defense` | `[chance_to_hit] add` | Aimed Shot (offense only), Good Fortune, Guiding Light, Pinpoint Throw, Blinding Light |
-| `cp_structure_damage` | `[damage] add` | 25% damage against towers (minimum 1). For heroes only against a guarded tower |
+| `cp_structure_damage` | `[damage] add` | 25% damage against towers (minimum 1). For heroes only against a guarded tower or a tower with Opening Guard |
 | `cp_tower_exposed` | `[damage] add` | Heroes only: full damage against an exposed tower. Barracks and the Crownstone always take full damage |
 | `cp_rework_physical`, `cp_rework_magical` | `[resistance]` abilities | Formation, Guard Aura, Rime Armor, Beacon, and the Searing Heat penalty |
 
 `traits.auras()` in `lua/hero_traits.lua` is the reference rule. The WFL formulas must give the same values. The smoke test compares them field by field.
 
-The effects are unnamed, so the unit panel and the attack forecast do not list them. The forecast damage includes them. A tower is guarded while a hero or lane creep (not a camp creep) of its team is on the map within 3 hexes of it (`auras.GUARDED_FORMULA`). The check reads live positions with no fog, so the status changes when the last defender leaves or dies, and needs no saved state. The forecast includes auras from fogged or hidden enemy sources. It does not show which unit is the source.
+The effects are unnamed, so the unit panel and the attack forecast do not list them. The forecast damage includes them. A tower is guarded while a hero or lane creep (not a camp creep) of its team is on the map within 3 hexes of it (`auras.GUARDED_FORMULA`). The check reads live positions with no fog, so the status changes when the last defender leaves or dies, and needs no saved state. The first tower of each lane has the `cp_opening_guard` ability from match setup until the `new turn` event of turn 8 (`auras.OPENING_END`). The damage filters and the hero AI read that ability. The forecast includes auras from fogged or hidden enemy sources. It does not show which unit is the source.
 
 ### Live values and the combat snapshot
 
@@ -84,4 +84,4 @@ The victim's resistance is its live defending resistance. Formation, Guard Aura,
 - Secondary damage with Guard Aura on the victim.
 - Unchanged unit stats and no combat state after combat or respawn.
 
-`tests/combat_rules.lua` also runs from the smoke test. It checks the section 5 rules of [the rework spec](hero-item-rework-spec.md) in real synced fights: the full attack profile with items on offense and retaliation, Parry, Searing Heat, Intercept, Cold Snap, Guiding Light, item control, and guarded and exposed tower damage. `tests/scoreboard.lua` checks the assist pool.
+`tests/combat_rules.lua` also runs from the smoke test. It checks the section 5 rules of [the rework spec](hero-item-rework-spec.md) in real synced fights: the full attack profile with items on offense and retaliation, Parry, Searing Heat, Intercept, Cold Snap, Guiding Light, item control, and guarded and exposed tower damage. `scripts/test_opening_guard.py` checks Opening Guard on both maps on turns 1, 7 and 8. `tests/scoreboard.lua` checks the assist pool.

@@ -91,7 +91,7 @@ The hero decides again before each action, so new information always counts. Eac
 | `farm` | The gold and XP of a visible enemy wave. Less when an allied hero is nearer. The hero's own lane counts 25% more. |
 | `lane` | Go with the front allied creep, or wait at the front tower for the next wave. |
 | `camp` | A neutral camp, also on the enemy side, minus the HP that it costs. A team remembers a camp that it saw empty until the next refill. Lake has no camps. |
-| `push` | A structure that can take damage. Allied heroes and creeps make the work shorter, so allies choose the same target. Defenders make it longer. A push without any allies counts half. |
+| `push` | A structure that can take damage. Allied heroes and creeps make the work shorter, so allies choose the same target. Defenders and Opening Guard (first towers, through turn 7) make it longer. A push without any allies counts half. |
 | `hunt` | A visible enemy hero that this hero and its near allies can kill in about two turns. |
 | `defend` | Enemies within 4 hexes of an own structure. More when the structure is damaged or the lane tree sends the hero there. |
 | `home` | Buy the next item if there is gold for it, and heal. |
