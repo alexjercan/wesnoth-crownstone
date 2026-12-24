@@ -272,6 +272,51 @@ local function check_camp_rewards(side)
     assert(#wml.array_access.get("cp_match_log") == log_size, "A camp kill added a log line")
 end
 
+-- Slot 2 waits to respawn after it hit the victim. Slot 4 only supported slot 2.
+local function check_team_kill_assists()
+    local now = wesnoth.current.turn * 8 + wesnoth.current.side
+    local victim, helper = hero(3), hero(4)
+    local southwest, northeast = creep(7), creep(8)
+    place_near(southwest, helper.x, helper.y, 3)
+    place_near(northeast, victim.x, victim.y, 3)
+    victim.variables.cp_hero_rank = 2
+    state["cp_scoreboard.hits_3"] = nil
+    state["cp_scoreboard.hits_3.slot_2"] = now - 8
+    state["cp_scoreboard.support_2.slot_4"] = now
+    local before = { [2] = row(2), [4] = row(4) }
+    local gold2, gold4, xp4 = wesnoth.sides[2].gold, wesnoth.sides[4].gold, helper.experience
+    local xp2 = assert(state["cp_respawn_2.unit.experience"], "Slot 2 must wait to respawn")
+    local pool = progression.kill_xp(progression.xp_level(victim)) // 2
+    local kills = scoreboard.team_kills(2)
+    kill(victim, northeast)
+    assert(scoreboard.team_kills(2) == kills + 1, "A helped creep kill did not count once")
+    for slot, old in pairs(before) do
+        assert(row(slot).assists == old.assists + 1 and row(slot).kills == old.kills, "Wrong team kill credit for slot " .. slot)
+    end
+    assert(wesnoth.sides[2].gold == gold2 + 5 and wesnoth.sides[4].gold == gold4 + 4, "Wrong team kill gold shares")
+    assert(state["cp_respawn_2.unit.experience"] == xp2 + pool - pool // 2 and helper.experience == xp4 + pool // 2,
+        "A helper that waits to respawn lost its team kill XP")
+
+    -- An expired hit gives no assist. The kill still counts.
+    state["cp_scoreboard.hits_4"] = nil
+    state["cp_scoreboard.hits_4.slot_1"] = now - 9
+    local count, assists = scoreboard.team_kills(1), row(1).assists
+    local streak, helpers, team_kill = scoreboard.death(helper, southwest)
+    assert(not streak and #helpers == 0 and team_kill and scoreboard.team_kills(1) == count + 1 and row(1).assists == assists,
+        "An expired hit changed a team kill")
+
+    -- A neutral finish gives nothing, even with a recent hit.
+    local camp = units.create { type = "CP_Camp_Wolf", side = 9, random_traits = false }
+    camp.variables.cp_lane, camp.variables.cp_camp = "camp", "camp_test_denied"
+    units.to_map(camp, wesnoth.paths.find_vacant_hex(helper.x, helper.y)) -- It has no moves for place_near.
+    state["cp_scoreboard.hits_4.slot_1"] = now
+    local gold, deaths = wesnoth.sides[1].gold, row(4).deaths
+    kill(helper, camp)
+    kill_feed_test.latest("Shieldbearer died to a neutral", "Denied")
+    assert(scoreboard.team_kills(1) == count + 1 and row(1).assists == assists and wesnoth.sides[1].gold == gold
+        and row(4).deaths == deaths + 1, "A neutral kill gave credit")
+end
+
 function actions.cp_test_scoreboard()
     local turn, side = wesnoth.current.turn, wesnoth.current.side
     assert(wesnoth.current.synced_state == "synced")
@@ -510,15 +555,33 @@ function actions.cp_test_scoreboard()
         scoreboard.damage(hero(1), victim, 1)
         scoreboard.damage(hero(3), victim, 1)
         state.cp_stats_taken_before_pulse = row(4).damage_taken
+        -- A pool of 9 gold does not divide evenly. Slot 1 gets the remainder.
+        victim.variables.cp_hero_rank = 2
+        state.cp_test_pulse_xp = progression.kill_xp(progression.xp_level(victim)) // 2
+        for _, slot in ipairs { 1, 3 } do
+            state["cp_test_pulse_gold_" .. slot] = wesnoth.sides[slot].gold
+            state["cp_test_pulse_xp_" .. slot] = hero(slot).experience
+        end
     elseif turn == 4 and side == 7 then
         assert(row(4).damage_taken == state.cp_stats_taken_before_pulse + 1, "Lethal tower pulse counted overkill")
         kill_feed_test.count(5)
-        kill_feed_test.latest("Shieldbearer died", "Denied")
+        kill_feed_test.latest("Southwest tower killed Shieldbearer")
+        kill_feed_test.latest_lacks("Denied")
+        kill_feed_test.latest_lacks("gold")
         kill_feed_test.banners(3)
         assert(not state["cp_scoreboard.slot_4.kill_streak"], "Tower death did not reset a streak")
         check(4, 0, 2, 0, 0)
-        check(1, 3, 0, 0, 0)
-        check(3, 0, 0, 1, 3)
+        check(1, 3, 0, 1, 0)
+        check(3, 0, 0, 2, 3)
+        assert(scoreboard.team_kills(1) == 1 and scoreboard.team_kills(2) == 0, "A tower kill did not count once for its team")
+        assert(state["cp_scoreboard.slot_1.kill_streak"] == 3, "A team kill changed the streak of a helper")
+        local xp = state.cp_test_pulse_xp
+        for slot, want in pairs { [1] = { 5, xp - xp // 2 }, [3] = { 4, xp // 2 } } do
+            local gold = wesnoth.sides[slot].gold - state["cp_test_pulse_gold_" .. slot]
+            local bonus = hero(slot).experience - state["cp_test_pulse_xp_" .. slot]
+            assert(gold == want[1] and bonus == want[2],
+                string.format("Team kill paid slot %d %d gold and %d XP", slot, gold, bonus))
+        end
         assert(not state["cp_scoreboard.hits_4.slot_3"], "Tower death left stale assist history")
     elseif turn == 4 and side == 8 then
         local a, d = creep(8), hero(3)
@@ -530,9 +593,16 @@ function actions.cp_test_scoreboard()
         state["cp_scoreboard.slot_3.kill_streak"] = 3
         attack(a, d)
         kill_feed_test.count(6)
-        kill_feed_test.latest("Pyromancer died to a creep", "Denied")
+        kill_feed_test.latest("Northeast creep killed Pyromancer")
+        kill_feed_test.latest_lacks("Denied")
+        kill_feed_test.banners(3)
+        assert(scoreboard.team_kills(2) == 1 and scoreboard.team_kills(1) == 1, "A creep kill without help did not count once")
+        check(2, 0, 2, 0, 0)
+        scoreboard_ui_test.check(1, { { 1, "CP_Hero_Vanguard", 3, 0, 1, 0 }, { 3, "CP_Hero_Pyromancer", 0, 1, 2, 3 },
+            team_kills = 1 })
         assert(not state["cp_scoreboard.slot_3.kill_streak"], "Creep death did not reset a streak")
-        check(3, 0, 1, 1, 3)
+        state["cp_respawn_3.turn"] = 5 -- Slot 3 must be back for the last team kill checks.
+        check(3, 0, 1, 2, 3)
         a:erase()
     elseif turn == 5 and side == 1 then
         check_camp_rewards(1)
@@ -551,15 +621,17 @@ function actions.cp_test_scoreboard()
         assert(tick > 0 and row(1).damage_taken == taken + tick and row(2).hero_damage_dealt == dealt + tick
             and not state["cp_scoreboard.hits_1.slot_2"], "Delayed damage lost its off-map caster or granted an assist")
         kill_feed_test.count(7)
-        kill_feed_test.latest("Archer died", "Denied")
+        kill_feed_test.latest("Archer died")
+        kill_feed_test.latest_lacks("Denied")
+        assert(scoreboard.team_kills(1) == 1, "A source-less death counted as a team kill")
         kill_feed_test.banners(3)
         kill_feed_test.check_log()
         assert(not state["cp_scoreboard.slot_2.kill_streak"], "Source-less death did not reset a streak")
         kill_feed_test.check_milestones()
         kill_feed_test.check_voice()
         check(2, 0, 3, 0, 0)
-        check(1, 3, 0, 0, 2)
-        check(3, 0, 1, 1, 3)
+        check(1, 3, 0, 1, 2)
+        check(3, 0, 1, 2, 3)
         local totals = {}
         for slot = 1, 4 do
             local value = scoreboard.player_row(slot)
@@ -568,6 +640,7 @@ function actions.cp_test_scoreboard()
         end
         wesnoth.log("warn", "Crownstone stat totals: " .. table.concat(totals, ";"))
         check_attack_death_xp()
+        check_team_kill_assists()
         wesnoth.log("warn", "Crownstone scoreboard checks passed")
         unit_test.succeed()
     end

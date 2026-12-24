@@ -28,7 +28,7 @@ local function local_team()
     local player, side = local_player()
     if not player then return end
     local rows = scoreboard.team_rows(side)
-    if #rows > 0 then return player.user_team_name, rows end
+    if #rows > 0 then return player.user_team_name, rows, scoreboard.team_kills(side) end
 end
 
 local function can_use_live_menu()
@@ -82,12 +82,14 @@ local metrics = {
     { field = "healing_done", heading = _ "Healing done" },
 }
 
-local function team_totals(rows)
+-- TEAM_KILLS are the hero kills by towers and lane creeps.
+local function team_totals(rows, team_kills)
     local total = { kills = 0, deaths = 0, assists = 0 }
     for _, metric in ipairs(metrics) do total[metric.field] = 0 end
     for _, row in ipairs(rows) do
         for field in pairs(total) do total[field] = total[field] + (row[field] or 0) end
     end
+    total.kills = total.kills + team_kills
     return total
 end
 
@@ -98,7 +100,7 @@ local function append_score(cells, row, style)
     end
 end
 
-local function team_table(name, rows, totals, live)
+local function team_table(name, rows, totals, team_kills, live)
     local headings = {
         cell(label(_ "Side", "default_bold")),
         cell(label(_ "Player", "default_bold"), "left"),
@@ -118,6 +120,12 @@ local function team_table(name, rows, totals, live)
             hero_cell(row, player), cell(label(tostring(row.rank or 0))),
         }
         append_score(cells, row)
+        table_rows[#table_rows + 1] = tags.row(cells)
+    end
+    if team_kills > 0 then
+        local cells = { cell(tags.spacer {}), cell(label(_ "Towers and creeps", nil, 14), "left"),
+            cell(tags.spacer {}), cell(tags.spacer {}), cell(label(tostring(team_kills))) }
+        for _index = 1, #metrics do cells[#cells + 1] = cell(tags.spacer {}) end
         table_rows[#table_rows + 1] = tags.row(cells)
     end
     local footer = { cell(tags.spacer {}), cell(label(_ "Team total", "default_bold"), "left"),
@@ -150,9 +158,9 @@ function ui.open()
     -- An unsynced menu fired during a synced event temporarily enters local_choice.
     if context ~= "unsynced" and context ~= "local_choice" then return end
     if not can_use_live_menu() then return end
-    local team, rows = local_team()
+    local team, rows, team_kills = local_team()
     if not rows then return end
-    show_tables(_ "Team Scoreboard", nil, { team_table(team, rows, team_totals(rows), true) })
+    show_tables(_ "Team Scoreboard", nil, { team_table(team, rows, team_totals(rows, team_kills), team_kills, true) })
 end
 
 local awards = {
@@ -175,8 +183,8 @@ function ui.show_result(result)
     local sections, names, totals = {}, {}, {}
     for i, team in ipairs(teams) do
         names[i] = wesnoth.sides[team.side].user_team_name
-        totals[i] = team_totals(team.rows)
-        sections[#sections + 1] = team_table(names[i], team.rows, totals[i])
+        totals[i] = team_totals(team.rows, team.team_kills)
+        sections[#sections + 1] = team_table(names[i], team.rows, totals[i], team.team_kills)
     end
     local score = stringx.vformat(_ "Hero kills: $first $kills1 : $kills2 $second", {
         first = names[1], kills1 = totals[1].kills, kills2 = totals[2].kills, second = names[2],

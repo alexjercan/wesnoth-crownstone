@@ -48,6 +48,11 @@ function test.latest(...)
     end
 end
 
+function test.latest_lacks(part)
+    local line = assert(messages[#messages])
+    assert(not line:find(part, 1, true), "Feed line '" .. line .. "' has '" .. part .. "'")
+end
+
 function test.latest_banner(...)
     settle()
     local text = assert(banners[#banners])
@@ -93,6 +98,9 @@ function test.check_log()
         local last = text:find(feed.describe(entries[#entries], true), 1, true)
         assert(first and last and first < last, "Match Log is not newest first")
         assert(text:find("<span foreground=", 1, true), "Match Log lacks side colors")
+        -- Logs in older saves have tower and creep deaths as denied.
+        local old = feed.describe { kind = "denied", cause = "tower", victim_type = "CP_Hero_Archer", victim_side = 2 }
+        assert(old:find("Archer died to a tower", 1, true) and old:find("Denied", 1, true), "Old log entry changed")
     end)
     gui.show_dialog = show_dialog
     assert(ok, err)

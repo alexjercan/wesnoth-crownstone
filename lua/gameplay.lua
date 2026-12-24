@@ -1046,7 +1046,7 @@ local function conclude(loser)
     actions.endlevel(results)
 end
 
--- Help with a hero kill pays from a separate pool. The killer keeps the full reward.
+-- Help with a hero kill or a team kill pays from a separate pool. A killer hero keeps the full reward.
 local ASSIST_GOLD, ASSIST_XP = 40, 50
 
 -- The part of POOL for helper number INDEX of COUNT. The first helpers get the remainder.
@@ -1078,7 +1078,7 @@ function actions.cp_death()
     local victim = wesnoth.units.get(ctx.x1, ctx.y1)
     if not victim then return end
     local killer = ctx.x2 and ctx.y2 and wesnoth.units.get(ctx.x2, ctx.y2)
-    local streak, helpers = scoreboard.death(victim, killer)
+    local streak, helpers, team_kill = scoreboard.death(victim, killer)
     local paid
     if killer and killer.variables.cp_hero and army_for(killer.side) ~= army_for(victim.side) then
         local momentum = hero_combat.momentum(killer, victim)
@@ -1109,11 +1109,11 @@ function actions.cp_death()
             actions.floating_text { x = killer.x, y = killer.y, text = caption, color = color }
         end
     end
-    -- Only a hero kill of an enemy hero shares a pool.
-    if helpers and helpers[1] and victim.variables.cp_hero and killer and killer.variables.cp_hero then
+    -- Only a hero kill or a team kill of an enemy hero has helpers.
+    if helpers and helpers[1] then
         pay_assists(helpers, 20 + 2 * progression.hero_rank(victim), progression.kill_xp(progression.xp_level(victim)))
     end
-    kill_feed.record(killer, victim, streak, paid)
+    kill_feed.record(killer, victim, streak, paid, team_kill)
     if armies[victim.side] and victim:matches { type = STRUCTURE_TYPES } then hide_ruin(victim) end
     if victim.type == "CP_Outer_Tower" then
         unlock((victim.id:gsub("_outer_tower$", "_inner_tower")))

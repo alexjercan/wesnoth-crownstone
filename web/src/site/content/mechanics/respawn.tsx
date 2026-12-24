@@ -43,7 +43,7 @@ export function Respawn() {
                     </tbody>
                 </table>
             </div>
-            <p>The scoreboard counts an assist for each other hero on the killer's team that damaged the victim, or supported a hero that did, in the last full round. A hero kill of an enemy hero also pays the <Ref to="bounties">assist pool</Ref>.</p>
+            <p>The scoreboard counts an assist for each other hero on the killer's team that damaged the victim, or supported a hero that did, in the last full round. An enemy hero killed by a tower or lane creep counts as a kill for the team, not for a hero. Both kinds of kill pay the <Ref to="bounties">assist pool</Ref>. A hero killed by a neutral creep is denied: no team gets a kill or an assist.</p>
         </>
     );
 }

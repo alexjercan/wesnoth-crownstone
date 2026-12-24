@@ -2,6 +2,8 @@
 
 The scoreboard tracks one enrolled hero per player slot. Totals start at zero and persist through death and respawn. Empty slots have no row.
 
+Enemy heroes killed by towers and lane creeps count for the team, not for a hero. The counters are `cp_scoreboard.team_kills_7` and `cp_scoreboard.team_kills_8`. `scoreboard.team_kills(side)` returns the count for the team of a side. The team total and the final hero kill score include it. Highlights do not. Heroes that helped get a normal assist and share the normal assist pool.
+
 | Field | What counts |
 | --- | --- |
 | `rank` | Current hero level, from 0 to 21. The internal field name is `rank`. While the hero is dead, use the level in the respawn record. |

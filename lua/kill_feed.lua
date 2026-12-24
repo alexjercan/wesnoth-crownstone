@@ -137,7 +137,19 @@ function feed.describe(entry, markup, with_gold)
             killer = paint(feed.hero_name(entry.killer_type), entry.killer_side, markup),
             victim = paint(feed.hero_name(entry.victim_type), entry.victim_side, markup),
         })
+    elseif entry.kind == "team_kill" then
+        local source = entry.cause == "tower" and _ "$team tower" or _ "$team creep"
+        source = stringx.vformat(source, { team = wesnoth.sides[entry.killer_side].user_team_name })
+        text = stringx.vformat(_ "$killer killed $victim", {
+            killer = paint(source, entry.killer_side, markup),
+            victim = paint(feed.hero_name(entry.victim_type), entry.victim_side, markup),
+        })
+    elseif entry.kind == "death" then
+        text = stringx.vformat(_ "$victim died", {
+            victim = paint(feed.hero_name(entry.victim_type), entry.victim_side, markup),
+        })
     elseif entry.kind == "denied" then
+        -- New entries are neutral only. The other causes are in logs from older saves.
         local formats = {
             creep = _ "$victim died to a creep", tower = _ "$victim died to a tower",
             crownstone = _ "$victim died to the Crownstone", neutral = _ "$victim died to a neutral",
@@ -198,7 +210,6 @@ local function cause_of(killer)
     if killer.variables.cp_camp then return "neutral" end
     if killer.variables.cp_lane then return "creep" end
     if TOWERS[killer.type] then return "tower" end
-    if killer.type == "CP_Crownstone" then return "crownstone" end
 end
 
 local function lane_of(unit)
@@ -206,8 +217,9 @@ local function lane_of(unit)
 end
 
 -- Record one death. STREAK is the killer's new streak after a hero kill, or nil.
--- GOLD is the bounty paid to the killer, or nil.
-function feed.record(killer, victim, streak, gold)
+-- GOLD is the bounty paid to the killer, or nil. TEAM_KILL is true if a tower or
+-- lane creep of the enemy army killed a hero.
+function feed.record(killer, victim, streak, gold, team_kill)
     if wesnoth.current.synced_state ~= "synced" then return end
     local turn = wesnoth.current.turn
     local entry
@@ -227,8 +239,12 @@ function feed.record(killer, victim, streak, gold)
             state[key .. ".turn"], state[key .. ".count"] = turn, count
             if feed.multi_title(count) then entry.multi = count end
             if feed.streak_title(streak) then entry.streak = streak end
+        elseif team_kill then
+            entry = { kind = "team_kill", cause = cause_of(killer), killer_side = killer.side }
+        elseif cause_of(killer) == "neutral" then
+            entry = { kind = "denied", cause = "neutral" }
         else
-            entry = { kind = "denied", cause = cause_of(killer) }
+            entry = { kind = "death" }
         end
         entry.victim_type, entry.victim_side = victim.type, victim.side
     elseif STRUCTURES[victim.type] then

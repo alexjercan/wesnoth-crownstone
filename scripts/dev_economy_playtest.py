@@ -72,9 +72,9 @@ def _wire_main_trial_hooks(addon: Path) -> None:
     )
     _replace_once(
         gameplay,
-        "    local streak, helpers = scoreboard.death(victim, killer)\n",
+        "    local streak, helpers, team_kill = scoreboard.death(victim, killer)\n",
         "    local assist_sides = economy_playtest.eligible_assists(victim, killer)\n"
-        "    local streak, helpers = scoreboard.death(victim, killer)\n",
+        "    local streak, helpers, team_kill = scoreboard.death(victim, killer)\n",
     )
     # The main trial splits the killer's bounty 70/30 instead of the live assist pool.
     _replace_once(
@@ -107,9 +107,8 @@ def _wire_main_trial_hooks(addon: Path) -> None:
     )
     _replace_once(
         gameplay,
-        "    if helpers and helpers[1] and victim.variables.cp_hero and killer and killer.variables.cp_hero then\n",
-        "    if helpers and helpers[1] and victim.variables.cp_hero and killer and killer.variables.cp_hero\n"
-        "        and not economy_playtest.is_main() then\n",
+        "    if helpers and helpers[1] then\n",
+        "    if helpers and helpers[1] and not assist_sides then\n",
     )
 
 

@@ -140,7 +140,7 @@ export function Experience() {
                 <li><strong>Kill:</strong> the hero that lands the killing blow gets the <Ref to="bounties">kill XP</Ref>. It replaces the fight XP. For a hero kill it is <code>(LVL / 10 + 1) &times; 8</code>, with LVL / 10 rounded down.</li>
                 <li><strong>Fight without a kill:</strong> both heroes get <code>LVL / 10 + 1</code> XP, from the level of the opponent. That is 1 XP at levels 0-9, 2 XP at levels 10-19 and 3 XP at levels 20-21. Hits, misses and damage do not matter. An outer tower or barracks gives 1 XP. An inner tower, guard tower or Crownstone gives 2 XP. A creep gives 0 XP, and a <Ref to="camps">camp Gryphon</Ref> gives 1 XP.</li>
             </ul>
-            <p>Kills by splash, chain hits and Ember Brand pay the same XP to the hero that caused them. Ember Brand pays only while that hero is on the map. A Cold Snap kill pays the allied hero that struck, not the Frostcaller. Healing, waiting and kills by your army give no XP. Assists pay XP only from the <Ref to="bounties">assist pool</Ref>.</p>
+            <p>Kills by splash, chain hits and Ember Brand pay the same XP to the hero that caused them. Ember Brand pays only while that hero is on the map. A Cold Snap kill pays the allied hero that struck, not the Frostcaller. Healing, waiting and creep and structure kills by your army give no XP. Assists pay XP only from the <Ref to="bounties">assist pool</Ref>.</p>
         </>
     );
 }

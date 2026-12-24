@@ -24,7 +24,9 @@ end
 
 local function check_table(section, expected, viewing_side, missing_names)
     local rows = children(child(child(section_rows(section)[2], "column"), "grid"), "row")
-    assert(#rows == #expected + 2, "Scoreboard shows unexpected rows")
+    -- Team kills have their own row, but only if there are any.
+    local team_kills = expected.team_kills or 0
+    assert(#rows == #expected + 2 + (team_kills > 0 and 1 or 0), "Scoreboard shows unexpected rows")
     local headers = children(rows[1], "column")
     local headings = { "Side", "Player", "Hero", "Level", "K/D/A", "Last hits", "Gold earned", "Hero damage",
         "Damage taken", "Healing done" }
@@ -57,6 +59,12 @@ local function check_table(section, expected, viewing_side, missing_names)
             assert(text(fields[j + 5]) == tostring(row[field]), "Wrong field: " .. field)
             totals[j] = totals[j] + row[field]
         end
+    end
+    if team_kills > 0 then
+        local fields = children(rows[#rows - 1], "column")
+        assert(#fields == #headers and text(fields[2]) == "Towers and creeps" and text(fields[5]) == tostring(team_kills),
+            "Wrong team kill row")
+        kills = kills + team_kills
     end
     local footer = children(rows[#rows], "column")
     assert(text(footer[2]) == "Team total" and text(footer[5]) == ("%d/%d/%d"):format(kills, deaths, assists),
@@ -157,7 +165,7 @@ function test.check_result()
         assert(not shown, "Synced action showed the result")
 
         local sw, ne = tostring(sides[7].user_team_name), tostring(sides[8].user_team_name)
-        local function check()
+        local function check(ne_team_kills)
             shown = nil
             wesnoth.sync.run_unsynced(show)
             local actual, sections, banner = inspect_dialog(assert(shown, "Missing match result"), true)
@@ -165,11 +173,12 @@ function test.check_result()
             local banner_rows = section_rows(banner)
             local banner_top = children(banner_rows[1], "column")
             assert(text(banner_top[1]) == "Winning team: " .. sw and text(banner_top[2]) == "Final turn: 12")
-            assert(text(child(banner_rows[2], "column")) == "Hero kills: " .. sw .. " 1 : 0 " .. ne)
+            assert(text(child(banner_rows[2], "column")) == "Hero kills: " .. sw .. " 1 : " .. (ne_team_kills or 0) .. " " .. ne)
             assert(#sections == 3 and text(child(section_rows(sections[1])[1], "column")) == sw
                 and text(child(section_rows(sections[2])[1], "column")) == ne, "Wrong result teams")
             check_table(sections[1], { { 1, "CP_Hero_Vanguard", 1, 0, 0, 0 }, { 3, "CP_Hero_Pyromancer", 0, 0, 1, 3 } })
-            check_table(sections[2], { { 2, "CP_Hero_Archer", 0, 1, 0, 0 }, { 4, "CP_Hero_Shieldbearer", 0, 0, 0, 0 } })
+            check_table(sections[2], { { 2, "CP_Hero_Archer", 0, 1, 0, 0 }, { 4, "CP_Hero_Shieldbearer", 0, 0, 0, 0 },
+                team_kills = ne_team_kills })
             local awards = section_rows(sections[3])
             local expected = { "Highlights", "Most kills: Player <1> (Vanguard, side 1) (1)",
                 "Most assists: Player <3> (Pyromancer, side 3) (1)",
@@ -183,6 +192,9 @@ function test.check_result()
         controlled = nil
         check() -- Observer.
         assert(wml.tostring(state.cp_scoreboard) == before, "Showing result mutated match stats")
+        state["cp_scoreboard.team_kills_8"] = 2
+        check(2) -- Team kills count in the final score, but not in the highlights.
+        state["cp_scoreboard.team_kills_8"] = nil
 
         for _, field in ipairs({ "kills", "assists", "last_hits" }) do
             state["cp_scoreboard.slot_1." .. field] = 9

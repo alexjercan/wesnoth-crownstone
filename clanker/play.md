@@ -81,8 +81,8 @@ The six-turn day/night cycle starts at dawn. Lightkeeper deals 25% more damage i
 - Every fifth wave adds one melee creep of the next tier, up to tier 2.
 - Creep weapons deal 25% of normal damage per strike against heroes. The attack forecast includes this modifier.
 - Each player starts with 30 gold and gets 1 gold at the start of their turn from turn 2.
-- A hero earns 5, 3, or 1 gold for an enemy creep kill at tier 0, 1, or 2. An enemy hero kill pays 20 gold plus 2 per level of the defeated hero. Any tower pays 25 gold, and a barracks pays 35. The Crownstone ends the match without paying gold. Kills by your army do not pay you.
-- A hero kill of an enemy hero also pays an assist pool to the allied heroes that helped: 40% of the kill gold and 50% of the kill XP, shared evenly. The killer keeps the full reward. Creep and structure kills pay only the killer.
+- A hero earns 5, 3, or 1 gold for an enemy creep kill at tier 0, 1, or 2. An enemy hero kill pays 20 gold plus 2 per level of the defeated hero. Any tower pays 25 gold, and a barracks pays 35. The Crownstone ends the match without paying gold. Creep and structure kills by your army do not pay you.
+- A hero kill of an enemy hero also pays an assist pool to the allied heroes that helped: 40% of the kill gold and 50% of the kill XP, shared evenly. The killer keeps the full reward. If a tower or lane creep of your team kills the enemy hero, the heroes that helped share the same pool. Creep and structure kills pay only the killer.
 - Crownstone Pass has 8 neutral camps in the forest, 4 on each side of the river. Goblins, bats, and wolves are easy camps. Gryphons are the hard camp. All camps are on the map from match start. Camp creeps do not move. They attack the enemies next to them on their turn. They deal full damage to heroes. Lane creeps and towers ignore them.
 - A hero kill of a camp creep pays 2 gold for a Goblin or Bat, 3 for a Wolf, and 8 for a Gryphon. It counts as a creep last hit. The killer gets all the gold and XP.
 - At the start of their turn, camp creeps recover to full HP if no enemy is within 2 hexes of the camp. Empty camps return on turns 10, 20, 30, and so on. A camp with a unit on one of its hexes waits for the next of these turns. Crownstone Lake has no camps.
@@ -90,15 +90,15 @@ The six-turn day/night cycle starts at dawn. Lightkeeper deals 25% more damage i
 
 ## Team scoreboard
 
-After you pick a hero, right-click a map hex and select **Team Scoreboard**. The table shows your team's hero levels, kills, deaths, assists, creep last hits, gold earned, hero damage, damage taken, and healing done. It includes a team total. It does not show enemy rows and is not available to observers. Reopen it for the latest totals. You can also assign **Team Scoreboard** a key in Wesnoth's hotkey settings.
+After you pick a hero, right-click a map hex and select **Team Scoreboard**. The table shows your team's hero levels, kills, deaths, assists, creep last hits, gold earned, hero damage, damage taken, and healing done. It includes a team total. If your towers or lane creeps killed enemy heroes, a **Towers and creeps** row shows those kills, and the team total includes them. It does not show enemy rows and is not available to observers. Reopen it for the latest totals. You can also assign **Team Scoreboard** a key in Wesnoth's hotkey settings.
 
-After a Crownstone falls, **Match Result** shows the winner, final turn, hero kill score, and the final rows and totals for both teams. Highlights show the leaders for kills, assists, and creep last hits. Ties go to the lowest side number. A stat with no positive score has no highlight.
+After a Crownstone falls, **Match Result** shows the winner, final turn, hero kill score with team kills, and the final rows and totals for both teams. Highlights show the leaders for kills, assists, and creep last hits. Ties go to the lowest side number. A stat with no positive score has no highlight.
 
-A hero earns a kill or creep last hit only for dealing the lethal damage. Other heroes on the killer's team earn an assist if they damaged that enemy hero in the last full round. Tower, creep, and other non-hero finishes count as a death only. Totals stay with the side through respawn. See [match statistics](match-stats.md) for cumulative gold, damage, and healing rules.
+A hero earns a kill or creep last hit only for dealing the lethal damage. An enemy hero killed by a tower or lane creep counts as one kill for the team, and no hero gets a personal kill. Other heroes on the killer's team earn an assist if they damaged that enemy hero, or supported a hero that did, in the last full round. A hero killed by a neutral creep or without a source counts as a death only. Totals stay with the side through respawn. See [match statistics](match-stats.md) for cumulative gold, damage, and healing rules.
 
 ## Kill announcements
 
-Each hero death and each destroyed tower or barracks adds one short chat line with the turn, the hero names, the gold paid to the killer, and any titles. For example: `T13 Duelist killed General +34 gold · Double Kill`. A hero that dies to a creep, a tower, the Crownstone, or a source-less effect gets a `Denied` line. A structure that creeps destroy says `destroyed by creeps`.
+Each hero death and each destroyed tower or barracks adds one short chat line with the turn, the hero names, the gold paid to the killer, and any titles. For example: `T13 Duelist killed General +34 gold · Double Kill`. A tower or lane creep kill names the team: `T13 Northeast tower killed General`. It has no titles and no banner. A hero that dies to a neutral creep gets a `Denied` line. A hero that dies without a source gets a line such as `General died`. A structure that creeps destroy says `destroyed by creeps`.
 
 A banner in the middle of the map shows the big moments. It does not stop play:
 

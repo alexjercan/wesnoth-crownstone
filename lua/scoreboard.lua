@@ -1,3 +1,4 @@
+local towers = wesnoth.require("~add-ons/wesnoth-crownstone/lua/towers.lua")
 local scoreboard = {}
 local state = wml.variables
 local HERO_SLOTS, SIDES_PER_ROUND = 6, 8
@@ -16,6 +17,11 @@ end
 
 local function support_key(ally_side, source_side)
     return "cp_scoreboard.support_" .. ally_side .. ".slot_" .. source_side
+end
+
+-- Hero kills by the towers and lane creeps of an army. No hero owns these kills.
+local function team_kills_key(army_side)
+    return "cp_scoreboard.team_kills_" .. army_side
 end
 
 local function stamp()
@@ -107,7 +113,8 @@ function scoreboard.after_refresh(side)
 end
 
 -- Sides that helped KILLER_SIDE to kill the hero of VICTIM_SIDE within one full
--- round: they damaged the victim, or supported a hero who did.
+-- round: they damaged the victim, or supported a hero who did. KILLER_SIDE is a
+-- hero slot, or an army for a team kill.
 local function assistants(victim_side, killer_side)
     local now, fighters, result = stamp(), { [killer_side] = true }, {}
     local function recent(key)
@@ -129,7 +136,14 @@ local function assistants(victim_side, killer_side)
     return result
 end
 
--- Return the killer's streak and the assisting sides after a hero kill.
+-- A tower or lane creep of an army that is an enemy of VICTIM.
+local function army_killer(killer, victim)
+    return killer and (towers.pulses[killer.type] or killer.variables.cp_lane and not killer.variables.cp_camp)
+        and wesnoth.sides.is_enemy(killer.side, victim.side)
+end
+
+-- Return the killer's streak, the assisting sides, and true for a team kill.
+-- A team kill has no streak. Other deaths of a hero return nothing.
 function scoreboard.death(victim, killer)
     if wesnoth.current.synced_state ~= "synced" then return end
     local credited = enrolled_hero(killer) and wesnoth.sides.is_enemy(killer.side, victim.side)
@@ -138,15 +152,21 @@ function scoreboard.death(victim, killer)
         increment(side, "deaths")
         state[row_key(side) .. ".kill_streak"] = nil
         local streak, helpers
+        local team_kill = not credited and army_killer(killer, victim) or false
         if credited then
             increment(killer.side, "kills")
             streak = increment(killer.side, "kill_streak")
+        elseif team_kill then
+            local key = team_kills_key(killer.side)
+            state[key] = (state[key] or 0) + 1
+        end
+        if credited or team_kill then
             helpers = assistants(side, killer.side)
             for _, helper in ipairs(helpers) do increment(helper, "assists") end
         end
         -- Clear even after an environmental death, before saving the hero for respawn.
         state[hits_key(side)] = nil
-        return streak, helpers -- Only an opposing hero kill gets an announcement.
+        return streak, helpers, team_kill -- Only an opposing hero kill gets an announcement.
     elseif credited and victim.variables.cp_lane then
         increment(killer.side, "last_hits")
     end
@@ -184,9 +204,18 @@ function scoreboard.team_rows(viewing_side)
     return rows
 end
 
+-- Hero kills by the towers and lane creeps of the army on the team of SIDE.
+function scoreboard.team_kills(side)
+    local army = wesnoth.sides.is_enemy(7, side) and 8 or 7
+    return state[team_kills_key(army)] or 0
+end
+
 function scoreboard.match_summary()
     if not state.cp_match_result then return end
-    local teams = { { side = 7, rows = {} }, { side = 8, rows = {} } }
+    local teams = {
+        { side = 7, rows = {}, team_kills = scoreboard.team_kills(7) },
+        { side = 8, rows = {}, team_kills = scoreboard.team_kills(8) },
+    }
     local highlights = {}
     for side = 1, HERO_SLOTS do
         local row = scoreboard.player_row(side)
