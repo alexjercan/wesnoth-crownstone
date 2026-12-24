@@ -76,7 +76,7 @@ All checks were run against Wesnoth 1.18.8 with zero modifications to public add
    - **Public-match exclusion:** Normal Wesnoth profile pointing directly at the repository cannot find `Crownstone_Pass_Economy_Baseline`, `Crownstone_Pass_Economy_Main`, or `Crownstone_Pass_Economy_Income1`.
    - **Launcher CLI:** Verified `1v1`/`2v2`/`3v3` controller flags, `--ai-sides`, `--lobby`, and absence of any `+2` variant.
    - **Main trial (`Crownstone_Pass_Economy_Main`, 3v3 all 6 slots drafted):**
-     - Preserves 3-slot shop (`inventory_full` on 4th item), `cp_hero_rework`, and live Duelist adjustment (base saber strikes = `3`).
+     - Uses the standard hero catalog and 3-slot shop. A fourth item returns `inventory_full`. The Duelist's base saber has 3 strikes.
      - **Creep kill XP (native combat & delayed Burn/`harm()`):** Tier 0, Tier 1, and Tier 2 creeps each grant exactly `+4 XP` (including starting from `0 XP` on Tier 2 without spurious rank-up), while creep gold (`5/3/1g`) and `last_hits` stay unchanged.
      - **Non-lethal combat XP:** Unchanged (`+1 XP` vs. Tier 1 creep, `+2 XP` vs. Tier 2 creep).
      - **Hero & structure kill XP/gold:** Lv1 hero kill (`+8 XP`), Lv2 hero kill (`+16 XP`), and outer tower (`+25g`, native XP, no `last_hits` increment) unchanged.

@@ -1,5 +1,7 @@
 # #278: Hero rework loopback verification
 
+> Historical record from the opt-in hero rework trials.
+
 **Result:** Pass for the tested opt-in path on Wesnoth 1.18.8, before and after the fixed-art integration. Both human peers and playback of the host save matched in each run, with 25 baseline checkpoints and 32 post-art checkpoints. No gameplay or synchronization defect was reproduced. This does not approve enabling the rework in standard matches.
 
 ## Ghost Step delta (#313)
