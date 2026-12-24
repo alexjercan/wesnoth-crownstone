@@ -313,8 +313,8 @@ local function check_inspect_attributes()
     assert(weapons[1].attack.damage == unit.attacks[1].damage and weapons[1].damage_bonus == unit.attacks[1].damage - native)
     equip(unit, "crimson-blade", "crimson-blade", "siphon-vial")
     a = inspect.attributes(unit)
-    assert(a.vampirism == 25 and inspect.weapons(unit, unit.__cfg)[1].damage_bonus == 2,
-        "Inspect stacked duplicate items or lower vampirism")
+    assert(a.vampirism == 25 and inspect.weapons(unit, unit.__cfg)[1].damage_bonus == 4,
+        "Inspect lost duplicate damage or added vampirism")
     equip(unit, "field-dressing", "field-dressing", "banner-buckler")
     a = inspect.attributes(unit)
     assert(a.item_recovery == 4 and a.ally_heal == 2 and not a.cleanse)

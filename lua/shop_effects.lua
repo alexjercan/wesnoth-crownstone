@@ -13,19 +13,15 @@ local NIGHT = "cp_night_vision"
 local MOBILE = "(wml_vars.cp_hero or wml_vars.cp_lane)"
 local effects = {}
 
--- Each owned item with the values of one field. A duplicate copy counts only
--- when the item stacks that field.
+-- Each owned item, also a duplicate copy, with the values of one field.
 local function each(unit, field)
-    local slots, seen, slot = shop.inventory(unit), {}, 0
+    local slots, slot = shop.inventory(unit), 0
     return function()
         while slot < shop.capacity do
             slot = slot + 1
             local item = shop.item(slots[slot])
             local value = item and item.effects[field]
-            if value and (not seen[item.id] or (item.stacks and item.stacks[field])) then
-                seen[item.id] = true
-                return value, item
-            end
+            if value then return value, item end
         end
     end
 end

@@ -23,7 +23,6 @@ for _, entry in ipairs(catalog.items) do
         '"fee":' .. (entry.recipe and entry.recipe.fee_gold or "null"),
         '"ingredients":[' .. table.concat(ingredients, ",") .. "]",
         '"text":' .. quote(entry.effect_text),
-        '"duplicate":' .. (entry.duplicate_note and quote(entry.duplicate_note) or "null"),
     }, ",") .. "}"
 end
 print("[" .. table.concat(rows, ",\n") .. "]")

@@ -364,7 +364,6 @@ local function inventory(unit, shop)
         local item = shop.item(slots[i])
         local description = item and item.effect_text
         local tip = description or _ "Empty slot"
-        if item and item.duplicate_note then tip = tip .. "\n" .. item.duplicate_note end
         cells[i] = card(item and item.image, item and bold(item.name) or tint(_ "Empty slot", "#999999"),
             description, tip, "inventory_slot")
     end

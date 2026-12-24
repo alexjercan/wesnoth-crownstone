@@ -2260,11 +2260,6 @@ thead th {
     margin-top: 0.3rem;
 }
 
-.note {
-    margin-top: 0.8rem;
-    font-style: italic;
-}
-
 .recipe-parts,
 .link-list {
     display: flex;

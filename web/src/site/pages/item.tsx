@@ -47,7 +47,6 @@ export function ItemPage({ index }: { index: number }) {
                         <ul>
                             {effectLines(item.text).map((line) => <li>{line}</li>)}
                         </ul>
-                        {item.duplicate && <p class="note">{item.duplicate}</p>}
                     </section>
                     {item.ingredients.length > 0 && <Recipe item={item} />}
                     {item.buildsInto.length > 0 && (

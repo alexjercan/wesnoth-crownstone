@@ -69,7 +69,7 @@ GUI_EVENTS = """
 
                 -- Stage 1: Open shop with 3 general slots full, Utility slot empty.
                 -- Show Utility-eligible Marching Boots (row 1) -> Destination: Utility slot,
-                -- then non-Utility Wooden Shield (row 2) -> duplicate / Blade (row 3) -> duplicate,
+                -- then non-Utility Wooden Shield (row 2) / Blade (row 3) -> General slots full (Utility slot only),
                 -- then Padded Vest (row 7) -> General slots full (Utility slot only),
                 -- then buy Marching Boots into Utility slot 4 via Enter/Buy.
                 local ok, reason = shop.interact(hero.id, function(view)

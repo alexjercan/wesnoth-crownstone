@@ -455,8 +455,8 @@ async function items(tab: Tab, base: string): Promise<void> {
     await tab.eval("document.querySelector('.item-tile[data-match=true] a').focus()");
     check((await tab.eval("document.querySelector('[data-item-preview] h3').textContent")) === "Siphon Vial", "focus updates the item preview");
     await tab.eval("document.querySelector('[data-item=\"marching-boots\"]').dispatchEvent(new MouseEvent('mouseenter'))");
-    check((await tab.eval<string>("document.querySelector('[data-item-preview] .note')?.textContent ?? ''")).includes("do not stack"),
-        "the preview shows the duplicate rule");
+    check(!(await tab.eval<string>("document.querySelector('[data-item-preview]').textContent")).includes("duplicate"),
+        "the preview has no duplicate warning");
     check((await tab.eval<string>("location.search")).includes("tier=component"), "item filters are in the URL");
     for (const query of ["duelists edge", "Duelist's", "DUELIST'S EDGE"]) {
         await tab.goto(base + "/items/?q=" + encodeURIComponent(query));

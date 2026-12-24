@@ -22,7 +22,7 @@ export function ItemsPage() {
     const preview: ItemPreview[] = FAMILIES.flatMap((family) =>
         site.items
             .filter((item) => item.family === family)
-            .map((item) => ({ slug: item.slug, name: item.name, price: item.price, category: item.category, tier: item.tier, text: item.text, family: family.title, duplicate: item.duplicate })),
+            .map((item) => ({ slug: item.slug, name: item.name, price: item.price, category: item.category, tier: item.tier, text: item.text, family: family.title })),
     );
     return (
         <Layout meta={meta}>

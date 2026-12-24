@@ -223,7 +223,6 @@ def _wire_utility_slot_hooks(addon: Path) -> None:
         '    insufficient_gold = _ "Not enough gold",\n'
         '    inventory_full = _ "Inventory full",\n'
         '    general_slots_full = _ "General slots full (Utility slot only)",\n'
-        '    duplicate_item = _ "Already owned (does not stack)",\n'
         '    invalid_destination = _ "Cannot equip in Utility slot",\n'
         "}\n",
     )
@@ -232,7 +231,6 @@ def _wire_utility_slot_hooks(addon: Path) -> None:
         "local function details(offer, items, owned)\n"
         "    local item = offer.item\n"
         "    local lines = effect_lines(item.effect_text)\n"
-        "    if item.duplicate_note then lines[#lines + 1] = tint(item.duplicate_note, color.muted) end\n"
         "    if item.recipe or offer.credit > 0 then\n"
         '        lines[#lines + 1] = ""\n'
         '        lines[#lines + 1] = tint(vformat(_ "Full price: $price", { price = gold(offer.full_price) }), color.muted)\n'
@@ -250,7 +248,6 @@ def _wire_utility_slot_hooks(addon: Path) -> None:
         "local function details(offer, items, owned, utility_mode)\n"
         "    local item = offer.item\n"
         "    local lines = effect_lines(item.effect_text)\n"
-        "    if item.duplicate_note then lines[#lines + 1] = tint(item.duplicate_note, color.muted) end\n"
         "    if utility_mode and offer.destination then\n"
         '        local dest = utility_playtest.slot_label(offer.destination)\n'
         '        local shade = offer.destination == utility_playtest.UTILITY_SLOT and color.Utility or color.muted\n'
@@ -380,7 +377,6 @@ def _wire_utility_slot_hooks(addon: Path) -> None:
         "        local item = shop.item(slots[i])\n"
         '        local description = item and item.effect_text\n'
         '        local tip = description or _ "Empty slot"\n'
-        '        if item and item.duplicate_note then tip = tip .. "\\n" .. item.duplicate_note end\n'
         '        cells[i] = card(item and item.image, item and bold(item.name) or tint(_ "Empty slot", "#999999"),\n'
         '            description, tip, "inventory_slot")\n'
         "    end\n"
@@ -395,7 +391,6 @@ def _wire_utility_slot_hooks(addon: Path) -> None:
         "        local tip = description or (utility_mode and i == 4\n"
         '            and _ "Empty Utility slot (utility items only; not general inventory)."\n'
         '            or _ "Empty slot")\n'
-        '        if item and item.duplicate_note then tip = tip .. "\\n" .. item.duplicate_note end\n'
         "        if utility_mode and item and i == 4 then\n"
         '            tip = tip .. "\\n" .. tostring(_ "Equipped in Utility slot (not general inventory).")\n'
         "        end\n"
@@ -424,11 +419,9 @@ def _wire_utility_slot_hooks(addon: Path) -> None:
     )
     _replace_once(
         gameplay,
-        '            local tooltip = item.name .. "\\n" .. item.effect_text\n'
-        '            if item.duplicate_note then tooltip = tooltip .. "\\n" .. item.duplicate_note end\n',
+        '            local tooltip = item.name .. "\\n" .. item.effect_text\n',
         '            local prefix = utility_playtest.is_utility_slot(slot) and tostring(_ "[Utility slot] ") or ""\n'
         '            local tooltip = prefix .. item.name .. "\\n" .. item.effect_text\n'
-        '            if item.duplicate_note then tooltip = tooltip .. "\\n" .. item.duplicate_note end\n'
         "            if utility_playtest.is_utility_slot(slot) then\n"
         '                tooltip = tooltip .. "\\n" .. tostring(_ "Equipped in Utility slot (not general inventory).")\n'
         "            end\n",

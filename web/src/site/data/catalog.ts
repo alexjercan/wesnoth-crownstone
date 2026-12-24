@@ -11,7 +11,6 @@ export interface CatalogEntry {
     // [item id, count]
     ingredients: [string, number][];
     text: string;
-    duplicate: string | null;
 }
 
 export const CATALOG_PATH = "lua/shop_catalog.lua";

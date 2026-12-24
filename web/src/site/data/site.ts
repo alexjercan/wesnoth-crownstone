@@ -90,7 +90,6 @@ export interface Item {
     price: number;
     fee: number | null;
     text: string;
-    duplicate: string | null;
     family: Family;
     ingredients: Ingredient[];
     buildsInto: Item[];
@@ -215,7 +214,6 @@ export class Site {
                 price: entry.price,
                 fee: entry.fee,
                 text: entry.text,
-                duplicate: entry.duplicate,
                 family,
                 ingredients: [],
                 buildsInto: [],

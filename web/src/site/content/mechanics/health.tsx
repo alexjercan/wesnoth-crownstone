@@ -26,7 +26,7 @@ export function Health() {
                         <tr>
                             <th scope="row">Recovery items</th>
                             <td class="number">see item</td>
-                            <td>Every turn, also after damage. Field Dressing copies stack.</td>
+                            <td>Every turn, also after damage.</td>
                         </tr>
                         <tr>
                             <th scope="row">Ally heal items</th>

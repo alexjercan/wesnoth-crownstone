@@ -101,7 +101,7 @@ local function check_full_profile()
     equip(hero, "twinfang-blade", "stormfang-blade", "crimson-reaver")
     same(hero.attacks[1].number, 6, "Different extra-strike items add")
     equip(hero, "twinfang-blade", "twinfang-blade")
-    same(hero.attacks[1].number .. "x" .. hero.attacks[1].damage, "4x6", "A second Twinfang does not stack")
+    same(hero.attacks[1].number .. "x" .. hero.attacks[1].damage, "5x7", "A second Twinfang must stack")
     clear()
     -- Physical items do not change a magical weapon, and the reverse.
     local pyro, blade = spawn("Pyromancer", 1, at()), spawn("Vanguard", 1, at("s"))
@@ -487,10 +487,10 @@ local function check_sweep_and_harvest()
     end
 
     -- Harvest Cleave: creep target and creep flanks only.
-    local function harvest(target_is_creep, defending)
+    local function harvest(target_is_creep, defending, second)
         hero = fighter("Rider", defending and 2 or 1, at())
         weapon(hero, 10, 1)
-        equip(hero, "harvest-bow", "slayer-bow")
+        equip(hero, "harvest-bow", second or "slayer-bow")
         local enemy_side = defending and 7 or 8
         local target
         if target_is_creep then target = creep(at("s"), enemy_side)
@@ -503,6 +503,7 @@ local function check_sweep_and_harvest()
         return text
     end
     same(harvest(true), "17,9,0,0", "Harvest Cleave with Slayer Bow")
+    same(harvest(true, false, "harvest-bow"), "14,7,0,0", "Two Harvest Bows must cleave once")
     same(harvest(false), "10,0,0,0", "Harvest Cleave from a hero target")
     same(harvest(false, true), "10,0,0,0", "Harvest Cleave on retaliation")
 end
@@ -911,13 +912,13 @@ local function check_migration()
     clear()
 end
 
--- Duplicate components: each stat stacks or not by itself.
+-- Every copy adds its stats, except boot movement, vampirism and named effects.
 local function check_duplicates()
     local shop_effects = wesnoth.require(root .. "shop_effects.lua")
     local function stats(unit)
         return { damage = unit.attacks[1].damage, hp = unit.max_hitpoints, vision = unit.vision,
             blade = unit:resistance_against("blade", false), fire = unit:resistance_against("fire", false),
-            creep = shop_effects.creep_damage(unit), regen = shop_effects.recovery(unit) }
+            creep = shop_effects.creep_damage(unit), regen = shop_effects.recovery(unit), moves = unit.max_moves, strikes = unit.attacks[1].number }
     end
     local function delta(name, ids, expected)
         local unit = spawn(name, 1, at())
@@ -925,23 +926,71 @@ local function check_duplicates()
         local base = stats(unit)
         equip(unit, table.unpack(ids))
         local after, text = stats(unit), {}
-        for _, key in ipairs { "damage", "hp", "vision", "blade", "fire", "creep", "regen" } do
-            text[#text + 1] = key .. "=" .. tostring(plain(after[key] - base[key]))
+        for _, key in ipairs { "damage", "hp", "vision", "blade", "fire", "creep", "regen", "moves", "strikes" } do
+            local change = plain(after[key] - base[key])
+            if change ~= 0 then text[#text + 1] = key .. "=" .. tostring(change) end
         end
         same(table.concat(text, ","), expected, "Duplicate " .. ids[1])
         clear()
     end
-    delta("Vanguard", { "blade", "blade" }, "damage=4,hp=0,vision=0,blade=0,fire=0,creep=0,regen=0")
-    delta("Pyromancer", { "oak-staff", "oak-staff" }, "damage=4,hp=0,vision=0,blade=0,fire=0,creep=0,regen=0")
-    delta("Archer", { "hunters-bow", "hunters-bow" }, "damage=0,hp=0,vision=1,blade=0,fire=0,creep=4,regen=0")
-    delta("Vanguard", { "wooden-shield", "wooden-shield" }, "damage=0,hp=6,vision=0,blade=10,fire=0,creep=0,regen=0")
-    delta("Vanguard", { "cloak", "cloak" }, "damage=0,hp=4,vision=0,blade=0,fire=6,creep=0,regen=1")
-    delta("Vanguard", { "padded-vest", "padded-vest" }, "damage=0,hp=4,vision=0,blade=6,fire=0,creep=0,regen=1")
-    delta("Vanguard", { "field-dressing", "field-dressing", "field-dressing" }, "damage=0,hp=0,vision=0,blade=0,fire=0,creep=0,regen=3")
-    delta("Vanguard", { "keen-fang", "keen-fang" }, "damage=0,hp=0,vision=0,blade=0,fire=0,creep=0,regen=0")
+    delta("Vanguard", { "blade", "blade" }, "damage=4")
+    delta("Pyromancer", { "oak-staff", "oak-staff" }, "damage=4")
+    delta("Archer", { "hunters-bow", "hunters-bow" }, "vision=2,creep=4")
+    delta("Vanguard", { "wooden-shield", "wooden-shield" }, "hp=6,blade=20")
+    delta("Vanguard", { "bastion-shield", "bastion-shield" }, "hp=14,blade=40,regen=4")
+    delta("Vanguard", { "cloak", "cloak" }, "hp=4,fire=12,regen=2")
+    delta("Vanguard", { "padded-vest", "padded-vest" }, "hp=4,blade=12,regen=2")
+    delta("Vanguard", { "aegis-orb", "aegis-orb" }, "blade=10,fire=10")
+    delta("Vanguard", { "scouts-lens", "scouts-lens" }, "vision=2")
+    delta("Vanguard", { "field-dressing", "field-dressing", "field-dressing" }, "regen=3")
+    delta("Vanguard", { "fleetstep-boots", "fleetstep-boots" }, "vision=4,moves=2")
+    delta("Vanguard", { "stormfang-blade", "stormfang-blade" }, "damage=6,hp=12,strikes=2")
+
     local unit = spawn("Vanguard", 1, at())
-    equip(unit, "keen-fang", "keen-fang")
-    same(combat.critical_chance(unit, "pierce"), 20, "Duplicate Keen Fang critical chance")
+    equip(unit, "stormfang-blade", "stormfang-blade")
+    same(combat.critical_chance(unit, "pierce"), 50, "Duplicate Stormfang Blade critical chance")
+    equip(unit, "siphon-vial", "crimson-blade", "crimson-blade")
+    same(shop_effects.vampirism(unit, "pierce"), 25, "Duplicate vampirism must use the highest value")
+    equip(unit, "bounty-bow", "bounty-bow")
+    same(shop_effects.creep_gold(unit), 2, "Duplicate Bounty Bow gold")
+    equip(unit, "harvest-bow", "harvest-bow")
+    same(shop_effects.harvest_cleave(unit), 50, "Duplicate Harvest Cleave")
+    equip(unit, "menders-staff", "menders-staff")
+    local heal, cleanse = shop_effects.ally_healing(unit)
+    same(heal .. tostring(cleanse), "8true", "Duplicate Mender's Staff healing")
+    -- A named effect gives one weapon special.
+    for item, id in pairs { ["breaker-blade"] = "cp_shop_daze", ["harvest-bow"] = "cp_shop_harvest" } do
+        equip(unit, item, item)
+        local count = 0
+        for _, special in ipairs(unit.attacks[1].specials) do
+            if special[2].id == id then count = count + 1 end
+        end
+        same(count, 1, "Duplicate " .. item .. " specials")
+    end
+    clear()
+
+    -- The forecast uses both copies: strikes and damage of the swords, then resistance of the shields.
+    -- 11 damage is 9 at 20% resistance and 7 at 40%.
+    local hero, foe = spawn("Duelist", 1, at()), spawn("Vanguard", 2, at("n"))
+    equip(foe)
+    equip(hero, "stormfang-blade", "stormfang-blade")
+    local bare = forecast(hero, foe)
+    equip(foe, "wooden-shield", "wooden-shield")
+    same(plain(bare.a_blows) .. "x" .. plain(bare.a_dmg) .. "/" .. plain(forecast(hero, foe).a_dmg), "5x9/7",
+        "Forecast with duplicate items")
+    clear()
+
+    -- A save from before this rule has the stats of one shield.
+    local rules, saved = wml.variables.cp_rules, spawn("Vanguard", 1, at())
+    equip(saved)
+    local hp_before, blade_before = saved.max_hitpoints, saved:resistance_against("blade", false)
+    equip(saved, "wooden-shield")
+    saved.variables.cp_shop_inventory = { slot1 = "cp254-wooden-shield", slot2 = "cp254-wooden-shield" }
+    saved.variables.cp_rules, wml.variables.cp_rules = 8, 8
+    wesnoth.game_events.fire("preload")
+    same(saved.max_hitpoints - hp_before .. "/" .. plain(saved:resistance_against("blade", false) - blade_before), "6/20",
+        "An older save did not get the stats of both shields")
+    same(wml.variables.cp_rules, rules, "The older save was not marked as migrated")
     clear()
 end
 

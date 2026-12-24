@@ -27,7 +27,7 @@ All hooks are gated on `cp_utility_slot_playtest == true` inside the disposable 
 - **Destination & crafting:**
   - Utility-eligible items prefer slot 4 when free (including when crafting frees slot 4); otherwise they fall back to a freed or empty general slot (`1..3`).
   - General-only items can only land in general slots (`1..3`), replacing valid consumed general components even when full; crafts that free only slot 4 are rejected (`General slots full (Utility slot only)`).
-  - Duplicate copies of non-stacking items are rejected (`Already owned (does not stack)`). Stacking items (`Field Dressing`, `Iron Rivet`, `Padded Vest`, `Ward Bead`, `Keen Fang`) remain stackable.
+  - Duplicate copies are allowed. Each copy adds its stats, as in the public rules.
   - All 4 slots apply effects, map/sidebar badges, resale (`full_price // 2`) with stale-ID guards, Inspect Unit labels, save/reload, respawn, and replay.
 
 ---

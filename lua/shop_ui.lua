@@ -51,7 +51,6 @@ end
 local function details(offer, items, owned)
     local item = offer.item
     local lines = effect_lines(item.effect_text)
-    if item.duplicate_note then lines[#lines + 1] = tint(item.duplicate_note, color.muted) end
     if item.recipe or offer.credit > 0 then
         lines[#lines + 1] = ""
         lines[#lines + 1] = tint(vformat(_ "Full price: $price", { price = gold(offer.full_price) }), color.muted)

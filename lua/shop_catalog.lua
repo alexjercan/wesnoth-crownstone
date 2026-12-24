@@ -1,40 +1,40 @@
 -- Item order, prices and effects. The website reads this file for the item pages.
 -- IDs use cp254- so that IDs from older saves cannot resolve to new items.
 --
--- Effects are bonuses of one copy. Duplicate copies add only the effects that
--- `stacks` names. Different items always add, except that boots share the
--- highest movement_points and vampirism uses the highest value.
+-- Effects are bonuses of one copy. Every copy adds its bonuses, except that
+-- boots share the highest movement_points, vampirism uses the highest value, and
+-- control, cleanse and Harvest Cleave apply once.
 -- physical = blade, pierce and impact weapons; magical = fire, cold and arcane.
 -- Resistance is in percentage points.
 local function physical(pp) return { blade = pp, pierce = pp, impact = pp } end
 local function magical(pp) return { fire = pp, cold = pp, arcane = pp } end
 local function all(pp) return { blade = pp, pierce = pp, impact = pp, fire = pp, cold = pp, arcane = pp } end
 
-local function item(id, name, category, price, effects, stacks)
-    return { id = "cp254-" .. id, name = name, category = category, purchase_gold = price, effects = effects, stacks = stacks }
+local function item(id, name, category, price, effects)
+    return { id = "cp254-" .. id, name = name, category = category, purchase_gold = price, effects = effects }
 end
 
 -- ingredients: { id, count } pairs. total is the full price of the finished item.
-local function recipe(id, name, category, total, fee, ingredients, effects, stacks)
+local function recipe(id, name, category, total, fee, ingredients, effects)
     local list = {}
     for i, entry in ipairs(ingredients) do list[i] = { id = "cp254-" .. entry[1], count = entry[2] or 1 } end
-    return { id = "cp254-" .. id, name = name, category = category, effects = effects, stacks = stacks,
+    return { id = "cp254-" .. id, name = name, category = category, effects = effects,
         recipe = { ingredients = list, fee_gold = fee, total_gold = total } }
 end
 
 local items = {
     -- Components
     item("marching-boots", "Marching Boots", "Utility", 20, { movement_points = 1, vision_hexes = 1 }),
-    item("wooden-shield", "Wooden Shield", "Defense", 20, { resistance_pp = physical(10), max_hp = 3 }, { max_hp = true }),
-    item("blade", "Blade", "Attack", 24, { weapon_damage = { physical = 2 } }, { weapon_damage = true }),
-    item("hunters-bow", "Hunter's Bow", "Attack", 20, { creep_damage = 2, vision_hexes = 1 }, { creep_damage = true }),
-    item("oak-staff", "Oak Staff", "Attack", 24, { weapon_damage = { magical = 2 } }, { weapon_damage = true }),
-    item("iron-rivet", "Iron Rivet", "Defense", 10, { max_hp = 3 }, { max_hp = true }),
-    item("padded-vest", "Padded Vest", "Defense", 16, { resistance_pp = physical(6), max_hp = 2, hp_regen = 1 }, { max_hp = true }),
-    item("cloak", "Cloak", "Defense", 16, { resistance_pp = magical(6), max_hp = 2, hp_regen = 1 }, { max_hp = true }),
-    item("keen-fang", "Keen Fang", "Attack", 32, { crit = { any = 10 } }, { crit = true }),
+    item("wooden-shield", "Wooden Shield", "Defense", 20, { resistance_pp = physical(10), max_hp = 3 }),
+    item("blade", "Blade", "Attack", 24, { weapon_damage = { physical = 2 } }),
+    item("hunters-bow", "Hunter's Bow", "Attack", 20, { creep_damage = 2, vision_hexes = 1 }),
+    item("oak-staff", "Oak Staff", "Attack", 24, { weapon_damage = { magical = 2 } }),
+    item("iron-rivet", "Iron Rivet", "Defense", 10, { max_hp = 3 }),
+    item("padded-vest", "Padded Vest", "Defense", 16, { resistance_pp = physical(6), max_hp = 2, hp_regen = 1 }),
+    item("cloak", "Cloak", "Defense", 16, { resistance_pp = magical(6), max_hp = 2, hp_regen = 1 }),
+    item("keen-fang", "Keen Fang", "Attack", 32, { crit = { any = 10 } }),
     item("siphon-vial", "Siphon Vial", "Utility", 32, { vampirism = { any = 15 } }),
-    item("field-dressing", "Field Dressing", "Utility", 10, { hp_regen = 1 }, { hp_regen = true }),
+    item("field-dressing", "Field Dressing", "Utility", 10, { hp_regen = 1 }),
     item("iron-orb", "Iron Orb", "Defense", 10, { resistance_pp = physical(5) }),
     item("aether-orb", "Aether Orb", "Defense", 10, { resistance_pp = magical(5) }),
     item("scouts-lens", "Scout's Lens", "Utility", 10, { vision_hexes = 1 }),
@@ -42,7 +42,7 @@ local items = {
     -- Boots, shields, cloaks and support
     recipe("aegis-orb", "Aegis Orb", "Defense", 26, 6, { { "iron-orb" }, { "aether-orb" } }, { resistance_pp = all(5) }),
     recipe("healing-charm", "Healing Charm", "Utility", 26, 6, { { "field-dressing", 2 } },
-        { hp_regen = 1, ally_heal = { hp = 1 } }, { hp_regen = true, ally_heal = true }),
+        { hp_regen = 1, ally_heal = { hp = 1 } }),
     recipe("wayfinder-boots", "Wayfinder Boots", "Utility", 50, 10, { { "marching-boots" }, { "field-dressing", 2 } },
         { movement_points = 1, vision_hexes = 1, hp_regen = 2 }),
     recipe("ironclad-greaves", "Ironclad Greaves", "Defense", 52, 12, { { "marching-boots" }, { "iron-rivet", 2 } },
@@ -145,7 +145,7 @@ local function describe(entry)
     end
     if e.harvest_cleave then
         rules[#rules + 1] = ("Harvest Cleave: When you attack a creep, each hit also deals %d%% damage to creeps"):format(e.harvest_cleave)
-            .. " in the two hexes next to both you and the target."
+            .. " in the two hexes next to both you and the target. Does not stack."
     end
     if e.control then rules[#rules + 1] = (CONTROL[e.control.kind]:gsub("$weapon", e.control.weapon)) end
     if e.crit then rules[#rules + 1] = "Critical hits work only against heroes and creeps." end
@@ -154,25 +154,10 @@ local function describe(entry)
     return table.concat(bonuses, "; ") .. "." .. (rules[1] and " " .. table.concat(rules, " ") or "")
 end
 
-local NAMES = { "resistance_pp", "resistance", "vision_hexes", "vision", "hp_regen", "recovery" }
-
--- Duplicate copies: nil when every effect adds, else the restriction.
-local function duplicate_note(entry)
-    if not entry.stacks then return "Bonuses from duplicate copies do not stack." end
-    local fixed = {}
-    for i = 1, #NAMES, 2 do
-        if entry.effects[NAMES[i]] and not entry.stacks[NAMES[i]] then fixed[#fixed + 1] = NAMES[i + 1] end
-    end
-    if #fixed == 0 then return nil end
-    local text = table.concat(fixed, " and ")
-    return text:sub(1, 1):upper() .. text:sub(2) .. " from duplicate copies " .. (#fixed > 1 and "do" or "does") .. " not stack."
-end
-
 local by_id = {}
 for _, entry in ipairs(items) do
     entry.image = "items/" .. entry.id .. ".png"
     entry.effect_text = describe(entry)
-    entry.duplicate_note = duplicate_note(entry)
     by_id[entry.id] = entry
 end
 

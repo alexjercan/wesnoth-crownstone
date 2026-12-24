@@ -80,7 +80,6 @@ end
 
 -- Four-slot quoting and destination selection for the isolated Utility slot playtest:
 -- * Consumes direct recipe ingredients across slots 1..4 (general slots first).
--- * Rejects duplicate copies of non-stacking items still present after consumption.
 -- * Utility-eligible items prefer slot 4 (Utility) when free, else fall back to a
 --   freed or empty general slot (1..3).
 -- * Non-Utility items may only land in general slots (1..3), replacing consumed
@@ -120,15 +119,6 @@ function M.plan(item, slots, gold, catalog, full_price)
         consumed = consumed,
         utility_eligible = utility_eligible,
     }
-
-    -- Items whose copies add nothing cannot be bought twice in this trial.
-    if item.duplicate_note then
-        for i = 1, M.UTILITY_CAPACITY do
-            if result[i] == item.id then
-                return quote, nil, "duplicate_item"
-            end
-        end
-    end
 
     local first_empty_general = nil
     for i = 1, M.GENERAL_SLOTS do

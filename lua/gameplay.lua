@@ -576,7 +576,6 @@ local function local_report(viewer, full)
         local item = shop.item(slots[slot])
         if item then
             local tooltip = item.name .. "\n" .. item.effect_text
-            if item.duplicate_note then tooltip = tooltip .. "\n" .. item.duplicate_note end
             status[#status + 1] = tags.element {
                 image = item.image .. "~SCALE(12,12)", tooltip = tooltip,
             }

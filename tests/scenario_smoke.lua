@@ -930,7 +930,7 @@ local function check_shop(unit)
     purchase("cp254-iron-rivet", 10)
     check_inventory(unit, { "cp254-wooden-shield", "cp254-wooden-shield", "cp254-iron-rivet" })
     check_no_item_overlay(unit)
-    assert(unit.max_hitpoints == hp + 9 and unit:resistance_against("blade", false) == blade + 10,
+    assert(unit.max_hitpoints == hp + 9 and unit:resistance_against("blade", false) == blade + 20,
         "Duplicate shields or rivet did not grant their stats")
     sell(2, "cp254-wooden-shield", 10)
     check_inventory(unit, { [1] = "cp254-wooden-shield", [3] = "cp254-iron-rivet" })
@@ -956,8 +956,8 @@ local function check_shop(unit)
     purchase("cp254-iron-rivet", 10)
     purchase("cp254-bulwark-shield", 22)
     check_inventory(unit, { "cp254-bulwark-shield", "cp254-bulwark-shield" })
-    assert(unit.max_hitpoints == hp + 7 and unit:resistance_against("blade", false) == blade + 15,
-        "Identical shield bonuses should not stack")
+    assert(unit.max_hitpoints == hp + 14 and unit:resistance_against("blade", false) == blade + 30,
+        "Identical shield bonuses must stack")
     player.gold = 38
     purchase("cp254-bastion-shield", 38)
     check_inventory(unit, { "cp254-bastion-shield", "cp254-bulwark-shield" })

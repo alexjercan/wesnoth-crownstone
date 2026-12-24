@@ -135,14 +135,11 @@ local function check_quoting_and_rules(hero)
     assert(shop.apply(hero.id, "cp254-marching-boots"))
     assert_slots(hero, nil, nil, nil, "cp254-marching-boots", "prefer_utility_slot")
 
-    -- 2. Duplicate non-stacking item rejected even when general slots are free.
+    -- 2. A duplicate item is offered for a free general slot.
     offer = offer_for(hero, "cp254-marching-boots")
-    assert(not offer.available and offer.reason == "duplicate_item",
-        "Duplicate Marching Boots should be rejected with duplicate_item, got " .. tostring(offer.reason))
-    local ok, reason = shop.apply(hero.id, "cp254-marching-boots")
-    assert(not ok and reason == "duplicate_item", "shop.apply accepted duplicate Marching Boots")
+    assert(offer.available and offer.destination == 1, "Duplicate Marching Boots should fit General slot 1")
 
-    -- 3. Utility items allowed in general slots when slot 4 is occupied; stacking item allowed twice.
+    -- 3. Utility items allowed in general slots when slot 4 is occupied, also for a duplicate.
     offer = offer_for(hero, "cp254-field-dressing")
     assert(offer.available and offer.destination == 1, "Field Dressing should fall back to General slot 1")
     assert(shop.apply(hero.id, "cp254-field-dressing"))
